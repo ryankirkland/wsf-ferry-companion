@@ -41,12 +41,21 @@ void main(){
  if(material==${surface.commuter}){
    // A small turn toward the dock, with both hands fixed to the rail.
    float neck=smoothstep(10.72,10.81,p.y);
-   float turn=neck*(.12+.38*sin(.61*time+.46*sin(time*.33)));
+   float glance=smoothstep(.18,.86,sin(.64*time+.71*sin(time*.43)));
+   float turn=neck*(-.14+.69*glance+.065*sin(1.26*time));
+   // Settle onto one leg. The forward wrist stays fixed while the
+   // shoulder drops, then follows the glance toward the dock.
+   float free=1.-smoothstep(36.83,37.026,p.z);
+   float lean=free*smoothstep(9.4,10.05,p.y);
+   float weight=.052*sin(.46*time+.6*sin(.31*time))-.018+.027*glance;
+   float drop=(p.x-10.05)*(.061+.13*glance)*smoothstep(10.31,10.6,p.y);
    mat2 look=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
    vec2 pivot=vec2(10.05,36.776);
    p.xz=pivot+look*(p.xz-pivot);
    norm.xz=look*norm.xz;
-   p.z+=.009*sin(time*1.36)*smoothstep(10.4,10.72,p.y);
+   p.x+=lean*weight;
+   p.y-=free*drop;
+   p.z+=lean*(.009*sin(time*1.36)+.038*glance)*smoothstep(10.16,10.72,p.y);
  }
  if(material==${surface.flag}){
   float u=-p.z-25.21;
@@ -346,6 +355,18 @@ void main(){
      vec2 brim=p.xz-vec2(10.05,36.77);
      float knit=atan(brim.y,brim.x)*56.;
      c*=1.+.13*cos(knit)*(1.-smoothstep(1.,3.,fwidth(knit)));
+   }
+   if(material==${surface.commuter}&&p.y>10.&&p.y<10.76&&pigment.r>pigment.b*1.42&&pigment.g<pigment.b){
+     // Quilted shell with compressed seams, tighter at the elbow.
+     vec2 cloth=vec2(p.x-10.05,p.z-36.686);
+     float crease=n(cloth*9.+p.y*3.);
+     float elbow=smoothstep(10.246,10.315,p.y)*smoothstep(.183,.265,abs(cloth.x))*(1.-smoothstep(10.36,10.58,p.y));
+     float height=mix(p.y-10.,.352+cloth.y-.09+.41*(p.y-10.35),elbow);
+     float rib=height*10.7+(.43+.44*elbow)*crease+.4*cloth.x-.61*cloth.y;
+     float join=abs(fract(rib+.5)-.5);
+     float soft=min(.24,fwidth(rib));
+     c*=.67+.33*smoothstep(.012,.082+soft,join)+.09*sin(rib*6.283);
+     normal=normalize(normal+vec3(0.,.25*sin(rib*6.283),0.));
    }
    float fabric=n(vec2(p.x+p.z,p.y)*97.);
    float fold=n(vec2((p.x-p.z)*11.,p.y*39.));

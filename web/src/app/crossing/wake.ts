@@ -8,7 +8,8 @@ const transport = `
 // A slowly varying pressure imbalance and smaller individual surges
 // travel with the release station. Use the same signed forcing for
 // surface displacement and entrained air on both sides of the jet.
-float shaftBias(float station){
+float shaftBias(vec2 flow){
+ float station=flow.y+1.72*(n(flow*.29)-.5);
  float longRoll=n(vec2(station*.037,19.7))-.5;
  float surge=n(vec2(station*.135,17.3))-.5;
  return clamp(1.24*longRoll+.66*surge,-.62,.62);
@@ -66,7 +67,9 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // A laterally wandering core feeds the two shoulders unequally.
  // Derive both from the same release station to keep the displaced
  // crest attached to its bubbling face through speed changes.
- float exchange=shaftBias(distanceAtRelease);
+ // The middle of the jet outruns the edges. A station shared across
+ // the whole width would pull both shoulders into one straight ridge.
+ float exchange=shaftBias(source.xy);
  float offset=2.17*exchange+swirl.x;
  float flank=smoothstep(-2.,2.,x-offset)*2.-1.;
  float shear=abs(x-offset)-(3.25+.61*age+.54*flank*curl);
@@ -107,7 +110,25 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float collapse=smoothstep(.06,.36,source.z)*(1.-smoothstep(1.87,5.6,source.z));
  float overturning=collapse*shoulder*(.31+.67*compress)*(.53+.54*feed);
  lift+=overturning*(.21+.16*ridge);
+ // Pressure pulses from the screw break across the middle of the
+ // jet. Follow the accelerated water, with a curved front and a
+ // longer trough on the lee side. Leave gaps between short caps.
+ float axis=source.x+.84*swirl.y;
+ vec2 packet=vec2(axis*.31,source.y*.43+.064*axis*axis+.37*swirl.x);
+ float shatter=n(source.xy*vec2(1.83,1.04)+swirl*.75)-.5;
+ packet.y+=.49*shatter;
+ float boilFront=n(packet+vec2(11.7,4.1))-.5+.12*curl;
+ float breaker=exp(-axis*axis*.112)*collapse*
+   smoothstep(.19,.73,overturn+.22*swirl.y);
+ float crown=exp(-boilFront*boilFront*35.);
+ float lee=smoothstep(.02,.24,boilFront);
+ lift=lift*(1.-.69*breaker*lee)+breaker*crown*(.24+.13*ridge+.28*shatter);
  lift=lift/(1.+.33*lift*lift);
+ // Crest collapse also cuts through the outer skin of the jet,
+ // where neighbouring lateral plumes meet. Limit the length of
+ // uninterrupted ridges by breaking their span at weak points.
+ float tear=smoothstep(.02,.32,shatter+.39*curl);
+ lift*=1.-.54*tear*collapse*source.w;
  return bowLift+load*energy*lift;
 }
 void main(){
@@ -140,7 +161,6 @@ void main(){
  // prop wash. Longitudinal offsets follow the stored release times,
  // including during turns and the acceleration out of the berth.
  float rise=displacement(x,a.z,released.x,age,a.w);
- relief=rise;
  slope=vec3(0.,1.,0.);
  if(abs(x)<20.&&a.z>88.&&age<15.){
    float delta=.16;
@@ -151,8 +171,13 @@ void main(){
    float ds=dt*speed;
    float front=displacement(x,a.z-ds,released.x+ds,max(0.,age-dt),a.w);
    float back=displacement(x,a.z+ds,released.x-ds,age+dt,a.w);
+   // A lip narrower than the mesh would become a single pointed
+   // vertex. Spread its excess over the same stencil as the normals.
+   float meanRise=.25*(left+right+front+back);
+   rise=mix(rise,meanRise,.61*exp(-x*x*.067)*smoothstep(96.,100.,a.z));
    slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
  }
+ relief=rise;
  float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
  // Keep the foam film above the same swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
@@ -221,7 +246,7 @@ void main(){
    (transport-.5)*min(16.,travel*.86)*old;
  float crossWake=abs(distorted);
  float width=3.34+min(16.8,travel*(.52+old*(.19+.63*curl.y)));
- float exchange=shaftBias(released.x);
+ float exchange=shaftBias(flow);
  float pulse=.5+exchange*.8;
  float shift=handed*2.17*exchange*(1.-old);
  float arm=abs(crossWake-shift-width*(.93+.19*pulse+.06*handed));
@@ -233,7 +258,9 @@ void main(){
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
  float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.047);
- float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
+ float margin=10.5+age*.45+(transport-.5)*min(age*1.3,6.)+1.7*roll.y;
+ float vortices=exp(-abs(crossWake-margin)/(1.39+age*.16))*
+   (.22+1.24*smoothstep(.21,.77,transport+.64*roll.x));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
@@ -401,6 +428,18 @@ void main(){
  turbulent=mix(turbulent,frothColor,tipping);
  c=mix(c,turbulent,nearJet*.75);
  c=mix(c,frothColor,tipping*.69);
+ // Let the geometry expose dark water immediately under a spilling
+ // crest, even when the surface film would otherwise be continuous.
+ float channel=nearJet*exp(-parcel.x*parcel.x*.108);
+ float spill=smoothstep(.21,.47,relief+.21*(brokenFace-.5)+.087*normal.z);
+ float shadowed=(1.-smoothstep(.07,.24,relief))*(1.-.68*flecks);
+ c=mix(c,deep,.68*channel*shadowed);
+ float perforation=smoothstep(.27,.72,brokenFace+.56*roll.x+.19*threads);
+ c=mix(c,spindrift,channel*spill*perforation*.76);
+ c=mix(c,deep,.56*channel*spill*(1.-perforation));
+ float foamGap=nearJet*smoothstep(.12,.49,relief)*
+    smoothstep(.36,.69,air+.28*gradient.x+.39*roll.y+.27*(cells-.5));
+ c=mix(c,deep,foamGap*(.81-.49*threads));
  alpha=mix(alpha,max(alpha,.59+.36*broken),nearJet);
  alpha=mix(alpha,.97,tipping);
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));

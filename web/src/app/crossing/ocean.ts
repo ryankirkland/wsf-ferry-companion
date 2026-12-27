@@ -390,6 +390,7 @@ void main(){
   // a texel with the slope of each wave to soften the tidal boundary.
   float boundary=min(length(p-vec2(80.,-150.))-620.,
     max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
+  vec3 dockLight=vec3(1.);
   if(boundary<0.){
     float quay=1.-smoothstep(-48.,0.,boundary);
     vec2 foot=p+g*3.1+chop*1.24;
@@ -402,10 +403,11 @@ void main(){
     vec4 rim=vec4(rooftop(at+vec2(gap.x,0.)),rooftop(at-vec2(gap.x,0.)),
                   rooftop(at+vec2(0.,gap.y)),rooftop(at-vec2(0.,gap.y)));
     float occlusion=dot(smoothstep(vec4(.37),vec4(3.4),rim),vec4(.25));
-    c*=1.-quay*min(.56,occlusion*.79);
+    dockLight*=1.-quay*min(.56,occlusion*.79);
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
-    c*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
+    dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
+    c*=dockLight;
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
@@ -440,9 +442,15 @@ void main(){
     float extent=abs(lateral+spin.x*3.4)/(3.6+.25*range);
     float plume=thrust*exp(-extent*extent)*smoothstep(0.,2.7,range)*(1.-smoothstep(6.,47.,range));
     float speck=n(jet*14.3);
-    float film=smoothstep(.39,.67,clouds+.16*(speck-.5)+.12*plume);
-    vec3 aerated=mix(vec3(.128,.32,.323),vec3(.81,.89,.86),film);
-    c=mix(c,aerated*(.69+.32*speck+.15*direct),min(.96,plume*(.55+1.61*clouds)));
+    // A narrow lip of bubbles around each boil survives after the
+    // interior opens up. Carry the bubbles with the decelerating jet.
+    float film=smoothstep(.51,.74,clouds+.19*(speck-.5)+.074*plume);
+    float edgeAir=1.-smoothstep(.008,.056,abs(clouds+.15*(speck-.5)-.495));
+    float torn=n(jet*2.76+spin*2.13);
+    film=max(film,edgeAir*(.19+.71*torn));
+    vec3 aerated=mix(vec3(.146,.302,.303),vec3(.79,.845,.83),film);
+    aerated*=dockLight*(.58+.25*speck+.22*direct);
+    c=mix(c,aerated,min(.92,plume*(.39+1.22*clouds+.31*edgeAir)));
   }
   c=fog(c,d*.62);
  }
