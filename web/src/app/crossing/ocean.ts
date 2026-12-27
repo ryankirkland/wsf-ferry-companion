@@ -18,6 +18,15 @@ vec3 fog(vec3 c,float d){
  vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
  return mix(haze,c,transmittance);
 }
+// Clip the coarse five-metre terrain at the hard edge of Harborside
+// Fountain Park. Match the four segments built by promenade().
+bool outsideWall(vec2 p){
+ if(p.y<8.||p.y>138.)return false;
+ float x=-42.+28.*clamp((p.y-8.)/41.,0.,1.)
+          -77.*clamp((p.y-59.)/74.,0.,1.)
+          -41.*clamp((p.y-133.)/5.,0.,1.);
+ return p.x>x+1.&&p.x<140.;
+}
 float swellHeight(vec2 k){
  return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
 }
@@ -196,7 +205,11 @@ void main(){
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
   reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
-  float shallow=smoothstep(-37.,2.,shore(p));
+  // A vertical quay has no breaking beach. Fade the intertidal tint
+  // and white fringe out over the man-made terminal frontage.
+  float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
+               smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
+  float shallow=smoothstep(-37.,2.,shore(p))*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
@@ -216,7 +229,7 @@ void main(){
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
   float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
-  c=mix(c,vec3(.76,.8,.78),smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
+  c=mix(c,vec3(.76,.8,.78),beach*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
   // Foam wraps the shoulders and trails off in aerated streaks.
   float front=max(station-49.,0.);

@@ -79,7 +79,7 @@ centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(pier57(p)||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(outsideWall(p)||pier57(p)||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -125,7 +125,7 @@ void main(){
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
- if(holdingLaneDistance(p)<1.)parcel=1.;
+ if(outsideWall(p)||holdingLaneDistance(p)<1.)parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
