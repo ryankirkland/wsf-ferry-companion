@@ -11,6 +11,9 @@ Living document - updated every time deployed infrastructure changes
 flowchart LR
     WSF[WSDOT Ferries API]
     U([Rider's browser])
+    OSM[Local Washington OSM extract] --> EXTRACT[Offline crossing extractor]
+    EXTRACT --> CROSS[Static course.json and sound.gz]
+    CROSS --> SCENE[Browser WebGL 2 simulation] --> U
 
     subgraph ingest [Ingestion - live]
         EB[EventBridge Scheduler<br/>1 min + 15 min] --> POLL[Lambda poller<br/>4x15s loop]
@@ -290,6 +293,9 @@ the storage map follows the diagram).
 
 ```mermaid
 erDiagram
+    SCENIC_COURSE ||--|{ COURSE_POINT : follows
+    SCENIC_COURSE ||--|| COAST_FIELD : samples
+    SCENIC_COURSE ||--o{ WATERFRONT_FOOTPRINT : depicts
     VESSEL_CLASS ||--o{ VESSEL : "groups"
     VESSEL ||--o{ FLEET_FIX : "reports"
     VESSEL ||--o{ SAILING_ACTUAL : "sailed (joined BY NAME)"

@@ -106,6 +106,10 @@ export function BoatFab() {
             Ambient mode
             <span>The Sound on a wall, all day</span>
           </Link>
+          <Link href="/crossing" prefetch={false} onClick={() => setOpen(false)}>
+            Scenic crossing
+            <span>Bremerton to Seattle, simulated in 3D</span>
+          </Link>
           {authUser ? (
             <Link href="/account" data-analytics-label="nav-account" onClick={() => setOpen(false)}>
               Account

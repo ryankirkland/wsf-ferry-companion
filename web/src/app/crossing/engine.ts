@@ -1,0 +1,140 @@
+import { city } from "./city";
+import { camera } from "./camera";
+import { wake } from "./wake";
+import { ferry } from "./hull";
+import { forest, type Apply } from "./forest";
+import { course, type Point } from "./course";
+import { gpu, random } from "./gpu";
+import { plane, ocean } from "./ocean";
+
+export async function geography(signal: AbortSignal) {
+  const get = async (file: string) => {
+    const res = await fetch("/crossing/" + file, { signal });
+    if (!res.ok) throw Error(file);
+    return res;
+  };
+  const [data, field] = await Promise.all([
+    get("course.json").then(
+      (res) =>
+        res.json() as Promise<{
+          points: Point[];
+          blocks: [number, number, number, number, number, number, number][];
+        }>,
+    ),
+    get("sound.gz").then((res) =>
+      new Response(
+        res.body!.pipeThrough(new DecompressionStream("gzip")),
+      ).arrayBuffer(),
+    ),
+  ]);
+  return { ...data, land: new Uint8Array(field) };
+}
+export function engine(
+  canvas: HTMLCanvasElement,
+  data: Awaited<ReturnType<typeof geography>>,
+) {
+  const context = canvas.getContext("webgl2", {
+    alpha: false,
+    antialias: false,
+  });
+  if (!context) throw Error("WebGL 2 unavailable");
+  const gl = context;
+  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 6400)
+    throw Error("Insufficient WebGL texture size");
+  const device = gpu(gl);
+  const track = course(data.points);
+  const rand = random(23);
+  device.texture(
+    0,
+    256,
+    256,
+    Uint8Array.from({ length: 65536 }, () => rand() * 256),
+  );
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  device.texture(1, 6400, 4800, data.land);
+  const ship = ferry(gl, device),
+    foam = wake(gl, device, track);
+  const towns = city(gl, device, data.blocks);
+  const terrain = forest(gl, device);
+  const mirror = device.texture(2, 800, 450, null);
+  const target = gl.createFramebuffer();
+  const depth = gl.createRenderbuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    mirror,
+    0,
+  );
+  gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, 800, 450);
+  gl.framebufferRenderbuffer(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_ATTACHMENT,
+    gl.RENDERBUFFER,
+    depth,
+  );
+  device.cleanup.push(() => {
+    gl.deleteFramebuffer(target);
+    gl.deleteRenderbuffer(depth);
+  });
+
+  const water = device.program(plane, ocean);
+  gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  function draw(seconds: number, time: number, scale: number, view: number) {
+    const w = Math.round(canvas.clientWidth * scale),
+      h = Math.round(canvas.clientHeight * scale);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+    const { x, z, dx, dz } = track.at(seconds);
+    const {
+      x: ex,
+      z: ez,
+      height,
+      pitch,
+      yaw,
+      fov,
+      heave,
+    } = camera(track, data.land, seconds, time, view);
+    const ax = Math.cos(yaw),
+      az = Math.sin(yaw),
+      c = Math.cos(pitch),
+      s = Math.sin(pitch);
+    for (const sign of [-1, 1]) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, sign < 0 ? target : null);
+      gl.viewport(0, 0, sign < 0 ? 800 : w, sign < 0 ? 450 : h);
+      gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+      const apply: Apply = (activate) => {
+        const u = activate();
+        gl.uniform3f(u.eye ?? null, ex, sign * height, ez);
+        gl.uniform3f(u.forward ?? null, ax * c, s * sign, az * c);
+        gl.uniform3f(u.right ?? null, -az, 0, ax);
+        gl.uniform3f(u.up ?? null, -ax * s, c * sign, -az * s);
+        gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
+        gl.uniform4f(u.boat ?? null, x, z, dx, dz);
+        gl.uniform1f(u.time ?? null, time);
+        gl.uniform1i(u.coast ?? null, 1);
+        gl.uniform1i(u.mirror ?? null, 2);
+        return u;
+      };
+      terrain(apply, ex, ez, scale < 0.75 || w * h < 210000);
+      towns(apply);
+      ship(apply, heave);
+      if (sign > 0) {
+        apply(water);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        foam(apply, seconds);
+      }
+    }
+  }
+  return { draw, dispose: device.dispose };
+}

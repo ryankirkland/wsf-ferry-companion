@@ -1,0 +1,81 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  background: #0a1721;
+  z-index: 40;
+  color: #f5fafb;
+  color-scheme: dark;
+}
+.stage canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.bar {
+  position: absolute;
+  max-height: 49dvh;
+  overflow-y: auto;
+  bottom: max(env(safe-area-inset-bottom), 4vh);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 36rem);
+  padding: 1rem 1.2rem;
+  background: rgb(9 25 34/0.86);
+  border: 1px solid #ffffff38;
+  border-radius: 18px;
+  backdrop-filter: blur(16px);
+  transition: opacity 0.45s;
+  font-size: 0.91rem;
+}
+.bar header,
+.bar div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.bar header a {
+  margin-left: auto;
+}
+.bar a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bar span,
+.bar small {
+  color: #bdd0d6;
+}
+.bar small {
+  display: block;
+  margin-top: 0.8rem;
+  font-size: 0.72rem;
+}
+.bar input {
+  width: 100%;
+  accent-color: #96ded1;
+  height: 1.85rem;
+  margin: 0.25rem 0;
+  cursor: pointer;
+}
+.bar select,
+.bar button {
+  flex: auto;
+  background: #26424e;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  color: inherit;
+  font: inherit;
+  padding: 0.53rem;
+  cursor: pointer;
+}
+.bar :is(select, button):hover {
+  background: #355765;
+}
+.stage[data-idle="true"] {
+  cursor: none;
+}
+.stage[data-idle="true"] .bar:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
