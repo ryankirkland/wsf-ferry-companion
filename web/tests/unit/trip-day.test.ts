@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { publishedDay } from "@/lib/trip/published";
 import { buildDayView, mergeDays } from "@/lib/trip/day";
 import { resolveTripTemplate } from "@/lib/trip/fixture-template";
 import { isPairDay, type PairDay, type Sailing } from "@/lib/trip/types";
@@ -166,5 +167,26 @@ describe("fixture template", () => {
     // Offsets straddle "now" so every signal band is exercisable.
     expect(dayDoc.sailings.some((s) => s.depart_ms < D)).toBe(true);
     expect(dayDoc.sailings.some((s) => s.depart_ms > D + 26 * MIN)).toBe(true);
+  });
+});
+
+describe("published route HTML", () => {
+  const route = { dep: 7, arr: 3 };
+  const date = "2026-01-15";
+  it("labels overnight departures and suppresses matched cancellations", () => {
+    const doc = day([sailing(D), sailing(Date.parse("2026-01-16T08:50:00Z"), 32, true)], [
+      { type: "cancel", terminal_id: 7, time_local: "14:05", matched: true, tidal: true },
+    ]);
+    expect(publishedDay(doc, route, date).departures.map(d => d.time)).toEqual(["12:50 AM next day"]);
+    doc.adjustments[0]!.matched = false;
+    expect(publishedDay(doc, route, date).departures[0]?.note).toContain("may be this sailing");
+  });
+
+  it("rejects incorrect direction, service date and mismatched timestamps", () => {
+    const doc = day([sailing(D)]);
+    expect(() => publishedDay(doc, { dep: 3, arr: 7 }, date)).toThrow();
+    expect(() => publishedDay(doc, route, "2026-01-16")).toThrow();
+    doc.sailings[0]!.depart_ms += MIN;
+    expect(() => publishedDay(doc, route, date)).toThrow();
   });
 });

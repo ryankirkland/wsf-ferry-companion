@@ -3,11 +3,16 @@ import { StructuredData } from "./StructuredData";
 import LiveMap from "./LiveMap";
 import { origin, publicPage } from "@/lib/site-metadata";
 
-export const metadata = publicPage(
+const home = publicPage(
   "/",
   "Washington State Ferries live map and schedules | Sound Ferries",
   "Track ferries on Puget Sound, check departure times and fares, and get service alerts. An independent guide for Washington State Ferries riders.",
 );
+
+export const metadata = {
+  ...home,
+  verification: { other: { "msvalidate.01": "803AE8188B90C27C6C7A970EB8CE67AD" } },
+};
 
 export default function Home() {
   return (

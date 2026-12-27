@@ -1,0 +1,31 @@
+.schedule {
+  margin-top: 1.5rem;
+  border-block: 1px solid var(--card-line);
+  font-size: .9rem;
+  line-height: 1.5;
+}
+
+.schedule summary {
+  padding-block: .85rem;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.schedule h2 { font-size: 1.15rem; }
+.schedule p { color: var(--ink-soft); margin-top: .3rem; }
+.schedule section { margin: 1rem 0; }
+.schedule h3 { font-size: .95rem; }
+
+.schedule ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  list-style: none;
+  padding: 0;
+  margin: .4rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule li time { white-space: nowrap; }
+.schedule span { color: var(--ink-soft); }

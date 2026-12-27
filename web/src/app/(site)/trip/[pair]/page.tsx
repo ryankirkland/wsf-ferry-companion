@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PublishedSchedule } from "@/components/trip/PublishedSchedule";
 import { TripView } from "@/components/trip/TripView";
 import { PAIRS } from "@/lib/trip/pairs";
 import styles from "@/components/trip/trip.module.css";
@@ -62,9 +63,10 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
             boundary sits HERE - below the h1 - so every pair
             page ships a real document body instead of the empty <body> the
             whole-page boundary produced (use-search-params.md). */}
-        <Suspense fallback={<p className={styles.rangeNote}>Loading sailings…</p>}>
+        <Suspense fallback={null}>
           <TripView slug={pair} />
         </Suspense>
+        <PublishedSchedule route={entry} />
         <p className={styles.footNote}>
           Washington State Ferries departures from {entry.depName} to {entry.arrName} use
           Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.

@@ -60,6 +60,7 @@ test("all crossings are discoverable in the static export", async ({ request }) 
   const guide = await (await request.get("/llms.txt")).text();
   const home = await (await request.get("/")).text();
   expect(home).toContain('"@type":"WebSite"');
+  expect(home).toContain('name="msvalidate.01"');
   expect((await request.get("/admin/analytics/")).status()).toBe(404);
   for (const path of ["/account/", "/unsubscribe/"]) {
     expect(await (await request.get(path)).text()).toContain('name="robots" content="noindex');
@@ -77,6 +78,11 @@ test("all crossings are discoverable in the static export", async ({ request }) 
     expect(html).toContain('rel="canonical" href="' + canonical + '"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain("Pacific time");
+    if (process.env.TIMETABLE_DATE) {
+      expect(sitemap).toContain(`<loc>${canonical}</loc>\n<lastmod>${process.env.TIMETABLE_DATE}</lastmod>`);
+      expect(html).toContain(`data-timetable="${process.env.TIMETABLE_DATE}"`);
+      expect(html).toContain(`<time dateTime="${process.env.TIMETABLE_DATE}"`);
+    }
     expect(html).toContain('property="og:image"');
   }
 });
@@ -90,4 +96,19 @@ test("page views and navigation no longer send first-party analytics", async ({ 
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Schedule").click();
   await expect(page.getByTestId("pair-picker")).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test("the production timetable opens on a narrow screen without JavaScript", async ({ browser }) => {
+  test.skip(!process.env.TIMETABLE_DATE, "Production export only");
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+  try {
+    await page.goto("/trip/seattle-bremerton/");
+    const schedule = page.locator("details[data-timetable]");
+    await schedule.locator("summary").click();
+    await expect(schedule.locator("h3 time").first()).toBeVisible();
+    await expect(schedule.locator("li time, section p").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  } finally {
+    await page.close();
+  }
 });
