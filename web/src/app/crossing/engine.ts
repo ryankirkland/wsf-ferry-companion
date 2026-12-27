@@ -1,4 +1,5 @@
-import { apronPose } from "./patrol";
+import { jointFloats, solveGait } from "./gait";
+import { apronPose, bowStep } from "./patrol";
 import { clouds } from "./clouds";
 import { ripples } from "./ripples";
 import type { Sections } from "./sections";
@@ -59,6 +60,9 @@ export function engine(
     throw Error("Insufficient WebGL texture size");
   const device = gpu(gl);
   const track = course(data.points);
+  const joints = new Float32Array(jointFloats);
+  let previousTime = 0;
+  let inboard: number | undefined;
   const patrol = new Float32Array(20);
   const rand = random(23);
   device.texture(
@@ -136,6 +140,7 @@ export function engine(
     view: number,
     rotation: Rotation,
     density: number,
+    seeking = false,
   ) {
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
@@ -174,7 +179,14 @@ export function engine(
     waves(time);
     // Deep links start at different points in the patrol. Keep its
     // cadence independent of playback speed after the scene loads.
-    apronPose(time + watchStart, speed, patrol);
+    inboard = bowStep(
+      speed,
+      seeking ? undefined : inboard,
+      time - previousTime,
+    );
+    previousTime = time;
+    apronPose(time + watchStart, inboard, patrol);
+    solveGait(patrol, joints);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {
@@ -193,6 +205,7 @@ export function engine(
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);
+        if (u["joints[0]"]) gl.uniform4fv(u["joints[0]"], joints);
         if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrol);
         gl.uniform1f(u.speed ?? null, speed);
         gl.uniform1i(u.streets ?? null, 9);

@@ -20,6 +20,7 @@ export function playback(
       choose(view);
     }
   });
+  let seeking = false;
   const control = {
     get view() {
       return view;
@@ -31,6 +32,7 @@ export function playback(
     reset: rotation.reset,
     speed: params.get("pause") === "1" ? 0 : 1,
     seek(value: number) {
+      seeking = true;
       seconds = value;
       progress.value = String(seconds);
     },
@@ -105,6 +107,7 @@ export function playback(
           canvas.style.opacity = "1";
         if (
           control.speed === 0 &&
+          !seeking &&
           previous === seconds &&
           previousView === control.view &&
           previousYaw === yaw &&
@@ -122,7 +125,16 @@ export function playback(
         const { view, fade } = shot(seconds, control.view);
         canvas.style.opacity = String(control.speed ? fade : 1);
         progress.value = String(seconds);
-        scene.draw(seconds, time, resolution, view, rotation.current, density);
+        scene.draw(
+          seconds,
+          time,
+          resolution,
+          view,
+          rotation.current,
+          density,
+          seeking,
+        );
+        seeking = false;
         if (!control.speed) return;
         // Shader compilation and first uploads can stall the initial frames.
         // Don't permanently select the low tier based on startup latency.

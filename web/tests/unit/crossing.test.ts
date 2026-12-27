@@ -4,7 +4,8 @@ import { centerDolphin } from "@/app/crossing/dolphin";
 import { uphillBlocks, uphillPoint, junctions } from "@/app/crossing/uphill";
 import { galleryLevels, galleryReturns } from "@/app/crossing/gallery";
 import { dockFrontage } from "@/app/crossing/dockFrontage";
-import { apronPose, patrolPose } from "@/app/crossing/patrol";
+import { jointFloats, solveGait, shin, thigh } from "@/app/crossing/gait";
+import { apronPose, bowStep, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
 import {
   holdingLanes,
@@ -1420,7 +1421,7 @@ test("a speed change cannot combine a second step with the stern patrol", () => 
   for (let frame = 0; frame < 1200; frame++) {
     const dt = frame / 60;
     const { speed } = track.at(47.74 + dt);
-    const pose = apronPose(12 + dt, speed);
+    const pose = apronPose(12 + dt, bowStep(speed, undefined, 0));
     for (const boot of [0, 8]) {
       if (Math.min(pose[boot + 3]!, pose[boot + 7]!) > 0.0001)
         throw Error("Both feet off the apron");
@@ -1429,17 +1430,111 @@ test("a speed change cannot combine a second step with the stern patrol", () => 
   }
 });
 
+test("the bow watch steps at walking pace even when the ship accelerates instantly", () => {
+  expect(bowStep(8, undefined, 0)).toBe(1);
+  expect(bowStep(8, 0.35, 0)).toBe(0.35);
+  for (const target of [0, 1]) {
+    let step = 1 - target;
+    for (let frame = 1; frame <= 60; frame++) {
+      step = bowStep(8 * target, step, 1 / 60);
+      expect(Math.abs(step - target)).toBeCloseTo(1 - frame / 60, 5);
+    }
+  }
+});
+
+test("knees stay connected, soles clear the deck and each landing has support", () => {
+  const joints = new Float32Array(jointFloats);
+  const previous = joints.slice();
+  for (let frame = 0; frame <= 54 * 60; frame++) {
+    solveGait(apronPose(frame / 60, Math.min(1, frame / 60)), joints);
+    for (const base of [0, 20]) {
+      const size = base === 0 ? 0.986 : 1.021;
+      const heading = (base === 0 ? 3.83159 : 0.69) + joints[base + 3]!;
+      let support = false;
+      for (const k of [-1, 1]) {
+        const j = base + 8 + 4 * k;
+        const pitch = joints[j + 3]!;
+        const clearance =
+          joints[j + 1]! +
+          size *
+            ((pitch < 0 ? 0.186 : -0.084) * Math.sin(pitch) -
+              0.091 * Math.cos(pitch));
+        if (clearance < -0.00001) throw Error("Sole below deck");
+        if (clearance < 0.00001) support = true;
+        const lower = Math.hypot(
+          joints[j + 4]! - joints[j]!,
+          joints[j + 5]! - joints[j + 1]!,
+          joints[j + 6]! - joints[j + 2]!,
+        );
+        const upper = Math.hypot(
+          joints[base]! + k * 0.094 * size * Math.cos(heading) - joints[j + 4]!,
+          joints[base + 1]! - joints[j + 5]!,
+          joints[base + 2]! +
+            k * 0.094 * size * Math.sin(heading) -
+            joints[j + 6]!,
+        );
+        if (!(
+          Math.abs(lower - shin * size) < 0.00001 &&
+          Math.abs(upper - thigh * size) < 0.00001
+        ))
+          throw Error("Leg changed length");
+        if (
+          frame &&
+          Math.hypot(
+            joints[j + 4]! - previous[j + 4]!,
+            joints[j + 5]! - previous[j + 5]!,
+            joints[j + 6]! - previous[j + 6]!,
+          ) > 0.055
+        )
+          throw Error("Knee jumped at frame " + frame);
+      }
+      if (!support) throw Error("No support");
+    }
+    previous.set(joints);
+  }
+});
+
+test("the stern boots leave room for each other during pivots", () => {
+  const joints = new Float32Array(jointFloats);
+  for (const start of [13, 18.21, 36, 41.21]) {
+    for (let frame = 0; frame <= 82; frame++) {
+      solveGait(apronPose(start + frame / 60, 1), joints);
+      // Find a separating axis for the two oval boot profiles.
+      let gap = -Infinity;
+      for (let axis = 0; axis < Math.PI; axis += Math.PI / 60) {
+        let separation = 0,
+          radii = 0;
+        for (const j of [4, 12]) {
+          const angle = axis - 3.83159 - joints[j + 7]!;
+          const forward = Math.sin(angle);
+          const centre =
+            joints[j]! * Math.cos(axis) +
+            joints[j + 2]! * Math.sin(axis) +
+            0.986 * 0.051 * forward;
+          separation += j === 4 ? centre : -centre;
+          radii += 0.986 * Math.hypot(0.072 * Math.cos(angle), 0.14 * forward);
+        }
+        gap = Math.max(gap, Math.abs(separation) - radii);
+      }
+      if (!(gap > 0.005))
+        throw Error("Boots overlap at " + (start + frame / 60));
+    }
+  }
+});
+
 test("alternates landings while the stern watch keeps moving through each step", () => {
   for (const start of [13, 36]) {
     const direction = start === 13 ? -1 : 1;
     const origin = direction < 0 ? 0 : -3.44;
-    for (let beat = 1; beat <= 8; beat++) {
-      const t = start + 1.36 + beat * 0.465;
-      const pose = apronPose(t, 5);
+    for (let beat = 1; beat <= 6; beat++) {
+      const t = start + 1.36 + beat * 0.55;
+      const pose = apronPose(t, 1);
       expect(pose.length).toBe(20);
-      expect(pose[0]! - pose[4]!).toBeCloseTo(beat % 2 ? -0.43 : 0.43);
-      expect(pose[16]).toBeCloseTo(origin + direction * (beat - 0.5) * 0.43);
-      const travel = apronPose(t + 0.01, 5)[16]! - apronPose(t - 0.01, 5)[16]!;
+      expect(pose[0]! - pose[4]!).toBeCloseTo((beat % 2 ? -1 : 1) * (3.44 / 6));
+      expect(pose[16]).toBeCloseTo(
+        origin + direction * (beat - 0.5) * (3.44 / 6),
+      );
+      const travel = apronPose(t + 0.01, 1)[16]! - apronPose(t - 0.01, 1)[16]!;
       expect(direction * travel).toBeGreaterThan(0.018);
     }
   }

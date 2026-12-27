@@ -7,17 +7,7 @@ uniform vec4 patrol[5];
 mat2 watchRotation(float yaw){
  return mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
 }
-vec4 footPose(float e,int foot){
- vec4 pose=patrol[(e<0.?0:2)+foot];
- // Compensate the stagger of the standing stance once each boot
- // turns into the line of travel. Otherwise one side always leads.
- if(e<0.){
-   float aligned=smoothstep(.22,.84,max(pose.z,-pose.z-.69));
-   vec2 heading=watchRotation(pose.z)*vec2(.636537,-.771246);
-   pose.xy+=heading*(float(foot)-.5)*.208*.986*aligned;
- }
- return pose;
-}
+uniform vec4 joints[10];
 vec2 watchFacing(float e){
  return e*vec2(-.636537,.771246);
 }
@@ -35,8 +25,48 @@ void hinge(inout vec3 arm,inout vec3 normal,vec2 joint,float angle){
  arm.zy=joint+bend*(arm.zy-joint);
  normal.zy=bend*normal.zy;
 }
+// Transport the trouser rings along the two bones. Blend their axes
+// across the kneecap and cuff, keeping the sole rigid about the ankle.
+void watchLeg(inout vec3 p,inout vec3 norm,float e,int foot,vec4 pelvis){
+ int j=(e<0.?1:6)+2*foot;
+ vec4 ankle=joints[j],knee=joints[j+1];
+ float k=2.*float(foot)-1.,size=watchScale(e);
+ vec3 base=vec3(watchPost(e).x,2.92,watchPost(e).y);
+ vec2 facing=watchFacing(e),across=vec2(facing.y,-facing.x);
+ vec2 side=watchRotation(pelvis.w)*across;
+ vec3 hip=pelvis.xyz+vec3(side.x,0.,side.y)*(k*.094*size);
+ vec3 rest=(p-base)/size;
+ float y=rest.y;
+ vec2 offset=vec2(dot(rest.xz,across),dot(rest.xz,facing));
+ vec3 n=vec3(dot(norm.xz,across),norm.y,dot(norm.xz,facing));
+ float shift=.026*sin((e<0.?3.83159:.69)*7.);
+ vec2 centre=vec2(k*.124+shift,k*(e<0.?-.104:.065));
+ vec2 radial=offset-centre;
+ vec2 sole=watchRotation(ankle.w)*vec2(radial.y,y-.091);
+ vec2 horizontal=watchRotation(knee.w)*(across*radial.x+facing*sole.x);
+ vec3 boot=ankle.xyz+size*vec3(horizontal.x,sole.y,horizontal.y);
+ vec2 bn=watchRotation(ankle.w)*n.zy;
+ vec2 flatNormal=watchRotation(knee.w)*(across*n.x+facing*bn.x);
+ vec3 bootNormal=vec3(flatNormal.x,bn.y,flatNormal.y);
+ centre=mix(centre,vec2(k*.104,centre.y+.026),smoothstep(.24,.473,y));
+ radial=offset-mix(centre,vec2(k*.094,0.),smoothstep(.524,.907,y));
+ vec3 axis=mix(ankle.xyz,knee.xyz,clamp((y-.091)/.382,0.,1.));
+ axis=mix(axis,hip,max(0.,(y-.473)/.434));
+ vec3 up=normalize(mix(knee.xyz-ankle.xyz,hip-knee.xyz,smoothstep(.392,.579,y)));
+ side=watchRotation(mix(knee.w,pelvis.w,smoothstep(.19,.907,y)))*across;
+ vec3 front=normalize(cross(vec3(side.x,0.,side.y),up));
+ vec3 lateral=cross(up,front);
+ float cuff=smoothstep(.145,.24,y);
+ p=base+mix(boot,axis+size*(radial.x*lateral+radial.y*front),cuff);
+ norm=normalize(mix(bootNormal,mat3(lateral,up,front)*n,cuff));
+}
 void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  float e=sign(p.z);
+ vec4 pelvis=joints[e<0.?0:5];
+ if(part==${surface.leftLeg}||part==${surface.rightLeg}){
+   watchLeg(p,norm,e,int(foot),pelvis);
+   return;
+ }
  vec2 origin=watchPost(e);
  vec2 local=p.xz-origin;
  float h=p.y-2.92;
@@ -44,39 +74,21 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  vec2 glance=glanceAt(t,4.91+2.44*e);
  float scan=glance.x+.043*sin(t*1.37);
  float listen=smoothstep(.61,.94,cos(.49*t+.32*sin(.86*t)));
- vec4 left=footPose(e,0),rightBoot=footPose(e,1);
- vec4 stepPose=mix(left,rightBoot,foot);
- vec4 belt=(left+rightBoot)*.5;
- float gait=mix(stepPose.z,belt.z,smoothstep(.13,.88,h));
- if(e<0.)gait=mix(gait,patrol[4].y,smoothstep(.81,1.51,h));
- float walk=abs(left.x-rightBoot.x);
- // Suppress radio use throughout a walk, including double support.
- float moving=smoothstep(.21,.77,max(belt.z,-belt.z-.69));
- float stride=dot(patrol[0].xy-patrol[1].xy,watchRotation(belt.z)*watchFacing(e))*moving;
+ float yaw=e<0.?.5*(patrol[0].z+patrol[1].z):0.;
+ float moving=smoothstep(.21,.77,max(yaw,-yaw-.69));
+ float stride=dot(patrol[0].xy-patrol[1].xy,watchRotation(yaw)*watchFacing(e))*moving;
  listen*=1.-moving;
- float upper=smoothstep(.72,1.38,h);
- float shoulder=.34*glance.y+.062*sin(t*.51)-.36*stride;
- float turn=gait+upper*shoulder;
- // Keep the radio aligned with the cheek while listening.
- if(part==${surface.watch})turn+=smoothstep(1.49,1.61,h)*(.74-.64*listen)*scan;
- mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
- vec2 slide=stepPose.xy;
- if(e<0.)belt.x=patrol[4].x;
- vec2 hips=belt.xy+watchRotation(belt.z)*vec2(-.771246,-.636537)*(left.w-rightBoot.w)*.54*moving;
- float knee=max(0.,1.-abs(h-.48)*2.7);
- local+=watchFacing(e)*(.88*stepPose.w*knee);
- if(e<0.&&(part==${surface.leftLeg}||part==${surface.rightLeg})){
-   vec2 facing=watchFacing(e);
-   float along=dot(local,facing);
-   float pivot=(foot-.5)*(-.208)*watchScale(e);
-   float pitch=mix(patrol[4].z,patrol[4].w,foot)*(1.-smoothstep(.11,.29,h));
-   vec2 boot=watchRotation(pitch)*vec2(along-pivot,h-.091);
-   local+=facing*(boot.x+pivot-along);
-   // Raise the ankle only enough to clear the toe or heel.
-   float tip=max(.0,-.19*sin(pitch))+.09*max(.0,sin(pitch));
-   p.y=2.92+.091+boot.y+max(.0,tip-stepPose.w);
- }
- p.y-=.038*walk*walk*smoothstep(.17,.87,h);
+ float upper=smoothstep(.91,1.38,h);
+ // Delay the shoulders slightly relative to the legs and let the
+ // elbows follow through after each heel strike.
+ float swing=stride-.95*(patrol[0].w-patrol[1].w)*moving;
+ float shoulder=(.34*glance.y+.062*sin(t*.51))*(1.-.86*moving)+.21*swing;
+ float facingYaw=e<0.?patrol[4].y:0.;
+ float chest=facingYaw+shoulder;
+ float lead=clamp(.64*(facingYaw-yaw),-.35,.35);
+ float turn=mix(pelvis.w,chest,upper);
+ if(part==${surface.watch})turn+=smoothstep(1.49,1.61,h)*(lead+(.74-.64*listen)*scan*(1.-.78*moving)-.17*swing);
+ mat2 rot=watchRotation(turn);
  float balance=.5*loadShift(t,2.3*e);
  vec2 sway=vec2(.092*balance,.016*cos(t*.82))*(1.-.75*moving);
  p.y+=upper*(.007*sin(t*1.53)-.018*abs(balance));
@@ -95,18 +107,25 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    float elbowDrop=1.-smoothstep(.09,.94,listen);
    float wristDrop=1.-smoothstep(.18,1.,listen);
    if(part==${surface.freeArm}){
-     hinge(arm,norm,vec2(.048,1.398),-.94*stride);
+     float bend=1.-smoothstep(1.08,1.16,arm.y);
+     hinge(arm,norm,vec2(-.032,1.146),bend*(.08*moving-.19*stride));
+     hinge(arm,norm,vec2(.048,1.398),-.46*swing);
    }else{
-   if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.07*wristDrop);
-   if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-1.53*elbowDrop);
-   hinge(arm,norm,vec2(.048,1.398),-.18*shoulderDrop+.56*stride);
+   if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.58*wristDrop);
+   if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-2.23*elbowDrop);
+   hinge(arm,norm,vec2(.048,1.398),-.18*shoulderDrop+.34*swing);
    }
+   rot=watchRotation(chest);
+   upper=1.;
    norm.xz=norm.x*across+norm.z*facing;
    local=size*(arm.x*across+arm.z*facing);
    p.y=2.92+size*arm.y;
  }
- p.xz=origin+rot*local+mix(slide,hips,smoothstep(.13,.89,h))+upper*sway;
- p.y+=stepPose.w*(1.-smoothstep(.1,.82,h));
+ // The jacket and neck already lean forward in the rest mesh.
+ // Straighten under the loaded hip and ease forward at push-off.
+ float posture=moving*(.044-.055*stride*stride);
+ p.xz=origin+pelvis.xz+rot*local+upper*(sway-posture*(watchRotation(yaw)*watchFacing(e)));
+ p.y+=pelvis.y-.907*watchScale(e);
  norm.xz=rot*norm.xz;
 }
 `;
