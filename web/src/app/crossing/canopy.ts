@@ -3,7 +3,7 @@ import { random, type Gpu } from "./gpu";
 
 // Bake branch coverage and local illumination once. Each column holds a
 // separate tree, with the crown at the top of the canvas.
-export const canopyColumns = 12;
+export const canopyColumns = 15;
 export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
   const rand = random(731);
   const canvas = document.createElement("canvas");
@@ -89,6 +89,31 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
     ctx.beginPath();
     ctx.rect(4, 4, 248, 508);
     ctx.clip();
+    if (i >= 12) {
+      // Low shoreline thickets grow from several stems. Separate sprays
+      // overlap down to ground level, leaving gaps between their tips.
+      for (let j = 0; j < 23; j++) {
+        const x = 31 + rand() * 193;
+        const y =
+          453 -
+          (0.38 + 0.62 * rand()) *
+            (368 - 1.95 * Math.abs(x - (i - 12) * 45 - 81));
+        const root = 128 + (x - 128) * 0.58;
+        branch(root, 512, x, y, 3);
+        for (let k = 0; k < 36; k++) {
+          const t = rand();
+          const light = 48 + 65 * rand() + t * 71;
+          spray(
+            root + (x - root) * t + rand() * 39 - 20,
+            501 + (y - 501) * t,
+            12 + rand() * 15,
+            light,
+          );
+        }
+      }
+      ctx.restore();
+      continue;
+    }
     if (i >= 8) {
       mature(i);
       ctx.restore();

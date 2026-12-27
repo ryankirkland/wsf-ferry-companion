@@ -69,6 +69,28 @@ float elevation(vec2 p,float d){
  }
  return height;
 }
+float bankLevel(vec2 p,float d){
+ float detailHeight=max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ if(p.x>800.&&p.x<12500.){
+   // Keep ungraded rock outcrops off the prepared house pads.
+   float plot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+   float bluff=smoothstep(.37,.76,n(p*.039)*.68+.32*n(p*.011));
+   detailHeight+=bluff*2.53*smoothstep(1.,10.,d)*(1.-smoothstep(12.,30.,d));
+   detailHeight*=1.-smoothstep(.16,.82,plot);
+ }
+ return elevation(p,d)+(inTown(p)?0.:detailHeight);
+}
+// Interpolate the actual land triangle under small plants. Sampling
+// relief at the stem alone can bury a crown between two high vertices.
+float bankRoot(vec2 p){
+ float cell=10.*qualityStep;
+ vec2 base=floor(p/cell)*cell;
+ vec2 f=(p-base)/cell;
+ if(f.x+f.y>1.){base+=cell;cell=-cell;f=1.-f;}
+ vec2 east=base+vec2(cell,0.),south=base+vec2(0.,cell);
+ return bankLevel(base,shore(base))*(1.-f.x-f.y)+
+        bankLevel(east,shore(east))*f.x+bankLevel(south,shore(south))*f.y;
+}
 out vec3 world;
 centroid out vec3 detail;
 `;
@@ -81,13 +103,7 @@ void main(){
  vec2 grid=vec2(i%span,i/span+gl_VertexID%2);
  vec2 p=origin+grid*stepSize;
  float d=shore(p);
- float detailHeight=max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
- if(p.x>800.&&p.x<12500.){
-   // Keep ungraded rock outcrops off the prepared house pads.
-   float plot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
-   detailHeight*=1.-smoothstep(.16,.82,plot);
- }
- float height=elevation(p,d)+(inTown(p)?0.:detailHeight);
+ float height=bankLevel(p,d);
  // Meet the fixed decks at their landward seams. Fade out the
  // procedural relief across the surrounding blocks.
  // Include both neighboring vertices on the coarsest 40 m grid.
@@ -135,6 +151,10 @@ void main(){
    drift*=.51+.49*smoothstep(.2,5.5,d+rocky*2.);
    float bank=smoothstep(3.,8.,d-gravel*6.+rocky*4.);
    c=mix(drift,c*(.76+.43*n(p*.092)),bank);
+   // Broken patches of wrack, exposed rock and darker understory.
+   float cover=smoothstep(.19,.63,n(p*.037)+.32*(rocky-.5));
+   float lip=smoothstep(2.,13.,d+4.*rocky-4.*gravel);
+   c=mix(c,trees*(.5+.69*rocky),lip*cover*(1.-smoothstep(19.,44.,d))*.92);
    // Outside the ferry shadow map, sample the developed lot in
    // the direction of the sun at the height of a wall and a ridge.
    vec2 yard=(p+vec2(4000,12000))/vec2(32768,16384);
@@ -239,8 +259,9 @@ void main(){
      parcel=.04;
  }
  bool distant=stepSize>30.*qualityStep;
- bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||density<.13||
+ bool bankGrowth=p.x>800.&&p.x<12500.&&d<38.&&density>.085;
+ bool shrubs=bankGrowth||city<.55&&(d<16.+seed*11.||parcel>.28);
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
@@ -264,8 +285,9 @@ void main(){
  if(p.x>800.&&p.x<12500.&&d<110.){
    float patchAge=smoothstep(.24,.71,n(p*.015+vec2(62.,19.)));
    if(shrubs){
-     float hedge=(2.9+seed*8.3)*(.54+.76*patchAge);
-     h=max(h,hedge*smoothstep(5.,16.,d)*(1.-smoothstep(.49,.93,parcel))*
+     float hedge=(3.4+seed*9.4)*(.64+.83*patchAge);
+     if(bankGrowth)h*=smoothstep(2.,10.,d);
+     h=max(h,hedge*smoothstep(2.,12.,d)*(1.-smoothstep(.49,.93,parcel))*
        (1.-smoothstep(1300.,1750.,dist)));
    }else h*=mix(.53,1.16,patchAge);
  }
@@ -276,23 +298,33 @@ void main(){
  float rise=elevation(toward,shore(toward))-elevation(p,d);
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
  if(!urban)exposure*=.72+.28*smoothstep(.16,.82,stand+.32*vigor);
+ bool thicket=bankGrowth&&(seed<.37||d<7.||stand<.22);
+ if(thicket)h*=.73+.27*vigor;
  float width=h*(broad?1.05+.52*n(p*.41):(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
+ if(thicket)width*=.97+.32*stand;
  vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
  vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
  vec2 center=p+lean*.145*h*uv.y*uv.y;
- world=vec3(center.x,elevation(p,d)-(urban?.55:2.)+h*uv.y,center.y)+axis*(uv.x-.5)*width;
- detail=vec3(uv,broad?-seed:seed);
+ float root=elevation(p,d)-(urban?.55:2.);
+ if(bankGrowth&&dist<1250.){
+   vec2 foot=p+axis.xz*(uv.x-.5)*width;
+   root=bankRoot(thicket?foot:p)-min(.83,.095*h);
+ }
+ world=vec3(center.x,root+h*uv.y,center.y)+axis*(uv.x-.5)*width;
+ detail=vec3(uv,thicket?-2.-seed:broad?-seed:seed);
  gl_Position=project(world);
 }`;
 const crown = `
 in vec3 world;
 centroid in vec3 detail;
 uniform sampler2D foliage;
+float plantSeed(){return detail.z< -1.5?-detail.z-2.:abs(detail.z);}
 vec4 foliageSample(){
- float seed=abs(detail.z);
+ float seed=plantSeed();
  bool broad=detail.z<0.;
  float variant=floor(fract(seed*37.4)*(broad?3.:9.));
- if(broad)variant+=5.;
+ if(detail.z< -1.5)variant+=12.;
+ else if(broad)variant+=5.;
  else if(variant>=5.)variant+=3.;
  float u=fract(seed*21.2)<.5?detail.x:1.-detail.x;
  // Branch spacing varies with the stand. Keep the root and crown
@@ -314,7 +346,7 @@ const needles =
 flat in float exposure;
 out vec4 color;
 void main(){
- float x=detail.x*2.-1.,y=detail.y,seed=abs(detail.z);
+ float x=detail.x*2.-1.,y=detail.y,seed=plantSeed();
  float dist=length(world-eye);
  bool broad=detail.z<0.;
  vec4 leaf=foliageSample();
