@@ -8,11 +8,8 @@
   letter-spacing: .17em;
 }
 
-.vessel {
-  display: block;
-  width: 100%;
-  transform-origin: 50% 90%;
-}
+.vessel { transform-origin: 50% 90%; }
+.vessel svg { display: block; width: 100%; }
 
 .sketch {
   stroke: var(--ink);
@@ -42,15 +39,15 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .hull path, .decks path, .bridge path {
-    animation: draw .46s ease-out var(--phase, 0s) backwards;
+    animation: draw .46s ease-out backwards;
   }
-  .decks path { animation-delay: calc(var(--phase, 0s) + .13s); }
-  .bridge path { animation-delay: calc(var(--phase, 0s) + .29s); }
+  .decks path { animation-delay: .13s; }
+  .bridge path { animation-delay: .29s; }
   .bridge circle, .windows {
-    animation: reveal .35s ease-out calc(var(--phase, 0s) + .4s) backwards;
+    animation: reveal .35s ease-out .4s backwards;
   }
   .paint {
-    animation: colorIn .36s ease-in-out calc(var(--phase, 0s) + .82s) backwards;
+    animation: colorIn .36s ease-in-out .82s backwards;
   }
   @keyframes draw {
     from { stroke-dasharray: 1; stroke-dashoffset: 1; }
@@ -62,9 +59,9 @@
   }
   @keyframes colorIn { from { opacity: 0; } to { opacity: 1; } }
 
-  .vessel { animation: sail 3.2s ease-in-out var(--phase, 0s) infinite var(--loader-motion, running); }
-  .wake path:first-child { animation: swell 1.6s linear var(--phase, 0s) infinite var(--loader-motion, running); }
-  .wake path:last-child { animation: ripple .8s linear var(--phase, 0s) infinite var(--loader-motion, running); }
+  .vessel { animation: sail 3.2s ease-in-out infinite var(--loader-motion, running); }
+  .wake path:first-child { animation: swell 1.6s linear infinite var(--loader-motion, running); }
+  .wake path:last-child { animation: ripple .8s linear infinite var(--loader-motion, running); }
 
   @keyframes sail {
     0%, 100% { transform: translate(-2%, 1px) rotate(-.65deg); }

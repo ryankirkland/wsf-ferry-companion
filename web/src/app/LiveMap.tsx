@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LoadingStart } from "@/components/chrome/LoadingFerry";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { TopBar } from "@/components/chrome/TopBar";
 import { BoatFab } from "@/components/nav/BoatFab";
@@ -30,7 +29,6 @@ const mapViewModule = import("@/components/MapView");
 
 const MapView = dynamic(() => mapViewModule.then((m) => m.MapView), {
   ssr: false,
-  loading: () => <LoadingVeil gone={false} />,
 });
 
 // Reached only via a marker click, and it drags the trip engine with it;
@@ -45,7 +43,7 @@ export default function Home() {
   const { mode, pref, setPref } = useMode();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const fleet = useFleet();
-  const loadingStart = useRef<number | null>(null);
+  const [mapLoading, setMapLoading] = useState(true);
 
   // Deep link: trip pages link vessel chips to /?vessel=<id>. Honor it
   // once the fleet is in hand (window.location keeps the static-export
@@ -87,9 +85,9 @@ export default function Home() {
 
   return (
     <main className={styles.stage} data-live-map="">
-      <LoadingStart.Provider value={loadingStart}>
-        <MapView mode={mode} fleet={fleet} onVesselClick={onVesselClick} />
-      </LoadingStart.Provider>
+      {/* Keep the prerendered drawing alive across hydration and map startup. */}
+      <LoadingVeil gone={!mapLoading} />
+      <MapView mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
       <TopBar pref={pref} onModeChange={setPref} />
       <BoatFab vessels={fleet.snapshot?.vessels} selectVessel={onVesselClick} />
       {selected && (

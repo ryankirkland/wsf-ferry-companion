@@ -14,10 +14,12 @@ export function MapView({
   fleet,
   ambient = false,
   onVesselClick,
+  onLoadingChange,
 }: {
   mode: Mode;
   fleet: FleetUpdate;
   ambient?: boolean;
+  onLoadingChange?: (loading: boolean) => void;
   onVesselClick?: (id: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -34,10 +36,17 @@ export function MapView({
     if (fleet.snapshot) controllerRef.current?.applySnapshot(fleet.snapshot.vessels);
   }, [fleet.snapshot, state.ready, controllerRef]);
 
+  // The live page owns a persistent loader. Ambient mounts this view directly.
+  useEffect(() => {
+    onLoadingChange?.(!state.ready && !state.failed);
+  }, [onLoadingChange, state.ready, state.failed]);
+
   return (
     <div className={styles.wrap}>
       <div ref={containerRef} className={styles.map} data-testid="map-container" />
-      <LoadingVeil gone={state.ready} failed={state.failed} onRetry={retry} />
+      {(!onLoadingChange || state.failed) && (
+        <LoadingVeil gone={state.ready && !state.failed} failed={state.failed} onRetry={retry} />
+      )}
       {state.ready && <StalenessBanner feedState={fleet.feedState} lastGoodAt={fleet.lastGoodAt} />}
       {state.ready && !ambient && (
         <RoutePanel

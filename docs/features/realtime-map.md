@@ -69,11 +69,12 @@ LoadingFerry draws Chimacum's hull, decks, wheelhouses and windows once,
 then adds color within the same inline SVG. The geometry follows the Olympic
 profile used for Chimacum (vessel 74). Vector artwork keeps the loader sharp
 on high-density screens without fetching or decoding the vessel card PNG.
-The hull rolls
-gently over two scrolling wave layers. The dynamic import and map initialization
-share a start time per visit so the drawing continues across the handoff.
+The hull rolls gently over two scrolling wave layers. LiveMap keeps one
+veil mounted from static HTML through hydration and
+map initialization so delayed scripts cannot restart the drawing. MapView
+reports loading changes and owns retry. Ambient uses its own local veil.
 Map readiness dismisses the veil immediately and pauses the looping motion.
-Reduced motion shows a static boat throughout. LoadingVeil still owns retry and failure messages.
+Reduced motion shows a static boat throughout.
 
 ## The boats ARE the drawings now (2026-08-18)
 

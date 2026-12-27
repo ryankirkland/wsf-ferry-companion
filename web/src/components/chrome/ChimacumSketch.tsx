@@ -48,7 +48,7 @@ const wheelhouse = (
 );
 
 export const chimacumSketch = (
-  <svg className={styles.vessel} viewBox="0 0 548 130" fill="none" aria-hidden="true">
+  <svg viewBox="0 0 548 130" fill="none" aria-hidden="true">
     <g className={styles.sketch}>
       <g className={styles.hull}>{strokes(hull)}</g>
       <g className={styles.decks}>{strokes(decks)}</g>

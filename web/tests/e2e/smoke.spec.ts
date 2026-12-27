@@ -37,22 +37,32 @@ async function interceptClassDrawing(page: Page) {
 
 test("the map page loads, draws the fleet, and switches modes", async ({ page }) => {
   await interceptData(page);
-  // Capture the short drawing sequence even on fast map loads.
-  await page.addInitScript(() => {
-    document.addEventListener("animationstart", ({ target }) => {
-      if (target instanceof SVGPathElement && target.hasAttribute("pathLength") &&
-          target.closest('[data-testid="loading-ferry"]') && getComputedStyle(target).visibility === "visible") {
-        document.documentElement.dataset.ferryDrawing = "started";
-      }
-    });
+  // Hold hydration until the static loader has drawn and filled the ferry.
+  let resume!: () => void;
+  const scripts = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route("**/*.js", async (route) => {
+    if (route.request().resourceType() === "script") await scripts;
+    await route.continue();
   });
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-ferry-drawing", "started");
+  await page.goto("/", { waitUntil: "commit" });
+  const loader = page.getByTestId("loading-ferry");
+  const initialLoader = await loader.elementHandle();
+  try {
+    await expect(loader).toBeVisible();
+    await loader.evaluate(async (el) => {
+      const drawing = el.getAnimations({ subtree: true }).filter((a) =>
+        a.effect?.getTiming().iterations === 1);
+      if (!drawing.length) throw new Error("Expected the ferry drawing to start");
+      await Promise.all(drawing.map((a) => a.finished));
+    });
+  } finally {
+    resume();
+  }
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes
   // with the veil once the map is up.
-  const loader = page.getByTestId("loading-ferry");
+  expect(await initialLoader.evaluate((el) => el.isConnected)).toBe(true);
   await expect(loader).toBeHidden({ timeout: 20_000 });
   await expect(loader.locator("img")).toHaveCount(0);
   const motion = () => loader.evaluate((el) =>
