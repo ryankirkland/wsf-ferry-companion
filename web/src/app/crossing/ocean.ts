@@ -285,7 +285,21 @@ void main(){
   }
   // Preserve contact reflections at both the hull and the shoreline.
   float separation=min(clearance,-coastDistance);
-  reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation)*(1.-pier));
+  float contact=1.-.94*smoothstep(36.,290.,separation)*(1.-pier);
+  // At low angles the tall downtown facade still fills part of the
+  // reflected hemisphere well beyond the piers. Spread that radiance
+  // over distant wave facets, leaving the near-field mirror intact.
+  float bay=smoothstep(18100.,20400.,p.x)*(1.-contact)*
+            (1.-smoothstep(900.,2050.,-coastDistance));
+  if(bay>.001){
+    vec2 ripple=vec2(.035,.22)*(crossBand+chop*.44+longBand*.65);
+    vec2 sampleAt=mid+ripple;
+    vec4 broken=textureLod(mirror,sampleAt,1.95);
+    float grey=dot(broken.rgb,vec3(.213,.715,.072));
+    broken.rgb=clamp((broken.rgb-grey)*1.57+grey,vec3(0.),vec3(broken.a));
+    land=mix(land,broken,.79*bay);
+  }
+  reflected+=(land.rgb-reflected*land.a)*(contact+.82*bay);
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
