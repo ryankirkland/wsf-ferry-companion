@@ -524,7 +524,8 @@ if(z>48.62&&z<49.2&&y>2.94){
  // smoothly beside the solid panel on the mezzanine.
  if(parked==0&&x>7.8&&x<11.1&&y>2.92&&y<7.3&&z<31.){
    float start=floor(p.z/2.18)*2.18;
-   float center=y>5.37?6.53:4.21;
+   float center=bayCenter(y);
+   float halfHeight=bayHalfHeight(y)+.213;
    float irradiance=0.;
    for(int i=-1;i<=2;i++){
      float station=start+float(i)*2.18;
@@ -535,7 +536,7 @@ if(z>48.62&&z<49.2&&y>2.94){
      float solid=gap.x/pow(1.+dot(gap,gap),1.5);
      irradiance+=solid*(.31+1.16*light)*(1.-smoothstep(2.18,4.36,abs(gap.z)));
    }
-   float daylight=irradiance*smoothstep(-.16,.55,y-center+.69);
+   float daylight=irradiance*(halfHeight/.686)*smoothstep(-.16,.55,y-center+halfHeight);
    c+=vec3(.83,.94,1.)*(pigment+.035)*daylight;
    if(material==${surface.clearcoat}){
      float opening=bayReflection(p,reflect(-view,normal));

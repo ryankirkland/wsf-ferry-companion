@@ -6,7 +6,12 @@ const depth = 0.093;
 const pitch = 2.18;
 const halfRun = 13;
 const radius = 0.213;
-const straightY = 0.473;
+// Lower apertures end a handspan above the car deck. The upper row
+// has a deeper sill. Both faces and their returns share these dimensions.
+const lowerCenter = 3.96,
+  upperCenter = 6.53;
+const lowerY = 0.723,
+  upperY = 0.473;
 const straightZ = 0.726;
 
 // Keep the end of the cutting field in the solid web between bays.
@@ -15,8 +20,10 @@ export const galleryCut = `
 bool galleryBay(float station,float y){
  return station<${(halfRun + 0.5) * pitch} && !(y>5.4&&abs(station-${3 * pitch})<1.03);
 }
+float bayCenter(float y){return y<5.37?${lowerCenter}:${upperCenter};}
+float bayHalfHeight(float y){return y<5.37?${lowerY}:${upperY};}
 float reveal(float station,float y){
- vec2 q=abs(vec2(mod(station+${pitch / 2},${pitch})-${pitch / 2},abs(y-5.37)-1.16))-vec2(${straightZ},${straightY});
+ vec2 q=abs(vec2(mod(station+${pitch / 2},${pitch})-${pitch / 2},y-bayCenter(y)))-vec2(${straightZ},bayHalfHeight(y));
  return length(max(q,0.))-${radius};
 }
 `;
@@ -40,7 +47,7 @@ export function galleryShell(yard: ReturnType<typeof shipyard>, side: number) {
   // The rolled lip is much shallower than the deck edge beams.
   // Bridge the inboard gap only at the solid deck levels and ends.
   for (const [y, h] of [
-    [3.12, 0.76],
+    [2.875, 0.27],
     [5.36, 0.41],
     [7.61, 0.72],
   ] as const)
@@ -68,17 +75,18 @@ export function galleryReturns(
   { quad }: ReturnType<typeof shipyard>,
   side: number,
 ) {
-  const profile: [number, number][] = [];
-  for (let corner = 0; corner < 4; corner++) {
-    const y = corner === 0 || corner === 3 ? straightY : -straightY;
-    const z = corner < 2 ? straightZ : -straightZ;
-    for (let i = 0; i <= 4; i++) {
-      const a = ((corner + i / 4) * Math.PI) / 2;
-      profile.push([y + radius * Math.cos(a), z + radius * Math.sin(a)]);
+  for (const level of [lowerCenter, upperCenter]) {
+    const straightY = level === lowerCenter ? lowerY : upperY;
+    const profile: [number, number][] = [];
+    for (let corner = 0; corner < 4; corner++) {
+      const y = corner === 0 || corner === 3 ? straightY : -straightY;
+      const z = corner < 2 ? straightZ : -straightZ;
+      for (let i = 0; i <= 4; i++) {
+        const a = ((corner + i / 4) * Math.PI) / 2;
+        profile.push([y + radius * Math.cos(a), z + radius * Math.sin(a)]);
+      }
     }
-  }
-  for (let bay = -halfRun; bay <= halfRun; bay++) {
-    for (const level of [4.21, 6.53]) {
+    for (let bay = -halfRun; bay <= halfRun; bay++) {
       if (level > 5 && Math.abs(bay) === 3) continue;
       const edge = (i: number, offset: number): Point => {
         const [y, z] = profile[i % profile.length]!;

@@ -201,7 +201,7 @@ export function southRail(
   for (let j = 0; j <= spans; j++) {
     const at = (j / spans - 0.5) * (w - 0.2);
     part(at, rail, 3.74, 0.128, 1.16, 0.134, verdigris);
-    if (j % 2 || j === 0) continue;
+    if (j % 2) continue;
     part(at, d / 2 + 0.32, 1.12, 0.55, 5.15, 0.58, 0x705942);
     part(at, d / 2 + 0.32, 3.7, 0.57, 0.12, 0.61, 0xb0a18a);
   }

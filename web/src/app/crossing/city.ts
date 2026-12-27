@@ -277,6 +277,14 @@ void main(){
      float grit=n((world.xz-vec2(21457.,-4450.))*26.);
      c*=(.89+.21*mottling)*(.84+.31*grit);
      c*=1.-.41*smoothstep(6.28,7.18,slip);
+     // Paired tire paths and salt picked up at the apron hinge.
+     float sweep=n(vec2(world.x*.068,world.z*.29));
+     float tyre=abs(abs(slip-2.74+.87*(sweep-.5))-.82+.17*(streak-.5));
+     float track=(1.-smoothstep(.12,.59,tyre))*(.41+.54*n(world.xz*.68));
+     float apron=1.-smoothstep(21472.,21492.,world.x);
+     float sediment=smoothstep(.45,.81,n(world.xz*.32)+.18*mottling);
+     c=mix(c,vec3(.54,.483,.385),.39*sediment*apron);
+     c*=1.-.19*track*apron;
    }else if(abs(world.x-21472.)<2.65&&abs(slip-9.5)<2.3&&world.y<4.04){
      float runoff=n(vec2(slip*7.3+world.x*3.1,world.y*.57));
      float post=length(vec2(abs(world.x-21472.)-1.6,abs(slip-9.5)-1.82));
@@ -374,7 +382,7 @@ void main(){
    c*=mix(vec3(.33,.51,.45),vec3(1.),wet)*(.8+.38*wear);
    bounce=max(bounce,.64+.27*edge);
  }
- bool walkPile=world.x>21336.&&world.x<21446.&&abs(world.z+4807.68-.011*(world.x-21391.))<.31;
+ bool walkPile=world.x>21335.62&&world.x<21446.&&abs(world.z+4807.68-.011*(world.x-21391.))<.31;
  bool outer56=world.x>21308.&&world.x<21448.&&
     (abs(abs(world.z+4831.)-20.84)<.30||
      (abs(world.x-21308.4)<.35&&abs(world.z+4831.)<20.5));
@@ -419,7 +427,7 @@ void main(){
  // glass, roller blinds share a setting within a single office.
  if(detail.z==14.){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
-   float along=abs(wall.x)>.5?world.z+4831.:world.x-21315.5;
+   float along=downtown?(abs(wall.x)>.5?world.z+4831.:world.x-21315.5):detail.x+facade.x*24.;
    float unit=floor(along/2.404);
    float office=n(vec2(floor(unit*.25)+.5,77.5));
    float pane=n(vec2(unit+.5,38.5));
@@ -432,7 +440,7 @@ void main(){
    vec3 behind=mix(vec3(.082,.115,.109)+.17*room,vec3(.62,.585,.49),blind);
    if(world.y<8.)behind+=vec3(.41,.247,.092)*smoothstep(.61,.81,room)*smoothstep(.37,.85,pane);
    c=mix(behind,reflected,.32+.44*fresnel+.14*pane);
-   if(world.y>11.5)c=mix(c,vec3(.56,.687,.736),.26+.21*pane);
+   if(downtown&&world.y>11.5)c=mix(c,vec3(.56,.687,.736),.26+.21*pane);
    c*=.73+.26*smoothstep(.0,.52,.5*facade.y-detail.y);
    bounce=max(.86,bounce);
  }else if(detail.z==12.){
@@ -588,6 +596,8 @@ void main(){
    vec3 stem=mix(vec3(.38,.34,.29),vec3(.59,.57,.52),facade.x);
    stem*=(.72+.33*wear+.16*variation)*(.84+.16*joint);
    stem*=.66+.34*smoothstep(.0,.31,abs(base-7.19));
+   // Lower basement courses receive much less light under the deck.
+   stem*=.39+.53*smoothstep(3.5,7.38,base);
    c=mix(stem,c,smoothstep(7.19,7.43,base));
    c*=.77+.23*smoothstep(.0,.15,fract(detail.y*3.));
  }
@@ -955,7 +965,7 @@ export function city(
       continue;
     }
     if (home) {
-      shoreHome(anchored(x, z), x, z, w, d, height, shade, angle);
+      shoreHome(anchored(x, z), x, z, w, d, height, shade, angle, !h);
       continue;
     }
     const mechanical =
