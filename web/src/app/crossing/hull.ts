@@ -1,5 +1,6 @@
 import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
+import { harborCruiser, tourFloat } from "./pier55";
 import { museumShip } from "./museum";
 import { pierVisitors } from "./riders";
 import { glazing } from "./glazing";
@@ -470,6 +471,8 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   museumShip(passengers);
   const westCount = passengers.vertices.length;
   pierVisitors(passengers, true);
+  harborCruiser(passengers);
+  tourFloat(passengers);
   const visitorStart = vessel.length + cars.length;
   const mesh = new Float32Array(visitorStart + passengers.vertices.length);
   mesh.set(vessel);
