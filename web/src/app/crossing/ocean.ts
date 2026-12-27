@@ -272,6 +272,17 @@ void main(){
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
+  // Short reflected paths retain individual panes, paint colours and
+  // timber bands. Anisotropic ripples interrupt the vertical image
+  // without averaging the wall and its shadow into the same grey.
+  float harbor=waterfront*max(pier,1.-smoothstep(25.,135.,-coastDistance));
+  if(harbor>.01){
+    vec2 facet=uv+scatter*vec2(.21,.36)+vec2(.004,.029)*crossBand;
+    vec4 quayImage=textureLod(mirror,facet,.48);
+    float grey=dot(quayImage.rgb,vec3(.213,.715,.072));
+    quayImage.rgb=clamp((quayImage.rgb-grey)*1.48+grey,vec3(0.),vec3(quayImage.a));
+    land=mix(land,quayImage,.78*harbor);
+  }
   // Preserve contact reflections at both the hull and the shoreline.
   float separation=min(clearance,-coastDistance);
   reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation)*(1.-pier));
@@ -284,7 +295,8 @@ void main(){
   body*=.66+.38*n(p*.009+time*.016);
   body=mix(body,vec3(.088,.224,.215),.31*sheltered);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+(waterfront*.16+pier*.32)*land.a));
+  c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
+      (waterfront*.16+pier*.32+harbor*.32)*land.a));
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);

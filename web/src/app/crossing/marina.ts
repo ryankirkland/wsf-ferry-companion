@@ -1,3 +1,4 @@
+import { random } from "./gpu";
 import type { boxes } from "./boxes";
 type Place = ReturnType<typeof boxes>["add"];
 
@@ -10,13 +11,23 @@ export function mooring(
   heading: number,
   seed: number,
 ) {
-  const sail = seed % 5 < 2;
-  const launch = !sail && seed % 3 === 2;
-  const fishing = !sail && seed % 3 === 0;
-  const length = launch ? 6.6 + 0.23 * (seed % 7) : 8 + (seed % 9) * 0.54;
-  const beam = 2.64 + (length - 8) * 0.19;
-  const canvas = [0x2e4359, 0x535c5a, 0x394f61, 0x66483e][seed % 4]!;
-  const paint = seed % 3 === 0 ? 0xe4e6e8 : 0xfffef2;
+  // Each slip gets a stable sequence. Spacings of 3, 5 or 9 in the
+  // original pier indices must not force a row of identical craft.
+  const next = random(
+    Math.imul(seed, 0x9e3779b1) ^ Math.round(x * 47 - z * 109),
+  );
+  const family = next();
+  const sail = family < 0.34,
+    launch = family >= 0.34 && family < 0.53,
+    fishing = family >= 0.53 && family < 0.71;
+  const length = launch ? 6.48 + next() * 1.64 : 7.56 + 4.18 * next();
+  const beam = 2.57 + (length - 8) * 0.18;
+  const canvas = [0x243f61, 0x535c5a, 0x577882, 0x7f473f, 0xc4b598][
+    Math.floor(next() * 5)
+  ]!;
+  const paint = [0xe4e6e8, 0xfffef2, 0xddd7c4][Math.floor(next() * 3)]!;
+  const hull = next() < 0.34 ? canvas : paint;
+  if (next() < 0.41) heading += Math.PI;
   function part(
     u: number,
     y: number,
@@ -39,14 +50,14 @@ export function mooring(
       taper,
     );
   }
-  const freeboard = launch ? 0.77 : sail ? 0.94 : 1.21 + 0.12 * (seed % 5);
+  const freeboard = launch ? 0.77 : sail ? 0.94 : 1.12 + 0.53 * next();
   part(
     -length * 0.09,
     (freeboard - 0.37) / 2,
     length * 0.82,
     freeboard + 0.37,
     beam,
-    seed % 4 ? paint : canvas,
+    hull,
   );
   part(-length * 0.09, 0.28, length * 0.823, 0.13, beam + 0.06, 0x293840);
   for (let i = 0; i < 5; i++) {
@@ -57,7 +68,7 @@ export function mooring(
       length * 0.039,
       freeboard + 0.08,
       w,
-      seed % 4 ? paint : canvas,
+      hull,
     );
   }
   part(
@@ -134,7 +145,7 @@ export function mooring(
   part(0, freeboard + 0.77, 0.392 * length, 0.39, beam * 0.75, 0x273d48, 0.17);
   part(0, freeboard + 0.98, 0.37 * length, 0.13, beam * 0.73, paint);
   if (sail) {
-    const mast = length * 1.24;
+    const mast = length * (1.07 + 0.32 * next());
     part(
       0.104 * length,
       freeboard + 0.99 + mast / 2,
@@ -154,6 +165,7 @@ export function mooring(
         paint,
       );
   } else {
+    const flybridge = next() < 0.58;
     part(
       -length * 0.295,
       freeboard + 0.62,
@@ -175,13 +187,13 @@ export function mooring(
     part(
       0.038 * length,
       freeboard + 1.48,
-      (seed % 3 === 1 ? 0.42 : 0.28) * length,
+      (flybridge ? 0.42 : 0.28) * length,
       0.15,
       beam * 0.76,
       paint,
     );
     part(0, freeboard + 1.72, 0.39, 0.44, 0.36, paint);
-    if (seed % 3 === 1) {
+    if (flybridge) {
       part(
         0.02 * length,
         freeboard + 1.88,
@@ -257,7 +269,7 @@ export function fastFerry(add: Place) {
     }
     part(0.52, side * 4.16, 1.9, 19.4, 0.19, 0.46, blue);
     part(0, side * 4.11, 2.17, 19.84, 0.22, 0.14, navy);
-    for (let j = 0; j < 10; j++) {
+    for (let j = 1; j < 10; j++) {
       const u = -5.96 + j * 1.32;
 
       part(u, side * 3.91, 2.87, 1.34, 0.36, 0.22, blue);
@@ -280,14 +292,38 @@ export function fastFerry(add: Place) {
     part(3, side * 2.5, 5.15, 4, 1.25, 0.86, 0x9ba8a5, 0.33);
   }
   part(0.82, 0, 1.94, 19.6, 8.32, 0.64, white);
-  part(0.13, 0, 3.3, 14.15, 7.69, 2.19, white, -0.066);
+  // Split the forward saloon into narrower stations so the windscreen
+  // wraps onto the sides above the two exposed wave-piercing bows.
+  part(0.79, 0, 3.3, 12.83, 7.69, 2.19, white, -0.066);
+  for (let i = 0; i < 6; i++) {
+    const u = -5.75 - i * 0.24;
+    const width = 7.69 - 3.24 * ((i + 0.5) / 6) ** 1.51;
+    part(u, 0, 3.3, 0.245, width, 2.19, white, -0.066);
+  }
   for (const side of [-1, 1]) {
-    for (let j = 0; j < 10; j++) {
+    for (let j = 1; j < 10; j++) {
       const u = -5.96 + j * 1.32;
       part(u, side * 3.68, 3.67, 1.23, 0.42, 1.12, glass);
       part(u + 0.64, side * 3.74, 3.67, 0.083, 0.34, 1.42, white);
     }
-    part(0.28, side * 3.88, 4.33, 13.76, 0.18, 0.19, navy);
+    part(0.78, side * 3.88, 4.33, 12.84, 0.18, 0.19, navy);
+    for (let i = 0; i < 2; i++) {
+      const u = -6.72 + i * 0.77,
+        v = side * (2.77 + i * 0.71);
+      part(u, v, 3.68, 1.09, 0.33, 1.12, glass, 0, side * 0.745);
+      part(u, v, 4.34, 1.12, 0.35, 0.16, navy, 0, side * 0.745);
+      part(
+        u - 0.36,
+        v - side * 0.34,
+        3.67,
+        0.065,
+        0.38,
+        1.24,
+        white,
+        0,
+        side * 0.745,
+      );
+    }
     part(-3, side * 1.99, 5.66, 3.97, 0.29, 1, glass);
     for (const u of [-4.73, -3.51, -2.29, -1.17])
       part(u, side * 2.15, 5.66, 0.092, 0.11, 1.15, white);
@@ -295,12 +331,22 @@ export function fastFerry(add: Place) {
       part(-8.77 + j * 0.91, side * 3.93, 2.72, 0.067, 0.075, 1.04, white);
     part(-5.58, side * 3.93, 3.23, 6.47, 0.081, 0.074, white);
   }
-  for (let j = -3; j <= 3; j++)
-    part(-7.06, j * 1.12, 3.74, 0.25, 0.095, 1.36, white);
+  for (let j = -2; j <= 2; j++)
+    part(-7.2, j * 1.12, 3.74, 0.25, 0.095, 1.36, white);
   for (let j = -2; j <= 2; j++)
     part(-5.17, j * 0.944, 5.66, 0.11, 0.09, 1.13, white);
-  part(0.25, 0, 4.57, 14.88, 8.15, 0.37, white);
-  part(-7, 0, 3.74, 0.17, 7.56, 1.12, glass);
+  part(0.98, 0, 4.57, 13.42, 8.15, 0.37, white);
+  for (let i = 0; i < 6; i++)
+    part(
+      -5.86 - 0.27 * i,
+      0,
+      4.57,
+      0.28,
+      8.15 - 3.44 * ((i + 0.5) / 6) ** 1.52,
+      0.37,
+      white,
+    );
+  part(-7.1, 0, 3.74, 0.17, 4.76, 1.12, glass);
   part(-3, 0, 5.41, 4.19, 4.16, 1.46, white);
   // Faceted forward windows wrap onto the wheelhouse sides.
   for (let j = -2; j <= 2; j++) {
