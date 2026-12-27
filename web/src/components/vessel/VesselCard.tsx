@@ -103,7 +103,8 @@ export function VesselCard({
   }, []);
 
   const status = statusLine(fix);
-  const liveCrossing = onScenicRoute(fix);
+  const island = onScenicRoute(fix, 3);
+  const liveCrossing = island || onScenicRoute(fix);
   const leftAt = fix.left ? soundClock(new Date(fix.left)) : null;
   const departureLateMin = departureLateMinutes(fix);
   const eta = fix.eta && fix.state === "underway" ? soundClock(new Date(fix.eta)) : null;
@@ -130,7 +131,7 @@ export function VesselCard({
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>
       </div>
       {dim && <p className={styles.klass}>{dim.class} class
-        {modelFor(fix.id)?.name === fix.name && <> · <a href={`/crossing/?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
+        {modelFor(fix.id)?.name === fix.name && <> · <a href={`/crossing/${island ? "bainbridge/" : ""}?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
           {liveCrossing ? "Follow in 3D" : "Preview in 3D"}
         </a></>}
       </p>}

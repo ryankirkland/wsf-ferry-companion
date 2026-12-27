@@ -280,3 +280,12 @@ test("a short phone can scroll expanded sailings and still close the vessel", as
   await close.click();
   await expect(card).toHaveCount(0);
 });
+
+test("Bainbridge map card pins the vessel on the island crossing", async ({ page }) => {
+  await interceptData(page, buildDay(Date.now()));
+  await page.goto("/?vessel=32");
+  await expect(page.getByTestId("vessel-card").getByRole("link", { name: "Follow in 3D" })).toHaveAttribute(
+    "href", "/crossing/bainbridge/?vessel=32&v=3&live=1",
+    { timeout: 20_000 },
+  );
+});

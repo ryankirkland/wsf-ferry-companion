@@ -337,3 +337,61 @@ test("map clock and live crossing work without WebGL and restore the simulation"
   await expect(drawing).toHaveAccessibleName(/MV Wenatchee/);
   await expect(position).toHaveValue("830");
 });
+
+test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illustrated view", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  const west = {
+    id: 37,
+    name: "Wenatchee",
+    lat: 47.600767,
+    lon: -122.445712,
+    heading: 265,
+    speed: 13.1,
+    state: "underway",
+    insvc: true,
+    age_s: 5,
+    dep: 7,
+    arr: 3,
+    routes: ["sea-bi"],
+  };
+  const east = {
+    ...west,
+    id: 32,
+    name: "Tacoma",
+    dep: 3,
+    arr: 7,
+    lat: 47.622478,
+    lon: -122.509103,
+    state: "docked",
+  };
+  await page.route("**/data/fleet.json", (r) =>
+    r.fulfill({
+      json: {
+        v: 1,
+        generated_at: new Date().toISOString(),
+        vessels: [east, west],
+      },
+    }),
+  );
+  await page.goto("/crossing/bainbridge/");
+  const ferry = page.getByLabel("Follow ferry");
+  await expect(ferry).toHaveValue("37");
+  await expect(page.getByText("Seattle → Bainbridge")).toBeVisible();
+  const slider = page.getByRole("slider");
+  await expect(slider).toBeDisabled();
+  await expect(slider).toHaveAttribute("max", "2100");
+  await page.goto("/crossing/bainbridge/?vessel=32&live=1&v=3");
+  await expect(ferry).toHaveValue("32");
+  await expect(page.getByText("Bainbridge → Seattle")).toBeVisible();
+  await expect(page.getByText(/Docked/)).toBeVisible();
+  await page.getByRole("button", { name: "Simulation" }).click();
+  await expect(slider).toBeEnabled();
+  await expect(page.getByLabel("Ferry model")).toHaveValue("32");
+  await page.goto("/crossing/bainbridge/?vessel=74&live=1");
+  await expect(page.getByText("Waiting for a current report")).toBeVisible();
+  await expect(ferry).toHaveValue("74");
+});

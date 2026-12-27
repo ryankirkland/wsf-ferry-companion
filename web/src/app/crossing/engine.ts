@@ -17,7 +17,7 @@ import { camera, nearPlane } from "./camera";
 import { wake } from "./wake";
 import { ferry } from "./hull";
 import { forest, type Apply } from "./forest";
-import { course } from "./course";
+import { course, type Motion } from "./course";
 import { gpu, random } from "./gpu";
 import { plane, ocean } from "./ocean";
 
@@ -27,7 +27,7 @@ export function engine(
   gl: WebGL2RenderingContext,
   watchStart = 0,
 ) {
-  const device = gpu(gl);
+  const device = gpu(gl, data.line.terminal === 3);
   try {
     return createScene(canvas, gl, device, data, watchStart);
   } catch (error) {
@@ -42,7 +42,7 @@ function createScene(
   data: Awaited<ReturnType<typeof geography>>,
   watchStart: number,
 ) {
-  const track = course(data.points);
+  const track = course(data.points, data.line.seconds, data.line.westbound);
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
   let inboard: number | undefined;
@@ -78,7 +78,14 @@ function createScene(
   const selectShip = ferry(gl, device, overflow?.[6]),
     foam = wake(gl, device, track);
   const plantings: number[] = [];
-  const towns = city(gl, device, data.blocks, data.sections, plantings);
+  const towns = city(
+    gl,
+    device,
+    data.blocks,
+    data.sections,
+    plantings,
+    data.harborScene,
+  );
   const terrain = forest(gl, device, data.blocks, plantings, data.land);
   const mirror = device.texture(2, 800, 450, null);
   // Four reductions cover a 16-pixel footprint in the reflection pass.
@@ -129,7 +136,7 @@ function createScene(
     density: number,
     seeking = false,
     light: Mode = "day",
-    motion?: { reverse: boolean; speed: number },
+    motion?: Motion,
     model: Model = kitsapModel,
   ) {
     if (light !== lastLight) {

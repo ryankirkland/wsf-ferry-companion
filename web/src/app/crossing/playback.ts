@@ -1,13 +1,14 @@
-import { kitsapModel, modelFor, type Model } from "@/lib/data/ferry-models";
+import type { CrossingRoute } from "./routes";
+import { modelFor, type Model } from "@/lib/data/ferry-models";
 import type { Mode as Light } from "@/lib/time/sound-time";
 import { advance, type Sailing } from "./live";
-import { course, type Point } from "./course";
+import { course, type Motion, type Point } from "./course";
 import { orbit } from "./orbit";
 import { geography } from "./geography";
 import { illustrate } from "./Sound";
 import type { engine } from "./engine";
 import { pacing } from "./pacing";
-import { duration, clamp } from "./course";
+import { clamp } from "./course";
 import { shot, views } from "./camera";
 
 export type Mode = "loading" | "ready" | "lost" | "unavailable" | "failed";
@@ -18,7 +19,9 @@ export function playback(
   report: (mode: Mode) => void,
   choose: (view: number) => void,
   points: Point[],
+  line: CrossingRoute,
 ) {
+  const duration = line.seconds;
   const params = new URLSearchParams(location.search);
   let seconds = clamp((Number(params.get("t")) || 0) / duration) * duration;
   let view = Number(params.get("v") ?? -1);
@@ -26,18 +29,18 @@ export function playback(
   const abort = new AbortController();
   const rotation = orbit(canvas, abort.signal, () => {
     if (view === -1) {
-      view = shot(seconds, -1).view;
+      view = shot(seconds, -1, duration).view;
       choose(view);
     }
   });
   let seeking = false;
-  const route = course(points);
+  const route = course(points, duration, line.westbound);
   let light: Light = "day";
   let fix: Sailing | null | undefined;
-  let motion: { reverse: boolean; speed: number } | undefined;
+  let motion: Motion | undefined;
   let distance: number | undefined;
   let saved = seconds;
-  let model = kitsapModel;
+  let model: Model = line.simulation;
   const control = {
     setModel(next: Model) {
       if (model !== next) {
@@ -58,7 +61,7 @@ export function playback(
         motion = undefined;
       } else if (fix === undefined) {
         saved = seconds;
-        motion = { reverse: false, speed: 0 };
+        motion = { reverse: line.westbound, speed: 0 };
       }
       if (
         next?.id !== fix?.id ||
@@ -127,7 +130,7 @@ export function playback(
     release();
     running = true;
     status(reason);
-    illustrate(illustration, seconds, time);
+    illustrate(illustration, seconds, time, duration);
     progress.value = String(seconds);
     last = 0;
   }
@@ -171,7 +174,7 @@ export function playback(
       }
       const [{ engine }, data] = await Promise.all([
         import("./engine"),
-        geography(signal),
+        geography(signal, points, line),
       ]);
       if (signal.aborted) return;
       scene = engine(canvas, data, gl, seconds - time + 12);
@@ -207,10 +210,18 @@ export function playback(
           dt,
           dt && wasPlaying ? distance : undefined,
         );
+        const blend =
+          distance === undefined || !wasPlaying || !dt || fix.docked
+            ? 1
+            : 1 - Math.exp(-dt / 4);
+        const east = motion?.east ?? 0,
+          south = motion?.south ?? 0;
         distance = Math.min(route.length, step.distance);
         seconds = route.secondsAt(distance);
         motion = {
           reverse: fix.reverse,
+          east: east + (fix.east - east) * blend,
+          south: south + (fix.south - south) * blend,
           speed: distance === route.length ? 0 : step.speed,
         };
       } else if (motion) motion.speed = 0;
@@ -220,9 +231,10 @@ export function playback(
 
     if (!scene) {
       if (running && (control.speed || dirty)) {
-        illustration.style.transform = motion?.reverse ? "scaleX(-1)" : "";
+        illustration.style.transform =
+          (motion?.reverse ?? line.westbound) ? "scaleX(-1)" : "";
         illustration.toggleAttribute("data-stopped", motion?.speed === 0);
-        if (!loading) illustrate(illustration, seconds, time);
+        if (!loading) illustrate(illustration, seconds, time, duration);
         progress.value = String(seconds);
         dirty = false;
       }
@@ -264,7 +276,7 @@ export function playback(
       previousZoom = zoom;
       previous = seconds;
       previousView = control.view;
-      const { view, fade } = shot(seconds, control.view);
+      const { view, fade } = shot(seconds, control.view, duration);
       canvas.style.opacity = String(
         control.speed && fix === undefined ? fade : 1,
       );

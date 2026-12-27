@@ -355,7 +355,7 @@ void main(){
   // The shoreline mask ends at dry land. At overwater piers, use
   // the roof atlas to estimate the short path from wave to facade.
   float pier=0.;
-  if((length(p-vec2(80.,-150.))<580.||
+  if((length(p-westOrigin-vec2(80.,-150.))<580.||
       (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.))&&clearance>0.){
     vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
     vec2 probe=p+chop*.74+g*1.73;
@@ -439,7 +439,7 @@ void main(){
   // A short march toward the sun catches pier decks, pilings and
   // roofs outside the moving hull shadow. Vary the receiver within
   // a texel with the slope of each wave to soften the tidal boundary.
-  float boundary=min(length(p-vec2(80.,-150.))-620.,
+  float boundary=min(length(p-westOrigin-vec2(80.,-150.))-620.,
     max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
   vec3 dockLight=vec3(1.);
   if(boundary<0.){

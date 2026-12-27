@@ -5,11 +5,16 @@ import type { Gpu } from "./gpu";
 export const roofProjection = `
 uniform bool overhead;
 uniform bool westernMap;
+#ifdef EAGLE_HARBOR
+const vec2 westOrigin=vec2(8550.,-6700.);
+#else
+const vec2 westOrigin=vec2(0.);
+#endif
 vec2 overheadUV(vec2 p){
- return westernMap?p/vec2(2048.,4096.)+.5:(p-vec2(21500.,-4950.))/4096.+.5;
+ return westernMap?(p-westOrigin)/vec2(2048.,4096.)+.5:(p-vec2(21500.,-4950.))/4096.+.5;
 }
 vec2 district(vec2 p){
- vec2 texel=p.x<10000.?p+vec2(1024.,2048.):p-vec2(17404.,-6998.);
+ vec2 texel=p.x<10000.?p-westOrigin+vec2(1024.,2048.):p-vec2(17404.,-6998.);
  return texel/vec2(6144.,4096.);
 }
 `;

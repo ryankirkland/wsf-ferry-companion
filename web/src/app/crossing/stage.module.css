@@ -49,6 +49,9 @@
 .bar small {
   color: #bdd0d6;
 }
+.bar small a:last-child {
+  float: right;
+}
 .bar small {
   display: block;
   margin-top: 0.8rem;
