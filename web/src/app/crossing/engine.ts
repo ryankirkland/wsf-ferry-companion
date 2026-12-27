@@ -5,6 +5,7 @@ import { ripples } from "./ripples";
 import type { geography } from "./geography";
 import { spray } from "./spray";
 import { lens } from "./lens";
+import { brakingWash } from "./brakingWash";
 import { breaker } from "./breaker";
 import { shadows } from "./sunlight";
 import type { Rotation } from "./orbit";
@@ -108,6 +109,7 @@ function createScene(
   const waves = ripples(gl, device);
   const shadowPass = shadows(gl, device);
   const droplets = spray(gl, device);
+  const braking = brakingWash(gl, device);
   const bowWave = breaker(gl, device);
   const expose = lens(gl, device);
   const water = device.program(plane, ocean);
@@ -130,7 +132,7 @@ function createScene(
     const outputHeight = Math.round(canvas.clientHeight * density);
     if (canvas.width !== outputWidth) canvas.width = outputWidth;
     if (canvas.height !== outputHeight) canvas.height = outputHeight;
-    const { x, z, dx, dz, speed } = track.at(seconds);
+    const { x, z, dx, dz, speed, s: distance } = track.at(seconds);
     const {
       x: ex,
       z: ez,
@@ -219,7 +221,8 @@ function createScene(
         gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
-        if (speed > 0.45) bowWave(apply, speed);
+        if (speed > 0.025 && speed < 4.2) braking(apply);
+        if (speed > 0.7) bowWave(apply, speed, distance);
         const hullSpray = speed > 1 && scale >= 0.75;
         const parkSpray = x < 1100;
         if (hullSpray || parkSpray)

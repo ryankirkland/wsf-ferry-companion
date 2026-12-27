@@ -54,6 +54,21 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   await expect(camera).toHaveValue("5");
   await expect(position).toHaveValue("830");
   await camera.selectOption("3");
+  // Force the close approach while paused. This draws the low-speed
+  // screw wash and samples the pier depth atlas before the loop test.
+  await position.fill("3559");
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
+  await expect(camera).toBeVisible();
+  expect(
+    await canvas.evaluate((el) =>
+      (el as HTMLCanvasElement).getContext("webgl2")?.getError(),
+    ),
+  ).toBe(0);
   await page.getByLabel("Playback speed").selectOption("6");
   await position.fill("3599.9");
   await expect(position).toHaveValue("3599.9");

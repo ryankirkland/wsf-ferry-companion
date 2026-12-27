@@ -220,17 +220,12 @@ void main(){
    d+=swell.x*nearWeight/r.y;
    hit=eye+d*r;
   }
-  // Short pressure ridge around the flared bow. Re-evaluate the water
-  // intersection here so it occludes the hull at the actual waterline.
+  // Keep ray depth on the swell. The displaced bow sheet owns
+  // the pressure ridge, even for rays nearly parallel to the surface.
   vec2 ab=hit.xz-boat.xy;
   float station=dot(ab,boat.zw);
   float beam=abs(dot(ab,vec2(-boat.w,boat.z)));
-  float ridgeDistance=beam-7.6+.36*(station-48.);
-  float pressure=smoothstep(27.,46.,station)*(1.-smoothstep(50.,54.,station))*smoothstep(1.,7.,speed);
-  float bow=pressure*exp(-abs(ridgeDistance)*.58);
-  float foamNoise=n(hit.xz*1.5-time*.91);
-  d+=bow*(.28+.34*foamNoise)/r.y;
-  hit=eye+d*r;
+  float bow=0.;
   vec2 p=hit.xz;
   vec4 clip=project(hit);
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
@@ -475,41 +470,11 @@ void main(){
   }
   c=mix(c,vec3(.76,.8,.78),wash*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
-  // Foam wraps the shoulders and trails off in aerated streaks.
-  float front=max(station-49.,0.);
-  float edge=length(vec2(front,max(beam-6.6,0.)))-1.18;
-  edge-=clamp((49.-station)*.36,0.,4.28);
-  float bubbles=n(p*3.1-time)*.37+foamNoise*.38+n(p*.63+time)*.25;
-  float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
-  float aeration=smoothstep(.24,.7,.61*foamNoise+.39*bubbles);
-  breaker*=mix(.17+.92*aeration,1.,smoothstep(42.,49.,station));
-  c=mix(c,vec3(.25,.56,.53),breaker*.82);
-  c=mix(c,vec3(.94,.975,.93),min(.98,(bow+breaker)*smoothstep(.2,.65,bubbles)));
-  // Berthing thrust can be high even when vessel speed is low.
-  // Expand the jet independently of the distance covered by the hull.
-  // Near Seattle the leading screw brakes the approach.
-  float screw=boat.x>20000.?1.:-1.;
-  float range=screw*station-48.;
-  if(speed<4.2&&range>0.&&range<48.&&beam<19.){
-    float thrust=smoothstep(.01,.39,speed)*(1.-smoothstep(1.8,4.2,speed));
-    float lateral=dot(ab,vec2(-boat.w,boat.z));
-    float footprint=max(.23,d*.006);
-    vec2 jet=vec2(lateral,range+.018*range*range-time*3.9);
-    vec2 spin=vec2(n(jet*.33),n(jet*.49+33.))-.5;
-    jet+=spin*1.32;
-    float clouds=.52*n(jet*.57)+.34*n(jet*1.62)+.14*froth(jet,4.7,footprint);
-    float extent=abs(lateral+spin.x*3.4)/(3.6+.25*range);
-    float plume=thrust*exp(-extent*extent)*smoothstep(0.,2.7,range)*(1.-smoothstep(6.,47.,range));
-    float speck=froth(jet,14.3,footprint);
-    // A narrow lip of bubbles around each boil survives after the
-    // interior opens up. Carry the bubbles with the decelerating jet.
-    float film=smoothstep(.45,.79,clouds+.14*(speck-.5)+.057*plume);
-    float edgeAir=1.-smoothstep(.011,.105,abs(clouds+.08*(speck-.5)-.495));
-    float torn=froth(jet+spin*.77,2.76,footprint);
-    film=mix(film,max(film,.17+.6*torn),edgeAir*.74);
-    vec3 aerated=mix(vec3(.146,.302,.303),vec3(.79,.845,.83),film);
-    aerated*=dockLight*(.58+.25*speck+.22*direct);
-    c=mix(c,aerated,min(.92,plume*(.39+1.22*clouds+.16*edgeAir)));
+  // Only trail the torn remnants along the hull. A second layer
+  // across the pressure face would double the whitewater there.
+  if(bow>0.){
+    float grain=.57*n(p*2.7)+.43*n(p*1.3-time*.37);
+    c=mix(c,vec3(.78,.843,.832),min(.81,bow)*smoothstep(.24,.72,grain));
   }
   // At Colman the braking jet meets the ramp and divides. Measure
   // travel around the bow, then along the straight sides. The spent
@@ -524,7 +489,7 @@ void main(){
     float travel=path+.008*path*path;
     // A slower return stream carries the outer bubbles past the
     // fender. Give the two streams independent packet phases.
-    float drift=.115*tail+1.42*sin(.42*path-1.02*time+side*1.8);
+    float drift=.115*tail+1.78*(n(vec2(.15*path-.29*time,side*37.))-.5);
     vec2 uvJet=vec2(radial-drift+37.*side,(travel-2.55*time)*.66);
     vec2 rolls=vec2(n(uvJet*.29),n(uvJet*.218+11.))-.5;
     uvJet+=rolls*2.7+vec2(.32,.85)*n(uvJet*.74);
@@ -533,7 +498,7 @@ void main(){
     float spread=(radial-drift+rolls.x*3.8)/(2.1+.09*path);
     float backflow=exp(-spread*spread)*smoothstep(2.,13.,path)*(1.-smoothstep(22.,59.,path));
     backflow*=1.-smoothstep(20.,23.,beam);
-    backflow*=smoothstep(21376.,21401.,boat.x)*(.6+.4*smoothstep(.0,.42,speed));
+    backflow*=smoothstep(21376.,21401.,boat.x)*(.18+.62*smoothstep(.0,.84,speed));
     float rim=1.-smoothstep(.009,.092,abs(boil-.55));
     float spray=froth(uvJet,12.,footprint);
     float air=clamp(.13+smoothstep(.49,.78,boil+.24*(spray-.5))+.41*rim*spray,0.,1.);
