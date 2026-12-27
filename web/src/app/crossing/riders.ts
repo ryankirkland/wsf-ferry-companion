@@ -19,6 +19,7 @@ function figure(
   skinTone: number,
   watch = false,
   radio = false,
+  stance: "ready" | "rest" | "hip" = "ready",
 ) {
   const first = vertices.length;
   const c = Math.cos(angle),
@@ -45,8 +46,8 @@ function figure(
   const shift = 0.026 * Math.sin(angle * 7);
   for (const k of [-1, 1]) {
     const legStart = vertices.length;
-    const x = k * 0.124 + shift,
-      z = k * 0.065;
+    const x = k * (stance === "hip" ? 0.172 : 0.124) + shift,
+      z = k * (stance === "rest" ? -0.104 : 0.065);
     rod(
       at(x, 0.073, z - 0.04),
       at(x + 0.024 * k, 0.058, z + 0.16),
@@ -64,24 +65,36 @@ function figure(
     if (watch)
       for (let i = legStart + 9; i < vertices.length; i += 10)
         vertices[i] = k < 0 ? surface.leftLeg : surface.rightLeg;
-    const elbow = at(0.247 * k, 1.146, 0.092);
+    const hip = stance === "hip" && k === 1;
+    const down = stance === "rest" && (!radio || k === -1);
+    const elbow = hip
+      ? at(0.392, 1.17, -0.014)
+      : at(0.247 * k, 1.146, down ? -0.032 : 0.092);
     rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
     const raised = k === 1 && (radio || (!watch && angle < -0.8));
-    const hand = at(
-      k * 0.16,
-      raised ? 1.48 : watch ? 1.09 : 1.04,
-      raised ? 0.207 : watch ? 0.359 : 0.207,
-    );
+    const hand = hip
+      ? at(0.207, 1, 0.114)
+      : down
+        ? at(k * 0.26, 0.871, 0.064)
+        : at(
+            k * 0.16,
+            raised ? 1.48 : watch ? 1.09 : 1.04,
+            raised ? 0.207 : watch ? 0.359 : 0.207,
+          );
     const armStart = vertices.length;
     if (raised && radio) rod(hand, at(0.157, 1.64, 0.207), 0.035 * scale, boot);
     rod(elbow, hand, 0.067 * scale, coat, 8);
     rod(
       hand,
-      at(
-        k * 0.144,
-        raised ? 1.55 : watch ? 1.085 : 1.041,
-        raised ? 0.24 : watch ? 0.414 : 0.24,
-      ),
+      hip
+        ? at(0.181, 0.954, 0.146)
+        : down
+          ? at(k * 0.25, 0.794, 0.093)
+          : at(
+              k * 0.144,
+              raised ? 1.55 : watch ? 1.085 : 1.041,
+              raised ? 0.24 : watch ? 0.414 : 0.24,
+            ),
       scale * 0.048,
       skinTone,
     );
@@ -199,6 +212,7 @@ export function riders(yard: Yard) {
     0xe0b090,
     true,
     true,
+    "rest",
   );
   figure(
     yard,
@@ -241,7 +255,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     y: number,
     z: number,
     angle: number,
-    radio = false,
+    stance: "radio" | "hip" | "rest",
   ) {
     figure(
       yard,
@@ -252,14 +266,15 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       navy,
       0xbd8c69,
       true,
-      radio,
+      stance === "radio",
+      stance === "radio" ? "rest" : stance,
     );
   }
   if (seattle) {
-    attendant(21461, 3.55, -4443.7, 1.52, true);
-    attendant(21467, 3.55, -4456.24, 1.8);
-    attendant(21478, 3.55, -4443.97, 1.42);
-    attendant(21483, 3.55, -4512.3, 0.91);
+    attendant(21461, 3.55, -4443.7, 1.52, "radio");
+    attendant(21467, 3.55, -4456.24, 1.8, "hip");
+    attendant(21478, 3.55, -4443.97, 1.42, "rest");
+    attendant(21483, 3.55, -4512.3, 0.91, "rest");
   } else {
     for (const [u, v] of [
       [-5, 6.64],
@@ -271,7 +286,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         2.93,
         34 + Math.sin(0.84) * u + Math.cos(0.84) * v,
         u === -5 ? -1.09 : u === -7 ? -0.29 : -0.83,
-        u === -5,
+        u === -5 ? "radio" : u === -7 ? "rest" : "hip",
       );
     }
   }
