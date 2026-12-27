@@ -1,3 +1,4 @@
+import { uphillMarkings } from "./uphill";
 import { stones } from "./stones";
 import { unionMarkings } from "./unionStreet";
 import { avenueFrame } from "./alaskan";
@@ -87,14 +88,25 @@ float bankLevel(vec2 p,float d){
 }
 // Interpolate the actual land triangle under small plants. Sampling
 // relief at the stem alone can bury a crown between two high vertices.
-float bankRoot(vec2 p){
- float cell=10.*qualityStep;
+float triangleHeight(vec2 p,float cell){
  vec2 base=floor(p/cell)*cell;
  vec2 f=(p-base)/cell;
  if(f.x+f.y>1.){base+=cell;cell=-cell;f=1.-f;}
  vec2 east=base+vec2(cell,0.),south=base+vec2(0.,cell);
  return bankLevel(base,shore(base))*(1.-f.x-f.y)+
         bankLevel(east,shore(east))*f.x+bankLevel(south,shore(south))*f.y;
+}
+float bankRoot(vec2 p){return triangleHeight(p,10.*qualityStep);}
+float streetGrade(vec2 p){
+ // Use the same triangle as the road underneath the parked vehicles,
+ // signal poles and tree trunks. The roof atlas has no camera grid.
+ if(qualityStep>0.&&p.x>21715.&&p.x<22270.&&abs(p.y+4510.+.62*(p.x-21700.))<14.){
+   vec2 delta=abs(p-eye.xz);
+   float range=max(delta.x,delta.y);
+   float spacing=range<1250.?10.:(range<5000.?40.:120.);
+   return triangleHeight(p,spacing*qualityStep);
+ }
+ return elevation(p,shore(p));
 }
 out vec3 world;
 centroid out vec3 detail;
@@ -132,6 +144,7 @@ uniform sampler2D lots,rockContact;
 uniform vec2 stoneCenter;
 in vec3 world;
 ${unionMarkings}
+${uphillMarkings}
 centroid in vec3 detail;
 out vec4 color;
 void main(){
@@ -211,6 +224,7 @@ void main(){
      c*=1.-.57*min(1.,shade);
    }
    if(p.x>21330.&&p.y< -4980.)c=unionStreet(p,c);
+   if(p.x>21690.&&p.x<22265.&&p.y< -4494.&&p.y> -4868.)c=uphillStreet(p,c);
    if(p.x<0.){
      float beds=1.-smoothstep(0.,3.,max(abs(park.x)-15.,abs(park.y)-46.));
      c=mix(c,mix(paving,vec3(.19,.244,.124)*(.56+rocky),smoothstep(8.,11.,abs(park.x))),beds);
@@ -257,7 +271,7 @@ void main(){
    vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
    vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
    world=grove.xzy+grove.w*(vec3(0.,uv.y,0.)+axis*(uv.x-.5)*1.24);
-   if(grove.z<0.)world.y+=elevation(grove.xy,shore(grove.xy))-grove.z;
+   if(grove.z<0.)world.y+=streetGrade(grove.xy)-grove.z;
    bool scrub=grove.w<2.2&&grove.x<0.&&grove.y>20.;
    if(scrub)world.y-=.16*grove.w;
    detail=vec3(uv,(scrub?-2.:0.)-max(.001,n(grove.xy)));
@@ -378,7 +392,29 @@ void main(){
  float rise=elevation(toward,shore(toward))-elevation(p,d);
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
  if(!urban)exposure*=.72+.28*smoothstep(.16,.82,stand+.32*vigor);
+ // Shoreline lots retain individual conifers among the alders.
+ // Cluster them on headlands and keep low brush near the tide line.
+ // Parcel coverage keeps the trunks out of the waterfront houses.
  bool thicket=bankGrowth&&(seed<.37||d<7.||stand<.22);
+ if(bankGrowth){
+   float pocket=n(p*.026+vec2(18.4,7.6));
+   float mixAge=n(p*.218+vec2(73.,29.));
+   float inland=smoothstep(5.,18.,d);
+   float vigorBank=.47*mixAge+.34*pocket+.19*vigor;
+   bool evergreen=d>8.&&parcel<.44&&vigorBank>.51;
+   if(evergreen){
+     broad=false;
+     thicket=false;
+     float leader=smoothstep(.44,.78,vigorBank);
+     float growth=(7.2+leader*19.+5.8*seed)*(.36+.64*inland);
+     h=max(.67*h,growth*(1.-smoothstep(1250.,1650.,dist)));
+     exposure*=.84+.29*leader;
+   }else{
+     thicket=thicket||mixAge<.32||pocket<.24;
+     h*=mix(.48,1.31,smoothstep(.19,.79,mixAge+.37*(pocket-.5)));
+     exposure*=.69+.37*mixAge;
+   }
+ }
  if(southEnd&&urban){
    thicket=stand<.28||vigor<.23;
    h=thicket?1.88+2.17*seed:min(17.8,h*(.72+.76*vigor));

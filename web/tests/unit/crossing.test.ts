@@ -1,3 +1,4 @@
+import { uphillBlocks, uphillPoint, junctions } from "@/app/crossing/uphill";
 import { galleryLevels, galleryReturns } from "@/app/crossing/gallery";
 import { dockFrontage } from "@/app/crossing/dockFrontage";
 import { apronPose, patrolPose } from "@/app/crossing/patrol";
@@ -297,6 +298,45 @@ test("the waterfront street atlas contains two distinct mapped districts", () =>
     expect(paved).toBeGreaterThan(1000);
     expect(paved).toBeLessThan(60000);
   }
+});
+
+test("uphill crossings line up with the mapped approaches on both sides", () => {
+  const roads = gunzipSync(readFileSync("public/crossing/streets.gz"));
+  expect(junctions).toHaveLength(7);
+  for (const u of junctions) {
+    for (const offset of [-18, 0, 18]) {
+      const [x, z] = uphillPoint(u, offset);
+      const index = 4096 * Math.floor(z + 6800) + Math.floor(x - 18432);
+      expect(roads[index]).toBeGreaterThan(200);
+    }
+  }
+});
+
+test("street furniture and tree roots stay in the triangle-sampled grade corridor", () => {
+  const district = boxes();
+  const trees: number[] = [];
+  uphillBlocks(district, trees);
+  const { data } = district;
+  function check(x: number, z: number) {
+    expect(x).toBeGreaterThan(21715);
+    expect(x).toBeLessThan(22270);
+    expect(Math.abs(z + 4510 + 0.62 * (x - 21700))).toBeLessThan(14);
+  }
+  for (let i = 0; i < trees.length; i += 4) check(trees[i]!, trees[i + 1]!);
+  let cars = 0;
+  for (let i = 0; i < data.length; i += 14) {
+    check(data[i + 12]!, data[i + 13]!);
+    if (data[i + 3] !== 4.36) continue;
+    cars++;
+    // The body intersects the road at the common anchor of all three parts.
+    expect(data[i + 1]! - data[i + 4]! / 2).toBeLessThan(0);
+    for (const part of [14, 28]) {
+      expect(data.slice(i + part + 12, i + part + 14)).toEqual(
+        data.slice(i + 12, i + 14),
+      );
+    }
+  }
+  expect(cars).toBe(12);
 });
 
 test("Seattle roof triangles cover the mapped footprint and walls have finite normals", () => {

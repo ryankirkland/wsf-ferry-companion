@@ -188,6 +188,7 @@ export function engine(
         gl.uniform3f(u.forward ?? null, ax * c, s * sign, az * c);
         gl.uniform3f(u.right ?? null, -az, 0, ax);
         gl.uniform3f(u.up ?? null, -ax * s, c * sign, -az * s);
+        gl.uniform1f(u.qualityStep ?? null, reduced ? 4 : 1);
         gl.uniform1f(u.clipNear ?? null, clip);
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
