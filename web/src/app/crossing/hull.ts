@@ -165,10 +165,15 @@ void main(){
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
      environment=mix(environment,cloudsColor,.51+.38*rim);
      float band=smoothstep(.045,.115,abs(reflected.y-.21));
-     environment*=.68+.32*band;
+     float tint=pigment.g;
+     float horizonBand=smoothstep(.06,.35,reflected.y-.094*clouds);
+     environment*= (.52+.48*band)*(.56+.57*horizonBand);
+     environment+=vec3(.11,.126,.141)*smoothstep(.48,.69,clouds)*rim;
+     environment*=.67+tint;
      float defrost=abs(fract(y*15.)-.5);
      environment*=1.-.19*(1.-smoothstep(.007,.043,defrost))*(1.-smoothstep(9.,22.,length(eye-world)));
-     room=vec3(.027,.045,.054)+vec3(.065,.074,.077)*rim;
+     float pillar=1.-smoothstep(.024,.071,abs(fract((p.x+p.z)*.86+view.x*.23)-.5));
+     room=(.23* pigment+vec3(.045,.061,.067)*rim)*(1.-.68*pillar);
      fresnel=.107+.71*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel));
@@ -181,7 +186,14 @@ void main(){
  if(y<2.)ao*=.71+.29*smoothstep(-.1,.9,y);
  if(y<2.98&&y>2.81){
    float lanes=abs(fract((x-3.43)/2.21+.5)-.5);
-   ao*=1.-.64*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(42.,45.,z));
+   ao*=1.-.72*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
+   // Soft chassis contact follows the three tapering apron lanes.
+   float lane=clamp(floor(x/2.41),0.,2.);
+   float flank=sign(p.x);
+   float row=42.31-.21*lane+.24*flank+.25*sin(lane*2.+sign(p.x*p.z));
+   vec2 local=abs(vec2(x-1.2-2.41*lane,z-row));
+   float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
+   ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
  if(material==${surface.enamel}){
     float scuff=n(p.xy*42.)*.55+n(p.xy*9.)*.45;

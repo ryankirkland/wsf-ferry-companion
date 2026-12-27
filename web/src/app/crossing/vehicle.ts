@@ -17,9 +17,27 @@ export function car(
   // Rounded horizontal sections from rocker panel to roof crown.
   // Keep the long axis in vessel coordinates even for the stern row.
   function ring(h: number, w: number, l: number, r: number, shift = 0) {
-    return Array.from({ length: 16 }, (_, i): [number, number, number] => {
-      const quadrant = Math.floor(i / 4);
-      const theta = (quadrant + (i % 4) / 3) * Math.PI * 0.5;
+    return Array.from({ length: 20 }, (_, i): [number, number, number] => {
+      const quadrant = Math.floor(i / 5);
+      // Bow the previously straight spans between corner arcs. The
+      // center samples give the windscreen and roof a curved highlight.
+      if (i % 5 === 4) {
+        const rise = h > 0.32 && h < 0.97 ? 0.034 : 0;
+        if (quadrant % 2 === 0)
+          return [
+            x,
+            y + h + rise,
+            z +
+              shift +
+              (quadrant === 0 ? -1 : 1) * (l + Math.min(0.049, l * 0.086)),
+          ];
+        return [
+          x + (quadrant === 1 ? -1 : 1) * (w + Math.min(0.022, w * 0.046)),
+          y + h,
+          z + shift,
+        ];
+      }
+      const theta = (quadrant + (i % 5) / 3) * Math.PI * 0.5;
       return [
         x +
           (quadrant === 0 || quadrant === 3 ? w - r : r - w) +
@@ -44,8 +62,13 @@ export function car(
   );
   const top = ring(suv ? 0.97 : 0.875, 0.735, suv ? 1.57 : 1.06, 0.294, -0.198);
   skin(
-    [waist, ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.256, -0.038), top],
-    glass,
+    [
+      waist,
+      ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.295, -0.038),
+      ring(suv ? 0.716 : 0.642, 0.815, suv ? 1.793 : 1.36, 0.334, -0.124),
+      top,
+    ],
+    0x182936 + (body % 5) * 0x09100c,
     m.windshield,
   );
   const crown = suv ? 1.086 : 0.988;
@@ -61,7 +84,7 @@ export function car(
     m.clearcoat,
   );
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
-  plate(x, 2.927, z, 1.91, 0.011, 4.44, 0x27292a);
+
   if (suv && body % 3 !== 0)
     plate(
       x,
@@ -186,6 +209,10 @@ export function car(
   }
   plate(x, y + 0.052, z - 2.357, 0.363, 0.147, 0.028, rail);
   plate(x, y - 0.176, z - 2.289, 1.53, 0.114, 0.102, dark);
+  if (!suv) {
+    plate(x, y + 0.27, z - 2.08, 1.04, 0.053, 0.094, body, m.clearcoat);
+    plate(x, y + 0.359, z - 1.66, 0.42, 0.042, 0.048, 0xab392b);
+  }
   if (suv) {
     plate(x, y + crown - 0.082, z - 1.785, 1.4, 0.065, 0.17, body, m.clearcoat);
     plate(x, y + crown - 0.102, z - 1.876, 0.51, 0.032, 0.023, 0x81221e);
