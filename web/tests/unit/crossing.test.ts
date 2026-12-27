@@ -2,6 +2,7 @@ import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
+import { boardingFloat, passengerPier } from "@/app/crossing/pier50";
 import { harborCruiser, tourFloat } from "@/app/crossing/pier55";
 import { museumShip } from "@/app/crossing/museum";
 import { terminals } from "@/app/crossing/harbor";
@@ -486,4 +487,21 @@ test("Pier 55 cruiser lies alongside its float and clear of the shed", () => {
   expect(Math.min(...coord(0, boat, 2))).toBeGreaterThan(
     Math.max(...coord(boat, yard.vertices.length, 2)),
   );
+});
+
+test("Pier 50 leaves open water under the shelter and connects to the float", () => {
+  const district = boxes();
+  passengerPier(district.add);
+  expect(district.data[1]! - district.data[4]! / 2).toBeGreaterThan(2);
+  const { add, data } = boxes();
+  boardingFloat(add, 21536, -4367, 2.586);
+  expect(data.every(Number.isFinite)).toBe(true);
+  const top = (index: number) =>
+    data[index * 14 + 1]! + data[index * 14 + 4]! / 2;
+  expect(top(0)).toBeCloseTo(3.31, 1);
+  expect(top(12)).toBeCloseTo(top(2));
+  expect(top(24)).toBeCloseTo(top(2));
+  for (let i = 0; i < data.length; i += 14) {
+    expect(data[i + 2]! + data[i + 5]! * 0.5).toBeLessThan(-4320);
+  }
 });

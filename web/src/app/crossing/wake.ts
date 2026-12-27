@@ -22,7 +22,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // staggered lobes. Use the parcel coordinate so each lobe stays
  // attached to the water released by the propeller.
  vec2 swirl=vec2(n(parcel*.29),n(parcel*.43+37.))-.5;
- parcel+=swirl*1.41;
+ // Alternating short rollers advect outwards from the shaft.
+ // Offset the two sides in phase without moving the entire front.
+ vec2 roller=vec2(x-.74*age*clamp(x,-1.,1.),distanceAtRelease+.54*x);
+ float curl=n(roller*vec2(1.07,.73)+swirl*.62)-.5;
+ parcel+=swirl*1.41+vec2(-.39,.79)*curl;
  float boil=n(parcel*vec2(.63,.35))*.61+n(parcel*1.24+age*.33)*.39;
  float shear=abs(x)-(3.4+.63*age);
  // Steep outside face and a longer back on each diverging breaker.
@@ -32,7 +36,7 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
  float convergence=1.-smoothstep(.015,.18,abs(boil+.33*swirl.x-.54));
  return load*(.32*exp(-d*.035)+energy*(
-    .025+crest*(.26+.84*overturn)+.37*convergence*overturn+
+    .025+crest*(.23+.77*overturn)*(.81+.69*curl)+.37*convergence*overturn+
     .56*smoothstep(.35,.81,boil)*(.21+.79*overturn)));
 }
 void main(){
@@ -55,7 +59,7 @@ void main(){
  vec2 dir=normalize(release.xy);
  released=release.zw;
  float w=34.+max(0.,a.z)*.32;
- float u=float(gl_InstanceID+gl_VertexID%2)/72.-1.;
+ float u=float(gl_InstanceID+gl_VertexID%2)/96.-1.;
  // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
  float x=u*w*(.152+.848*u*u*u*u);
@@ -68,7 +72,7 @@ void main(){
  relief=rise;
  slope=vec3(0.,1.,0.);
  if(abs(x)<20.&&a.z>88.&&age<15.){
-   float delta=.22;
+   float delta=.16;
    float left=displacement(x-delta,a.z,released.x,age,a.w);
    float right=displacement(x+delta,a.z,released.x,age,a.w);
    float speed=max(.45,7.5*a.w);
@@ -272,6 +276,9 @@ void main(){
  float tornLip=jetZone*(1.-smoothstep(.009,.063,abs(rupture-.51)));
  foam*=1.-.63*splitFilm;
  foam+=tornLip*(.26+.59*threads+.47*vein);
+ // Thin interlocking streaks at the edges of newly released bubbles.
+ float fringeLine=1.-smoothstep(.008,.05,abs(strands+.11*gradient.x-.52));
+ foam+=jetZone*fringeLine*(.17+.51*tuft+.45*seam);
  float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
@@ -342,7 +349,7 @@ export function wake(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 144);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 192);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };
