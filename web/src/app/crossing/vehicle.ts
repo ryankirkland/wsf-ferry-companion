@@ -88,7 +88,7 @@ export function car(
   const cabEnd = vertices.length;
   // Roof accessories and black glass panels break up the silhouette
   // of the first row seen from the gallery.
-  if (!suv && Math.abs(z) > 40 && body % 2 === 0) {
+  if (!suv && Math.abs(z) > 40 && Math.abs(x) > 4.5) {
     plate(
       x,
       y + crown + 0.005,
@@ -125,7 +125,7 @@ export function car(
   }
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
 
-  if (suv && !pickup && body % 3 !== 0)
+  if (suv && !pickup && body % 4 === 0)
     plate(
       x,
       y + crown + 0.009,

@@ -59,10 +59,10 @@ void main(){
    slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
  }
  float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
- // Keep the foam film above the same two swells as the ray-traced
+ // Keep the foam film above the same swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
  float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
- float base=mix(.134,.087+swash*swellHeight(point),energy);
+ float base=mix(.134,.087+swash*swellField(point).x,energy);
  float lift=base+rise;
  wave=vec4(x,a.z,a.w,lift);
  gl_Position=project(vec3(point.x,lift,point.y));

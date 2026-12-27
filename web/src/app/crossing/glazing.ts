@@ -95,7 +95,12 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  if(!bridge){
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
    c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));
-   c*=.72+.28*smoothstep(.0,.064,seal);
+   // The lower lip catches the sky while the upper reveal casts
+   // a narrow shadow onto the recessed glass at oblique angles.
+   float lip=seal-dot(look,vec2(sign(fract(u+.5)-.5),sign(v-.5)))*.039;
+   c*=.48+.52*smoothstep(.0,.097,lip);
+   c*=.79+.31*pane+.14*daylight;
+   c+=vec3(.082,.068,.042)*smoothstep(.71,.83,glimmer)*upright;
    c=mix(vec3(.022,.031,.029),c,smoothstep(.017-aa,.017+aa,seal));
    vec3 trim=vec3(.73,.76,.75)*(.78+.22*max(0.,dot(normal,sun)));
    c=mix(trim,c,smoothstep(-.016-aa,-.016+aa,seal));

@@ -27,8 +27,20 @@ bool outsideWall(vec2 p){
           -41.*clamp((p.y-133.)/5.,0.,1.);
  return p.x>x-1.5&&p.x<140.;
 }
-float swellHeight(vec2 k){
- return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+// Height and its two partial derivatives share the same dispersive
+// modes. Nearby wavelengths beat in and out of phase along each fetch.
+vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
+ float angle=dot(p,k)+time*sqrt(9.81*length(k))+phase;
+ return amplitude*vec3(sin(angle),k*cos(angle));
+}
+vec3 swellField(vec2 p){
+ return swellMode(p,vec2(.44,.17),.027,1.1)
+       +swellMode(p,vec2(.58,.34),.021,4.3)
+       +swellMode(p,vec2(.39,.39),.018,2.6)
+       +swellMode(p,vec2(.59,-.41),.023,.2)
+       +swellMode(p,vec2(.38,-.78),.019,1.9)
+       +swellMode(p,vec2(.96,-.28),.014,3.7)
+       +swellMode(p,vec2(.13,-1.17),.011,5.1);
 }
 vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
@@ -123,7 +135,7 @@ void main(){
   float nearWeight=1.-smoothstep(45.,240.,d);
   if(nearWeight>0.){
    vec2 k=hit.xz;
-   float swell=swellHeight(k);
+   float swell=swellField(k).x;
    d+=swell*nearWeight/r.y;
    hit=eye+d*r;
   }
@@ -156,16 +168,16 @@ void main(){
   vec2 crossUV=mat2(.6,.8,-.8,.6)*(waveUV+.25*longBand)/5.76;
   float width=max(length(dFdx(crossUV)),.00391);
   vec2 crossBand=textureLod(ripples,crossUV,log2(width*256.)+.67).zw-.5;
-  g+=(.189*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
+  g+=(.226*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
-  g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
+  if(nearWeight>0.)g-=nearWeight*swellField(p).yz;
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
   // Longer wind rows remain readable from the aerial camera.
   vec2 wind=vec2(.66,-.75);
-  float phase=dot(p,wind)*.68+time*2.6+4.8*n(p*.081);
-  g+=wind*(.021*sin(phase)+.013*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
+  float phase=dot(p,wind)*.68+time*2.6+7.8*n(p*.129)+2.1*warp.y;
+  g+=wind*(.013*sin(phase)+.008*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
   // Diverging hull waves. Superpose stationary deep-water modes with
   // k = gravity / (speed * cos(theta))^2 along their travel directions.
   float run=49.-station;

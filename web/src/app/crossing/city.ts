@@ -142,7 +142,7 @@ void main(){
  }
  // White tubular members of the Great Wheel pick up diffuse skylight.
  if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
-   bounce=max(bounce,1.18);
+   bounce=max(bounce,.91);
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
