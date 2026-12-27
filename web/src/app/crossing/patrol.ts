@@ -5,7 +5,7 @@ const towardCentre = -Math.PI / 2 - 0.69;
 const towardSide = Math.PI / 2 - 0.69;
 const distance = 3.44;
 const steps = 6;
-const cadence = 0.55;
+const cadence = 0.6;
 const pivot = 0.34;
 const turnStart = 4 * pivot + (steps + 1) * cadence;
 
@@ -18,6 +18,15 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
   const cycle = (time + 43) % 54;
   const returning = cycle >= 25;
   const elapsed = cycle - (returning ? 25 : 2);
+  // Ease into the crossing and shorten the middle beats. A shared
+  // clock keeps ankle roll and hip travel in phase at both ends.
+  const beatTime = Math.max(
+    0,
+    Math.min(steps + 1, (elapsed - 4 * pivot) / cadence),
+  );
+  const phaseAngle = (Math.PI * beatTime) / (steps + 1);
+  const walk =
+    beatTime - 0.106 * Math.sin(2 * phaseAngle) - 0.035 * Math.sin(phaseAngle);
   const start = returning ? -0.69 : 0;
   const facing = returning ? towardSide : towardCentre;
   const end = returning ? 0 : -0.69;
@@ -34,12 +43,12 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       lift = 0.037 * Math.sin(Math.PI * phase) ** 2;
     } else if (elapsed < turnStart) {
       yaw = facing;
-      const t = (elapsed - 4 * pivot) / cadence - foot;
+      const t = walk - foot;
       // Every other beat is a planted foot. The first and last
       // landings cover half the distance of a full walking stride.
       for (let beat = 0; beat + foot <= steps; beat += 2) {
         const u = t - beat;
-        const swing = Math.max(0, Math.min(1, (u - 0.06) / 0.88));
+        const swing = Math.max(0, Math.min(1, (u - 0.045) / 0.91));
         const phase = ease(swing);
         const advance =
           Math.min(steps, beat + 1 + foot) - Math.max(0, beat - 1 + foot);
@@ -71,7 +80,7 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
   if (output.length >= 20) {
     // Maintain forward momentum through double support. Averaging
     // the feet would stop the hips at every heel strike.
-    const u = Math.max(0, Math.min(steps + 1, (elapsed - 4 * pivot) / cadence));
+    const u = walk;
     const progress =
       u < 1
         ? 0.5 * u * u

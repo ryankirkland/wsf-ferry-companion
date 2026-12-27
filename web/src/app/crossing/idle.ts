@@ -17,6 +17,14 @@ vec2 glanceAt(float t,float seed){
  return amplitude*smoothstep(onset,onset+vec2(.43,.73),vec2(elapsed))*
     (1.-smoothstep(release,release+vec2(.68,.92),vec2(elapsed)));
 }
+// Look down, pause and lift the chin more slowly. The rail observer,
+// crew and groups on shore attend to different things at different times.
+float lookDown(float t,float seed){
+ float phase=t/(9.+3.*fract(seed*.71))+seed;
+ float hold=fract(floor(phase)*.619+seed*.53);
+ float u=fract(phase);
+ return smoothstep(.09,.16,u)*(1.-smoothstep(.18+.18*hold,.3+.18*hold,u))*(.16+.84*hold);
+}
 float loadShift(float t,float seed){
  // Settle on one foot. Adjacent intervals share the same end pose.
  float phase=t*.247+seed;
@@ -31,31 +39,39 @@ uniform vec4 people[${maxPeople}];
 void settle(inout vec3 p,inout vec3 normal,int id,float arm){
  vec4 origin=people[id];
  vec3 local=(p-origin.xyz)/origin.w;
+ // Every vertex uses the same body axes, including on curved piers.
+ float code=arm*1024.-1.;
+ mat2 facing=watchRotation(mod(code,256.)*(6.2831853/256.));
+ local.xz=transpose(facing)*local.xz;
+ normal.xz=transpose(facing)*normal.xz;
  float seed=float(id)*2.39996;
  float t=time*(.83+.21*cos(seed))+seed*3.;
  vec2 glance=glanceAt(t,seed+1.7);
  float scan=glance.x+.026*sin(t*1.4);
+ float down=lookDown(t,seed+.73);
  float shoulder=smoothstep(.77,1.39,local.y);
  float head=smoothstep(1.46,1.56,local.y);
  float planted=smoothstep(.18,.88,local.y);
  float weight=.5*loadShift(t,seed);
- if(arm>0.){
-   // Swing from the shoulder in the wearer's own sagittal plane.
-   float code=arm*1024.-1.;
-   mat2 facing=watchRotation(mod(code,512.)*(6.2831853/256.));
-   local.xz=transpose(facing)*local.xz;
-   normal.xz=transpose(facing)*normal.xz;
-   float swing=(code<512.?1.:-1.)*(.13*weight+.061*sin(t*1.23+arm));
+ if(code<256.||code>=512.){
+   float side=code<256.?1.:-1.;
+   float swing=side*(.16*weight+.044*sin(t*1.23+arm));
+   hinge(local,normal,vec2(-.032,1.146),(.12*down+.07*side*weight)*(1.-smoothstep(1.06,1.17,local.y)));
    hinge(local,normal,vec2(.048,1.398),swing);
-   local.xz=facing*local.xz;
-   normal.xz=facing*normal.xz;
  }
+ // Counterbalance over the supporting leg. The head dips about
+ // the neck, then the shoulders come forward under its weight.
+ hinge(local,normal,vec2(.076,1.49),-head*(.24*down+.035*abs(scan)));
  float yaw=.24*shoulder*glance.y+.76*head*scan;
  mat2 swivel=watchRotation(yaw);
- local.xz=swivel*local.xz;
+ vec2 neck=vec2(0.,.078*head);
+ local.xz=neck+swivel*(local.xz-neck);
  normal.xz=swivel*normal.xz;
- local.xz+=planted*vec2(cos(seed),sin(seed))*.092*weight;
- local.y+=shoulder*(.006*sin(t*1.66)-.018*abs(weight))-.012*head*abs(scan);
+ local.x+=planted*.124*weight-.044*shoulder*weight;
+ local.y+=shoulder*(.006*sin(t*1.66)-.018*abs(weight)-.19*weight*local.x);
+ local.z+=shoulder*(.032*down+.009*weight);
+ local.xz=facing*local.xz;
+ normal.xz=facing*normal.xz;
  p=origin.xyz+local*origin.w;
 }
 `;

@@ -27,6 +27,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
 uniform float heave,carStation;
+uniform vec2 hullOffset;
 uniform vec4 bays[30];
 uniform vec3 factory;
 uniform highp int parked;
@@ -34,6 +35,7 @@ out vec3 world,localPoint,pigment,direction;
 flat out int material;
 void main(){
  material=int(kind);
+ // Preserve rest coordinates so cloth grain follows the moving limbs.
  localPoint=position;
  vec3 p=position;
  vec3 norm=normal;
@@ -44,25 +46,34 @@ void main(){
  if(parked==0&&(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))){
    float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
    moveWatch(p,norm,material,foot);
-   localPoint=p;
  }
  if(material==${surface.commuter}){
    // A small turn toward the dock, with both hands fixed to the rail.
    float neck=smoothstep(10.72,10.81,p.y);
    vec2 glance=glanceAt(time,2.89);
+   float down=lookDown(time,1.08);
    float turn=neck*(.15+glance.x+.034*sin(1.26*time));
+   hinge(p,norm,vec2(36.77,10.711),-.43*neck*down);
    // Settle onto one leg. The forward wrist stays fixed while the
    // shoulder drops, then follows the glance toward the dock.
-   float free=1.-smoothstep(36.83,37.026,p.z);
+   // Only the forearms reach the rail. Use the undeformed position
+   // so the cap and face stay rigid even in a deep downward glance.
+   float wrist=(1.-smoothstep(10.39,10.58,position.y))*smoothstep(36.83,37.026,position.z);
+   float free=1.-wrist;
    float lean=free*smoothstep(9.4,10.05,p.y);
    float weight=.041*loadShift(time,1.72)-.009+.028*glance.y;
-   float drop=(p.x-10.05)*(.095+.12*glance.y)*smoothstep(10.31,10.6,p.y);
+   float roll=-free*(.095+.12*glance.y)*smoothstep(10.31,10.6,position.y);
    mat2 look=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
    vec2 pivot=vec2(10.05,36.776);
    p.xz=pivot+look*(p.xz-pivot);
    norm.xz=look*norm.xz;
+   mat2 tilt=watchRotation(roll);
+   p.xy=vec2(10.05,10.62)+tilt*(p.xy-vec2(10.05,10.62));
+   norm.xy=tilt*norm.xy;
    p.x+=lean*weight;
-   p.y-=free*drop;
+   float brace=lean*smoothstep(10.04,10.6,p.y);
+   p.y-=brace*(.027*down+.009*abs(glance.y));
+   p.z+=brace*.073*down;
    p.z+=lean*(.009*sin(time*1.36)+.031*glance.y)*smoothstep(10.16,10.72,p.y);
  }
  if(material==${surface.flag}){
@@ -119,7 +130,11 @@ void main(){
   direction=vec3(-normal.z,normal.y,normal.x);
   localPoint.z=-36.;
  }
- gl_Position=project(world);
+ // Keep millimetres on the rail even 21 km from the route origin.
+ if(parked==0&&!lightCamera){
+   vec2 offset=hullOffset+basis*p.xz;
+   gl_Position=projectRelative(vec3(offset.x,world.y-eye.y,offset.y));
+ }else gl_Position=project(world);
 }`;
 
 const shell = `
@@ -401,7 +416,8 @@ void main(){
    float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
    if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
- if(material==${surface.person}||(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}&&material!=${surface.tinted})){
+ bool clothing=material==${surface.person}||(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}&&material!=${surface.tinted}&&material!=${surface.cabGlass});
+ if(clothing){
    if(material==${surface.commuter}&&p.y>10.83){
      vec2 brim=p.xz-vec2(10.05,36.77);
      float knit=atan(brim.y,brim.x)*56.;
@@ -653,7 +669,7 @@ if(z>48.62&&z<49.2&&y>2.94){
        c=mix(c,(1.4-v)*sign(u)<-.48?vec3(.075,.22,.33):vec3(.73,.253,.106),ferryMark(vec2((1.4-v)*sign(u)/6.4,(y-2.64)/.46),2.));
    }
  }
- float spec=pow(halfAngle,44.)*(material==${surface.commuter}?.07:1.);
+ float spec=pow(halfAngle,44.)*(clothing?.075:1.);
  c+=vec3(.32,.27,.2)*spec*lit;
  // Preserve plating contrast on sunlit white paint above the display knee.
  vec3 excess=max(c-.814,0.);

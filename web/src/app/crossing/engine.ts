@@ -204,6 +204,8 @@ export function engine(
         gl.uniform1f(u.clipNear ?? null, clip);
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
+        // Subtract in double precision before uploading the close deck.
+        if (u.hullOffset) gl.uniform2f(u.hullOffset, x - ex, z - ez);
         gl.uniform1f(u.time ?? null, time);
         if (u["joints[0]"]) gl.uniform4fv(u["joints[0]"], joints);
         if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrol);

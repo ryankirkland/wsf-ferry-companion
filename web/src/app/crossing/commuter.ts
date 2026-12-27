@@ -61,6 +61,17 @@ export function commuterGear(
       skin,
     );
   }
+  // A sloping nose bridge and shaded eyelids below the cuff.
+  rod(at(0, 1.628, 0.207), at(0, 1.598, 0.226), 0.014, skin);
+  for (const k of [-1, 1]) {
+    rod(at(0.018 * k, 1.615, 0.211), at(0.049 * k, 1.615, 0.194), 0.004, hair);
+    rod(
+      at(0.003 * k, 1.571, 0.21),
+      at(0.023 * k, 1.569, 0.202),
+      0.004,
+      0x854e39,
+    );
+  }
   // Short swept locks taper below the watch cap. Vary both the
   // ends and the part so the nape doesn't read as a solid band.
   for (let j = 0; j < 23; j++) {
@@ -83,10 +94,10 @@ export function commuterGear(
       [1.625, 0.109, 0.128, 0.088],
       [1.696, 0.118, 0.134, 0.082],
       [1.74, 0.111, 0.121, 0.075],
-      [1.771, 0.092, 0.104, 0.068],
-      [1.797, 0.059, 0.067, 0.06],
-      [1.811, 0.032, 0.034, 0.051],
-      [1.804, 0.001, 0.001, 0.047],
+      [1.771, 0.092, 0.104, 0.068, -0.006],
+      [1.797, 0.059, 0.067, 0.056, -0.014],
+      [1.811, 0.032, 0.034, 0.045, -0.022],
+      [1.804, 0.001, 0.001, 0.042, -0.023],
     ],
     0x8a502b,
   );
@@ -101,7 +112,11 @@ export function commuterGear(
     ],
     0xa46134,
   );
+  // Fold seam, knitted label and a slightly skewed crown.
   const web = 0x212328;
+  rod(at(-0.122, 1.637, 0.083), at(-0.122, 1.676, 0.083), 0.014, 0x73503b, 8);
+  rod(at(-0.135, 1.654, 0.077), at(-0.135, 1.654, 0.089), 0.004, 0xd0b794);
+
   // Padded carry loop above the pack's top seam.
   const loop = (a: number) =>
     at(0.065 * Math.cos(a), 1.345 + 0.084 * Math.sin(a), -0.213);
@@ -179,6 +194,16 @@ export function commuterGear(
       0.005,
       0xb37c48,
     );
+  }
+  // Bound seams run down the pack. An elastic cord crosses the
+  // upper panel, tucked behind its two webbing loops.
+  for (const side of [-1, 1]) {
+    const seam = (x: number, y: number, z: number) => at(side * x, y, z);
+    rod(seam(0.117, 0.984, -0.294), seam(0.119, 1.219, -0.274), 0.006, web);
+    rod(seam(0.119, 1.219, -0.274), seam(0.095, 1.318, -0.244), 0.006, web);
+    rod(seam(0.119, 1.21, -0.274), seam(0.116, 1.256, -0.27), 0.012, web);
+    rod(seam(0.116, 1.24, -0.276), seam(0.064, 1.211, -0.301), 0.004, 0x191b1d);
+    rod(seam(0.064, 1.211, -0.301), seam(0, 1.194, -0.312), 0.004, 0x191b1d);
   }
   // Insulated bottle recessed into an elastic side pocket.
   body(

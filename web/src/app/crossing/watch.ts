@@ -73,7 +73,10 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  float t=time+e*5.3;
  vec2 glance=glanceAt(t,4.91+2.44*e);
  float scan=glance.x+.043*sin(t*1.37);
- float listen=smoothstep(.61,.94,cos(.49*t+.32*sin(.86*t)));
+ // Leave gaps between calls and vary how long the handset stays up.
+ float call=t/(e<0.?18.7:23.3);
+ float hold=.11+.14*fract(floor(call)*.61+.47*e);
+ float listen=smoothstep(.28,.34,fract(call))*(1.-smoothstep(.34+hold,.408+hold,fract(call)));
  float yaw=e<0.?.5*(patrol[0].z+patrol[1].z):0.;
  float moving=smoothstep(.21,.77,max(yaw,-yaw-.69));
  float stride=dot(patrol[0].xy-patrol[1].xy,watchRotation(yaw)*watchFacing(e))*moving;
@@ -82,12 +85,29 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  // Delay the shoulders slightly relative to the legs and let the
  // elbows follow through after each heel strike.
  float swing=stride-.95*(patrol[0].w-patrol[1].w)*moving;
- float shoulder=(.34*glance.y+.062*sin(t*.51))*(1.-.86*moving)+.21*swing;
+ float shoulder=(.34*glance.y+.062*sin(t*.51))*(1.-.86*moving)+.24*swing;
  float facingYaw=e<0.?patrol[4].y:0.;
  float chest=facingYaw+shoulder;
  float lead=clamp(.64*(facingYaw-yaw),-.35,.35);
  float turn=mix(pelvis.w,chest,upper);
- if(part==${surface.watch})turn+=smoothstep(1.49,1.61,h)*(lead+(.74-.64*listen)*scan*(1.-.78*moving)-.17*swing);
+ if(part==${surface.watch}&&h>1.48*watchScale(e)){
+   float size=watchScale(e);
+   float neck=smoothstep(1.48,1.56,h/size);
+   vec2 facing=watchFacing(e),across=vec2(facing.y,-facing.x);
+   vec3 head=vec3(dot(local,across),h,dot(local,facing))/size;
+   norm.xz=vec2(dot(norm.xz,across),dot(norm.xz,facing));
+   float dip=.29*lookDown(t,2.22+e)*(1.-.84*moving)-.071*moving;
+   // Check the lane between steps while the shoulders keep swinging.
+   float checkLane=.21*moving*smoothstep(.36,.86,sin(.97*t+.38));
+   hinge(head,norm,vec2(.083,1.5),-neck*(dip*(1.-listen)+.052*listen));
+   float gaze=neck*(lead+checkLane+(.74-.64*listen)*scan*(1.-.78*moving)-.21*swing);
+   mat2 look=watchRotation(gaze);
+   head.xz=vec2(0.,.083)+look*(head.xz-vec2(0.,.083));
+   norm.xz=look*norm.xz;
+   norm.xz=norm.x*across+norm.z*facing;
+   local=size*(head.x*across+head.z*facing);
+   p.y=2.92+size*head.y;
+ }
  mat2 rot=watchRotation(turn);
  float balance=.5*loadShift(t,2.3*e);
  vec2 sway=vec2(.092*balance,.016*cos(t*.82))*(1.-.75*moving);

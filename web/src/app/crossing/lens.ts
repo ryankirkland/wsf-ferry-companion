@@ -28,14 +28,16 @@ void main(){
  // A thin strut or isolated pane can be much brighter than both
  // sides. Reconstruct its coverage from the same four samples.
  // On a straight step the difference from the mean equals a
- // quarter of the axial slope. Discount that part so a sharp
+ // quarter of the axial slope. Discount most of it so a sharp
  // silhouette stays sharp and only the narrow ridge is filtered.
  vec3 mean=.25*(nw+ne+sw+se);
  float curvature=abs(dot(c-mean,luma));
  float edge=.25*max(abs(slope.x),abs(slope.y));
- float isolated=smoothstep(.009,.074,max(0.,curvature-edge));
+ float isolated=smoothstep(.002,.066,max(0.,curvature-.95*edge));
  c=mix(c,along,.46*smoothstep(.08,.36,span));
- c=mix(c,mean,.52*isolated);
+ // Keep a small continuous contribution as a ridge crosses a
+ // pixel and its classification switches between edge and line.
+ c=mix(c,mean,.17+.53*isolated);
  // Two scales of veiling light, plus a restrained local contrast curve.
  vec3 near=textureLod(frame,uv,2.4).rgb;
  vec3 wide=textureLod(frame,uv,5.7).rgb;
