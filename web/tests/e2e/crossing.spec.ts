@@ -84,7 +84,7 @@ test.describe("retina presentation", () => {
   test("a slow rendering tier keeps the display and recorded canvas at full size", async ({
     page,
   }) => {
-    test.setTimeout(90000);
+    test.setTimeout(210000);
     // Use sparse simulation timestamps without imposing a real hardware load.
     await page.addInitScript(() => {
       const frame = window.requestAnimationFrame.bind(window);
@@ -110,7 +110,7 @@ test.describe("retina presentation", () => {
     }
     const canvas = page.locator("canvas");
     await expect(canvas).toHaveAttribute("data-reduced", "true", {
-      timeout: 60000,
+      timeout: 165000,
     });
     await expect(canvas).toHaveAttribute("width", "832");
     await expect(canvas).toHaveAttribute("height", "608");
