@@ -7,7 +7,7 @@ const white = 0xe1e5df,
   rubber = 0x212729,
   yellow = 0xd79a2f;
 
-function bridge({ rod, plate }: Yard, end: number) {
+export function bridge({ rod, plate }: Yard, end: number) {
   const z = end * 30;
   // Pendulum wipers, pivots, bridge brow and roof service lights.
   for (let i = -3; i <= 3; i++) {
@@ -199,7 +199,6 @@ function apron({ plate, rod, quad, skin }: Yard, end: number) {
 export function fittings(yard: Yard) {
   const { rod, plate } = yard;
   for (const end of [-1, 1]) {
-    bridge(yard, end);
     apron(yard, end);
     for (const side of [-1, 1]) {
       const x = side * 2.86;

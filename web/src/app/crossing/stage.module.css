@@ -301,3 +301,32 @@
     display: block;
   }
 }
+
+.model {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 8px;
+  padding: 0.38rem 0.54rem;
+  border: 1px solid #ffffff36;
+  background: #26424e;
+}
+.model::after {
+  content: "";
+  width: 0.36rem;
+  height: 0.36rem;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+.model:focus-within {
+  outline: 2px solid #acf5e0;
+}
+.model select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}

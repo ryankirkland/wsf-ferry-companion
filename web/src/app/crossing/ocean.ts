@@ -13,6 +13,7 @@ uniform highp sampler2DArray coast;
 uniform sampler2D coast;
 #endif
 uniform vec4 boat;
+uniform vec2 hullScale;
 uniform sampler2D skyTexture;
 vec4 skyBank(vec3 r){
  float az=atan(r.z,r.x+.000001)*.159154943;
@@ -240,8 +241,8 @@ void main(){
   // Keep ray depth on the swell. The displaced bow sheet owns
   // the pressure ridge, even for rays nearly parallel to the surface.
   vec2 ab=hit.xz-boat.xy;
-  float station=dot(ab,boat.zw);
-  float beam=abs(dot(ab,vec2(-boat.w,boat.z)));
+  float station=dot(ab,boat.zw)/hullScale.y;
+  float beam=abs(dot(ab,vec2(-boat.w,boat.z)))/hullScale.x;
   float bow=0.;
   vec2 p=hit.xz;
   vec4 clip=project(hit);
@@ -288,7 +289,7 @@ void main(){
   g+=vec2(.012,.008)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*swell.yz;
   vec2 rel=p-boat.xy;
-  vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
+  vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))))/hullScale.yx;
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
   // Longer wind rows remain readable from the aerial camera.
   vec2 wind=upwind;

@@ -1,3 +1,4 @@
+import { kitsapModel, modelFor, type Model } from "@/lib/data/ferry-models";
 import type { Mode as Light } from "@/lib/time/sound-time";
 import { advance, type Sailing } from "./live";
 import { course, type Point } from "./course";
@@ -36,12 +37,22 @@ export function playback(
   let motion: { reverse: boolean; speed: number } | undefined;
   let distance: number | undefined;
   let saved = seconds;
+  let model = kitsapModel;
   const control = {
+    setModel(next: Model) {
+      if (model !== next) {
+        model = next;
+        previous = -1;
+        dirty = true;
+        seeking = true;
+      }
+    },
     setLight(next: Light) {
       if (light !== next) previous = -1;
       light = next;
     },
     follow(next?: Sailing | null) {
+      if (next) control.setModel(modelFor(next.id)!);
       if (next === undefined) {
         if (fix !== undefined) control.seek(saved);
         motion = undefined;
@@ -268,6 +279,7 @@ export function playback(
         seeking,
         light,
         motion,
+        model,
       );
       seeking = false;
 

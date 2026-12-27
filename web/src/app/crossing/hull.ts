@@ -13,7 +13,9 @@ import { holdingLanes, queue } from "./vehicle";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
-import { kitsap } from "./kitsap";
+import { buildFerry } from "./kitsap";
+import { fleet } from "./fleet";
+import type { Model } from "@/lib/data/ferry-models";
 import { surface, shipyard } from "./shipyard";
 
 const vertex =
@@ -27,7 +29,7 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
-uniform float heave,carStation;
+uniform float heave,carStation,bridgeLift;
 uniform vec2 hullOffset;
 uniform vec4 bays[30];
 uniform vec3 factory;
@@ -79,8 +81,18 @@ void main(){
  }
  if(material==${surface.flag}){
   float u=-p.z-25.21;
+  localPoint.y-=bridgeLift;
   p.x+=u*.14*sin(u*5.-time*3.+p.y*.53);
   p.y-=u*(.17+.053*cos(u*4.-time*2.7));
+ }
+ // Reposition passengers and crew by their feet without stretching their pose.
+ if(parked==0){
+   vec2 axis=hullScale.xy;
+   if(material==${surface.person})p.xz+=people[int(kind)-${surface.person}].xz*(axis-1.);
+   else if(material==${surface.commuter})p.xz+=vec2(10.05,37.026)*(axis-1.);
+   else if(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))
+     p.xz+=watchPost(sign(position.z))*(axis-1.);
+   else {p.xz*=axis;norm.xz/=axis;}
  }
  mat2 basis=mat2(-boat.w,boat.z,boat.z,boat.w);
  world=vec3(boat.x,p.y+heave,boat.y);
@@ -142,10 +154,13 @@ const shell = `
 in vec3 localPoint;
 flat in int material;
 ${galleryCut}
+uniform float launch,scaleZ;
 bool opening(){
  float station=abs(localPoint.z);
  float y=localPoint.y;
- if(material!=${surface.shell}||!galleryBay(station,y))return false;
+ if(material!=${surface.shell})return false;
+ if(launch>0.&&localPoint.x*localPoint.z>0.&&abs(station-launch)<2.79/scaleZ&&abs(y-4.08)<1.095)return true;
+ if(!galleryBay(station,y))return false;
  return reveal(station,y)<0.;
 }
 `;
@@ -155,6 +170,7 @@ const fragment =
   `
 in vec3 pigment,world,direction;
 uniform sampler2D lettering;
+uniform float bridgeLift,panePitch,stackCenter;
 uniform highp int parked;
 ${skyAccess}
 ${glazing}
@@ -212,6 +228,15 @@ void main(){
    vec3 skyColor=mix(vec3(.12,.17,.185),vec3(.54,.65,.72),sky);
    c=mix(c,skyColor,.13+.57*pow(angle,3.));
    c+=vec3(.07,.09,.09)*n(vec2(world.x+world.z,world.y)*vec2(1.37,.32));
+   if(parked==0&&y>9.){
+     // Resolve seals and the seats behind the second row of salon windows.
+     float along=dot(view.xz,boat.zw);
+     float room=n(vec2(floor(p.z*1.2)+.5,5.5));
+     float behind=n(vec2(p.z*2.1-along*3.2,p.y*2.74-view.y*2.));
+     c+=vec3(.085,.096,.12)*(room+behind-.74);
+     c+=vec3(.28,.31,.36)*sky*pow(angle,2.);
+     if(night)c+=vec3(1.,.73,.37)*(.37+.5*behind+.47*room);
+   }
  }else if(material==${surface.port}){
     float u=.5+(z-44.5)*sign(p.x*p.z)/4.6;
     float v=(2.71-y)/.65;
@@ -229,7 +254,7 @@ void main(){
    c*=.49+.51*smoothstep(.18,.56,length(vec2(x-6.86,z-48.91)));
    if(z>44.&&x<7.){
      float e=sign(p.z);
-     vec2 delta=p.xz-watchPost(e);
+     vec2 delta=(p.xz-watchPost(e))*hullScale;
      for(int foot=0;foot<2;foot++){
        // Resolve contact in the rolled boot frame.
        int j=(e<0.?1:6)+2*foot;
@@ -264,7 +289,7 @@ void main(){
  }else if(material==${surface.name}||material==${surface.operator}){
    bool side=material==${surface.operator};
    float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/2.74);
-   float v=side?(y-8.37)/.78:(y-14.31)/.47;
+   float v=side?(y-8.37)/.78:(y-bridgeLift-14.31)/.47;
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/4.)).r;
    if(!side){
      float grain=n(vec2(p.x*2.2,y*71.));
@@ -279,7 +304,7 @@ void main(){
    c*=.94+.076*streak-.23*soot-.09*exp(-joint*78.);
    c*=.71+.29*smoothstep(.015,.31,y-13.21);
    if(x>3.9){
-   vec2 q=vec2(p.z,y-14.56);
+   vec2 q=vec2(p.z*hullScale.y,y-stackCenter);
    if(length(q)<1.03){
     c=vec3(.008,.29,.169);
     if(abs(q.x)<.79&&abs(q.y-.13*sin(q.x*4.))<.092)c=vec3(.93);
@@ -325,7 +350,7 @@ void main(){
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}||material==${surface.cabGlass}){
    if(material==${surface.glass}&&y>9.){
-     vec3 interior=cabin(p,view,normal);
+     vec3 interior=cabin(p-vec3(0.,y>14.?bridgeLift:0.,0.),view,normal);
      vec3 lit=fog(interior*(.58+.42*ambient),length(world-eye));
      if(night||dusk)lit+=vec3(1.,.794,.498)*(night?1.:.25)*(.14+1.18*interior.g)*ambient;
      color=vec4(lit,1.);
@@ -555,12 +580,12 @@ if(z>48.62&&z<49.2&&y>2.94){
  // Sum both sides of each web so the reflected light falls away
  // smoothly beside the solid panel on the mezzanine.
  if(parked==0&&x>7.8&&x<11.1&&y>2.92&&y<7.3&&z<31.){
-   float start=floor(p.z/2.18)*2.18;
+   float start=floor(p.z/ports.z)*ports.z;
    float center=bayCenter(y);
    float halfHeight=bayHalfHeight(y)+.213;
    float irradiance=0.;
    for(int i=-1;i<=2;i++){
-     float station=start+float(i)*2.18;
+     float station=start+float(i)*ports.z;
      if(!galleryBay(abs(station),center))continue;
      vec3 gap=vec3(11.815-x,center-y,station-p.z);
      vec2 planar=vec2(-boat.w,boat.z)*sign(p.x)*gap.x+boat.zw*gap.z;
@@ -689,7 +714,8 @@ if(z>48.62&&z<49.2&&y>2.94){
 }`;
 
 // Rasterize type locally so the name stays sharp at close range.
-function markings(gl: WebGL2RenderingContext, device: Gpu) {
+function markings(gl: WebGL2RenderingContext, name: string) {
+  const title = name.toUpperCase().split("").join(" ");
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 1536;
@@ -701,14 +727,14 @@ function markings(gl: WebGL2RenderingContext, device: Gpu) {
   ctx.textBaseline = "middle";
   ctx.fillStyle = "black";
   ctx.font = "bold 164px sans-serif";
-  ctx.fillText("K I T S A P", 512, 99, 920);
+  ctx.fillText(title, 512, 99, 920);
   ctx.font = "bold 68px sans-serif";
   ctx.save();
   ctx.scale(1, 2.2);
   ctx.fillText("WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
   ctx.restore();
   ctx.font = "bold 114px sans-serif";
-  ctx.fillText("K I T S A P", 512, 442, 784);
+  ctx.fillText(title, 512, 442, 784);
   ctx.font = "bold 61px sans-serif";
   ctx.fillText("SEATTLE WA", 512, 537);
   ctx.font = "bold 54px sans-serif";
@@ -732,7 +758,7 @@ function markings(gl: WebGL2RenderingContext, device: Gpu) {
       Math.min(8, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
     );
   gl.generateMipmap(gl.TEXTURE_2D);
-  device.cleanup.push(() => gl.deleteTexture(texture));
+  return texture;
 }
 
 export function ferry(
@@ -748,132 +774,181 @@ export function ferry(
  void main(){if(opening())discard;}`,
   );
   const use = device.program(vertex, fragment);
-  const people: number[] = [];
-  const vessel = kitsap(people),
-    { vertices: cars, models } = queue();
-  const overflow = pierAngle === undefined ? [] : parking(pierAngle);
-  // Separate the translucent infill once at startup. Keep full triangles
-  // together and leave the opaque vessel and car ranges contiguous.
-  const net: number[] = [];
-  let solid = 0;
-  for (let i = 0; i < vessel.length; i += 30) {
-    if (vessel[i + 9] === surface.mesh) net.push(...vessel.subarray(i, i + 30));
-    else {
-      if (i !== solid) vessel.copyWithin(solid, i, i + 30);
-      solid += 30;
-    }
-  }
-  vessel.set(net, solid);
-  const passengers = shipyard(people);
-  pierVisitors(passengers, false);
-  museumShip(passengers);
-  richPassage(passengers);
-  const westCount = passengers.vertices.length;
-  pierVisitors(passengers, true);
-  harborCruiser(passengers);
-  tourFloat(passengers);
-  if (people.length > 4 * maxPeople) throw Error("Too many passenger poses");
-  const origins = new Float32Array(people);
-  for (const program of [use, depth])
-    gl.uniform4fv(program()["people[0]"]!, origins);
-  const visitorStart = vessel.length + cars.length;
-  const mesh = new Float32Array(visitorStart + passengers.vertices.length);
-  mesh.set(vessel);
-  mesh.set(cars, vessel.length);
-  mesh.set(passengers.vertices, visitorStart);
-  const { vertices, indices } = indexMesh(mesh);
-  const vao = gl.createVertexArray(),
-    elements = gl.createBuffer(),
-    buffer = gl.createBuffer();
-  gl.bindVertexArray(vao);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
-  for (let i = 0; i < 4; i++) {
-    gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
-    gl.enableVertexAttribArray(i);
-  }
-  bakeSkylight(gl, device, shell, solid / 10);
-  gl.bindVertexArray(null);
-  markings(gl, device);
+  const bake = bakeSkylight(gl, device, shell);
+  // Compile shared programs once. Only the active class owns a mesh and
+  // skylight texture. Sister ships change just the lettering atlas.
+  let selected: Model | undefined;
+  let atlas: WebGLTexture | null = null;
+  let active: ReturnType<typeof assemble>;
+  const release: Array<() => void> = [];
+  const clear = () => release.splice(0).forEach((dispose) => dispose());
   device.cleanup.push(() => {
-    gl.deleteVertexArray(vao);
-    gl.deleteBuffer(buffer);
-    gl.deleteBuffer(elements);
+    clear();
+    gl.deleteTexture(atlas);
   });
-  // Retain offsets only. The source arrays can be collected after upload.
-  const vesselCount = vessel.length / 10,
-    carCount = cars.length / 10,
-    netCount = net.length / 10;
-  const eastCount = mesh.length - visitorStart - westCount;
-  function draw(apply: Apply, heave: number, shadow = false, east = 10000) {
-    const u = apply(shadow ? depth : use);
-    gl.uniform1f(u.heave ?? null, heave);
-    gl.uniform1i(u.skyDepth ?? null, 12);
-    gl.uniform1i(u.lettering ?? null, 4);
-    gl.bindVertexArray(vao);
-    gl.uniform1i(u.parked ?? null, 0);
-    gl.drawElements(gl.TRIANGLES, solid / 10, gl.UNSIGNED_INT, 0);
-    if (east > 20000 || east < 1000) {
-      gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
-      gl.drawElementsInstanced(
-        gl.TRIANGLES,
-        carCount,
-        gl.UNSIGNED_INT,
-        4 * vesselCount,
-        east > 20000 ? holdingLanes.length : 4,
-      );
-      // Pier 48 lies outside the 128 m half-width of the ship shadow
-      // projection even at the easternmost point of the route.
-      if (!shadow && east > 20800) {
-        gl.uniform1i(u.parked!, 4);
-        for (let i = 0; i < overflow.length; i++) {
-          const bays = overflow[i]!;
-          if (!bays.length) continue;
-          const model = models[i]!;
-          gl.uniform4fv(u["bays[0]"]!, bays);
-          gl.uniform1f(u.carStation!, model.station);
-          const paint = model.paint;
-          gl.uniform3f(
-            u.factory ?? null,
-            (paint >> 16) / 255,
-            ((paint >> 8) & 255) / 255,
-            (paint & 255) / 255,
-          );
-          gl.drawElementsInstanced(
-            gl.TRIANGLES,
-            model.count,
-            gl.UNSIGNED_INT,
-            4 * (vesselCount + model.start),
-            bays.length / 4,
-          );
-        }
+  function select(model: Model) {
+    if (selected?.slug !== model.slug) {
+      clear();
+      active = assemble(model);
+    }
+    if (selected !== model) {
+      gl.deleteTexture(atlas);
+      atlas = markings(gl, model.name);
+      selected = model;
+    }
+    return active;
+  }
+  return select;
+
+  function assemble(model: Model) {
+    const profile = fleet[model.slug];
+    const ports = new Float32Array([
+      profile.lower,
+      profile.upper,
+      profile.pitch,
+      profile.gap,
+    ]);
+    const people: number[] = [];
+    const vessel = buildFerry(people, profile),
+      { vertices: cars, models } = queue();
+    const overflow = pierAngle === undefined ? [] : parking(pierAngle);
+    // Separate the translucent infill once at startup. Keep full triangles
+    // together and leave the opaque vessel and car ranges contiguous.
+    const net: number[] = [];
+    let solid = 0;
+    for (let i = 0; i < vessel.length; i += 30) {
+      if (vessel[i + 9] === surface.mesh)
+        net.push(...vessel.subarray(i, i + 30));
+      else {
+        if (i !== solid) vessel.copyWithin(solid, i, i + 30);
+        solid += 30;
       }
-      const first = east > 20000 ? westCount : 0;
-      const count = east > 20000 ? eastCount : westCount;
-      gl.uniform1i(u.parked ?? null, 3);
+    }
+    vessel.set(net, solid);
+    const passengers = shipyard(people);
+    pierVisitors(passengers, false);
+    museumShip(passengers);
+    richPassage(passengers);
+    const westCount = passengers.vertices.length;
+    pierVisitors(passengers, true);
+    harborCruiser(passengers);
+    tourFloat(passengers);
+    if (people.length > 4 * maxPeople) throw Error("Too many passenger poses");
+    const origins = new Float32Array(people);
+    for (const program of [use, depth]) {
+      const u = program();
+      gl.uniform4fv(u["people[0]"]!, origins);
+      gl.uniform4fv(u.ports!, ports);
+      gl.uniform1f(u.launch!, profile.launch);
+      gl.uniform1f(u.scaleZ!, profile.longitudinal);
+      gl.uniform1f(u.bridgeLift ?? null, profile.bridge);
+      gl.uniform1f(u.panePitch ?? null, 53.07 / (profile.panes * 2 + 1));
+      gl.uniform1f(u.stackCenter ?? null, profile.stackCenter);
+    }
+    const visitorStart = vessel.length + cars.length;
+    const mesh = new Float32Array(visitorStart + passengers.vertices.length);
+    mesh.set(vessel);
+    mesh.set(cars, vessel.length);
+    mesh.set(passengers.vertices, visitorStart);
+    const { vertices, indices } = indexMesh(mesh);
+    const vao = gl.createVertexArray(),
+      elements = gl.createBuffer(),
+      buffer = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
+    for (let i = 0; i < 4; i++) {
+      gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
+      gl.enableVertexAttribArray(i);
+    }
+    release.push(bake(solid / 10, ports, profile.launch, profile.longitudinal));
+    gl.bindVertexArray(null);
+
+    release.push(() => {
+      gl.deleteVertexArray(vao);
+      gl.deleteBuffer(buffer);
+      gl.deleteBuffer(elements);
+    });
+    // Retain offsets only. The source arrays can be collected after upload.
+    const vesselCount = vessel.length / 10,
+      carCount = cars.length / 10,
+      netCount = net.length / 10;
+    const eastCount = mesh.length - visitorStart - westCount;
+    function draw(apply: Apply, heave: number, shadow = false, east = 10000) {
+      const u = apply(shadow ? depth : use);
+      gl.uniform1f(u.heave ?? null, heave);
+      gl.uniform1i(u.skyDepth ?? null, 12);
+      gl.uniform1i(u.lettering ?? null, 4);
+      gl.bindVertexArray(vao);
+      gl.uniform1i(u.parked ?? null, 0);
+      gl.drawElements(gl.TRIANGLES, solid / 10, gl.UNSIGNED_INT, 0);
+      if (east > 20000 || east < 1000) {
+        gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
+        gl.drawElementsInstanced(
+          gl.TRIANGLES,
+          carCount,
+          gl.UNSIGNED_INT,
+          4 * vesselCount,
+          east > 20000 ? holdingLanes.length : 4,
+        );
+        // Pier 48 lies outside the 128 m half-width of the ship shadow
+        // projection even at the easternmost point of the route.
+        if (!shadow && east > 20800) {
+          gl.uniform1i(u.parked!, 4);
+          for (let i = 0; i < overflow.length; i++) {
+            const bays = overflow[i]!;
+            if (!bays.length) continue;
+            const model = models[i]!;
+            gl.uniform4fv(u["bays[0]"]!, bays);
+            gl.uniform1f(u.carStation!, model.station);
+            const paint = model.paint;
+            gl.uniform3f(
+              u.factory ?? null,
+              (paint >> 16) / 255,
+              ((paint >> 8) & 255) / 255,
+              (paint & 255) / 255,
+            );
+            gl.drawElementsInstanced(
+              gl.TRIANGLES,
+              model.count,
+              gl.UNSIGNED_INT,
+              4 * (vesselCount + model.start),
+              bays.length / 4,
+            );
+          }
+        }
+        const first = east > 20000 ? westCount : 0;
+        const count = east > 20000 ? eastCount : westCount;
+        gl.uniform1i(u.parked ?? null, 3);
+        gl.drawElements(
+          gl.TRIANGLES,
+          count / 10,
+          gl.UNSIGNED_INT,
+          4 * ((visitorStart + first) / 10),
+        );
+      }
+      gl.bindVertexArray(null);
+    }
+    function screen(apply: Apply, heave: number) {
+      const u = apply(use);
+      gl.uniform1f(u.heave!, heave);
+      gl.uniform1i(u.parked!, 0);
+      gl.bindVertexArray(vao);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
       gl.drawElements(
         gl.TRIANGLES,
-        count / 10,
+        netCount,
         gl.UNSIGNED_INT,
-        4 * ((visitorStart + first) / 10),
+        4 * (solid / 10),
       );
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(null);
     }
-    gl.bindVertexArray(null);
+    return { draw, screen };
   }
-  function screen(apply: Apply, heave: number) {
-    const u = apply(use);
-    gl.uniform1f(u.heave!, heave);
-    gl.uniform1i(u.parked!, 0);
-    gl.bindVertexArray(vao);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.depthMask(false);
-    gl.drawElements(gl.TRIANGLES, netCount, gl.UNSIGNED_INT, 4 * (solid / 10));
-    gl.depthMask(true);
-    gl.disable(gl.BLEND);
-    gl.bindVertexArray(null);
-  }
-  return { draw, screen };
 }

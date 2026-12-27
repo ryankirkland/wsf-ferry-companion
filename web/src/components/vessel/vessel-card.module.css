@@ -87,6 +87,13 @@
   font-weight: 700;
 }
 
+.klass a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .klass {
   color: var(--ink-soft);
   font-size: 0.85rem;

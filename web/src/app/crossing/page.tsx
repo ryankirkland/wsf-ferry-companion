@@ -5,7 +5,7 @@ import { Stage } from "./Stage";
 export const metadata = publicPage(
   "/crossing/",
   "Bremerton to Seattle scenic crossing | Sound Ferries",
-  "A simulated voyage aboard MV Kitsap across Puget Sound.",
+  "Choose a Washington State ferry for a simulated crossing or follow a live Seattle and Bremerton sailing.",
 );
 export default function Crossing() {
   return <Stage points={route.points as Point[]} />;

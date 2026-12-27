@@ -1,3 +1,5 @@
+import { fleet } from "./fleet";
+import type { Model } from "@/lib/data/ferry-models";
 import { memo, type Ref } from "react";
 import { random } from "./gpu";
 import styles from "./stage.module.css";
@@ -20,16 +22,21 @@ function ridge(seed: number, y: number, trees: number) {
 }
 export const Sound = memo(function Sound({
   scene,
+  model,
 }: {
   scene: Ref<SVGSVGElement>;
+  model: Model;
 }) {
+  const p = fleet[model.slug];
   const next = random(72);
   return (
     <svg
       className={styles.sound}
       ref={scene}
       role="img"
-      aria-label="Illustrated sailing of MV Kitsap across Puget Sound"
+      aria-label={
+        "Illustrated sailing of MV " + model.name + " across Puget Sound"
+      }
       viewBox="0 0 1200 700"
       preserveAspectRatio="xMidYMid slice"
     >
@@ -71,37 +78,67 @@ export const Sound = memo(function Sound({
             />
           ))}
         </pattern>
-        <g id="kitsap">
+        <g
+          id="vessel"
+          data-class={model.slug}
+          transform={`scale(${p.longitudinal} 1)`}
+        >
           <path
             fill="#15303e"
-            d="M-117 -14H117L105 -2Q99 2 82 2H-82Q-99 2 -105 -2Z"
+            d="M-117 -10H117L105 -2Q99 2 82 2H-82Q-99 2 -105 -2Z"
           />
+          <path fill="#086043" d="M-110 -14H110V-9H-110Z" />
           <path
             fill="#f9efdb"
-            d="M-113 -15H-91L-84 -36H84L91 -15H113V-12H-113Z"
+            d="M-106 -14L-96 -32H-80L-74 -42H74L80 -32H96L106 -14Z"
           />
-          <path fill="#146459" d="M-87 -29H87V-25H-87ZM-81 -38H81V-35H-81Z" />
-          <path
-            fill="url(#portholes)"
-            d="M-80 -34H80V-29H-80ZM-72 -24H72V-17H-72Z"
-          />
-          <path
-            fill="#244158"
-            d="M-88 -15L-84 -24H-77V-15ZM88 -15L84 -24H77V-15Z"
-          />
+          <path fill="#146459" d="M-81 -42H81V-39H-81Z" />
+          <path fill="url(#portholes)" d="M-74 -38H74V-33H-74Z" />
+          {[p.lower, p.upper].map((run, i) =>
+            run < 0 ? null : (
+              <rect
+                key={i}
+                x={-(run + 0.4) * p.pitch * 2.34}
+                width={(run + 0.4) * p.pitch * 4.68}
+                y={-21 - i * 6}
+                height="4.5"
+                fill="url(#portholes)"
+              />
+            ),
+          )}
+          {p.roof > 0 && (
+            <g transform={`scale(${model.slug === "super" ? 1 : 0.46} 1)`}>
+              <path fill="#fff4de" d="M-63 -42V-50H63V-42Z" />
+              <path fill="url(#portholes)" d="M-61 -48H61V-44H-61Z" />
+            </g>
+          )}
+          <g transform={`translate(0 ${-p.roof * 2.8}) scale(${p.stack} 1)`}>
+            <path fill="#fff4de" d="M-11 -42L-8 -54H8L11 -42Z" />
+            <path fill="#162936" d="M-9 -52H9V-55H-9Z" />
+            <circle cy="-48" r="2.7" fill="#0a6953" />
+            {Array.from({ length: p.vents }, (_, i) => (
+              <rect
+                key={i}
+                x={-8 + (16 * (i + 0.5)) / p.vents - 0.85}
+                y="-58"
+                width="1.7"
+                height="3"
+                fill="#182f39"
+              />
+            ))}
+          </g>
           {[-1, 1].map((sign) => (
             <g key={sign} transform={`scale(${sign} 1)`}>
-              <path fill="#fff4de" d="M36 -37V-45H49L47 -54H70L68 -46V-37Z" />
-              <path
-                fill="#143846"
-                d="M50 -52H68V-47H51ZM47 -56H71V-54H47ZM17 -38L18 -57H26L28 -38Z"
-              />
-              <path
-                stroke="#113546"
-                d="M38 -38V-71M32 -61H44M35 -66H41M38 -64L27 -39"
-              />
-              <path stroke="#ebaa50" strokeWidth="2" d="M18 -51H26" />
-              <circle cy="-20" cx="64" r="2.5" fill="#dd6639" />
+              <path fill="#fff4de" d="M61 -41V-52H78V-40Z" />
+              <g transform={`translate(0 ${-2 * p.bridge})`}>
+                <path fill="#fff4de" d="M60 -47L58 -58H81L79 -47Z" />
+                <path fill="#143846" d="M60 -56H79V-51H61ZM56 -60H82V-57H56Z" />
+                <path
+                  stroke="#113546"
+                  d="M53 -39L56 -74M49 -62H62M52 -68H60M55 -65L44 -41"
+                />
+                <circle cx="70" cy="-47" r="1.9" fill="#dd6639" />
+              </g>
             </g>
           ))}
         </g>
@@ -132,8 +169,8 @@ export const Sound = memo(function Sound({
           opacity=".68"
           d="M115 -3L90 2 -390 10 -180 1 -443 -3 -98 -3 92 -1Z"
         />
-        <use href="#kitsap" transform="scale(1 -.54)" opacity=".22" />
-        <use href="#kitsap" />
+        <use href="#vessel" transform="scale(1 -.54)" opacity=".22" />
+        <use href="#vessel" />
       </g>
     </svg>
   );
