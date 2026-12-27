@@ -7,7 +7,7 @@ import { breaker } from "./breaker";
 import { shadows } from "./sunlight";
 import type { Rotation } from "./orbit";
 import { city } from "./city";
-import { camera } from "./camera";
+import { camera, nearPlane } from "./camera";
 import { wake } from "./wake";
 import { ferry } from "./hull";
 import { forest, type Apply } from "./forest";
@@ -146,6 +146,7 @@ export function engine(
       fov,
       heave,
     } = camera(track, data.land, seconds, time, view, rotation, w / h);
+    const clip = nearPlane(view, rotation.yaw, pitch, fov, w / h);
     const ax = Math.cos(yaw),
       az = Math.sin(yaw),
       c = Math.cos(pitch),
@@ -175,6 +176,7 @@ export function engine(
         gl.uniform3f(u.forward ?? null, ax * c, s * sign, az * c);
         gl.uniform3f(u.right ?? null, -az, 0, ax);
         gl.uniform3f(u.up ?? null, -ax * s, c * sign, -az * s);
+        gl.uniform1f(u.clipNear ?? null, clip);
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);

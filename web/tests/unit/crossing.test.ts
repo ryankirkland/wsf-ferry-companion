@@ -21,7 +21,7 @@ import { wakeTrail } from "@/app/crossing/wake";
 import { kitsap } from "@/app/crossing/kitsap";
 import { shipyard, surface } from "@/app/crossing/shipyard";
 import { rescueLaunch } from "@/app/crossing/fittings";
-import { camera, shot, views } from "@/app/crossing/camera";
+import { camera, nearPlane, shot, views } from "@/app/crossing/camera";
 import { course, duration, type Point } from "@/app/crossing/course";
 import geography from "../../public/crossing/course.json";
 
@@ -646,4 +646,17 @@ test("market and aquarium plantings root in the structures above the piers", () 
     }
     expect(supported, "Missing planter at " + x + ", " + z).toBe(true);
   }
+});
+
+test("long lenses keep the cabin visible when panned inboard", () => {
+  for (const aspect of [393 / 650, 16 / 9, 3]) {
+    for (const view of [1, 5]) {
+      const fov = (view === 1 ? 0.45 : 0.435) / 6;
+      expect(nearPlane(view, -2.54, 0, fov, aspect)).toBe(0.2);
+      expect(nearPlane(view, Math.PI, 0.6, fov, aspect)).toBe(0.2);
+      expect(nearPlane(view, 2 * Math.PI, 0, fov, aspect)).toBeCloseTo(1.55);
+      expect(nearPlane(view, 0, 0, 0.45, aspect)).toBe(0.2);
+    }
+  }
+  expect(nearPlane(1, -0.46, 0, 0.075, 16 / 9)).toBeCloseTo(1.55);
 });
