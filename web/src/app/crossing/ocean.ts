@@ -175,9 +175,13 @@ void main(){
   // irregular bands using longer cross chop that survives mip filtering.
   float reach=smoothstep(70.,480.,d);
   vec2 chop=vec2(texture(noiseMap,(p*.117+warp-time*.21)/256.).r,texture(noiseMap,(p*.19+warp.yx+time*.17)/256.).r)-.5;
-  vec2 scatter=(g+.31*reach*chop)*mix(vec2(.079,.31),vec2(.24,.71),reach);
+  vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.24,.71),reach);
   vec4 land=texture(mirror,uv+scatter);
-  reflected+= (land.rgb-reflected*land.a)*(1.-.72*smoothstep(130.,1450.,d));
+  // A rough facet sees a wider reflection footprint in open water.
+  // Average premultiplied shore color and coverage with the same weights.
+  vec2 blur=vec2(.012,.058)*reach;
+  land=land*.46+.27*(texture(mirror,uv+scatter+blur)+texture(mirror,uv+scatter-blur));
+  reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
   float shallow=smoothstep(-37.,2.,shore(p));
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);

@@ -127,17 +127,20 @@ export function endHardware({ plate, rod, quad }: Yard, end: number) {
   const face = (x: number, y: number): [number, number, number] => [
     end * x,
     y,
-    end * (deckEdge(x) + 0.02),
+    end * (deckEdge(x) + 0.006),
   ];
-  quad(
-    face(1.2, 7.81),
-    face(4.8, 7.24),
-    face(4.8, 8.31),
-    face(1.2, 8.31),
-    white,
-  );
-  rod(face(1.2, 7.81), face(4.8, 7.24), 0.057, light);
-  plate(end * 2.1, 8.37, end * 34.105, 1.05, 0.27, 0.067, 0xb9954a);
+  // Match the wing stations so the girder remains flush along the bend.
+  let x = 1.2;
+  const bottom = (x: number) => 7.81 - (0.57 * (x - 1.2)) / 3.6;
+  for (let i = 0; i <= 5; i++) {
+    const next = 2.4 + 0.48 * i;
+    const a = face(x, bottom(x)),
+      b = face(next, bottom(next));
+    quad(a, b, face(next, 8.31), face(x, 8.31), white);
+    rod(a, b, 0.057, light);
+    x = next;
+  }
+  plate(end * 1.84, 8.37, end * 34.026, 1.05, 0.27, 0.067, 0xb9954a);
 }
 
 // The observation deck projects farther over the outer lanes. Build its

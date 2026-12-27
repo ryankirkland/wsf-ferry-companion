@@ -57,7 +57,16 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  env+=vec3(.21,.225,.214)*residue*exp(-3.4*abs(v-.07));
  float brow=1.-smoothstep(.68,1.1,v+max(0.,r.y)*.65);
  vec3 c=mix(interior,env,sqrt(fresnel)*(.69+.31*brow)*(.75+.47*pane));
- if(!bridge)c+=vec3(.097,.111,.114)*smoothstep(.44,.77,pane)*daylight;
+ if(!bridge){
+   // Vertical window reflections are mostly water in an elevated shot.
+   // Broken shore light and gaps between seat backs keep the black glass
+   // from reading as a row of opaque panels.
+   float ripple=n(r.xz*72.+time*.27);
+   float water=(1.-smoothstep(-.19,.018,r.y))*(.37+.63*ripple);
+   c+=vec3(.136,.184,.19)*water*(.54+.66*pane);
+   c+=vec3(.17,.192,.194)*smoothstep(.34,.77,pane)*(.25+.75*daylight);
+   c+=vec3(.23,.19,.118)*strip*upright;
+ }
  c+=vec3(.95,.76,.55)*pow(max(0.,dot(sun,normalize(r))),138.)*brow;
  if(bridge){
    float post=abs(fract(u)-.5);

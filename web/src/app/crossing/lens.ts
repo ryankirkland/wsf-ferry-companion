@@ -7,12 +7,25 @@ in vec2 uv;
 uniform sampler2D frame;
 out vec4 color;
 void main(){
+ // A subpixel reconstruction along the dominant edge takes the
+ // staircase off diagonal rails without blurring a whole window row.
+ vec2 px=1./vec2(textureSize(frame,0));
  vec3 c=textureLod(frame,uv,0.).rgb;
+ vec3 luma=vec3(.2126,.7152,.0722);
+ float nw=dot(textureLod(frame,uv+px*vec2(-.65,.65),0.).rgb,luma);
+ float ne=dot(textureLod(frame,uv+px*.65,0.).rgb,luma);
+ float sw=dot(textureLod(frame,uv-px*.65,0.).rgb,luma);
+ float se=dot(textureLod(frame,uv+px*vec2(.65,-.65),0.).rgb,luma);
+ vec2 slope=vec2(nw+ne-sw-se,nw+sw-ne-se);
+ float span=length(slope);
+ vec2 stepUV=.78*px*slope/max(span,.001);
+ vec3 along=.5*(textureLod(frame,uv+stepUV,0.).rgb+textureLod(frame,uv-stepUV,0.).rgb);
+ c=mix(c,along,.46*smoothstep(.08,.36,span));
  // Two scales of veiling light, plus a restrained local contrast curve.
  vec3 near=textureLod(frame,uv,2.4).rgb;
  vec3 wide=textureLod(frame,uv,5.7).rgb;
  vec3 haze=max(near-.64,0.)*.11+max(wide-.54,0.)*.14;
- c+=.094*(c-near)+.064*(c-wide);
+ c+=.042*(c-near)+.071*(c-wide);
  c=mix(c,c*c*(3.-2.*c),.155);
  c+=vec3(.012,.022,.031)*(1.-c)*(1.-c);
  c+=haze*vec3(1.,.93,.84);

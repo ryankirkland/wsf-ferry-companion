@@ -169,7 +169,7 @@ export function kitsap() {
       plate(j * 1.87, 6.04, end * 28.18, 1.5, 1.42, 0.17, 0x31424a);
     }
     for (let j = -4; j <= 4; j++) {
-      plate(j * 2.29, 7.62, end * 30, 0.14, 0.41, 8.35, 0x878d87);
+      plate(j * 2.29, 7.62, end * 30, 0.14, 0.41, 7.93, 0x878d87);
       if (j % 2) plate(j * 2.29, 7.4, end * 32, 0.17, 0.07, 2.3, 0xffefc2);
     }
     for (const side of [-1, 1]) {
@@ -234,7 +234,9 @@ export function kitsap() {
       plate(side * 11.85, 2.46, j * 7.16, 0.16, 0.28, 1.24, dark);
   }
   plate(0, 8.37, 0, 22.9, 1.12, 68, white);
-  plate(0, 9.02, 0, 22.85, 0.21, 68, green);
+  plate(0, 9.02, 0, 22.85, 0.21, 67.89, white);
+  for (const side of [-1, 1])
+    plate(side * 11.431, 9.02, 0, 0.041, 0.167, 67.89, green);
   plate(0, 9.16, 0, 22.4, 0.09, 67.8, 0x717a7b, m.deck);
   plate(0, 10.64, 0, 19.8, 2.88, 55, white);
   plate(0, 12.13, 0, 21.2, 0.28, 58, white);
@@ -383,7 +385,7 @@ export function kitsap() {
     for (let j = -3; j <= 3; j++)
       rod([j * 2, 1.89, side * 50], [j * 2, 2.82, side * 50], 0.21, black);
     deckWings(yard, side);
-    for (let j = -6; j <= 6; j++) {
+    for (let j = -5; j <= 5; j++) {
       const x = j * 1.73,
         z = side * (deckEdge(x) - 0.24);
       plate(x, 9.221, z, 0.194, 0.032, 0.192, 0x9fa8a6);

@@ -87,6 +87,11 @@ void main(){
      bounce*=1.-.24*smoothstep(0.,17.,obstruction);
    }
  }
+ // Cloud gaps span multiple blocks. Track the light field in world
+ // space so a pan does not move it across a stationary facade.
+ float cloudShade=n((world.xz-sun.xz*world.y/sun.y)*.0046+time*.0017);
+ float sunlight=smoothstep(.22,.72,cloudShade);
+ bounce*=.76+.34*sunlight;
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
@@ -190,7 +195,7 @@ void main(){
  c=mix(c,glass,mix(pane,curtain?.76:.37,far));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
- c+=vec3(.15,.105,.04)*facade.z;
+ c+=vec3(.135,.093,.043)*facade.z*sunlight;
  }
  color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
 }`;

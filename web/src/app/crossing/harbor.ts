@@ -58,7 +58,15 @@ export function harbor(
     // Keep the same side of each finger even when the mapped line reverses.
     if (w >= 17 && w < 29 && z < -42) {
       const side = c > 0 ? 1 : -1;
-      mooring(add, x - side * 3.16 * s, z + side * 3.16 * c, a, x);
+      // The inner fingers cross a main float at their midpoint.
+      const along = x < 180 ? side * 7.25 : 0;
+      mooring(
+        add,
+        x + along * c - side * 3.16 * s,
+        z + along * s + side * 3.16 * c,
+        a,
+        x,
+      );
     }
     // Lay out the inner rows parallel to each other, perpendicular to
     // the long floats. Leave the gangway and outer turning basin clear.
@@ -303,6 +311,29 @@ export function terminals(add: Add) {
     }
     add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);
     add(21491, 13.71, z, 1.1, 0.61, 5.75, 0xb5884a);
+  }
+  // Bays of timber louvers alternate with exposed glass under the
+  // deep fascia. Steel cross-braces run back to the concourse slab.
+  for (let i = -14; i < 14; i++) {
+    const z = -4498 + (i + 0.5) * 5.77;
+    if (i < -5 || i > 10) {
+      for (let j = -4; j <= 4; j++)
+        add(21490.3, 12.32, z + j * 0.605, 0.56, 3.78, 0.34, 0xd69c5d, 0.29);
+    } else {
+      add(21490.5, 10.21, z, 2.1, 0.93, 5.76, 0xded9cc);
+      add(21490.2, 13.72, z, 1.45, 0.084, 5.75, 0xffdf94);
+    }
+    if (i % 3 === 0) {
+      add(21490, 12.02, z, 0.19, 0.18, 7.21, 0x424342, 0.668, -1);
+      add(21490, 12.02, z, 0.19, 0.18, 7.21, 0x424342, -0.668, -1);
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = -4570 + i * 20;
+    add(21508, 15.93, z, 7, 0.6, 4, 0x727978);
+    add(21508, 16.32, z, 7.2, 0.21, 4.2, 0x949d98);
+    for (const side of [-1, 1])
+      add(21508 + side * 1.58, 16.47, z, 2.5, 0.16, 2.5, 0x455258);
   }
   for (const h of [9.4, 10.8, 13.9])
     add(21489, h, -4498, 0.41, 0.35, 169, 0xf1ecda);

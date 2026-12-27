@@ -293,6 +293,9 @@ if(z>48.62&&z<49.2&&y>2.94){
  }
  float spec=pow(halfAngle,44.);
  c+=vec3(.32,.27,.2)*spec*lit;
+ // Preserve plating contrast on sunlit white paint above the display knee.
+ vec3 excess=max(c-.814,0.);
+ c=c-excess+excess/(1.+excess*4.3);
  color=vec4(fog(c,length(world-eye)),1.);
 }`;
 
