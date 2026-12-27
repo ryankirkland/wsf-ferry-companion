@@ -37,7 +37,17 @@ async function interceptClassDrawing(page: Page) {
 
 test("the map page loads, draws the fleet, and switches modes", async ({ page }) => {
   await interceptData(page);
+  // Capture the short drawing sequence even on fast map loads.
+  await page.addInitScript(() => {
+    document.addEventListener("animationstart", ({ target }) => {
+      if (target instanceof SVGPathElement && target.hasAttribute("pathLength") &&
+          target.closest('[data-testid="loading-ferry"]') && getComputedStyle(target).visibility === "visible") {
+        document.documentElement.dataset.ferryDrawing = "started";
+      }
+    });
+  });
   await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-ferry-drawing", "started");
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes

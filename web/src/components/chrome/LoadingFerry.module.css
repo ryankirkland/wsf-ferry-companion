@@ -10,9 +10,26 @@
 
 .vessel {
   aspect-ratio: 548 / 130;
-  background: url("/assets/vessels/olympic-t.png") center bottom / contain no-repeat;
+  position: relative;
   transform-origin: 50% 90%;
 }
+
+.sketch, .profile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sketch {
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+}
+.hull { stroke: var(--accent); stroke-width: 3.4; }
+.windows { stroke-width: 5; }
+.profile { opacity: 0; }
+.vessel[data-ready="true"] .profile { opacity: 1; }
+.vessel[data-ready="true"] .sketch { opacity: 0; }
 
 .wake {
   display: block;
@@ -31,6 +48,31 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hull path, .decks path, .bridge path {
+    animation: draw .46s ease-out var(--phase, 0s) backwards;
+  }
+  .decks path { animation-delay: calc(var(--phase, 0s) + .13s); }
+  .bridge path { animation-delay: calc(var(--phase, 0s) + .29s); }
+  .bridge circle, .windows {
+    animation: reveal .35s ease-out calc(var(--phase, 0s) + .4s) backwards;
+  }
+  /* Never erase the drawing unless the color plate has decoded. */
+  .vessel[data-ready="true"] .profile {
+    animation: colorIn .32s ease-in-out calc(var(--paint-phase, 0s) + .82s) backwards;
+  }
+  .vessel[data-ready="true"] .sketch {
+    animation: colorIn .32s ease-in-out calc(var(--paint-phase, 0s) + .82s) reverse backwards;
+  }
+  @keyframes draw {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+  @keyframes reveal {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes colorIn { from { opacity: 0; } to { opacity: 1; } }
+
   .vessel { animation: sail 3.2s ease-in-out var(--phase, 0s) infinite var(--loader-motion, running); }
   .wake path:first-child { animation: swell 1.6s linear var(--phase, 0s) infinite var(--loader-motion, running); }
   .wake path:last-child { animation: ripple .8s linear var(--phase, 0s) infinite var(--loader-motion, running); }

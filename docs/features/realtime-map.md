@@ -65,15 +65,14 @@ ambient "frame on a wall" mode (`/ambient`) that runs unattended for days.
 
 ## Chimacum loading screen
 
-LoadingFerry uses the transparent Olympic profile from the map's WSDOT
-drawing mirror, verified against Chimacum (vessel 74). It shows the name
-independently of the asset so an offline load still has a label. The hull rises
-and rolls over two scrolling wave layers. Both loader mounts use the
-same animation clock to prevent a jump when the map bundle arrives.
-The name stays still. Reduced motion disables all three animations,
-and the veil pauses them when the map becomes ready. The same component
-covers the dynamic import and map initialization without waiting for a
-roster request. LoadingVeil still owns retry and failure messages.
+LoadingFerry draws Chimacum's hull, decks, wheelhouses and windows once
+in inline SVG, then fades to the transparent Olympic profile from the map's
+WSDOT drawing mirror, verified against Chimacum (vessel 74). If the image
+never decodes, the complete sketch and name remain visible. The hull rolls
+gently over two scrolling wave layers. The dynamic import and map initialization
+share a start time per visit so the drawing continues across the handoff.
+Map readiness dismisses the veil immediately and pauses the looping motion.
+Reduced motion shows a static boat throughout. LoadingVeil still owns retry and failure messages.
 
 ## The boats ARE the drawings now (2026-08-18)
 
