@@ -1,5 +1,5 @@
 import { portBlock } from "./waterfront";
-import { seattle } from "./seattle";
+import { alaskanWay, seattle } from "./seattle";
 import { bremerton, departure } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
@@ -412,6 +412,7 @@ export function city(
   bremerton(district);
   departure(district);
   seattle(district);
+  alaskanWay(district);
   landmarks(add);
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270));

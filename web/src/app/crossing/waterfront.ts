@@ -124,7 +124,10 @@ export function shipyardCranes(add: Add) {
     [-605, 414, 1],
   ] as const) {
     for (const side of [-1, 1]) {
-      add(x + side * 5, 12, z, 4, 20, 10, leg);
+      for (const end of [-1, 1]) {
+        add(x + side * 6, 12, z + end * 6, 3.4, 20, 3.4, leg);
+        add(x + side * 6, 14, z, 1.3, 1.3, 18, paint, end * 0.83, -1);
+      }
       add(x + side * 5, 5, z, 5, 4, 17, paint);
     }
     add(x, 22, z, 19, 4, 18, paint);

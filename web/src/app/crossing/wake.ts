@@ -90,7 +90,7 @@ void main(){
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
  float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
  float crossWake=abs(distorted);
- float width=4.17+min(11.,travel*.72);
+ float width=3.86+min(9.8,travel*.61);
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
  float prop=exp(-arm/(1.36+age*.18));
@@ -126,17 +126,22 @@ void main(){
  float depth=stern*exp(-pow(crossWake/(width+3.2),2.))*exp(-travel*.066);
  float laceEdge=smoothstep(.23,.7,prop);
  foam*=1.-.56*pockets;
- foam*=1.-depth*(.5-.45*laceEdge);
+ foam*=1.-depth*(.39-.42*laceEdge);
+ // Intersecting pressure ridges turn the shear layers over in
+ // short, asymmetric bursts. Preserve the darker lee of each crest.
+ float overturn=sin(crossWake*2.3-3.71*travel+3.*curl.x+1.9*roll.y);
+ float ridge=depth*smoothstep(.4,.97,overturn)*(.38+.62*tuft);
+ foam+=ridge*(.47+.49*lace)*(.55+.64*micro);
  foam+=.23*drift*threads*(.35+.65*tuft);
  float suspended=(.83*depth+drift*.48+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
- vec3 oxygen=mix(vec3(.119,.249,.254),vec3(.39,.593,.524),tuft);
+ vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.681,.772,.796)+.155*speck+.119*micro+.074*tuft;
- oxygen+=vec3(.139,.165,.133)*depth;
- caps*=.8+.22*boil+.12*roll.y;
+ oxygen+=vec3(.091,.11,.101)*depth;
+ caps*=.86+.22*boil+.12*roll.y;
  vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks));
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);

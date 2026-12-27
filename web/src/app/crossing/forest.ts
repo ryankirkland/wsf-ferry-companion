@@ -33,7 +33,9 @@ float elevation(vec2 p,float d){
    float streetRise=max(0.,p.x-21610.-min(0.,p.y+4500.)*.45);
    float cityHeight=3.51+min(66.,streetRise*.086)*(1.-smoothstep(-4400.,-3650.,p.y));
    if(p.x<1000.)cityHeight=2.9+min(31.,max(0.,d-30.)*.091);
-   height=mix(height,cityHeight,smoothstep(.0,18.,d));
+   vec2 border=p.x>10000.?vec2(1020.,2042.)-abs(p-vec2(21504.,-4752.)):vec2(1020.,2042.)-abs(p-vec2(-356.,0.));
+   float coastBlend=smoothstep(0.,18.,d);
+   height=mix(height,cityHeight,coastBlend*smoothstep(0.,360.,min(border.x,border.y)));
  }
  return height;
 }
@@ -53,7 +55,7 @@ void main(){
  // Meet the fixed decks at their landward seams. Fade out the
  // procedural relief across the surrounding blocks.
  // Include both neighboring vertices on the coarsest 40 m grid.
- float road=max(abs(p.x-21600.)-40.,abs(p.y+4498.)-90.);
+ float road=max(abs(p.x-21600.)-40.,abs(p.y+4498.)-105.);
  height=mix(3.51,height,smoothstep(0.,32.,road));
  vec2 apron=abs(mat2(.696707,-.717356,.717356,.696707)*(p-vec2(-49.,-26.)));
  float edge=max(apron.x-60.,apron.y-56.);
@@ -114,7 +116,7 @@ void main(){
  vec2 tile=origin+vec2(gl_InstanceID%side,gl_InstanceID/side)*stepSize;
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
- float city=max(smoothstep(20400.,21300.,p.x),1.-smoothstep(370.,1100.,length(p)));
+ float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
@@ -122,7 +124,7 @@ void main(){
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
  bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
- if((p.x>20050.&&p.x<21750.&&p.y> -6900.&&p.y< -2300.&&seed<.82)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.77)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }

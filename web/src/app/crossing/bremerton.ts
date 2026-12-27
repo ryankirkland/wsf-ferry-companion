@@ -70,17 +70,52 @@ export function bremerton({ anchored }: Yard) {
         add(x + 18 * s, 2, 110 + j * 26, 2.4, 5, 3, dark);
     }
   }
-  add(-568, 4, 310, 31, 12, 224, dark);
+  // Tapered bow and stern, boot stripe, island, platforms and aerials.
+  add(-568, 3, 310, 31, 10, 178, dark);
+  add(-568, 8.3, 310, 32, 3, 180, steel);
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      const beam = 31 - i * 3.34;
+      add(-568, 3, 310 + sign * (91 + i * 2.67), beam, 10, 2.76, dark);
+      add(-568, 8.51, 310 + sign * (91 + i * 2.67), beam + 0.7, 3, 2.79, steel);
+    }
+  for (const z of [272, 314]) {
+    add(-568, 31, z, 16, 6, 11, 0x5c656b);
+    add(-568, 36, z, 13, 4, 9, 0xb5b9b7);
+    add(-568, 47, z, 4, 21, 4, steel, 0, 0, 0.92);
+    for (const y of [40, 44, 50]) add(-568, y, z, 10, 0.51, 13, dark);
+  }
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 8; i++) {
+      add(-568 + sign * 15, 13, 245 + 17 * i, 2, 1.4, 11, dark);
+      add(-568 + sign * 14, 16, 245 + 17 * i, 2.6, 1.5, 8, 0xd7d9d1);
+    }
   add(-568, 12, 310, 27, 7, 197, steel);
   add(-568, 21, 291, 24, 12, 68, steel, 0, 0, 0.3);
   add(-568, 35, 278, 2, 23, 2, dark);
   add(-401, 1, 436, 47, 6, 38, concrete);
   add(-401, 1, 277, 15, 5, 315, concrete);
   for (const s of [-1, 1]) {
-    add(-401 + s * 8, 18, 436, 4, 36, 14, steel);
-    add(-401, 36 + s * 4, 436, 96, 1.5, 15, steel);
+    for (const k of [-1, 1]) {
+      add(-401 + s * 8, 18, 436 + k * 7, 1.8, 36, 1.8, 0x556e63);
+      add(-401 + s * 8, 16, 436 + k * 7, 4, 3, 3.1, 0x698179);
+      for (let j = 0; j < 4; j++)
+        add(
+          -401 + s * 8,
+          6 + j * 7,
+          436,
+          0.72,
+          0.83,
+          16,
+          0x66877a,
+          j % 2 ? 0.46 : -0.46,
+          -1,
+        );
+    }
+    add(-401, 36 + s * 4, 436, 96, 1.3, 15, 0x537869);
   }
-  for (let i = -6; i <= 6; i++) add(-401 + i * 7.6, 36, 436, 1, 8, 14, steel);
+  for (let i = -6; i <= 6; i++)
+    add(-401 + i * 7.6, 36, 436, 0.81, 8, 14, 0x426657);
   add(-431, 38, 436, 19, 12, 17, 0x777b77);
   add(-365, 26, 436, 0.55, 18, 0.56, dark);
   shipyardCranes(add);

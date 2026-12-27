@@ -9,6 +9,7 @@ const vertex =
   `
 uniform float projectionScale;
 out float opacity;
+out vec2 streak;
 float randomValue(float seed){
  return n(vec2(mod(seed,256.),floor(seed/256.))+.5);
 }
@@ -37,14 +38,17 @@ void main(){
  gl_Position=project(pos);
  float size=(.012+.049*seed)*projectionScale/max(1.,gl_Position.w);
  gl_PointSize=clamp(size,1.,8.);
- opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.16+.51*burst)*sin(phase*3.14159);
+ streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
+ opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst)*sin(phase*3.14159);
 }`;
 const fragment = `#version 300 es
 precision highp float;
 in float opacity;
+in vec2 streak;
 out vec4 color;
 void main(){
- float d=length(gl_PointCoord-.5);
+ vec2 q=gl_PointCoord-.5;
+ float d=length(vec2(dot(q,streak),dot(q,vec2(-streak.y,streak.x))*1.86));
  color=vec4(.898,.959,.963,opacity*(1.-smoothstep(.08,.5,d)));
 }`;
 export function spray(gl: WebGL2RenderingContext, device: Gpu) {

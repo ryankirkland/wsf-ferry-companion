@@ -251,6 +251,8 @@ if(z>48.62&&z<49.2&&y>2.94){
     float wet=1.-smoothstep(.1,.96,y-.27*n(p.xz*.98));
     float scuff=texture(noiseMap,vec2(p.x+p.z,y)*vec2(.051,.014)).r;
     c*=.78+.24*scuff+.072*n(p.xz*3.7+y*.39);
+    float stainLine=1.-smoothstep(.05,.34,abs(y-.36-.27*scuff));
+    c=mix(c,vec3(.188,.194,.124),stainLine*.38*(.51+scuff));
     c+=wet*vec3(.036,.063,.073)*(.25+scuff);
     c+=vec3(.074,.055,.033)*smoothstep(.78,.95,scuff);
  }
@@ -261,6 +263,15 @@ if(z>48.62&&z<49.2&&y>2.94){
     float salt=exp(-abs(y-2.89)*.87);
     c*=.917+.052*stain+.05*ripple;
     c-=vec3(.068,.102,.123)*runoff*(salt+.36*exp(-abs(y-7.8)));
+    // Concentrate oxidized runs under scuppers and the rub rail,
+    // with finer chalk trails at the vertical plate joints.
+    float scupper=min(abs(z-37.2),abs(z-39.63));
+    float bleed=exp(-scupper*6.9)*smoothstep(2.73,2.87,y)*(1.-smoothstep(3.08,3.3,y));
+    float joint=abs(fract(z/2.18+.5)-.5);
+    float streak=exp(-joint*22.)*smoothstep(.31,.81,stain);
+    c-=vec3(.172,.334,.425)*bleed*(.61+.86*ripple);
+    c-=vec3(.042,.064,.093)*streak*(.25+.75*runoff);
+    c*=1.-.09*exp(-pow(abs(y-3.18)/.52,2.))*stain;
     float ridge=abs(fract(y/1.73)-.5);
     c*=.956+.044*smoothstep(.0,.022,ridge);
     normal=normalize(normal+vec3(.039*(stain-.5),.055*(ripple-.5),.029*(wear-.5)));
@@ -268,7 +279,7 @@ if(z>48.62&&z<49.2&&y>2.94){
     c+=vec3(.082,.119,.143)*pow(1.-min(1.,abs(dot(normal,view))),3.);
  }
  float lit=sunshine(world);
- c*=vec3(.678,.735,.781)*(.93+.15*normal.y)+vec3(.56,.467,.346)*facing*lit;
+ c*=vec3(.631,.696,.748)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
  float halfAngle=max(0.,dot(normal,normalize(sun+view)));
  if(material==${surface.clearcoat}||material==${surface.enamel}){
    vec3 ray=reflect(-view,normal);

@@ -100,3 +100,54 @@ export function mezzanine({ loft, rod, plate }: Yard, end: number) {
     }
   }
 }
+
+// Unequal headroom across the vehicle opening, boxed girders, weather
+// housings and the wiper assemblies outside the raked pilothouse panes.
+export function endHardware({ plate, rod, quad }: Yard, end: number) {
+  const light = 0xcbd0c9,
+    rubber = 0x202726;
+  for (const side of [-1, 1]) {
+    const z = end * 34.06;
+    const x = side * 8.37;
+    plate(x, 8.39, z, 0.52, 0.34, 0.19, 0x5e6967);
+    plate(x, 8.37, z + end * 0.105, 0.41, 0.22, 0.04, 0xeee0b0);
+    rod([side * 9.6, 7.84, z], [side * 10.92, 6.2, z], 0.14, light);
+    for (const h of [5.31, 5.48, 5.65]) {
+      rod(
+        [side * 11.05, h, end * 31],
+        [side * 11.05, h, end * 35.7],
+        0.052,
+        light,
+      );
+    }
+    for (const u of [37.2, 39.63]) {
+      const at = side * (11.32 - (u - 36) * 0.19);
+      plate(at, 3.19, u * end, 0.29, 0.41, 0.61, 0x536260);
+      plate(at + side * 0.15, 3.2, u * end, 0.11, 0.24, 0.42, 0x273132);
+    }
+  }
+  const face = (x: number, y: number): [number, number, number] => [
+    end * x,
+    y,
+    end * 34.09,
+  ];
+  quad(
+    face(1.2, 7.81),
+    face(4.8, 7.24),
+    face(4.8, 8.31),
+    face(1.2, 8.31),
+    white,
+  );
+  rod(face(1.2, 7.81), face(4.8, 7.24), 0.057, light);
+  plate(end * 2.1, 8.37, end * 34.105, 1.05, 0.27, 0.067, 0xb9954a);
+  for (let i = -3; i <= 3; i++) {
+    const x = (i + 0.5) * 0.98;
+    const wiper = (offset: number, y: number): [number, number, number] => [
+      x + offset,
+      y,
+      end * (32.93 + (y - 14.99) * 0.29),
+    ];
+    rod(wiper(-0.17, 14.94), wiper(0.18, 15.56), 0.014, rubber);
+    rod(wiper(0.1, 15.12), wiper(0.26, 16.08), 0.022, rubber);
+  }
+}

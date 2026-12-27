@@ -1,5 +1,5 @@
 import { riders } from "./riders";
-import { observationBay, mezzanine } from "./ends";
+import { observationBay, mezzanine, endHardware } from "./ends";
 import { fittings, rescueLaunch } from "./fittings";
 import { car } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
@@ -263,6 +263,7 @@ export function kitsap() {
     // Continuous white gallery with two rows of vehicle openings.
     observationBay(yard, side);
     mezzanine(yard, side);
+    endHardware(yard, side);
     plate(side * 11.51, 5.36, 0, 0.61, 5.24, 72, white, m.shell);
     for (const end of [-1, 1]) {
       // Follow the narrowing sheer instead of cantilevering beyond it.
