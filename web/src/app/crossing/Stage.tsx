@@ -1,27 +1,31 @@
 "use client";
-import {
-  models,
-  kitsapModel,
-  modelFor,
-  type Model,
-} from "@/lib/data/ferry-models";
+import { models, modelFor, type Model } from "@/lib/data/ferry-models";
 import { useMode, type ModePreference } from "@/hooks/use-mode";
 import { LiveSailing } from "./LiveSailing";
 import type { Point } from "./course";
 import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { BoatFab } from "@/components/nav/BoatFab";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
 import { views } from "./camera";
+import { bremerton, bainbridge } from "./routes";
 import styles from "./stage.module.css";
 
-export function Stage({ points }: { points: Point[] }) {
+export function Stage({
+  points,
+  island = false,
+}: {
+  points: Point[];
+  island?: boolean;
+}) {
+  const route = island ? bainbridge : bremerton;
   const { mode: light, pref, setPref } = useMode();
   const simulationPaused = useRef(false);
   const [live, setLive] = useState(false);
-  const [simulation, setSimulation] = useState(kitsapModel);
+  const [simulation, setSimulation] = useState<Model>(route.simulation);
   const [tracking, setTracking] = useState<Model>();
   const model = live && tracking ? tracking : simulation;
   const follow = (fix: Sailing | null) => {
@@ -55,24 +59,29 @@ export function Stage({ points }: { points: Point[] }) {
       },
       choose,
       points,
+      route,
     );
     controls.current = scene.control;
     const query = new URLSearchParams(location.search);
     const requested = query.get("light");
     if (requested === "day" || requested === "dusk" || requested === "night")
       setPref(requested);
-    if (query.get("live") === "1") {
+    const startLive = query.has("live") ? query.get("live") === "1" : island;
+    if (startLive) {
       scene.control.follow(null);
       scene.control.setSpeed(1);
     }
     const requestedBoat = modelFor(Number(query.get("vessel")));
     const sync = () => {
       if (requestedBoat) {
-        if (query.get("live") === "1") setTracking(requestedBoat);
+        const startLive = query.has("live")
+          ? query.get("live") === "1"
+          : island;
+        if (startLive) setTracking(requestedBoat);
         else setSimulation(requestedBoat);
         scene.control.setModel(requestedBoat);
       }
-      setLive(query.get("live") === "1");
+      setLive(startLive);
       choose(scene.control.view);
       pause(!scene.control.speed);
     };
@@ -88,7 +97,7 @@ export function Stage({ points }: { points: Point[] }) {
       window.removeEventListener("pointerdown", reveal);
       window.removeEventListener("keydown", reveal);
     };
-  }, [points, setPref]);
+  }, [points, setPref, island, route]);
   useEffect(() => {
     controls.current!.setLight(light);
   }, [light]);
@@ -131,7 +140,9 @@ export function Stage({ points }: { points: Point[] }) {
             ? "Route estimate using the MV " + model.name + " model"
             : "Simulated crossing aboard MV " +
               model.name +
-              " from Bremerton to Seattle"
+              (island
+                ? " from Seattle to Bainbridge"
+                : " from Bremerton to Seattle")
         }
       />
       {mode === "loading" && (
@@ -148,12 +159,15 @@ export function Stage({ points }: { points: Point[] }) {
             <LiveSailing
               initial={tracking}
               points={points}
+              route={route}
               follow={follow}
               paused={paused}
             />
           ) : (
             <>
-              <strong>Bremerton → Seattle</strong>
+              <strong>
+                {island ? "Seattle → Bainbridge" : "Bremerton → Seattle"}
+              </strong>
               <label className={styles.model}>
                 <span>Simulation · MV {simulation.name}</span>
                 <select
@@ -174,6 +188,12 @@ export function Stage({ points }: { points: Point[] }) {
               </label>
             </>
           )}
+          <Link
+            prefetch={false}
+            href={island ? "/crossing/" : "/crossing/bainbridge/"}
+          >
+            {island ? "Bremerton crossing" : "Bainbridge crossing"}
+          </Link>
         </header>
         {!ready && (
           <p role="status">
@@ -195,7 +215,7 @@ export function Stage({ points }: { points: Point[] }) {
           type="range"
           disabled={live}
           min="0"
-          max="3600"
+          max={route.seconds}
           step="0.1"
           defaultValue="0"
           aria-label="Crossing time in seconds"
@@ -239,8 +259,10 @@ export function Stage({ points }: { points: Point[] }) {
                 if (!paused) controls.current!.setSpeed(n);
               }}
             >
-              <option value={1}>Real time · 60 min</option>
-              <option value={6}>Cinematic · 10 min</option>
+              <option value={1}>Real time · {route.seconds / 60} min</option>
+              <option value={6}>
+                Cinematic · {island ? "5m 50s" : "10 min"}
+              </option>
             </select>
           )}
           <select

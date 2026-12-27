@@ -164,7 +164,11 @@ export function BoatFab({
           </Link>
           <Link href="/crossing" prefetch={false} onClick={close}>
             Scenic crossing
-            <span>Bremerton to Seattle, simulated in 3D</span>
+            <span>Bremerton and Seattle in 3D</span>
+          </Link>
+          <Link href="/crossing/bainbridge/" prefetch={false} onClick={close}>
+            Bainbridge crossing
+            <span>Follow a live Seattle ferry in 3D</span>
           </Link>
           {authUser ? (
             <Link href="/account" onClick={close}>

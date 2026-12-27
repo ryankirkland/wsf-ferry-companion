@@ -175,8 +175,13 @@ export const Sound = memo(function Sound({
     </svg>
   );
 });
-export function illustrate(svg: SVGSVGElement, seconds: number, time: number) {
-  const distance = seconds / 3600;
+export function illustrate(
+  svg: SVGSVGElement,
+  seconds: number,
+  time: number,
+  duration = 3600,
+) {
+  const distance = seconds / duration;
   svg
     .querySelector("[data-bank]")
     ?.setAttribute("transform", `translate(${-180 * distance} 0)`);

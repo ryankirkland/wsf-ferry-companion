@@ -1,3 +1,4 @@
+import type { CrossingRoute } from "./routes";
 import type { Model } from "@/lib/data/ferry-models";
 import { useState, useEffect, useMemo } from "react";
 import { DATA_MODE } from "@/config";
@@ -9,18 +10,23 @@ import { course, type Point } from "./course";
 export function LiveSailing({
   initial,
   points,
+  route,
   follow,
   paused,
 }: {
   initial?: Model;
   points: Point[];
+  route: CrossingRoute;
   follow: (fix: Sailing | null) => void;
   paused: boolean;
 }) {
   const update = useFleet();
   const now = useNow(1000);
-  const track = useMemo(() => course(points), [points]);
-  const boats = sailings(track, update, now);
+  const track = useMemo(
+    () => course(points, route.seconds, route.westbound),
+    [points, route],
+  );
+  const boats = sailings(track, update, now, route.terminal);
   const [selected, select] = useState<{ id: number; name: string } | undefined>(
     initial,
   );
@@ -41,9 +47,9 @@ export function LiveSailing({
       <strong>
         {current
           ? current.reverse
-            ? "Seattle → Bremerton"
-            : "Bremerton → Seattle"
-          : "Seattle ↔ Bremerton"}
+            ? "Seattle → " + route.name
+            : route.name + " → Seattle"
+          : "Seattle ↔ " + route.name}
       </strong>
       <select
         aria-label="Follow ferry"

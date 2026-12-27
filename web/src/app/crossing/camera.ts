@@ -58,7 +58,9 @@ export function camera(
     // composition before the Great Wheel passes behind the ferry.
     const t = clamp((b.x - 17500) / 3150);
     const city = t * t * (3 - 2 * t);
-    const lensAngle = 1.045 + city * 0.024;
+    // Look toward Winslow from the water on a westbound crossing.
+    const lensAngle =
+      (b.dx < 0 && track.westbound ? -1 : 1) * (1.045 + city * 0.024);
     const range = 262;
     ahead = -range * Math.cos(lensAngle);
     side = range * Math.sin(lensAngle);
@@ -175,16 +177,20 @@ export function nearPlane(
   }
   return 0.2 + 1.35 * zoom * zoom * (3 - 2 * zoom);
 }
-export function shot(t: number, choice: number) {
+export function shot(t: number, choice: number, length = duration) {
   const order = [0, 1, 3, 2, 4, 1];
   const index = Math.floor(t / 120);
   // Let the approaching skyline fill the penultimate director shot.
   const view =
-    choice < 0 ? (index === 28 ? 3 : order[index % order.length]!) : choice;
+    choice < 0
+      ? index === Math.ceil(length / 120) - 2
+        ? 3
+        : order[index % order.length]!
+      : choice;
   const phase = t % 120;
   const edge =
     choice < 0 || view === 4
-      ? Math.min(phase, 120 - phase)
-      : Math.min(t, duration - t);
+      ? Math.min(phase, 120 - phase, length - t)
+      : Math.min(t, length - t);
   return { view, fade: clamp(edge / 4) };
 }

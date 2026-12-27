@@ -14,12 +14,12 @@ flowchart LR
     U --> TOUR[Local tour dismissal flag]
     PAIRS[Generated terminal pairs] --> DIRECTORY[Static route links and sitemap] --> WEB
     OSM[Local Washington OSM extract] --> EXTRACT[Offline route, building section and street extractors]
-    EXTRACT --> CROSS[Static course.json, sound.gz and streets.gz]
-    CROSS --> SCENE[Browser WebGL 2 simulation] --> U
+    EXTRACT --> CROSS[Shared terrain and streets, Bremerton and Bainbridge courses, route scenery]
+    CROSS --> SCENE[Browser WebGL 2 crossing or illustrated fallback] --> U
     CF -->|Optional fleet.json| FOLLOW[Browser route projection] --> SCENE
     CLOCK[Pacific time] --> SCENE
     MODEL[Local class profiles and vessel IDs] --> SCENE
-    CARD[Map vessel card] -->|Vessel ID and preview or live mode| SCENE
+    CARD[Map vessel card] -->|Route, vessel ID and preview or live mode| SCENE
 
     subgraph ingest [Ingestion - live]
         EB[EventBridge Scheduler<br/>1 min + 15 min] --> POLL[Lambda poller<br/>4x15s loop]

@@ -37,6 +37,10 @@ export function useTourAlertsNavigation() {
   };
 }
 
+function isBainbridge(slug: string) {
+  return slug === "seattle-bainbridge-island" || slug === "bainbridge-island-seattle";
+}
+
 function destination(step: Step, slug: string) {
   const pair = PAIRS[slug]!;
   switch (step) {
@@ -44,7 +48,9 @@ function destination(step: Step, slug: string) {
     case "dates": return `/trip/${slug}/`;
     case "map":
     case "routes": return "/";
-    case "scene": return "/crossing/?v=3&t=830&pause=1";
+    case "scene": return isBainbridge(slug)
+      ? "/crossing/bainbridge/?live=0&v=3&t=830&pause=1"
+      : "/crossing/?v=3&t=830&pause=1";
     case "alerts":
     case "email": return `/alerts/?dep=${pair.dep}&arr=${pair.arr}${step === "alerts" ? "&view=active" : ""}`;
   }
@@ -132,6 +138,9 @@ export function RouteTour({ children }: { children: ReactNode }) {
     go: (step: Step, fromTab = false) => move(stops.findIndex(([name]) => name === step), visit.slug, fromTab),
   } : null;
   const pair = visit && PAIRS[visit.slug];
+  const tip = visit && stop?.[0] === "scene" && isBainbridge(visit.slug)
+    ? "Press Play to simulate Seattle to Bainbridge. Find it again under Bainbridge crossing."
+    : stop?.[2];
   const backBy = skippedScene && stop?.[0] === "alerts" ? 2 : 1;
 
   return (
@@ -141,7 +150,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
           <div className={styles.inner}>
             <div className={styles.copy} aria-live="polite" aria-atomic="true">
               <strong><span>{visit.index + 1} / {stops.length}</span> {stop[1]}</strong>
-              <p>{stop[2] || `${pair.depName} → ${pair.arrName}`}</p>
+              <p>{tip || `${pair.depName} → ${pair.arrName}`}</p>
             </div>
             <div className={styles.actions}>
               <button disabled={pending} onClick={() => move(visit.index - backBy, visit.slug)}>Back</button>

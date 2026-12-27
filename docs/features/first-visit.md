@@ -35,7 +35,8 @@ opens real pages so riders can act on live information as they learn.
 2. Use the open date picker to compare days and scroll for later sailings.
 3. Tap a boat on the live map or use the shortcuts for the selected route.
 4. Change the actual Routes checklist. Only an explicit action saves filters.
-5. Try the optional Bremerton to Seattle simulation, or skip the 3D download.
+5. Try the Seattle to Bainbridge simulation for that route or the Bremerton
+   to Seattle example elsewhere. Skip 3D avoids the download.
 6. Browse all alerts, search and filter them.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.
@@ -49,6 +50,7 @@ or new storage key. About still opens the project statement and data credits.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
+The More drawer and sitemap also list both scenic pages at `/crossing/` and `/crossing/bainbridge/`.
 Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
