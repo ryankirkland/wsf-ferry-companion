@@ -20,15 +20,9 @@
   border-radius: .7rem;
 }
 .modes button[aria-pressed=true] { background: var(--accent); color: var(--paper); }
-.date {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .5rem;
-  position: relative;
-  font-size: .9rem;
-}
-.date summary, .date a {
+.date { font-size: .9rem; }
+.date summary {
+  width: fit-content;
   display: flex;
   align-items: center;
   gap: .4rem;
@@ -39,12 +33,8 @@
 .date summary { cursor: pointer; list-style: none; color: var(--ink-soft); }
 .date summary::-webkit-details-marker { display: none; }
 .date summary::after { content: "⌄"; color: var(--accent); margin-top: -.4rem; }
-.date details[open] { width: 100%; }
-.date details[open] summary { padding-right: 4.8rem; }
-.date details[open] + a { position: absolute; right: 0; top: 0; }
 .date [role="tablist"] { flex-wrap: wrap; }
 .date [role="tab"] { min-height: 44px; }
-.date a { flex-shrink: 0; }
 .ticket, .later { container-type: inline-size; font-variant-numeric: tabular-nums; }
 .ticket { background: var(--card); border-radius: 1.15rem; overflow: hidden; border: 1px solid var(--card-line); }
 .later { border-bottom: 1px solid var(--card-line); }

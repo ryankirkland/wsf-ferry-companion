@@ -205,9 +205,14 @@ export function TripView({ slug }: { slug: string }) {
 
   return (
     <>
-        <TravelDate today={today} selected={date} onSelect={setDate}
-          reverse={entry.mate ? `/trip/${entry.mate}${isToday ? "" : "?date=" + date}` : undefined}
-          reverseLabel={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`} />
+        {entry.mate && (
+          <Link className={styles.swapRoute}
+            href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`}
+            aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`}>
+            ⇄ Swap
+          </Link>
+        )}
+        <TravelDate today={today} selected={date} onSelect={setDate} />
         <RiderSwitch {...rider} />
         {!isToday && matchedAlerts.length > 0 && (
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>

@@ -45,7 +45,7 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
           { name: `${entry.depName} to ${entry.arrName}`, item: `${origin}/trip/${pair}/` },
         ].map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })),
       }} />
-      <div className={styles.column}>
+      <div className={`${styles.column} ${styles.sailingBoard}`}>
         <h1 className={`display ${styles.pairTitle}`}>
           <Link href="/trip" title="Change route">
             <span>{entry.depName} <span className={styles.pairArrow}>→</span> {entry.arrName}</span>

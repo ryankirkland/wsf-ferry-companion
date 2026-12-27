@@ -36,16 +36,36 @@
 }
 
 .pairTitle { font-size: clamp(1.15rem, 5.5vw, 1.6rem); line-height: 1.2; margin-top: .35rem; }
+/* The heading is prerendered. The date-aware reverse link joins it
+   after hydration, while the rest of the board spans both columns. */
+.sailingBoard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.sailingBoard > * { grid-column: 1 / -1; }
+.sailingBoard > .pairTitle { grid-column: 1; text-wrap: balance; }
+.sailingBoard > .swapRoute {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  align-self: center;
+  margin: .35rem 0 0 .6rem;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
 .pairTitle a {
   display: flex;
-  justify-content: space-between;
+  width: fit-content;
   align-items: center;
   gap: .45rem;
   min-height: 44px;
   color: var(--ink);
   text-decoration: none;
 }
-.pairTitle a > span:last-child { color: var(--accent); }
+.pairTitle a > span:last-child { color: var(--accent); margin-top: -.4em; }
 .pairArrow { color: var(--ink-soft); }
 
 .viewDate {
@@ -538,5 +558,5 @@
 }
 
 @media (min-width: 1120px) {
-  .column > .pairTitle:first-child { padding-top: 1.5rem; }
+  .column > .pairTitle:first-child, .sailingBoard > .swapRoute { padding-top: 1.5rem; }
 }
