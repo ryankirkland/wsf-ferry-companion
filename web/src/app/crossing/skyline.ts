@@ -19,6 +19,26 @@ uniform highp sampler2D roofDepth;
 float rooftop(vec2 uv){
  return 400.*(1.-textureLod(roofDepth,uv,0.).r);
 }
+// Filter the visibility of a surface, not its height. A single pile
+// should only affect its fraction of the wave footprint. This keeps
+// the distortion continuous as a ray crosses a roof texel boundary.
+vec2 roofSample(vec2 at, float low, float high){
+ vec2 dims=vec2(textureSize(roofDepth,0));
+ vec2 local=at*dims-.5;
+ vec2 f=fract(local);
+ vec2 q=(floor(local)+.5)/dims;
+ vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
+   rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
+ vec4 masks=smoothstep(vec4(low),vec4(high),heights);
+ vec4 weights=vec4(1.-f.x,f.x,1.-f.x,f.x)*vec4(1.-f.y,1.-f.y,f.y,f.y);
+ vec4 covered=weights*masks;
+ float fraction=dot(covered,vec4(1.));
+ float brightness=dot(covered,smoothstep(vec4(18.),vec4(123.),heights));
+ return vec2(fraction,brightness/max(.0001,fraction));
+}
+float roofCoverage(vec2 at,float low,float high){
+ return roofSample(at,low,high).x;
+}
 // Return the fraction of open sky and a proxy for the brightness of
 // the nearest reflecting wall. Reuse the same roof samples for both.
 vec2 sightline(vec3 p,vec3 ray){
@@ -27,11 +47,10 @@ vec2 sightline(vec3 p,vec3 ray){
  float wallLight=0.;
  for(int i=0;i<10;i++){
    vec3 q=p+ray*distance;
-   float height=rooftop(district(q.xz))-q.y;
-   float visible=1.-smoothstep(.65,2.5+distance*.059,height);
+   vec2 hit=roofSample(district(q.xz),q.y+.65,q.y+2.5+distance*.059);
+   float visible=1.-hit.x;
    float occlusion=max(0.,result-visible);
-   float roof=height+q.y;
-   wallLight+=occlusion*(.35+.42*smoothstep(18.,123.,roof)+.23*smoothstep(12.,61.,q.y));
+   wallLight+=occlusion*(.35+.42*hit.y+.23*smoothstep(12.,61.,q.y));
    result=min(result,visible);
    distance*=1.63;
  }

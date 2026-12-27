@@ -178,6 +178,7 @@ flat in int pavement;
 out vec4 color;
 void main(){
  vec3 c=pigment;
+ float kind=round(detail.z);
  bool downtown=world.x>20300.&&world.x<22950.&&abs(world.z+4950.)<1640.;
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
  float bounce=1.;
@@ -190,12 +191,11 @@ void main(){
    float shade=1.;
    if(distant>0.)shade=mix(1.,visibility(world+vec3(0.,1.,0.),sun),distant);
    bounce=.54+.46*shade;
-   if(detail.z>.5){
-     float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
-     bounce*=1.-.24*smoothstep(0.,17.,obstruction);
+   if(kind>.5){
+     bounce*=1.-.24*roofCoverage(district(exterior.xz+wall*6.),world.y,world.y+17.);
      if(downtown&&world.y<70.){
-       float opposite=rooftop(district(exterior.xz+wall*29.))-world.y;
-       bounce*=1.-.38*smoothstep(0.,36.,opposite)*(1.-smoothstep(38.,70.,world.y));
+       float opposite=roofCoverage(district(exterior.xz+wall*29.),world.y,world.y+36.);
+       bounce*=1.-.38*opposite*(1.-smoothstep(38.,70.,world.y));
      }
    }
  }
@@ -204,7 +204,7 @@ void main(){
  float cloudShade=n((world.xz-sun.xz*world.y/sun.y)*.0046+time*.0017);
  float sunlight=smoothstep(.22,.72,cloudShade);
  bounce*=.76+.34*sunlight;
- float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
+ float wear=texture(noiseMap,(world.xz*.19+world.y*.58)/256.).r*.35+texture(noiseMap,world.xz*(1.86/256.)).r*.65;
  c*=.82+.31*wear;
  // Ripples expand from the five bronze fountain heads. Limit the
  // highlights to basin tops and the film running down each sculpture.
@@ -426,7 +426,7 @@ void main(){
  }
  // The restaurant reflects low across the Sound. Behind the upper
  // glass, roller blinds share a setting within a single office.
- if(detail.z==14.){
+ if(kind==14.){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float along=downtown?(abs(wall.x)>.5?world.z+4831.:world.x-21315.5):detail.x+facade.x*24.;
    float unit=floor(along/2.404);
@@ -444,7 +444,7 @@ void main(){
    if(downtown&&world.y>11.5)c=mix(c,vec3(.56,.687,.736),.26+.21*pane);
    c*=.73+.26*smoothstep(.0,.52,.5*facade.y-detail.y);
    bounce=max(.86,bounce);
- }else if(detail.z==12.){
+ }else if(kind==12.){
    // Smoked glass wraps around the corners of each suspended pod.
    float bend=tangentSign*clamp(detail.x*.51,-.53,.53);
    vec3 normal=normalize(vec3(wall.x+bend*wall.y,detail.y*.53,wall.y-bend*wall.x));
@@ -453,7 +453,7 @@ void main(){
    float glare=pow(max(0.,dot(ray,sun)),18.);
    c=mix(pigment*.8,vec3(.47,.59,.66),.06+.42*sky)+.26*glare;
    bounce=max(.82,bounce);
- }else if(detail.z==9.){
+ }else if(kind==9.){
    // Route diagram and two columns of printed timetable rows.
    vec2 uv=detail.xy/vec2(2.18,1.34)+.5;
    float inset=min(.5-abs(uv.x-.5),.5-abs(uv.y-.5));
@@ -464,7 +464,7 @@ void main(){
        if(abs(uv.x-path)<.026)c=vec3(.72,.38,.14);
      }else if(abs(fract(uv.x*4.)-.5)<.37&&fract(uv.y*14.)<.49)c*=.36;
    }
- }else if(detail.z==8.){
+ }else if(kind==8.){
    // Continuous normals along the copper rings, independent of
    // the triangulated panel boundaries and the moving water film.
    vec2 radial=world.xz-vec2(-52.-12.*detail.x,42.+14.*detail.x);
@@ -483,7 +483,7 @@ void main(){
    float spec=pow(max(0.,dot(normal,normalize(view+sun.xz))),12.);
    c+=vec3(.27,.25,.22)*spec*(.38+.55*wet);
    c+=vec3(.15,.152,.141)*smoothstep(.61,.93,wet);
- }else if(detail.z==6.){
+ }else if(kind==6.){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float angle=1.-abs(dot(normalize(world-eye).xz,wall));
    float glare=smoothstep(-.29,.15,ray.y+.13*wear);
@@ -498,14 +498,14 @@ void main(){
      c*=mix(.53,.87+.23*panel,recess)*(.88+.14*panel);
    }
    bounce=max(bounce,.85);
- }else if(detail.z>.5){
+ }else if(kind>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
- bool historic=detail.z==7.;
- bool portBlock=detail.z==10.||detail.z==11.;
- bool masonry=portBlock||historic||detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
+ bool historic=kind==7.;
+ bool portBlock=kind==10.||kind==11.;
+ bool masonry=portBlock||historic||kind==4.||length(world.xz-vec2(22068.,-4450.))<24.;
  if(masonry){ribbon=false;glassTower=0.;}
- if(detail.z==3.)glassTower=1.;
+ if(kind==3.)glassTower=1.;
  bool curtain=glassTower>.5||ribbon;
  vec2 grid=vec2(detail.x,world.y)/vec2(curtain?1.41:2.36+facade.x*2.1,3.31+facade.x*.51);
  if(masonry&&facade.y>45.){
@@ -528,8 +528,8 @@ void main(){
    grid=vec2((detail.x+facade.x*4.)/(2.4+facade.x*2.8),
      (detail.y-.5*facade.y)*storeys/max(3.1,facade.y-${6 + floorRise}));
  }
- bool hall=detail.z==5.;
- bool concourse=detail.z==2.||hall;
+ bool hall=kind==5.;
+ bool concourse=kind==2.||hall;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  if(hall)grid.y=detail.y/facade.y+.5;
  // Brick buildings along the lower waterfront alternate paired bays,
@@ -556,7 +556,14 @@ void main(){
    c*=.53+.47*smoothstep(.25,.97,.5*facade.y-detail.y);
  }
  vec2 cell=fract(grid);
- vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
+ vec2 footprint=fwidth(grid);
+ vec2 aa=min(vec2(.47),.5*footprint+.01);
+ // Resolve room boundaries across a pixel. Keep the middle of a
+ // close pane constant and integrate neighbouring suites at distance.
+ vec2 reach=clamp(.62*footprint,vec2(.001),vec2(.5));
+ vec2 sampleCell=floor(grid)+.5*smoothstep(1.-reach,vec2(1.),cell)
+                      -.5*(1.-smoothstep(vec2(0.),reach,cell));
+ float resolved=1.-smoothstep(.24,1.15,max(footprint.x,footprint.y));
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
  if(ribbon)frame=vec2(.018,.164);
  else if(facade.x>.71&&facade.y<30.)frame=vec2(.215,.105);
@@ -580,10 +587,10 @@ void main(){
  float pane=panes.x*panes.y;
  // Sample the noise texel at its centre. Filtering four adjacent
  // offices together suppresses dark rooms and fully deployed blinds.
- vec2 office=floor(grid)+floor(vec2(87.,153.)*facade.x);
- float variation=n(floor(grid)+facade.x*87.);
+ vec2 office=sampleCell+floor(vec2(87.,153.)*facade.x);
+ float variation=n(sampleCell+facade.x*87.);
  if(portBlock||downtown){
-   float suite=n(floor(office/vec2(3.,1.))+.5);
+   float suite=n(vec2((office.x-1.)/3.,office.y)+.5);
    variation=mix(variation,.57*n(office+.5)+.43*suite,.84);
  }
  if(cottage){
@@ -602,7 +609,7 @@ void main(){
    c=mix(stem,c,smoothstep(7.19,7.43,base));
    c*=.77+.23*smoothstep(.0,.15,fract(detail.y*3.));
  }
- float floorLight=n(vec2(floor(grid.y),facade.x*92.));
+ float floorLight=n(vec2(sampleCell.y,facade.x*92.));
  vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
  if(downtown&&curtain){
    // Small installation differences between panels bend reflected
@@ -679,7 +686,7 @@ void main(){
    vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
    vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
    if(facade.x<.2)film=vec3(.48,.65,.69);
-   if(detail.z==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
+   if(kind==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
    glass=mix(glass,azure,.35+.51*facade.x)*film;
    // The same glazing can reflect open water, overcast sky or the
    // shadowed face of a neighboring tower. Slab edges stay opaque.
@@ -710,7 +717,7 @@ void main(){
    if(module==2.||module==5.)glass=mix(glass,pigment*.79,.73*rib);
    if(module==3.)glass*=.65+.35*smoothstep(.09,.17,fract(grid.y*.25));
    float grouping=floor(grid.x/(2.+mod(module,5.)));
-   float tenants=n(vec2(grouping+floor(43.*facade.x),floor(grid.y))+.5);
+   float tenants=n(vec2(grouping+floor(43.*facade.x),sampleCell.y)+.5);
    tenants=mix(tenants,floorLight,.28);
    float shadeBottom=.89-.78*smoothstep(.44,.84,tenants);
    float shade=smoothstep(shadeBottom-aa.y,shadeBottom+aa.y,cell.y);
@@ -731,7 +738,7 @@ void main(){
    glass+=vec3(.32,.23,.13)*smoothstep(.84,.98,variation)*smoothstep(.54,.7,floorLight);
    // Blue low-e curtain walls north of Pike. Upper floors reflect open
    // sky, while surrounding roofs occlude the lower panes.
-   if(detail.z==3.&&world.x>21270.&&world.z< -5200.){
+   if(kind==3.&&world.x>21270.&&world.z< -5200.){
      float openSky=reflectedSky*smoothstep(.015,.126,ray.y);
      vec3 blue=vec3(.49,.77,1.04)+vec3(.37,.19,.01)*facade.x;
      glass*=blue*(.73+.19*openSky);
@@ -754,17 +761,27 @@ void main(){
  }else if(concourse){
    // A second row of mullions and ceiling strips behind the curtain wall.
    float inner=fract(grid.x+ray.z*4.9);
-   float opening=smoothstep(.04,.12,inner)*(1.-smoothstep(.87,.97,inner));
+   float opening=mix(.84,smoothstep(.04,.12,inner)*(1.-smoothstep(.87,.97,inner)),
+                     1.-smoothstep(.09,.7,footprint.x));
    float tint=smoothstep(.32,.48,cell.y+.16*ray.y+.055*variation);
    vec3 reflection=mix(vec3(.095,.174,.191),vec3(.46,.568,.61),tint);
    glass=reflection*(.48+.33*variation+.24*opening);
-   glass+=vec3(.69,.48,.22)*opening*smoothstep(.51,.84,floorLight+variation*.3)*(1.-smoothstep(.014,.046,abs(cell.y-.69+ray.y)));
+   // Integrate the narrow ceiling light over the pixel's height.
+   float strip=cell.y-.69+ray.y;
+   float halfPixel=max(.016,.5*footprint.y);
+   float light=max(0.,min(strip+halfPixel,.03)-max(strip-halfPixel,-.03))/(2.*halfPixel);
+   glass+=vec3(.69,.48,.22)*opening*smoothstep(.51,.84,floorLight+variation*.3)*light;
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
  // Keep the sky component of reflections bright on shaded faces.
  float glare=curtain?reflectedSky:0.;
  glass*=1.+.62*glare*(1.-bounce);
+ if(!concourse){
+   vec3 average=curtain?mix(vec3(.16,.21,.26),skyTint*.76,reflectedSky):vec3(.25,.29,.31);
+   glass=mix(glass,average,.41*(1.-resolved));
+   pane=mix((1.-2.*frame.x)*(1.-2.*frame.y),pane,resolved);
+ }
  c=mix(c,glass,mix(pane,curtain?.82:.37,far*.78));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);

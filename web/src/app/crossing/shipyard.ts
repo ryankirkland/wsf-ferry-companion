@@ -29,8 +29,10 @@ export const surface = {
   commuter: 23,
   cabGlass: 24,
   freeArm: 25,
+  // Larger vertex tags encode the index into the waiting passenger list.
+  person: 26,
 };
-export function shipyard() {
+export function shipyard(people: number[] = []) {
   const vertices: number[] = [];
   function point(p: V, normal: V, paint: number, kind: number) {
     vertices.push(
@@ -168,5 +170,5 @@ export function shipyard() {
     for (let i = 1; i < segments - 1; i++)
       quad(top[0]!, top[i]!, top[i + 1]!, top[i + 1]!, color);
   }
-  return { plate, rod, loft, quad, skin, vertices };
+  return { plate, rod, loft, quad, skin, vertices, people };
 }

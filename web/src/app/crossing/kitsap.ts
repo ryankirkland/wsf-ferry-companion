@@ -143,8 +143,8 @@ function pilothouse(yard: Yard, end: number) {
     }
   }
 }
-export function kitsap() {
-  const yard = shipyard(),
+export function kitsap(people: number[] = []) {
+  const yard = shipyard(people),
     { plate, rod, loft, vertices } = yard;
   const stations = [
     [-50, 7.2],
