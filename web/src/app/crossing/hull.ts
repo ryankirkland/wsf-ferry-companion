@@ -1,3 +1,4 @@
+import { richPassage } from "./richPassage";
 import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
 import { harborCruiser, tourFloat } from "./pier55";
@@ -110,7 +111,14 @@ void main(){
    color=vec4(fog(c,length(world-eye)),1.);
    return;
  }
- if(material==${surface.port}){
+ if(material==${surface.tinted}){
+   vec3 reflection=reflect(-view,normal);
+   float sky=smoothstep(-.12,.39,reflection.y);
+   float angle=1.-abs(dot(view,normal));
+   vec3 skyColor=mix(vec3(.12,.17,.185),vec3(.54,.65,.72),sky);
+   c=mix(c,skyColor,.13+.57*pow(angle,3.));
+   c+=vec3(.07,.09,.09)*n(vec2(world.x+world.z,world.y)*vec2(1.37,.32));
+ }else if(material==${surface.port}){
     float u=.5+(z-44.5)*sign(p.x*p.z)/4.6;
     float v=(2.71-y)/.65;
     float ink=texture(lettering,vec2(u,(v+2.)/3.)).r;
@@ -488,6 +496,7 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   const passengers = shipyard();
   pierVisitors(passengers, false);
   museumShip(passengers);
+  richPassage(passengers);
   const westCount = passengers.vertices.length;
   pierVisitors(passengers, true);
   harborCruiser(passengers);

@@ -1,3 +1,4 @@
+import { richPassage } from "@/app/crossing/richPassage";
 import { edgewater } from "@/app/crossing/edgewater";
 import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
@@ -581,4 +582,32 @@ test("the Edgewater roof covers both outer ways and the diagonal frontage", () =
       ) * 0.5;
   }
   expect(area).toBeCloseTo(4173);
+});
+
+test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", () => {
+  const yard = shipyard();
+  richPassage(yard);
+  const v = yard.vertices;
+  expect(v.every(Number.isFinite)).toBe(true);
+  const c = Math.cos(-2.159),
+    s = Math.sin(-2.159);
+  let top = -Infinity,
+    water = -Infinity,
+    stern = Infinity;
+  for (let i = 0; i < v.length; i += 10) {
+    const x = v[i]! - 145,
+      z = v[i + 2]! - 37,
+      y = v[i + 1]!;
+    const across = -s * x + c * z + 28,
+      along = -(c * x + s * z + 24);
+    stern = Math.min(stern, along);
+    top = Math.max(top, along);
+    if (y < 0.1) water = Math.max(water, along);
+    if (y < 1.5 && Math.abs(across) < 2)
+      throw Error("Blocked catamaran tunnel");
+    if (y > 2.32 && y < 4.27 && across > 3.88 && Math.abs(along + 8.65) < 1.1)
+      throw Error("Blocked gate");
+  }
+  expect(top - stern).toBeCloseTo(21.95, 1);
+  expect(top - water).toBeGreaterThan(1.25);
 });

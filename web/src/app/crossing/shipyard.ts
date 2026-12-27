@@ -25,6 +25,7 @@ export const surface = {
   fixture: 19,
   sleeve: 20,
   radio: 21,
+  tinted: 22,
 };
 export function shipyard() {
   const vertices: number[] = [];
@@ -124,6 +125,7 @@ export function shipyard() {
     flare = 0,
     x = 0,
     kind = 0,
+    endKind = 0,
   ) {
     const section = ([z, w, b, t]: Section): V[] => [
       [x - w + flare, b, z],
@@ -135,7 +137,7 @@ export function shipyard() {
     for (let i = 1; i < rings.length; i++)
       connect(rings[i - 1]!, rings[i]!, paint, kind);
     for (const ring of [rings[0]!.slice().reverse(), rings.at(-1)!])
-      quad(ring[0]!, ring[1]!, ring[2]!, ring[3]!, paint);
+      quad(ring[0]!, ring[1]!, ring[2]!, ring[3]!, paint, endKind);
   }
   function rod(a: V, b: V, r: number, color: number, segments = 6) {
     const dx = b[0] - a[0],
