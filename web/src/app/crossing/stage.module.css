@@ -79,3 +79,30 @@
   opacity: 0;
   pointer-events: none;
 }
+.stage canvas {
+  touch-action: none;
+  cursor: grab;
+}
+.stage canvas:active {
+  cursor: grabbing;
+}
+.stage[data-idle="true"] canvas {
+  cursor: none;
+}
+.bar footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.65rem;
+  font-size: 0.83rem;
+  gap: 0.5rem;
+}
+.bar footer button {
+  flex: none;
+  padding: 0.35rem 0.65rem;
+}
+.stage:has(canvas[data-dragging]) .bar {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: 0.12s;
+}

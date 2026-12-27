@@ -16,7 +16,7 @@ void main(){
  float x=float(gl_VertexID%2*2-1)*w;
  point=a.xy+vec2(-dir.y,dir.x)*x;
  wave=vec4(x,a.z,a.w,w);
- gl_Position=project(vec3(point.x,.1+.39*exp(-abs(abs(x)-12.)*.39)*exp(-a.z*.034)*a.w,point.y));
+ gl_Position=project(vec3(point.x,.161+.36*exp(-a.z*.034)*a.w,point.y));
 }`;
 const fragment =
   common +
@@ -27,13 +27,14 @@ out vec4 color;
 void main(){
  float d=wave.y,x=abs(wave.x);
  float turb=n(point*.31+time*.42)*.48+n(point*1.3-time*.55)*.32+n(point*3.3)*.2;
- float bow=x-7.-min(4.,d*.36)-d*.162;
+ float bow=x-7.-min(4.,d*.36)-d*.19+(turb-.5)*(4.+d*.067);
  float crest=exp(-abs(bow)/(2.8+d*.016))*(.53+turb);
  float kelvin=pow(max(0.,cos(bow*.86+.6*turb)),5.)*exp(-abs(bow)*.062)*.24;
  float prop=smoothstep(93.,107.,d)*exp(-x/(6.+d*.059));
  float churn=exp(-abs(x-12.)/2.8)*(1.-smoothstep(88.,142.,d));
  float fade=exp(-d*.0038)*smoothstep(0.,6.,d)*(1.-smoothstep(600.,780.,d));
- float foam=(crest+kelvin+prop*1.6+churn)*fade*wave.z;
+ float seam=exp(-abs(x-5.-.062*d)/(2.3+d*.013));
+ float foam=(crest*1.02+kelvin+prop*1.15+seam*smoothstep(96.,108.,d)*.84+churn)*fade*wave.z;
  color=vec4(mix(vec3(.28,.57,.58),vec3(.99,1.,1.),smoothstep(.17,.72,turb)),min(.95,foam*(.24+smoothstep(.32,.74,turb))));
 }`;
 export function wake(

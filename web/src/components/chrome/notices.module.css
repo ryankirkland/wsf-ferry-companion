@@ -55,3 +55,6 @@ body:has([data-crossing][data-idle="true"]) .stack:not(:focus-within) {
   pointer-events: none;
   visibility: hidden;
 }
+body:has([data-crossing] canvas[data-dragging]) .stack {
+  visibility: hidden;
+}

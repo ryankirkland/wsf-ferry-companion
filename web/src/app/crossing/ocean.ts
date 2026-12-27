@@ -1,11 +1,13 @@
+import { sunProjection, lighting } from "./sunlight";
 export const common = `#version 300 es
 precision highp float;
 uniform vec3 eye,right,up,forward;
 uniform vec2 lens;
-uniform float time;
+uniform float time,speed;
 uniform sampler2D noiseMap, coast, mirror;
 uniform vec4 boat;
-const vec3 sun=vec3(.79,.325,-.519);
+${sunProjection}
+${lighting}
 const vec3 mist=vec3(.744,.805,.835);
 float n(vec2 p){return textureLod(noiseMap,p/256.,0.).r;}
 float shore(vec2 p){return (textureLod(coast,(p+vec2(4000,14000))/vec2(32000,24000),0.).r*255.-64.)*5.;}
@@ -13,9 +15,11 @@ float shore(vec2 p){return (textureLod(coast,(p+vec2(4000,14000))/vec2(32000,240
 // Blend distant surfaces toward the same horizon value as the foothills.
 vec3 fog(vec3 c,float d){
  vec3 transmittance=exp(-d*vec3(.000127,.000146,.000165));
- return mix(vec3(.607,.689,.749),c,transmittance);
+ vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
+ return mix(haze,c,transmittance);
 }
 vec4 project(vec3 p){
+ if(lightCamera)return vec4(lightPosition(p),1.);
  vec3 a=p-eye;
  float d=dot(a,forward);
  return vec4(vec2(dot(a,right),dot(a,up))/lens,d*1.00002-.4,d);
@@ -46,25 +50,31 @@ float cloud(vec2 p){
 vec3 sky(vec3 r){
  float l=max(0.,dot(r,sun));
  float h=max(.001,r.y);
- vec3 c=mix(mist,vec3(.29,.49,.68),1.-exp(-h*3.2));
+ float glow=pow(l,7.);
+ vec3 gold=vec3(1.,.74,.43);
+ vec3 c=mix(mist,vec3(.22,.39,.545),1.-exp(-h*3.2));
  vec2 p=r.xz*1.35/(h+.065)+time*.006;
  float f=cloud(p);
  float light=cloud(p+sun.xz*.23);
- vec3 vapor=mix(vec3(1.,.976,.912),vec3(.51,.57,.635),smoothstep(.42,.84,f*.58+light*.42));
+ vec3 vapor=mix(vec3(1.,.976,.912),vec3(.385,.461,.55),smoothstep(.42,.84,f*.58+light*.42));
  vapor+=clamp((light-f)*.7,-.06,.08);
  c=mix(c,vapor,smoothstep(.29,.58,f)*smoothstep(.015,.17,h));
- c+=vec3(1.,.83,.62)*(.23*pow(l,10.)+.5*pow(l,180.)+2.*pow(l,1800.))*(1.-smoothstep(.44,.68,f));
+ float cover=smoothstep(.39,.68,f);
+ c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
+ c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
  for(int i=0;i<3;i++){
  float j=float(i);
- float ridge=(cloud(r.xz*14.+j*30.)-.22)*(.13-j*.034);
- c=mix(c,mix(mist,vec3(.39,.51,.61),.12+j*.10),1.-smoothstep(ridge-.001,ridge+.001,h));
+ float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
+ c=mix(c,mix(vec3(.79,.807,.8)+gold*.14*glow,vec3(.315,.406,.49),.12+j*.124),1.-smoothstep(ridge-.001,ridge+.001,h));
  }
+ float horizon=exp(-h*6.);
+ c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));
  return c;
 }
 // Advected, rotated wave bands. Filter subpixel capillary waves at grazing angles.
 vec2 slope(vec2 p,float t,float d){
  vec2 g=vec2(0.);
- float a=.114;
+ float a=.093;
  for(int i=0;i<6;i++){
  vec2 q=(p+vec2(t,.34*t))/256.;
  float lod=max(0.,log2(d*.0016));
@@ -92,33 +102,53 @@ void main(){
    d+=swell*nearWeight/r.y;
    hit=eye+d*r;
   }
+  // Short pressure ridge around the flared bow. Re-evaluate the water
+  // intersection here so it occludes the hull at the actual waterline.
+  vec2 ab=hit.xz-boat.xy;
+  float station=dot(ab,boat.zw);
+  float beam=abs(dot(ab,vec2(-boat.w,boat.z)));
+  float ridgeDistance=beam-8.+.38*(station-50.);
+  float pressure=smoothstep(27.,46.,station)*(1.-smoothstep(50.,54.,station))*smoothstep(1.,7.,speed);
+  float bow=pressure*exp(-abs(ridgeDistance)*.58);
+  float foamNoise=n(hit.xz*1.5-time*.91);
+  d+=bow*(.45+.39*foamNoise)/r.y;
+  hit=eye+d*r;
   vec2 p=hit.xz;
   vec4 clip=project(hit);
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
-  vec2 g=slope(p*vec2(.72,.28),time*.88,d);
+  vec2 g=slope(p*vec2(.68,.25),time*.88,d);
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
+  // Longer wind rows remain readable from the aerial camera.
+  vec2 wind=vec2(.66,-.75);
+  float phase=dot(p,wind)*.68+time*2.6+4.8*n(p*.081);
+  g+=wind*(.031*sin(phase)+.012*sin(phase*2.31+time))*(1.-smoothstep(330.,1250.,d));
   vec3 normal=normalize(vec3(g.x,1.,g.y));
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
   vec3 reflected=mix(mist,vec3(.4,.57,.69),smoothstep(0.,.7,refl.y));
   vec2 skyPoint=refl.xz*1.35/(max(.015,refl.y)+.065)+time*.006;
-  reflected+=.14*(n(skyPoint)-.5)*smoothstep(.05,.4,refl.y);
-  vec4 land=texture(mirror,uv+g*vec2(.042,.19));
+  float cloudCover=n(skyPoint)*.62+n(skyPoint*2.2)*.24+n(skyPoint*4.3)*.14;
+  reflected+=.3*(cloudCover-.5)*smoothstep(.05,.4,refl.y);
+  reflected+=vec3(.17,.102,.035)*pow(max(0.,dot(refl,sun)),6.);
+  vec4 land=texture(mirror,uv+g*vec2(.066,.28));
   reflected=reflected*(1.-land.a)+land.rgb;
   float shallow=smoothstep(-37.,2.,shore(p));
-  vec3 body=mix(vec3(.075,.2,.238),vec3(.26,.405,.373),shallow);
+  vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.77+.4*n(p*.009+time*.016);
   c=mix(body,reflected,.18+.82*fres);
   float glint=max(0.,dot(refl,sun));
-  c+=vec3(1.,.87,.68)*(.31*pow(glint,68.)+3.*pow(glint,1600.));
+  float direct=sunshine(hit+vec3(g.x,0.,g.y)*21.);
+  c*=mix(vec3(.69,.77,.85),vec3(1.),direct);
+  c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
   float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   c=mix(c,vec3(.76,.8,.78),smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
+  c=mix(c,vec3(.83,.923,.91),min(.95,bow*(.58+foamNoise)));
   c=fog(c,d*.62);
  }
- color=vec4(c*(1.-.16*dot(uv-.5,uv-.5)),1.);
+ color=vec4(c*(1.-.25*dot(uv-.5,uv-.5)),1.);
 }`;

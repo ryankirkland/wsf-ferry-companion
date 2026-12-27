@@ -1,3 +1,5 @@
+import { shadows } from "./sunlight";
+import type { Rotation } from "./orbit";
 import { city } from "./city";
 import { camera } from "./camera";
 import { wake } from "./wake";
@@ -35,7 +37,7 @@ export function engine(
 ) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
-    antialias: false,
+    antialias: true,
   });
   if (!context) throw Error("WebGL 2 unavailable");
   const gl = context;
@@ -85,17 +87,24 @@ export function engine(
     gl.deleteRenderbuffer(depth);
   });
 
+  const shadowPass = shadows(gl, device);
   const water = device.program(plane, ocean);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
-  function draw(seconds: number, time: number, scale: number, view: number) {
+  function draw(
+    seconds: number,
+    time: number,
+    scale: number,
+    view: number,
+    rotation: Rotation,
+  ) {
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     if (canvas.width !== w || canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
     }
-    const { x, z, dx, dz } = track.at(seconds);
+    const { x, z, dx, dz, speed } = track.at(seconds);
     const {
       x: ex,
       z: ez,
@@ -104,15 +113,18 @@ export function engine(
       yaw,
       fov,
       heave,
-    } = camera(track, data.land, seconds, time, view);
+    } = camera(track, data.land, seconds, time, view, rotation, w / h);
     const ax = Math.cos(yaw),
       az = Math.sin(yaw),
       c = Math.cos(pitch),
       s = Math.sin(pitch);
-    for (const sign of [-1, 1]) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, sign < 0 ? target : null);
-      gl.viewport(0, 0, sign < 0 ? 800 : w, sign < 0 ? 450 : h);
-      gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+    for (const sign of [0, -1, 1]) {
+      if (!sign) shadowPass();
+      else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sign < 0 ? target : null);
+        gl.viewport(0, 0, sign < 0 ? 800 : w, sign < 0 ? 450 : h);
+        gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT);
+      }
       const apply: Apply = (activate) => {
         const u = activate();
         gl.uniform3f(u.eye ?? null, ex, sign * height, ez);
@@ -122,10 +134,18 @@ export function engine(
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);
+        gl.uniform1f(u.speed ?? null, speed);
         gl.uniform1i(u.coast ?? null, 1);
         gl.uniform1i(u.mirror ?? null, 2);
+        gl.uniform1i(u.lightCamera ?? null, sign === 0 ? 1 : 0);
+        gl.uniform1i(u.sunDepth ?? null, 3);
         return u;
       };
+      if (!sign) {
+        towns(apply, true);
+        ship(apply, heave, true);
+        continue;
+      }
       terrain(apply, ex, ez, scale < 0.75 || w * h < 210000);
       towns(apply);
       ship(apply, heave);

@@ -337,3 +337,7 @@ of a request and a true network timeout separately.
 ### Scenic crossing - check clearance across the full hull
 
 A route can be wholly inside the water polygon while simplified pier rectangles still cut through a vessel. Check the swept half-beam with turn clearance against the final oriented footprints. Keep camera-transition opacity independent of frame caching so pausing on a fade always reveals the frame.
+
+### Scenic crossing - check silhouette and framing in portrait
+
+A 1080p landscape test missed a near-overhead aerial composition dominated by water on phones. Keep a repeatable 393 by 650 check at the departure berth and compare the broadside to the class profile. With multisampling, clamp interpolated values before fractional powers near foliage edges. Invalid values there can leave horizontal streaks in the sky.

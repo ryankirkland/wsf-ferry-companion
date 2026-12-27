@@ -15,8 +15,11 @@ export function Stage() {
   const [rate, speed] = useState(1);
   const [hidden, hide] = useState(false);
   useEffect(() => {
-    const scene = playback(canvas.current!, progress.current!, () =>
-      fail(true),
+    const scene = playback(
+      canvas.current!,
+      progress.current!,
+      () => fail(true),
+      choose,
     );
     controls.current = scene.control;
     const sync = () => {
@@ -72,6 +75,8 @@ export function Stage() {
     >
       <canvas
         ref={canvas}
+        tabIndex={0}
+        aria-describedby="orbit-help"
         aria-label="Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
       />
       <section aria-label="Crossing controls" className={styles.bar}>
@@ -142,6 +147,10 @@ export function Stage() {
             Full screen
           </button>
         </div>
+        <footer>
+          <span id="orbit-help">Drag or use arrow keys to rotate</span>
+          <button onClick={() => controls.current?.reset()}>Reset view</button>
+        </footer>
         <small>
           Geography ©{" "}
           <a href="https://www.openstreetmap.org/copyright">

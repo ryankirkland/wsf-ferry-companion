@@ -1,3 +1,4 @@
+import { orbit } from "./orbit";
 import { engine, geography } from "./engine";
 import { duration, clamp } from "./course";
 import { shot, views } from "./camera";
@@ -6,20 +7,34 @@ export function playback(
   canvas: HTMLCanvasElement,
   progress: HTMLInputElement,
   error: () => void,
+  choose: (view: number) => void,
 ) {
   const params = new URLSearchParams(location.search);
   let seconds = clamp((Number(params.get("t")) || 0) / duration) * duration;
   let view = Number(params.get("v") ?? -1);
   if (!Number.isInteger(view) || view < 0 || view >= views.length) view = -1;
+  const abort = new AbortController();
+  const rotation = orbit(canvas, abort.signal, () => {
+    if (view === -1) {
+      view = shot(seconds, -1).view;
+      choose(view);
+    }
+  });
   const control = {
-    view,
+    get view() {
+      return view;
+    },
+    set view(value: number) {
+      view = value;
+      rotation.reset();
+    },
+    reset: rotation.reset,
     speed: params.get("pause") === "1" ? 0 : 1,
     seek(value: number) {
       seconds = value;
       progress.value = String(seconds);
     },
   };
-  const abort = new AbortController();
   let id = 0,
     dispose = () => {};
   function stop() {
@@ -54,7 +69,9 @@ export function playback(
         { signal: abort.signal },
       );
       let previous = -1,
-        previousView = -1;
+        previousView = -1,
+        previousYaw = 0,
+        previousTilt = 0;
       function frame(now: number) {
         id = requestAnimationFrame(frame);
         if (document.hidden) {
@@ -65,6 +82,17 @@ export function playback(
         if (fallback && last && elapsed < 30) return;
         last = now;
         const dt = elapsed / 1000;
+        rotation.step(dt);
+        const { yaw, tilt } = rotation.current;
+        const density = Math.max(
+          1,
+          Math.min(
+            window.devicePixelRatio,
+            2.5,
+            Math.sqrt(2073600 / (canvas.clientWidth * canvas.clientHeight)),
+          ),
+        );
+        const resolution = scale * density;
         if (control.speed) {
           seconds = (seconds + dt * control.speed) % duration;
           time += dt;
@@ -76,16 +104,20 @@ export function playback(
           control.speed === 0 &&
           previous === seconds &&
           previousView === control.view &&
-          canvas.width === Math.round(canvas.clientWidth * scale) &&
-          canvas.height === Math.round(canvas.clientHeight * scale)
+          previousYaw === yaw &&
+          previousTilt === tilt &&
+          canvas.width === Math.round(canvas.clientWidth * resolution) &&
+          canvas.height === Math.round(canvas.clientHeight * resolution)
         )
           return;
+        previousYaw = yaw;
+        previousTilt = tilt;
         previous = seconds;
         previousView = control.view;
         const { view, fade } = shot(seconds, control.view);
         canvas.style.opacity = String(control.speed ? fade : 1);
         progress.value = String(seconds);
-        scene.draw(seconds, time, scale, view);
+        scene.draw(seconds, time, resolution, view, rotation.current);
         if (!control.speed) return;
         if (elapsed > 120 && frames > 0 && total / frames > 35) {
           scale = 0.65;

@@ -40,3 +40,47 @@ test("all five cameras remain finite and shore shots retain a fixed eye", () => 
     expect(shot(t + 60, -1).fade).toBe(1);
   }
 });
+
+test("aerial orbits keep Kitsap framed below the horizon on phones and TVs", () => {
+  for (const aspect of [393 / 650, 16 / 9]) {
+    for (const seconds of [15, 830, 1800, 3560]) {
+      const ship = track.at(seconds);
+      for (let step = 0; step < 16; step++) {
+        const yaw = (step * Math.PI) / 8;
+        const eye = camera(
+          track,
+          land,
+          seconds,
+          0,
+          3,
+          { yaw, tilt: 0 },
+          aspect,
+        );
+        const dx = ship.x - eye.x,
+          dz = ship.z - eye.z;
+        const range = Math.hypot(dx, dz);
+        expect(
+          Math.hypot(
+            dx / range - Math.cos(eye.yaw),
+            dz / range - Math.sin(eye.yaw),
+          ),
+        ).toBeLessThan(0.001);
+        expect(eye.pitch + Math.atan(eye.fov)).toBeGreaterThan(0);
+        expect(range * aspect * eye.fov).toBeGreaterThan(50);
+        if (!step)
+          expect(Math.abs(dx * ship.dz - dz * ship.dx) / range).toBeGreaterThan(
+            0.8,
+          );
+      }
+    }
+  }
+});
+test("a deck pan keeps the eye fixed and the waterline orbit clears the hull", () => {
+  const eye = camera(track, land, 15, 0, 1);
+  const pan = camera(track, land, 15, 0, 1, { yaw: 1, tilt: 0.2 });
+  expect([pan.x, pan.z, pan.height]).toEqual([eye.x, eye.z, eye.height]);
+  expect(pan.yaw - eye.yaw).toBeCloseTo(1);
+  const ship = track.at(15);
+  const low = camera(track, land, 15, 0, 2, { yaw: Math.PI / 2, tilt: 0 });
+  expect(Math.hypot(low.x - ship.x, low.z - ship.z)).toBeGreaterThan(50);
+});
