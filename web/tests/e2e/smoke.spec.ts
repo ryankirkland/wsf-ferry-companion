@@ -178,27 +178,18 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Sailing schedule/ })).toBeVisible();
 });
 
-test("the data-source notice shows once, names the sources, and stays dismissed", async ({
-  page,
-}) => {
+test("sources are available on demand and never cover the first visit", async ({ page }) => {
   await interceptData(page);
   await page.goto("/");
-
   const notice = page.getByTestId("data-notice");
-  await expect(notice).toBeVisible();
+  await expect(notice).not.toBeVisible();
+  await page.getByRole("button", { name: /WSDOT data/ }).click();
   await expect(notice).toContainText("Washington State Ferries");
   await expect(notice).toContainText("National Weather Service");
   await expect(notice).toContainText("AirNow");
-  // The feedback address is a real mailto, not just text.
   await expect(notice.locator('a[href^="mailto:"]')).toBeVisible();
-
-  await notice.getByRole("button", { name: "Got it" }).click();
-  await expect(notice).toHaveCount(0);
-
-  // Dismissal persists across reloads.
-  await page.reload();
-  await page.waitForTimeout(1500);
-  await expect(page.getByTestId("data-notice")).toHaveCount(0);
+  await notice.getByRole("button", { name: "Close" }).click();
+  await expect(notice).not.toBeVisible();
 });
 
 test("the landing page hydrates without a React error", async ({ page }) => {
@@ -238,4 +229,17 @@ test("the staleness banner speaks the DATA's clock, not the page's", async ({ pa
     minute: "2-digit",
   }).format(new Date(frozenAt));
   await expect(banner).toContainText(frozenClock);
+});
+
+test("the drawer offers a keyboard alternative to overlapping ferry targets", async ({page}) => {
+  await interceptData(page);
+  await page.goto("/");
+  const fab = page.getByTestId("boat-fab");
+  await fab.click();
+  await page.getByText("Find a ferry by name").click();
+  await page.getByTestId("nav-drawer").locator("details button").first().click();
+  await expect(page.getByRole("button", { name:"Close vessel details" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("vessel-card")).not.toBeVisible();
+  await expect(fab).toBeFocused();
 });

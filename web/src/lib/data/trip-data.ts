@@ -52,8 +52,10 @@ function guarded<T>(value: unknown, guard: (v: unknown) => v is T): T | null {
 
 const live: TripFetchers = {
   index: async () => guarded(await getJson(DATA_BASE + PAIRS_INDEX_PATH), isPairsIndex),
-  day: async (dep, arr, date) =>
-    guarded(await getJson(DATA_BASE + pairDayPath(dep, arr, date)), isPairDay),
+  day: async (dep, arr, date) => {
+    const doc = guarded(await getJson(DATA_BASE + pairDayPath(dep, arr, date)), isPairDay);
+    return doc?.service_date === date && doc.pair?.dep === dep && doc.pair.arr === arr ? doc : null;
+  },
   fares: async (dep, arr) => guarded(await getJson(DATA_BASE + pairFaresPath(dep, arr)), isPairFares),
   alerts: async () => guarded(await getJson(DATA_BASE + ALERTS_PATH, "no-cache"), isAlertsDoc),
   adjustments: async () => guarded(await getJson(DATA_BASE + ADJUSTMENTS_PATH), isAdjustmentsDoc),

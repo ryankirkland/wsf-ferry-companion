@@ -38,8 +38,7 @@ export function ConsentBanner() {
   return (
     <div className={styles.banner} role="status" data-testid="consent-banner">
       <p className={styles.copy}>
-        We log anonymous page visits and clicks - never anything that identifies you, never for
-        advertising - just to catch bugs and see where traffic comes from.
+        We count visits and clicks anonymously. No ads.
       </p>
       <div className={styles.actions}>
         <button type="button" className={styles.optOut} onClick={() => dismiss(true)}>

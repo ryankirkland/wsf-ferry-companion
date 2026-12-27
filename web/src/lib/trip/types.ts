@@ -133,6 +133,9 @@ export function isPairsIndex(value: unknown): value is PairsIndex {
 export function isPairDay(value: unknown): value is PairDay {
   if (!isDoc(value) || typeof value.service_date !== "string" || !Array.isArray(value.sailings))
     return false;
+  if (!Array.isArray(value.adjustments) || !value.adjustments.every(
+    (a) => a && typeof a.time_local === "string" && (a.type === "cancel" || a.type === "add"),
+  )) return false;
   return value.sailings.every(
     (s: unknown) =>
       typeof s === "object" &&

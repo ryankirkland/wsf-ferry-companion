@@ -58,11 +58,11 @@
 }
 
 .mixed {
-  color: #96691f;
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
 }
 
 .poor {
-  color: color-mix(in srgb, var(--stack) 80%, var(--ink));
+  color: color-mix(in srgb, var(--stack) 52%, var(--ink));
 }
 
 .headlineMeta {
@@ -163,7 +163,7 @@
 
 .slotHourMark {
   font-size: 0.7rem;
-  color: var(--ink-soft);
+  color: var(--ink);
   font-weight: 600;
   margin-left: 0.3rem;
 }

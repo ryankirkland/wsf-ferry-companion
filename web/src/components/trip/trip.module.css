@@ -6,7 +6,7 @@
   min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  padding-bottom: 4rem;
+  padding-bottom: 2rem;
 }
 
 .column {
@@ -77,25 +77,21 @@
   contain: inline-size;
 }
 
-/* One line, always: the row scrolls sideways (scrollbar hidden) instead
- * of stacking pills. It bleeds to the column edge so a scrolled pill
- * clips at the page margin, not mid-column. */
 .pairMeta {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
-  gap: 0.55rem;
-  color: var(--ink-soft);
+  flex-wrap: wrap;
+  gap: 0.45rem;
   font-size: 0.85rem;
-  margin: 0 -1rem 0.9rem;
-  padding: 0.15rem 1rem;
-  overflow-x: auto;
-  scrollbar-width: none;
+  margin: 0.5rem 0 1rem;
 }
 
-.pairMeta::-webkit-scrollbar {
-  display: none;
+.viewDate {
+  font-weight: 700;
+  margin-top: 0.6rem;
 }
+
+
 
 .pairMeta > * {
   flex: none;
@@ -404,12 +400,12 @@
 
 .pillAmber {
   background: color-mix(in srgb, #b07d2a 16%, var(--card));
-  color: #96691f;
+  color: color-mix(in srgb, var(--warn) 78%, var(--ink));
 }
 
 .pillRed {
   background: color-mix(in srgb, var(--stack) 16%, var(--card));
-  color: color-mix(in srgb, var(--stack) 80%, var(--ink));
+  color: color-mix(in srgb, var(--stack) 52%, var(--ink));
 }
 
 .pillMuted {
@@ -451,7 +447,7 @@
   display: flex;
   gap: 0.45rem;
   overflow-x: auto;
-  padding: 1rem 0 0.4rem;
+  padding: 0.4rem 0 0.8rem;
   scrollbar-width: none;
 }
 
@@ -646,3 +642,22 @@
   font-size: 0.8rem;
   line-height: 1.5;
 }
+
+.directory { margin-block: 2rem; }
+.directory h2 { font-size: 1.2rem; margin-bottom: .75rem; }
+.directory div {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  gap: .25rem .55rem;
+  align-items: baseline;
+  border-top: 1px solid var(--card-line);
+  padding-block: .4rem;
+}
+.directory h3 { font-size: .95rem; }
+.directory a {
+  grid-column: 2;
+  padding-block: .5rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.directory a:hover { text-decoration: underline; }

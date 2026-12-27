@@ -5,6 +5,7 @@
 - **NWS (api.weather.gov) + AirNow (EPA)** (REST/JSON): Read `api-exploration-weather/weather.md` before writing code against either; terminal->gridcell resolution is PINNED in `services/weather/src/wsf_weather/gridcells.json` (rounding-sensitive - never re-derive in production; rerun `tools/weather/resolve-gridcells.py` to update). 20 of 21 terminals covered (Sidney B.C. is the labeled gap); AirNow key is an SSM SecureString set via CLI.
 
 ## Features
+- **First visit and discovery**: see `docs/features/first-visit.md` for navigation, the optional Quick tour, the schedule directory and search metadata. Update it whenever these features change.
 - **Scenic crossing**: see `docs/features/scenic-crossing.md` for the simulated Bremerton to Seattle sailing, geography extraction and camera checks. Update it whenever the experience changes.
 - **F1 Realtime vessel map**: see `docs/features/realtime-map.md` for goals, dependencies, and why it is shaped this way (snapshot serving, staleness rules, dedup). Update that file whenever the feature changes.
 - **F3 Email alerts**: see `docs/features/alerts.md` for the poller->notifier pipeline, the fail-closed prose parser + fallback honesty rules, dedup/cap semantics, and Cognito/SES auth decisions (ADR-0006). Update that file whenever the feature changes.

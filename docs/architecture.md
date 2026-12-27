@@ -11,6 +11,8 @@ Living document - updated every time deployed infrastructure changes
 flowchart LR
     WSF[WSDOT Ferries API]
     U([Rider's browser])
+    U --> TOUR[Local tour dismissal flag]
+    PAIRS[Generated terminal pairs] --> DIRECTORY[Static route links and sitemap] --> WEB
     OSM[Local Washington OSM extract] --> EXTRACT[Offline crossing extractor]
     EXTRACT --> CROSS[Static course.json and sound.gz]
     CROSS --> SCENE[Browser WebGL 2 simulation] --> U
@@ -288,6 +290,11 @@ flowchart TB
 ```
 
 ## ERD
+
+The tour adds only a browser-local preference. It has no database entity
+or relationship to a visitor hash or account. The sitemap and directory
+reuse the existing directional pairs.
+
 
 **Source data ERD** (WSDOT API, as-is): `api-exploration-wsdot-ferries/report.html`, ERD tab.
 

@@ -101,21 +101,16 @@ the method supports.
 ## Consent and copy
 
 A dismissible banner appears once per browser (localStorage flag, not itself a tracking
-identifier) stating plainly that this is anonymous usage tracking for reliability and traffic
-understanding, explicitly **not for advertising**, with a working "Opt out" that sets a second
+identifier) stating plainly that this is anonymous visit and click counting without ads, with a working "Opt out" that sets a second
 localStorage flag the beacon checks before sending anything - default is opted-in/tracked,
 matching Ryan's "exempt people who don't want it" framing rather than a blocking consent gate.
 `/account`'s stale "No tracking, no newsletters - just your boats" line was removed and
 replaced with copy naming both facts: alerts-only accounts (still true, no newsletters) and
 anonymous, non-advertising, opt-outable analytics (new).
 
-Since 2026-08-20 the banner shares a fixed bottom-center **notice stack**
-(`components/chrome/notices.module.css`) with the first-visit data-provenance card
-(`chrome/DataNotice.tsx`, owner's ask: name the sources - WSDOT, NWS, AirNow (EPA) - state
-non-affiliation, and give a feedback mailto). The stack owns the positioning and the
-FAB-clearance rule once, so notices stack in a column instead of fighting over `bottom`.
-Each card dismisses independently (`fs.data-notice-seen:v1` for the provenance card).
-E2E specs that model returning users pre-seed both seen-flags.
+On the map and reading pages the banner has its own space above the content.
+Source attribution and the optional [Quick tour](first-visit.md) are separate.
+Dismissing either has no effect on the analytics flags.
 
 ## Update this file
 

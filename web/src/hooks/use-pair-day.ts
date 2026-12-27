@@ -19,6 +19,7 @@ export interface PairDayData {
   /** Yesterday's file when viewing today before 3 AM (post-midnight tail). */
   prevDay: PairDay | null;
   dayLoading: boolean;
+  failed: boolean;
   /** True once the day fetch settled (distinguishes "loading" from "no file"). */
   daySettled: boolean;
   /** Imperative resync for composing hooks' visibility handlers. */
@@ -31,12 +32,14 @@ export function usePairDay(
   sharedFetchers?: TripFetchers,
 ): PairDayData {
   const fetchers = useRef(sharedFetchers ?? makeTripFetchers()).current;
-  const [day, setDay] = useState<PairDay | null>(null);
-  const [prevDay, setPrevDay] = useState<PairDay | null>(null);
-  // Loading/settled are derived from which date last finished fetching -
-  // no synchronous setState in effects, and background re-polls of the
-  // same date never flash a loading state.
-  const [settledFor, setSettledFor] = useState<string | null>(null);
+  const key = [pair.dep, pair.arr, date].join("/");
+  const [result, setResult] = useState<{
+    key: string;
+    day: PairDay | null;
+    prevDay: PairDay | null;
+    failed: boolean;
+  } | null>(null);
+  const current = result?.key === key ? result : null;
   const generation = useRef(0);
 
   const loadDay = useCallback(async () => {
@@ -47,11 +50,13 @@ export function usePairDay(
       wantPrev ? fetchers.day(pair.dep, pair.arr, shiftDate(date, -1)) : Promise.resolve(null),
     ]);
     if (gen !== generation.current) return; // a newer request superseded us
-    if (d) setDay(d);
-    else setDay((last) => (last?.service_date === date ? last : null));
-    setPrevDay(p);
-    setSettledFor(date);
-  }, [fetchers, pair.dep, pair.arr, date]);
+    setResult((last) => ({
+      key,
+      day: d ?? (last?.key === key ? last.day : null),
+      prevDay: p,
+      failed: !d,
+    }));
+  }, [fetchers, pair.dep, pair.arr, date, key]);
 
   // On date change, then every PAIR_REFRESH_MS. The first load fires from a
   // 0 ms timer so no setState runs synchronously inside the effect body
@@ -75,10 +80,11 @@ export function usePairDay(
   }, [loadDay]);
 
   return {
-    day,
-    prevDay,
-    dayLoading: settledFor !== date,
-    daySettled: settledFor === date,
-    reloadDay: useCallback(() => void loadDay(), [loadDay]),
+    day: current?.day ?? null,
+    prevDay: current?.prevDay ?? null,
+    failed: current?.failed ?? false,
+    dayLoading: !current,
+    daySettled: !!current,
+    reloadDay: loadDay,
   };
 }

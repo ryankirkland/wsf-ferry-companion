@@ -8,8 +8,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     <>
       <SideNav />
-      {children}
       <BoatFab />
+      {children}
     </>
   );
 }

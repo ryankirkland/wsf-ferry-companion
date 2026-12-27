@@ -29,6 +29,7 @@ import { Reliability } from "@/components/stats/Reliability";
 import { capacityFor, indexCapacity, slotKeyFor } from "@/lib/stats/reliability";
 import { AlertBanner } from "./AlertBanner";
 import { AnswerLine } from "./AnswerLine";
+import { ScheduleWarning } from "./ScheduleWarning";
 import { DateStrip } from "./DateStrip";
 import { DepartureList, type DepartureItem } from "./DepartureList";
 import { DriveUpNote, hasDriveUpCount } from "./DriveUp";
@@ -46,7 +47,7 @@ export function TripView({ slug }: { slug: string }) {
   // ?date= bounded to [today, today+13]; anything else shows today + a note.
   const requested = params.get("date");
   const maxDate = shiftDate(today, TRIP_HORIZON_DAYS - 1);
-  const inRange = requested !== null && requested >= today && requested <= maxDate;
+  const inRange = requested !== null && /^\d{4}-\d{2}-\d{2}$/.test(requested) && requested >= today && requested <= maxDate && Number.isFinite(Date.parse(requested)) && new Date(requested).toISOString().startsWith(requested);
   const date = inRange ? requested : today;
   const rangeNote =
     requested !== null && !inRange
@@ -134,7 +135,7 @@ export function TripView({ slug }: { slug: string }) {
   // exactly how the stats contract keys it.
   const focusMs = next?.sailing.depart_ms ?? (!isToday ? items[0]?.sailing.depart_ms : undefined);
   const yourSlot = focusMs !== undefined ? slotKeyFor(focusMs) : null;
-  const exhausted = trip.daySettled && (items.length === 0 || (isToday && nextIndex === -1));
+  const exhausted = trip.daySettled && !!trip.day && (items.length === 0 || (isToday && nextIndex === -1));
 
   const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
   const crossingMin = trip.day?.crossing_min ?? indexPair?.crossing_min ?? null;
@@ -164,7 +165,7 @@ export function TripView({ slug }: { slug: string }) {
     <>
         <div className={styles.pairMeta}>
           {entry.mate && (
-            <Link href={`/trip/${entry.mate}`} className={styles.swap}>
+            <Link href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`} className={styles.swap}>
               ⇄ {entry.arrName} → {entry.depName}
             </Link>
           )}
@@ -190,7 +191,12 @@ export function TripView({ slug }: { slug: string }) {
           )}
         </div>
 
+        <DateStrip today={today} selected={date} onSelect={setDate} />
+        {!isToday && matchedAlerts.length > 0 && (
+          <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
+        )}
         <AlertBanner alerts={matchedAlerts} />
+        <ScheduleWarning trip={trip} />
         <AnswerLine next={next} />
         {/* Portals conditions chips onto the h1's terminal names - both
             ends at the viewed sailing's hour; today with nothing left
@@ -245,8 +251,6 @@ export function TripView({ slug }: { slug: string }) {
             shown={driveUpShown}
           />
         )}
-
-        <DateStrip today={today} selected={date} onSelect={setDate} />
 
         <Reliability stats={stats.stats} yourSlot={yourSlot} settled={stats.settled} />
 

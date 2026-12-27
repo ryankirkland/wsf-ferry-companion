@@ -33,18 +33,29 @@ export function DateStrip({
 }) {
   const dates = Array.from({ length: TRIP_HORIZON_DAYS }, (_, i) => shiftDate(today, i));
   return (
-    <div className={styles.dateStrip} role="tablist" aria-label="Travel date" data-testid="date-strip">
-      {dates.map((d) => (
-        <button
-          key={d}
-          role="tab"
-          aria-selected={d === selected}
-          className={`${styles.dateChip} ${d === selected ? styles.dateChipActive : ""}`}
-          onClick={() => onSelect(d)}
-        >
-          {chipLabel(d, today)}
-        </button>
-      ))}
-    </div>
+    <>
+      <p className={styles.viewDate} aria-live="polite">
+        {new Date(selected + "T12:00:00Z").toLocaleDateString("en-US", {
+          timeZone: SOUND_TZ,
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        })}{" "}
+        · Pacific time
+      </p>
+      <div className={styles.dateStrip} role="tablist" aria-label="Travel date" data-testid="date-strip">
+        {dates.map((d) => (
+          <button
+            key={d}
+            role="tab"
+            aria-selected={d === selected}
+            className={`${styles.dateChip} ${d === selected ? styles.dateChipActive : ""}`}
+            onClick={() => onSelect(d)}
+          >
+            {chipLabel(d, today)}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }

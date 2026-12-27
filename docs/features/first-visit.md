@@ -1,0 +1,43 @@
+# First visit and route discovery
+
+A first-time rider should be able to check a departure immediately, including
+from a shared link. Map, Schedule and Alerts are visible without opening a
+menu. On small reading screens these links stay in a sticky row above the
+content. On the map the links share the lower left with the filter and menu.
+
+## Quick tour
+
+The first map visit offers a three-step guide covering schedules, finding
+a boat and disruption alerts. Starting is optional. Each step links to
+the relevant task. Skipping, following a link, pressing Escape or finishing
+remembers one local flag, `fs.tour-seen:v1`. If local storage is unavailable
+the current page still works and the offer can return after reload.
+Quick tour in the footer replays it. The source button opens the independent
+project statement, contact address and data credits. The simulator and
+ambient display keep their dedicated controls.
+
+The tour uses the browser's modal dialog behavior. It adds no account,
+service, visitor identifier or new tracking event. The separate analytics
+notice keeps its own choice. No tutorial step can change that choice.
+
+## Discovery
+
+The static export builds the schedule directory and sitemap from PAIRS.
+Keep shortcuts in the boat drawer valid if routes change. Route links
+in the directory disable prefetch to avoid downloading dozens of pages
+when the picker opens. Canonical and sharing URLs use the public HTTPS
+origin, a trailing slash and no date. Riders can still share dated links.
+Robots advertises the sitemap. Administrative and account pages stay out
+of it. Search engines decide which pages appear.
+
+## Launch checks
+
+Run the first-visit, smoke, trip and vessel schedule Playwright tests
+against the export. Test a fresh phone session with notices visible,
+keyboard navigation, a missing schedule and a return trip for tomorrow.
+For a moderated check, ask five first-time riders to find the next Seattle
+departure to Bainbridge, check a vehicle fare, reverse tomorrow's trip
+and read current alerts without signing in. Give no hints about controls.
+Record time to schedule, date errors, dead ends and recovery. Aim for
+four of five to reach the schedule unaided within 15 seconds and all
+five to identify the correct return day. These are targets only.

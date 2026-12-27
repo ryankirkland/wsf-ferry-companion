@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getTerminalDims,
   getVesselDims,
@@ -146,9 +146,19 @@ export function VesselCard({
   const arrName =
     fix.arr != null ? (terms?.get(fix.arr)?.name ?? `terminal ${fix.arr}`) : null;
 
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement;
+    closeButton.current?.focus({ preventScroll: true });
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [fix.id]);
+
   return (
-    <aside className={styles.card} data-testid="vessel-card">
-      <button className={styles.close} onClick={onClose} aria-label="Close vessel details">
+    <aside className={styles.card} data-testid="vessel-card" aria-label={fix.name}
+      onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+      <button ref={closeButton} className={styles.close} onClick={onClose} aria-label="Close vessel details">
         ×
       </button>
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>

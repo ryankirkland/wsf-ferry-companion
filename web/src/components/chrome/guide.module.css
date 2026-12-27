@@ -1,0 +1,105 @@
+.invite,
+.footer {
+  position: fixed;
+  display: flex;
+  background: var(--card);
+  color: var(--accent);
+  align-items: center;
+  border: 1px solid var(--card-line);
+  border-radius: 2rem;
+  box-shadow: 0 2px 10px #13272c22;
+  z-index: 29;
+}
+.footer {
+  bottom: env(safe-area-inset-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.75rem;
+}
+.footer button {
+  padding: 0.2rem 0.55rem;
+  min-height: 26px;
+}
+.invite {
+  left: 4.45rem;
+  bottom: calc(6rem + env(safe-area-inset-bottom));
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.invite button {
+  padding: 0.45rem 0.7rem;
+  min-height: 40px;
+}
+.invite button + button {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.invite button + button,
+.footer button + button {
+  border-left: 1px solid var(--card-line);
+}
+.guide {
+  margin: auto;
+  width: min(24rem, 93vw);
+  max-height: 90dvh;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--card-line);
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.guide::backdrop {
+  background: #092d35a8;
+}
+.guide h2 {
+  line-height: 1.2;
+  margin-block: 0.6rem;
+}
+.guide p {
+  margin-bottom: 0.85rem;
+}
+.guide a,
+.guide button {
+  font-weight: 650;
+}
+.guide button {
+  min-height: 44px;
+}
+.guide button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.row:first-child {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+.row:last-child {
+  margin-top: 1.2rem;
+}
+.primary {
+  background: var(--accent);
+  color: var(--card);
+  border-radius: 2rem;
+  padding: 0.5rem 1.5rem;
+}
+body:has([data-crossing]),
+body:has([data-ambient]) {
+  .footer {
+    display: none;
+  }
+}
+body:not(:has([data-live-map])) .footer {
+  position: static;
+  width: fit-content;
+  margin: 1rem auto;
+  transform: none;
+}

@@ -271,3 +271,6 @@ The transform logs and emits PairRoutesUnavailable if the pairs index
 cannot be loaded. Historical departures remain available with null route
 annotations. Browsers revalidate live capacity and can reuse stats for
 five minutes.
+
+Reliability and capacity values mix their warning colors with the current
+theme ink for small-text contrast. The numeric thresholds are unchanged.
