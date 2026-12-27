@@ -174,6 +174,8 @@ void main(){
  }
  if(inTown(p)&&d>1.){
    float road=texture(streets,roadUV(p)).r;
+   vec2 park=mat2(14.,-12.,12.,14.)*(p-vec2(-76.,70.))/sqrt(340.);
+   if(abs(park.y)<46.&&park.x> -31.&&park.x<34.)road=0.;
    float joint=min(abs(fract(p.x*.32)-.5),abs(fract(p.y*.32)-.5));
    vec3 paving=vec3(.44,.454,.45)*(.84+.31*rocky)*(.84+.16*smoothstep(.0,.033,joint));
    if(p.x>20000.||p.x< -210.)c=mix(paving*.84,trees,.56*smoothstep(.55,.77,n(p*.044)));
@@ -181,6 +183,15 @@ void main(){
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
    if(p.x>21330.&&p.y< -4980.)c=unionStreet(p,c);
+   if(p.x<0.){
+     float beds=1.-smoothstep(0.,3.,max(abs(park.x)-15.,abs(park.y)-46.));
+     c=mix(c,mix(paving,vec3(.19,.244,.124)*(.56+rocky),smoothstep(8.,11.,abs(park.x))),beds);
+     // Pedestrian links meet the outer promenade to the east.
+     if(park.x>9.&&park.x<34.&&abs(park.y)<46.){
+       float link=abs(mod(park.y+18.44,36.88)-18.44);
+       c=mix(c,paving,1.-smoothstep(1.6,1.91,link));
+     }
+   }
    // The moving sun map covers the ferry. Farther up the hill, cast
    // the same building shadows across streets and planted setbacks.
    if((p.x>20900.&&p.x<22500.&&abs(p.y+4950.)<1550.)||length(p)<570.){
@@ -245,6 +256,10 @@ void main(){
     all(lessThan(abs(p-vec2(20541.,-5618.)),vec2(94.,34.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
+ if(length(p)<200.){
+   vec2 park=abs(mat2(14.,-12.,12.,14.)*(p-vec2(-76.,70.)))/sqrt(340.);
+   if(park.x<17.&&park.y<49.)parcel=1.;
+ }
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  // The broad parcel mask omits small planted spaces between the
@@ -471,7 +486,7 @@ export function forest(
     gl.uniform1i(v.lots ?? null, 6);
     gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);
-    if (x > 16600) {
+    if (x > 16600 || x < 4600) {
       gl.bindVertexArray(pots);
       gl.uniform1i(v.side!, 0);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, plantings.length / 4);

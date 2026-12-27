@@ -1,3 +1,4 @@
+import { fountainPark } from "./fountainPark";
 import { shoreHome, floorRise } from "./shoreHomes";
 import { uploadDistricts } from "./districts";
 import type { Frustum } from "./groves";
@@ -153,13 +154,25 @@ void main(){
  // Ripples expand from the five bronze fountain heads. Limit the
  // highlights to basin tops and the film running down each sculpture.
  if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<107.){
-   float head=clamp(floor((world.z-35.)/14.),0.,4.);
+   float head=clamp(floor(dot(world.xz-vec2(-52.,42.),vec2(-12.,14.))/340.+.5),0.,4.);
    vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
    float radius=length(radial);
-   if(abs(world.y-3.37)<.003&&radius<8.2){
+   if(abs(world.y-3.21)<.003&&radius<9.){
+     vec2 path=mat2(14.,-12.,12.,14.)*radial/sqrt(340.);
+     path.x/=1.+.18*path.y/8.9;
+     float arc=atan(path.y,path.x)*12.4;
+     float course=length(path*vec2(1.,.846))*2.04;
+     vec2 tile=vec2(arc+.5*mod(floor(course),2.),course);
+     vec2 seam=abs(fract(tile)-.5);
+     c=mix(vec3(.53,.484,.421),vec3(.79,.716,.637),n(floor(tile)));
+     c*=1.-.34*smoothstep(.39,.49,max(seam.x,seam.y));
+   }else if(abs(world.y-3.37)<.003&&radius<8.2){
      float ripple=sin(radius*9.-time*4.1+wear*6.);
      ripple=.39*ripple+.61*(2.*n(radial*4.+time*.71)-1.);
-     c=vec3(.16,.35,.37)+vec3(.31,.41,.45)*(.5+.5*ripple)*wear;
+     vec2 reflected=radial+normalize(world.xz-eye.xz)*(1.86+.46*ripple);
+     float bronze=1.-smoothstep(1.,2.2,length(reflected));
+     c=mix(vec3(.095,.207,.217),vec3(.31,.158,.095),bronze);
+     c+=vec3(.34,.41,.45)*(.5+.5*ripple)*wear;
      c+=vec3(.56)*exp(-abs(radius-2.15)*2.8)*wear;
    }else if(world.y>3.38&&world.y<7.34&&radius<2.62){
      float film=n(normalize(radial+vec2(.001))*30.+world.y*.26+time*.53);
@@ -207,7 +220,13 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
- if(detail.z==6.){
+ if(detail.z==8.){
+   float rib=fract(detail.y*4.3);
+   float patina=n(world.xz*2.+detail.y*.21);
+   c+=vec3(.13,.071,.029)*patina;
+   c*=.54+.55*smoothstep(.0,.32,rib);
+   c+=vec3(.26,.19,.104)*smoothstep(.79,.99,rib);
+ }else if(detail.z==6.){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float angle=1.-abs(dot(normalize(world-eye).xz,wall));
    float glare=smoothstep(-.29,.15,ray.y+.13*wear);
@@ -700,6 +719,7 @@ export function city(
   }
   marinaRows(district);
   bremerton(district);
+  fountainPark(district, walls, plantings);
   departure(district);
   seattle(district);
   aquarium(district, plantings);

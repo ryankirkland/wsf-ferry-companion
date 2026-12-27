@@ -113,18 +113,6 @@ export function bremerton({ anchored }: Yard) {
         i % 2 ? 0.41 : -0.41,
         -3,
       );
-  // Five sculpted fountain heads along Harborside Fountain Park.
-  for (let i = 0; i < 5; i++) {
-    const x = -52 - i * 12,
-      z = 42 + i * 14;
-    add(x, 2.4, z, 14, 1.6, 15, concrete, 0.71);
-    add(x, 3.27, z, 11, 0.2, 12, 0x477577, 0.71);
-    for (let j = 0; j < 3; j++) {
-      const angle = (j * Math.PI) / 6;
-      add(x, 5.1, z, 3.7, 3.6, 3.7, 0x775646, angle, 0, 0.53);
-      add(x, 7, z, 2.3, 0.66, 2.3, 0x4f4942, angle, 0, 0.54);
-    }
-  }
 }
 
 // Align the vehicle span with the simulated departure heading. The
