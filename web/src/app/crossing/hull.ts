@@ -167,7 +167,7 @@ void main(){
  }else if(material==${surface.name}||material==${surface.operator}){
    bool side=material==${surface.operator};
    float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/3.12);
-   float v=side?(y-8.37)/.78:(y-13.69)/.53;
+   float v=side?(y-8.37)/.78:(y-14.31)/.53;
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
    c=mix(side?vec3(.012,.125,.099):vec3(.049,.026,.009),c,ink);
  }else if(material==${surface.funnel}){

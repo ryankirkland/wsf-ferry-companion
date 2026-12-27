@@ -724,3 +724,50 @@ test("mapped Pier 56 walks have a shared datum and submerged supports", () => {
   }
   expect(count).toBe(3);
 });
+
+test("Kitsap carries both nameboards against the bridge fascia below the wipers", () => {
+  const mesh = kitsap();
+  for (const end of [-1, 1]) {
+    let back = Infinity,
+      face = 0,
+      top = 0,
+      base = Infinity;
+    const wipers = new Set<number>();
+    for (let i = 0; i < mesh.length; i += 10) {
+      const x = mesh[i]!,
+        y = mesh[i + 1]!,
+        station = mesh[i + 2]! * end;
+      if (station < 32) continue;
+      if (mesh[i + 9] === surface.name) {
+        back = Math.min(back, station);
+        top = Math.max(top, y);
+        base = Math.min(base, y);
+      }
+      if (
+        y > 14 &&
+        y < 14.4 &&
+        Math.abs(x) > 4 &&
+        Math.abs(x) < 4.4 &&
+        mesh[i + 9] === surface.steel
+      )
+        face = Math.max(face, station);
+      if (
+        y > 15.29 &&
+        y < 16.18 &&
+        mesh[i + 9] === surface.enamel &&
+        Math.round(mesh[i + 6]! * 255) === 33
+      ) {
+        const pane = (x * 7) / (8.1 + (y - 14.99) / 1.34);
+        expect(Math.abs(pane - Math.round(pane))).toBeLessThan(0.39);
+        wipers.add(Math.round(pane));
+      }
+    }
+    expect(face).toBeGreaterThan(33);
+    expect(back - face).toBeGreaterThan(0);
+    expect(back - face).toBeLessThan(0.12);
+    expect(base).toBeLessThan(14.33);
+    expect(top).toBeGreaterThan(14.09);
+    expect(top).toBeLessThan(14.99);
+    expect(wipers.size).toBe(7);
+  }
+});
