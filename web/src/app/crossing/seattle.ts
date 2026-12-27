@@ -67,7 +67,11 @@ export function seattle(district: District) {
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
     // Pier 54's north wall steps down into the low glazed annex.
     const setback = z === -4685 ? 6 : 0;
-    add(x, 7.36, z + setback * 0.5, w, 8.36, d - setback, paint);
+    // Recess the solid backing behind the glazed bays. At a long
+    // distance the depth buffer can otherwise resolve both surfaces
+    // to the same value, especially along the side of Pier 56.
+    const recess = z === -4831 ? 0.86 : 0;
+    add(x, 7.36, z + setback * 0.5, w, 8.36, d - setback - 2 * recess, paint);
     // Recessed timber bays and projecting canopies on the overwater sheds.
     const count = Math.floor(w / (d > 40 ? 9.3 : 6.9)),
       bay = w / count;
@@ -78,13 +82,38 @@ export function seattle(district: District) {
         if (setback && sign < 0) continue;
         const door = (i + count) % 5 === 0;
         const size = bay * (door ? 0.76 : 0.84);
+        if (recess) {
+          const back = face - sign * recess * 0.5;
+          const jamb = 0.5 * (bay - size);
+          for (const side of [-1, 1])
+            add(
+              u + side * (bay - jamb) * 0.5,
+              7.36,
+              back,
+              jamb,
+              8.36,
+              recess + 0.015,
+              paint,
+            );
+          if (!door) add(u, 3.86, back, size, 1.33, recess + 0.015, paint);
+          const head = door ? 8.61 : 8.155;
+          add(
+            u,
+            (head + 11.54) / 2,
+            back,
+            size,
+            11.54 - head,
+            recess + 0.015,
+            paint,
+          );
+        }
         add(
           u,
           door ? 5.93 : 6.34,
-          face + sign * 0.06,
+          face + sign * (0.06 - recess * 0.5),
           size,
           door ? 5.36 : 3.63,
-          0.17,
+          0.17 + recess,
           door ? 0x473f36 : 0x26383d,
         );
         add(u, 9.71, face + sign * 0.13, bay * 0.85, 1.29, 0.32, 0x435054);

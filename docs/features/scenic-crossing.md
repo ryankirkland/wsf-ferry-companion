@@ -30,6 +30,10 @@ The two short center lanes at each end hold an extra pair of cars behind the apr
 
 Alongside Kitsap, pressure waves show mostly as changes of slope. Short bursts of aerated water follow the tapered waterline. In the propeller stream, the overlapping foam layers cover a fraction of the remaining open water so a crest keeps its fine structure as it breaks.
 
+The vehicle-deck openings share a rounded profile between the cut through the side plating and the modeled inner edges. The two upper blank bays stay closed and the cut stops between openings at both ends. Deck drains leave short oxidized streaks just below their lips. The profile vehicles behind the side rails vary in length and roofline. The outboard side carries wheels, mirror housings and window pillars where the passenger can see them from another boat.
+
+At Pier 56, the wall behind the lower glazing and loading doors sits back from the face of the shed. Separate jambs, sills and headers keep the background timber from flashing through the openings at a distance.
+
 The deck casing has illustrative vents, pipework and a service light. Window pillars follow the glass profiles of the cars, with a separate interior and reflection layer for their glazing. Pier 48 reuses the terminal queue models in six batches, with different parking offsets and vehicle headings. Its parking rows lie beyond the moving vessel shadow map and use contact shadows on the pavement.
 
 The vehicle gates and passenger railings use a separate translucent pass over the depth-tested scene. Each pixel integrates both wire directions across its footprint to keep the mesh continuous as the camera pulls back. Subpixel wire is omitted from reflections and shadow maps.

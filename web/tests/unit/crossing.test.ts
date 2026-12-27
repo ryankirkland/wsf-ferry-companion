@@ -1,7 +1,8 @@
+import { galleryLevels, galleryReturns } from "@/app/crossing/gallery";
 import { dockFrontage } from "@/app/crossing/dockFrontage";
 import { apronPose, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
-import { apronQueue, queue } from "@/app/crossing/vehicle";
+import { apronQueue, galleryVehicle, queue } from "@/app/crossing/vehicle";
 import { strand } from "@/app/crossing/stones";
 import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
@@ -1208,6 +1209,74 @@ test("short center lanes clear the casing door and neighboring mirrors at both e
               a.start - b.stop,
             ),
           ).toBeGreaterThan(0.05);
+    }
+  }
+});
+
+test("Kitsap has full-depth rounded vehicle openings including the last bay", () => {
+  for (const side of [-1, 1]) {
+    const yard = shipyard();
+    galleryReturns(yard, side);
+    const bays = new Map<string, number[]>();
+    for (let i = 0; i < yard.vertices.length; i += 10) {
+      const x = yard.vertices[i]! * side,
+        y = yard.vertices[i + 1]!,
+        z = yard.vertices[i + 2]!;
+      const level = y < 5.37 ? 4.21 : 6.53;
+      const bay = Math.round(z / 2.18);
+      const id = level + "/" + bay;
+      const edges = bays.get(id) ?? [Infinity, -Infinity, Infinity, -Infinity];
+      edges[0] = Math.min(edges[0]!, x);
+      edges[1] = Math.max(edges[1]!, x);
+      edges[2] = Math.min(edges[2]!, z - bay * 2.18);
+      edges[3] = Math.max(edges[3]!, z - bay * 2.18);
+      bays.set(id, edges);
+      const inward =
+        (level - y) * yard.vertices[i + 4]! +
+        (bay * 2.18 - z) * yard.vertices[i + 5]!;
+      if (inward <= 0) throw Error("Opening faces away from its centre");
+    }
+    expect(bays.size).toBe(52);
+    for (const [key, edges] of bays) {
+      expect(key).not.toMatch(/^6\.53\/-?3$/);
+      expect(edges[0]).toBeCloseTo(11.722, 4);
+      expect(edges[1]).toBeCloseTo(11.815, 4);
+      expect(edges[2]).toBeCloseTo(-0.939, 4);
+      expect(edges[3]).toBeCloseTo(0.939, 4);
+    }
+  }
+});
+
+test("gallery vehicles clear the overhead beams, guard rails and next car", () => {
+  for (const side of [-1, 1]) {
+    for (const level of galleryLevels) {
+      let previous = -Infinity;
+      for (let i = -5; i <= 5; i++) {
+        const yard = shipyard();
+        galleryVehicle(
+          yard,
+          side,
+          level,
+          i * 5.39 + (level > 4 ? 0.65 : 0),
+          i + 6 + (level > 4 ? 13 : 0) + (side > 0 ? 23 : 0),
+        );
+        let front = -Infinity,
+          back = Infinity,
+          bottom = Infinity,
+          height = 0;
+        for (let j = 0; j < yard.vertices.length; j += 10) {
+          const x = side * yard.vertices[j]!;
+          if (x > 11.17) throw Error("mirror intersects rail");
+          bottom = Math.min(bottom, yard.vertices[j + 1]!);
+          height = Math.max(height, yard.vertices[j + 1]!);
+          front = Math.max(front, yard.vertices[j + 2]!);
+          back = Math.min(back, yard.vertices[j + 2]!);
+        }
+        expect(bottom).toBeCloseTo(level > 4 ? 5.475 : 2.92, 6);
+        expect(height).toBeLessThan(level > 4 ? 7.38 : 5);
+        expect(back - previous).toBeGreaterThan(0.32);
+        previous = front;
+      }
     }
   }
 });

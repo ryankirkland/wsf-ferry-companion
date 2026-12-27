@@ -426,6 +426,122 @@ export function panelVan({ plate, rod }: Yard, x: number, z: number) {
   plate(x, 5.07, z - 2.346, 0.38, 0.067, 0.07, 0x981822);
 }
 
+// The gallery shows the outboard side of the vehicles in profile.
+// Keep the roof below the crossbeams and the mirrors inside the rail.
+export function galleryVehicle(
+  { plate, rod }: Yard,
+  side: number,
+  level: number,
+  at: number,
+  seed: number,
+) {
+  const paints = [
+    0x8a9ca5, 0xe8e3d6, 0x534b47, 0x884a3a, 0x384658, 0x9e9c92, 0x39403a,
+    0x202530, 0xb7b7af,
+  ];
+  const paint = paints[(seed * 7 + Math.floor(seed / 3)) % paints.length]!;
+  const utility = seed % 5 === 1 || seed % 5 === 4;
+  const compact = seed % 4 === 0 && !utility;
+  const x = side * 9.67;
+  const z = at + 0.13 * Math.sin(seed * 4.3);
+  const length = utility ? 4.73 : compact ? 4.02 : 4.5;
+  const belt = utility ? 1.04 : compact ? 0.88 : 0.965;
+  const height = (utility ? 0.61 : 0.48) + 0.038 * Math.sin(seed * 2.17);
+  const top = level + belt + height;
+  const roof = length * (utility ? 0.68 : compact ? 0.53 : 0.48);
+  const shift = utility ? -0.23 : -0.14;
+  plate(
+    x,
+    level + 0.5 * (belt + 0.21),
+    z,
+    1.82,
+    belt - 0.21,
+    length,
+    paint,
+    m.clearcoat,
+    1.74,
+    length - 0.17,
+  );
+  plate(
+    x,
+    level + belt + height * 0.5,
+    z,
+    1.69,
+    height,
+    0.77 * length,
+    glass,
+    m.windshield,
+    1.42,
+    roof,
+    shift,
+  );
+  plate(
+    x,
+    top + 0.037,
+    z + shift,
+    1.47,
+    0.085,
+    roof + 0.08,
+    paint,
+    m.clearcoat,
+    1.34,
+    roof - 0.14,
+  );
+  for (const sign of [-1, 1]) {
+    const axle = z + sign * length * 0.31;
+    rod(
+      [side * 10.43, level + 0.31, axle],
+      [side * 10.61, level + 0.31, axle],
+      0.31,
+      black,
+      12,
+    );
+    rod(
+      [side * 10.61, level + 0.31, axle],
+      [side * 10.62, level + 0.31, axle],
+      0.174,
+      0x888984,
+      8,
+    );
+    plate(
+      side * 10.56,
+      level + belt - 0.117,
+      z + sign * 0.77,
+      0.036,
+      0.047,
+      0.19,
+      0xa5a6a1,
+    );
+    if (utility)
+      plate(
+        x + sign * 0.59,
+        top + 0.116,
+        z + shift,
+        0.066,
+        0.072,
+        roof * 0.84,
+        dark,
+      );
+  }
+  for (const t of utility ? [-0.39, 0, 0.42] : [0, 0.42]) {
+    rod(
+      [side * 10.53, level + belt, z + t * length * 0.77],
+      [side * 10.389, top, z + shift + t * roof],
+      0.062,
+      dark,
+    );
+  }
+  plate(
+    side * 10.596,
+    level + belt + 0.071,
+    z + length * 0.231,
+    0.26,
+    0.139,
+    0.21,
+    paint,
+  );
+}
+
 export function apronQueue(
   side: number,
   end: number,
