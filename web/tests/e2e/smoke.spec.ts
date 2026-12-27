@@ -54,6 +54,7 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   // with the veil once the map is up.
   const loader = page.getByTestId("loading-ferry");
   await expect(loader).toBeHidden({ timeout: 20_000 });
+  await expect(loader.locator("img")).toHaveCount(0);
   const motion = () => loader.evaluate((el) =>
     el.getAnimations({ subtree: true }).map((animation) => animation.playState),
   );
