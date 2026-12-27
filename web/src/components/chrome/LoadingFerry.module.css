@@ -8,20 +8,71 @@
   letter-spacing: .17em;
 }
 
-.vessel {
-  aspect-ratio: 548 / 130;
-  background: url("/assets/vessels/olympic-t.png") center bottom / contain no-repeat;
+.vessel { transform-origin: 50% 90%; }
+.vessel svg { display: block; width: 100%; }
+
+.sketch {
+  stroke: var(--ink);
+  stroke-linejoin: round;
+  stroke-width: 2.6;
 }
+.hull { stroke: var(--accent); stroke-width: 3.4; }
+.windows { stroke-width: 5; }
+.trim { stroke: #008765; stroke-width: 5; }
+.glass { stroke: #183442; stroke-width: 7; }
 
 .wake {
-  height: .9rem;
-  margin: 0 auto .65rem;
-  background: repeating-linear-gradient(90deg, var(--accent) 0 34px, transparent 34px 44px);
-  mask-image: linear-gradient(transparent 0 15%, black 15% 26%, transparent 26% 59%, #0006 59% 69%, transparent 69%);
-  clip-path: polygon(0 0, 100% 0, 70% 100%, 30% 100%);
+  display: block;
+  width: 116%;
+  margin: -.7rem -8% .45rem;
+  overflow: hidden;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  mask-image: linear-gradient(90deg, transparent, black 18% 82%, transparent);
+}
+
+.wake path:last-child {
+  opacity: .4;
+  transform: translate(-6px, 5px);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wake { animation: drift 1.7s linear infinite; }
-  @keyframes drift { to { background-position: 44px 0; } }
+  .hull path, .decks path, .bridge path {
+    animation: draw .46s ease-out backwards;
+  }
+  .decks path { animation-delay: .13s; }
+  .bridge path { animation-delay: .29s; }
+  .bridge circle, .windows {
+    animation: reveal .35s ease-out .4s backwards;
+  }
+  .paint {
+    animation: colorIn .36s ease-in-out .82s backwards;
+  }
+  @keyframes draw {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+  @keyframes reveal {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+  @keyframes colorIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .vessel { animation: sail 3.2s ease-in-out infinite var(--loader-motion, running); }
+  .wake path:first-child { animation: swell 1.6s linear infinite var(--loader-motion, running); }
+  .wake path:last-child { animation: ripple .8s linear infinite var(--loader-motion, running); }
+
+  @keyframes sail {
+    0%, 100% { transform: translate(-2%, 1px) rotate(-.65deg); }
+    25% { transform: translate(0, -3px) rotate(.1deg); }
+    50% { transform: translate(2%, 1px) rotate(.65deg); }
+    75% { transform: translate(0, -2px) rotate(-.1deg); }
+  }
+
+  @keyframes swell { to { transform: translateX(-20px); } }
+  @keyframes ripple {
+    from { transform: translate(-6px, 5px); }
+    to { transform: translate(-26px, 5px); }
+  }
 }

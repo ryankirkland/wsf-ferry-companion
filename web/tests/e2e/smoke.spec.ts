@@ -37,12 +37,42 @@ async function interceptClassDrawing(page: Page) {
 
 test("the map page loads, draws the fleet, and switches modes", async ({ page }) => {
   await interceptData(page);
-  await page.goto("/");
+  // Hold hydration until the static loader has drawn and filled the ferry.
+  let resume!: () => void;
+  const scripts = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route("**/*.js", async (route) => {
+    if (route.request().resourceType() === "script") await scripts;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const loader = page.getByTestId("loading-ferry");
+  const initialLoader = await loader.elementHandle();
+  try {
+    await expect(loader).toBeVisible();
+    await loader.evaluate(async (el) => {
+      const drawing = el.getAnimations({ subtree: true }).filter((a) =>
+        a.effect?.getTiming().iterations === 1);
+      if (!drawing.length) throw new Error("Expected the ferry drawing to start");
+      await Promise.all(drawing.map((a) => a.finished));
+    });
+  } finally {
+    resume();
+  }
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes
   // with the veil once the map is up.
-  await expect(page.getByTestId("loading-ferry")).toBeHidden({ timeout: 20_000 });
+  expect(await initialLoader.evaluate((el) => el.isConnected)).toBe(true);
+  await expect(loader).toBeHidden({ timeout: 20_000 });
+  await expect(loader.locator("img")).toHaveCount(0);
+  const motion = () => loader.evaluate((el) =>
+    el.getAnimations({ subtree: true }).map((animation) => animation.playState),
+  );
+  // The persistent veil must not run animations behind the live map.
+  await expect.poll(motion).toEqual(["paused", "paused", "paused"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(motion).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // The full 21-vessel roster renders as markers.
   await expect(page.locator("[data-vessel]")).toHaveCount(21, { timeout: 15_000 });
