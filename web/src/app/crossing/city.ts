@@ -166,7 +166,15 @@ void main(){
      float streak=n(world.xz*vec2(.17,7.));
      c*=1.-(.052+.16*streak)*(.37+.79*n(world.xz*vec2(.12,.6)))*(1.-smoothstep(.07,.41,tracks));
      c*=.69+.31*smoothstep(.0,.54,abs(world.x-21457.));
-     c*=.89+.21*mottling;
+     float grit=n((world.xz-vec2(21457.,-4450.))*26.);
+     c*=(.89+.21*mottling)*(.84+.31*grit);
+     c*=1.-.41*smoothstep(6.28,7.18,slip);
+   }else if(abs(world.x-21472.)<2.65&&abs(slip-9.5)<2.3&&world.y<4.04){
+     float runoff=n(vec2(slip*7.3+world.x*3.1,world.y*.57));
+     float post=length(vec2(abs(world.x-21472.)-1.6,abs(slip-9.5)-1.82));
+     c*=.61+.25*mottling+.32*runoff;
+     c*=.48+.52*smoothstep(.25,1.23,post);
+     c-=vec3(.038,.085,.12)*smoothstep(.66,.85,runoff);
    }else if(world.x<21476.&&slip>8.){
      float salt=smoothstep(.47,.86,mottling+.16*wear);
      c=mix(c,vec3(.28,.235,.191),salt*.37);

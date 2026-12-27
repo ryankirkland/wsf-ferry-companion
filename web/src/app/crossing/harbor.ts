@@ -1,3 +1,4 @@
+import { transferTower } from "./transferTower";
 import { passengerFloat } from "./landings";
 import { mooring } from "./marina";
 import type { boxes } from "./boxes";
@@ -401,12 +402,12 @@ export function terminals(add: Add) {
       add(21457, h, z, 35.5, 0.13, 1.62, 0x9d9181);
     add(21457, 8, z, 36, 0.8, 2.3, 0xe4b458);
   }
-  for (const z of [-4450, -4506, -4547]) {
+  for (const [slip, z] of [-4450, -4506, -4547].entries()) {
     add(21514, 3, z, 114, 1.1, 15, 0x63696a);
     // Apron hinge plates, marker stripes and operator cabinets.
     for (const side of [-1, 1]) {
-      add(21474, 4.45, z + side * 7.85, 1.22, 2.4, 1.1, 0x517273);
-      add(21474, 5.72, z + side * 7.85, 1.46, 0.18, 1.26, 0xf4ebd4);
+      add(21475.5, 4.45, z + side * 7.79, 1.22, 2.4, 1.1, 0x517273);
+      add(21475.5, 5.72, z + side * 7.79, 1.46, 0.18, 1.26, 0xf4ebd4);
       for (let j = 0; j < 4; j++) {
         const x = 21459.2 + j * 3.7;
         add(x, 3.6, z + side * 5.54, 0.37, 0.1, 0.37, 0x272727);
@@ -438,7 +439,7 @@ export function terminals(add: Add) {
         add(21457.05, 3.03, v + 0.28 * side, 0.14, 0.12, 0.12, 0xb3b09c);
     }
     for (let lane = -2; lane <= 2; lane++)
-      for (let j = 0; j < 12; j++)
+      for (let j = 3; j < 12; j++)
         add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);
     const paint = 0xebe6cc;
     add(21568.6, 3.588, z, 0.58, 0.036, 13.64, paint);
@@ -458,87 +459,7 @@ export function terminals(add: Add) {
           -sign * arm * 0.73,
         );
     }
-    for (const edge of [-1, 1]) {
-      add(21516, 4.02, z + edge * 7.24, 108, 0.92, 0.47, 0x999890);
-      add(21473, 9.6, z + edge * 6.83, 1.4, 2.2, 0.66, 0x272d30);
-      add(21472.23, 10.14, z + edge * 6.83, 0.16, 0.48, 0.44, 0xf3431c);
-    }
-    for (const sign of [-1, 1]) {
-      add(21472, 8.5, z + sign * 8.3, 2.4, 15, 1.9, 0x809d9b);
-      add(21476.5, 3.82, z + sign * 7.29, 39, 0.64, 0.42, 0xf3ba56);
-      for (let j = 0; j < 6; j++)
-        add(21473, 3.6 + j * 2, z + sign * 8.3, 0.7, 0.17, 2.4, 0xc6cccd);
-    }
-    for (const sign of [-1, 1]) {
-      add(
-        21471.35,
-        13.1,
-        z + sign * 6.18,
-        0.62,
-        0.58,
-        5.68,
-        0xc3c8bb,
-        sign * -0.74,
-        -1,
-      );
-      // Gussets overlap the two brace ends and the front flanges.
-      for (const [v, y] of [
-        [8.23, 11.19],
-        [4.12, 15.01],
-      ] as const) {
-        add(21470.89, y, z + sign * v, 0.58, 1.38, 1.38, 0x5d7473);
-        for (const h of [-0.42, 0.42])
-          for (const u of [-0.44, 0, 0.44]) {
-            add(
-              21470.55,
-              y + h,
-              z + sign * (v + u),
-              0.15,
-              0.119,
-              0.119,
-              0xb6bcb3,
-            );
-          }
-      }
-      // Hoist sheaves, wire falls and moving crosshead.
-      for (const offset of [-0.34, 0.34]) {
-        add(
-          21470.34,
-          9.38,
-          z + sign * (8.3 + offset),
-          0.072,
-          9.89,
-          0.072,
-          0x313a3c,
-        );
-        add(
-          21470.51,
-          14.25,
-          z + sign * (8.3 + offset),
-          0.74,
-          0.79,
-          0.25,
-          0x4d5554,
-        );
-      }
-      add(21470.45, 4.7, z + sign * 8.3, 0.81, 0.69, 1.14, 0x596969);
-      for (const offset of [-0.71, 0.71])
-        add(21470.76, 9, z + sign * 8.3 + offset, 0.26, 14, 0.17, 0xc7c9b9);
-      for (let i = 0; i < 16; i++)
-        add(
-          21470.63,
-          4.5 + i * 0.67,
-          z + sign * 8.3,
-          0.11,
-          0.09,
-          1.34,
-          0x969c92,
-        );
-      add(21471, 17, z + sign * 8, 0.54, 1.41, 0.56, 0x343638);
-      add(21471, 17.92, z + sign * 8, 0.37, 0.41, 0.38, 0xff6d32);
-    }
-    add(21472, 15, z, 2, 1.9, 19, 0x85a9a9);
-    add(21472, 16.4, z, 3, 0.35, 22, 0x425f64);
+    transferTower(add, z, slip + 1);
   }
   // Passenger concourse set behind the three vehicle transfer spans.
   add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
