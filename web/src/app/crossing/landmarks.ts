@@ -1,3 +1,4 @@
+import { minersLanding } from "./pier57";
 import type { boxes } from "./boxes";
 export function landmarks(add: ReturnType<typeof boxes>["add"]) {
   // Columbia Center's stepped dark volumes and the Space Needle's flared saucer.
@@ -62,8 +63,7 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
   }
   // Pier 57. Keep a pedestrian margin between the glazed shed and piles.
   add(21323, 2, -4902, 162, 2.7, 45, 0x635749);
-  add(21342, 7.5, -4900, 109, 8.4, 27, 0xa05439, 0, 1);
-  add(21342, 14.2, -4900, 111, 5.6, 29, 0x504d48, 0, 0, -0.99);
+  minersLanding(add);
   for (let j = 0; j < 20; j++)
     for (const sign of [-1, 1]) {
       add(21246 + j * 8, 1, -4902 + sign * 22.4, 0.8, 6, 0.8, 0x3a3531);
@@ -85,6 +85,18 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
     // hoop disappears edge-on from the Colman Dock approach.
     add(21258, y, z, 5.42, 0.34, 0.39, steel);
     add(21258, y - 1.14, z, 2.26, 1.96, 2.14, 0x435664);
+    for (const side of [-1, 1]) {
+      add(21258 + side * 1.11, y - 1.14, z, 0.11, 1.83, 0.095, steel);
+      add(
+        21258 + side * 1.08,
+        y - 1.14,
+        z + side * 1.03,
+        0.11,
+        1.83,
+        0.11,
+        steel,
+      );
+    }
     add(21258, y - 0.19, z, 2.48, 0.28, 2.34, steel);
     add(21258, y - 2.08, z, 2.41, 0.43, 2.27, steel);
     for (const side of [-1, 1]) {

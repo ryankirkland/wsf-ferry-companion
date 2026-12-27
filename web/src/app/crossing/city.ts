@@ -1,3 +1,4 @@
+import { serviceFloat } from "./pier57";
 import { overlook } from "./overlook";
 import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
@@ -718,6 +719,7 @@ export function city(
   edgewater(district, walls);
   alaskanWay(district);
   landmarks(add);
+  serviceFloat(district.anchored(20700, -4500));
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270));
   promenade(anchored(340, 270));

@@ -65,7 +65,10 @@ vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
  vec3 a=p-eye;
  float d=dot(a,forward);
- return vec4(vec2(dot(a,right),dot(a,up))/lens,d*1.00002-.4,d);
+ // A long lens resolves individual windows over a kilometre away.
+ // Increase depth precision there while keeping 20 km at the far end.
+ float clipNear=.2+1.35*(1.-smoothstep(.075,.235,lens.y));
+ return vec4(vec2(dot(a,right),dot(a,up))/lens,d+2.*clipNear*(d*.00005-1.),d);
 }
 `;
 export const plane =

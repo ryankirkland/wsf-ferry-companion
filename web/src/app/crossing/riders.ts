@@ -152,7 +152,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     for (const [x, z, count] of [
       [21296, -4882, 3],
       [21319, -4884, 2],
-      [21345, -4882, 4],
+      [21345, -4880.63, 4],
       [21373, -4883, 2],
       [21381, -4919, 3],
       [21337, -4918, 2],

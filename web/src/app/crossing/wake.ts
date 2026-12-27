@@ -30,18 +30,31 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // Offset the two sides in phase without moving the entire front.
  vec2 roller=vec2(x-.74*age*clamp(x,-1.,1.),distanceAtRelease+.54*x);
  float curl=n(roller*vec2(1.07,.73)+swirl*.62)-.5;
- parcel+=swirl*1.41+vec2(-.39,.79)*curl;
- float boil=n(parcel*vec2(.63,.35))*.61+n(parcel*1.24+age*.33)*.39;
- float shear=abs(x)-(3.4+.63*age);
+ parcel+=swirl*.95+vec2(-.27,.47)*curl;
+ float boil=n(parcel*vec2(.57,.38))*.76+n(parcel*.91+age*.33)*.24;
+ // A laterally wandering core feeds the two shoulders unequally.
+ // Derive both from the same release station to keep the displaced
+ // crest attached to its bubbling face through speed changes.
+ float exchange=n(vec2(distanceAtRelease*.083,17.3))-.5;
+ float offset=1.85*exchange+swirl.x;
+ float flank=smoothstep(-2.,2.,x-offset)*2.-1.;
+ float shear=abs(x-offset)-(3.25+.61*age+.54*flank*curl);
  // Steep outside face and a longer back on each diverging breaker.
  // Secondary crests rise inside the jet where the eddies converge.
  float face=shear+3.8*(boil-.5)+swirl.y*1.63;
  float crest=exp(-sqrt(face*face+.0625)*(.68+.54*smoothstep(-.28,.28,face)));
- float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
- float convergence=1.-smoothstep(.015,.18,abs(boil+.33*swirl.x-.54));
- return bowLift+load*energy*(
-    .025+crest*(.23+.77*overturn)*(.81+.69*curl)+.37*convergence*overturn+
-    .56*smoothstep(.35,.81,boil)*(.21+.79*overturn));
+ float overturn=n(parcel*vec2(.37,.26)+vec2(.37*flank,-.24)*age);
+ // The compressed edge of each turbulent cell rolls over in a short,
+ // steep tongue. The lower back face retains entrained air.
+ float front=boil+.22*swirl.x+.09*curl-.53;
+ float ridge=1.-smoothstep(.016,.225,abs(front)*(.88+.32*smoothstep(-.06,.05,front)));
+ float feed=clamp(.68+.78*overturn-.74*flank*exchange,.32,1.48);
+ float rollerHeight=.135+.47*crest+.19*overturn;
+ // Limit steepening where independent rollers pile up. Saturate
+ // continuously so the shoulder still changes as the plume evolves.
+ float elevation=feed*(.019+crest*(.14+.44*overturn)+rollerHeight*ridge+
+    .29*smoothstep(.43,.79,boil)*(.21+.79*overturn));
+ return bowLift+load*energy*(1.17*elevation/(1.+elevation*.71));
 }
 void main(){
  // The last hull interval spans eight metres, while the next row
@@ -304,6 +317,20 @@ void main(){
  oxygen*=mix(1.,.49+.77*sunward,depth)*(1.-.42*trough);
  vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks+churn*(.112+.31*micro)));
 
+ // Optically thick broken water masks sun glitter. Project the
+ // bright foam onto the advancing lip and leave the lee face green.
+ float nearJet=stern*load*exp(-travel*.117-lateral*lateral/87.);
+ float pressure=lipHeight+.12*normal.z+.26*(tuft-.5)+.14*(strands-.5);
+ float fracture=smoothstep(.21,.48,pressure+.27*(speck-.5));
+ float edgeFoam=smoothstep(.38,.74,.65*threads+.47*lace+.46*vein);
+ float aerated=exp(-travel*.33)*smoothstep(.6,2.8,crossWake)*(1.-smoothstep(4.,8.,crossWake));
+ float capFilm=aerated*(.21+.58*edgeFoam+.41*threads+.36*tuft);
+ float broken=clamp(fracture+.61*edgeFoam+.23*filament+capFilm,0.,1.);
+ vec3 deep=vec3(.063,.174,.166)+vec3(.094,.125,.134)*tuft;
+ vec3 spindrift=vec3(.81,.865,.856)*(.83+.18*sunward+.17*micro);
+ vec3 turbulent=mix(deep,spindrift,broken);
+ c=mix(c,turbulent,nearJet*.75);
+ alpha=mix(alpha,max(alpha,.59+.36*broken),nearJet);
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;
