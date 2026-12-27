@@ -1,6 +1,7 @@
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
 import { relief, type Apply } from "./forest";
+import { landmarks } from "./landmarks";
 import { boxes, upload } from "./boxes";
 import { random, type Gpu } from "./gpu";
 import { common } from "./ocean";
@@ -24,11 +25,19 @@ void main(){
  if(face>=4)corner=corner.zxy;
  else if(face>=2)corner=corner.yzx;
  vec3 p=corner*.5*size;
- if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
- else p.xz*=1.-shape.z*max(0.,corner.y);
+ if(shape.y>=0.){
+   if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
+   else p.xz*=1.-shape.z*max(0.,corner.y);
+ }
  detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
+ if(shape.y< -1.5){
+   // Bend paired columns around the Needle's elevator core. Anchoring
+   // every section to the same centre keeps the tripod level on sloping land.
+   float t=clamp((center.y+p.y)/141.,0.,1.);
+   float radius=5.2+16.*pow(1.-t,3.)+12.*pow(t,7.);
+   p.xz=mat2(c,s,-s,c)*(p.xz+vec2(radius,shape.z));
+ }else if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
  else p.xz=mat2(c,s,-s,c)*p.xz;
  float y=max(0.,elevation(center.xz,shore(center.xz)));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
@@ -142,6 +151,7 @@ export function city(
     }
     if (x > 21480 && x < 21565 && z > -4585 && z < -4400) continue;
     if (x === 20746 && z === -6505) continue;
+    if (x === 21335 && z === -4899) continue;
     const home = x > 800 && x < 12500;
     const height =
       h || (home ? 4 + rand() * 5.8 : 6 + rand() * Math.min(27, w * 0.55));
@@ -239,66 +249,7 @@ export function city(
     }
     if (height > 40) add(x, height + 2, z, w * 0.45, 6, d * 0.62, shade, angle);
   }
-  // Columbia Center's stepped dark volumes and the Space Needle's flared saucer.
-  for (let j = 0; j < 3; j++)
-    add(
-      22138 + j * 14,
-      137 - j * 9,
-      -4749 + j * 12,
-      39,
-      279 - j * 18,
-      38,
-      0x253441,
-      0.97,
-      1,
-    );
-  for (const [y, w, h, taper] of [
-    [63, 24, 126, 0.7],
-    [133, 10, 25, -1.7],
-    [145, 39, 7, -0.15],
-    [151, 43, 6, 0.28],
-    [164, 4, 40, 0.84],
-  ] as const) {
-    for (let j = 0; j < 4; j++)
-      add(
-        20746,
-        y,
-        -6505,
-        w,
-        h,
-        w,
-        y === 145 ? 0x444b50 : 0xd8d6cd,
-        (j * Math.PI) / 8,
-        0,
-        taper,
-      );
-  }
-  // Smith Tower lantern and the Great Wheel on Pier 57. Negative facade
-  // values rotate a strut in the vertical plane instead of in plan.
-  add(22068, 84, -4450, 19, 45, 19, 0xe1d7c4, 0.97, 1);
-  add(22068, 122, -4450, 21, 32, 21, 0xe1d7c4, 0.97, 0, 0.95);
-  const steel = 0xe3e4e0;
-  for (let j = 0; j < 42; j++) {
-    const angle = (j * Math.PI) / 21;
-    const dy = Math.sin(angle),
-      dz = Math.cos(angle);
-    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 2.2, 2.2, 2.2, steel);
-    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 0.72, 4.1, 0.7, steel, angle, -1);
-    if (j % 2 === 0)
-      add(
-        21258,
-        30 + 12.5 * dy,
-        -4910 + 12.5 * dz,
-        0.36,
-        0.36,
-        25,
-        steel,
-        angle,
-        -1,
-      );
-  }
-  for (const side of [-1, 1])
-    add(21258, 15, -4910 + side * 6, 2, 32, 1.8, steel, side * 0.38, -1);
+  landmarks(add);
   terminals(add);
   promenade(add);
   const draw = upload(gl, device, data);

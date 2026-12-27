@@ -67,10 +67,11 @@ vec3 sky(vec3 r){
  float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
  vec3 peak=mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
  float depth=max(0.,ridge-h);
- vec2 spur=r.xz*72.+j*30.+vec2(h*26.,-h*18.);
+ vec2 spur=r.xz*72.+j*30.+vec2(h*11.,-h*14.);
+ spur+=vec2(.47,-.73)*n(spur*1.7+h*88.);
  float relief=n(spur)*.54+n(spur*2.87)*.29+n(spur*7.3)*.17;
- float snow=smoothstep(.041,.068,h+.038*(relief-.5))*(1.-smoothstep(.002,.016,depth));
- peak+=(relief-.5)*.103+snow*vec3(.12,.101,.087);
+ float snow=smoothstep(.052,.075,h+.043*(relief-.5))*(1.-smoothstep(.002,.016,depth));
+ peak+=smoothstep(.016,.045,h)*((relief-.5)*.052+snow*vec3(.059,.049,.041));
  float vaporBand=exp(-h*60.)*(.19+.39*n(spur*.29+time*.004));
  peak=mix(peak,mist,vaporBand);
  c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
