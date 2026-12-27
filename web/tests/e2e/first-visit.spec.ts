@@ -20,12 +20,14 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   await tour.getByText("Next", { exact: true }).click();
   await tour.getByText("Done").click();
   await expect(tour).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
   await page.reload();
   await expect(page.getByTestId("consent-banner")).toBeVisible();
   await expect(offer).not.toBeVisible();
   await page.getByRole("button", { name: "Quick tour" }).click();
   await page.keyboard.press("Escape");
   await expect(tour).not.toBeVisible();
+  await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
   await page.getByText("Opt out").click();
   expect(await page.evaluate(() => localStorage.getItem("wsf_analytics_optout"))).toBe("1");
 });

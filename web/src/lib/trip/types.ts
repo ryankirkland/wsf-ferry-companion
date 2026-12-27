@@ -150,7 +150,11 @@ export function isPairDay(value: unknown): value is PairDay {
       s !== null &&
       typeof (s as Sailing).depart === "string" &&
       typeof (s as Sailing).depart_ms === "number" &&
-      typeof (s as Sailing).vessel_id === "number",
+      typeof (s as Sailing).vessel_id === "number" &&
+      typeof (s as Sailing).vessel === "string" &&
+      Number.isFinite(new Date((s as Sailing).depart_ms).getTime()) &&
+      Array.isArray((s as Sailing).notes) &&
+      (s as Sailing).notes.every((note) => typeof note === "string"),
   );
 }
 

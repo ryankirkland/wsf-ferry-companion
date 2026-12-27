@@ -30,6 +30,8 @@ const steps = [
 export function ConstructionNotice() {
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
+  const replay = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
   const [step, setStep] = useState<number | null | undefined>(undefined);
   const [invite, setInvite] = useState(false);
   useEffect(() => {
@@ -37,7 +39,16 @@ export function ConstructionNotice() {
     return () => window.clearTimeout(id);
   }, []);
 
+  const offer = invite && path === "/";
+  useEffect(() => {
+    if (step === undefined && restoreFocus.current && !offer) {
+      restoreFocus.current = false;
+      replay.current?.focus({ preventScroll: true });
+    }
+  }, [offer, step]);
+
   function dismiss() {
+    restoreFocus.current = offer;
     writeStorage(TOUR_SEEN_KEY, "1");
     setInvite(false);
   }
@@ -55,7 +66,6 @@ export function ConstructionNotice() {
     if (step !== null) dismiss();
     dialog.current?.close();
   };
-  const offer = invite && path === "/";
   return (
     <>
       {offer && (
@@ -68,7 +78,11 @@ export function ConstructionNotice() {
       )}
       <div className={styles.footer} data-testid="construction-notice">
         <button onClick={() => setStep(null)}>Beta · WSDOT data &amp; sources</button>
-        {!offer && <button onClick={() => setStep(0)}>Quick tour</button>}
+        {!offer && (
+          <button ref={replay} onClick={() => setStep(0)}>
+            Quick tour
+          </button>
+        )}
       </div>
       <dialog
         ref={dialog}

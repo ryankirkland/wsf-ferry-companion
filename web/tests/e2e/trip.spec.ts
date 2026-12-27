@@ -416,3 +416,23 @@ test("overnight requests flag missing coverage and retain the last verified tail
   await expect(warning).toContainText(/overnight/i);
   await expect(page.getByTestId("departures")).toContainText("Overnight");
 });
+
+test("a cancelled sailing ahead of the next operating boat stays visible", async ({page}) => {
+  const time = new Date("2026-12-10T21:00:00Z");
+  await page.clock.setFixedTime(time);
+  await interceptTripData(page, time.getTime());
+  const day = { ...buildDay(time.getTime()), service_date:"2026-12-10",
+    adjustments:[{type:"cancel", time_local:"13:06", terminal_id:DEP, matched:true, tidal:true}] };
+  await page.route("**/data/pairs/7-3/2026-12-10.json", r => r.fulfill({json:day}));
+  await page.goto(`/trip/${SLUG}/`);
+  await expect(page.getByTestId("departures").locator("li").first()).toHaveAttribute("data-state","cancelled");
+});
+
+test("malformed sailing notes lead to an unavailable schedule with retry", async ({page}) => {
+  await interceptTripData(page,Date.now());
+  const day = buildDay(Date.now());
+  await page.route(`**/data/pairs/7-3/${soundToday()}.json`, r =>
+    r.fulfill({json:{...day, sailings:day.sailings.map(row => ({...row,notes:null}))}}));
+  await page.goto(`/trip/${SLUG}/`);
+  await expect(page.getByTestId("schedule-warning").getByRole("button",{name:"Retry"})).toBeVisible();
+});

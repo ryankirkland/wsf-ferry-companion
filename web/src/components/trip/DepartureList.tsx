@@ -53,7 +53,13 @@ export function DepartureList({
   routePassengerOnly?: boolean;
 }) {
   const [showEarlier, setShowEarlier] = useState(false);
-  const cut = showEarlier ? 0 : Math.max(0, nextIndex);
+  // An upcoming cancellation may precede the next operating sailing.
+  // Collapse only the past so a rider can still find their cancelled boat.
+  const firstCancellation = nowMs === undefined ? -1 : items.findIndex(
+    (item) => item.cancelledReason !== null && item.sailing.depart_ms >= nowMs,
+  );
+  const start = firstCancellation < 0 ? nextIndex : Math.min(nextIndex, firstCancellation);
+  const cut = showEarlier ? 0 : Math.max(0, start);
   const hidden = items.slice(0, cut);
   const visible = items.slice(cut);
   const firstVisibleMs = visible[0]?.sailing.depart_ms ?? Infinity;
