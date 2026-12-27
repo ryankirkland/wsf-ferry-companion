@@ -1,3 +1,4 @@
+import { edgewater } from "@/app/crossing/edgewater";
 import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { landmarks } from "@/app/crossing/landmarks";
@@ -539,4 +540,21 @@ test("deck passengers leave the default forward sightline open", () => {
     if (Math.abs(x - 5.55) < (z - 32.1) * 0.81)
       throw Error("Passenger in forward view");
   }
+});
+
+test("the Edgewater roof covers both outer ways and the diagonal frontage", () => {
+  const walls: number[] = [];
+  edgewater(boxes(), walls);
+  let area = 0;
+  for (let i = 0; i < walls.length; i += 42) {
+    if (walls[i + 1] !== 17.14 || walls[i + 9] !== 0) continue;
+    const x = walls[i]!,
+      z = walls[i + 2]!;
+    area +=
+      Math.abs(
+        (walls[i + 14]! - x) * (walls[i + 30]! - z) -
+          (walls[i + 28]! - x) * (walls[i + 16]! - z),
+      ) * 0.5;
+  }
+  expect(area).toBeCloseTo(4173);
 });
