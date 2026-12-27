@@ -1,3 +1,4 @@
+import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
 import { relief, type Apply } from "./forest";
@@ -8,6 +9,7 @@ import { common } from "./ocean";
 
 const vertex =
   relief +
+  roofProjection +
   `
 layout(location=0) in vec3 center;
 layout(location=1) in vec3 size;
@@ -41,6 +43,7 @@ void main(){
  else p.xz=mat2(c,s,-s,c)*p.xz;
  float y=max(0.,elevation(center.xz,shore(center.xz)));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
+ if(pier57(center.xz))y=0.;
  world=p+center+vec3(0.,y,0.);
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
@@ -49,10 +52,12 @@ void main(){
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
 
- gl_Position=project(world);
+ gl_Position=overhead?vec4(district(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
 }`;
 const fragment =
   common +
+  roofProjection +
+  canyonLight +
   `
 centroid in vec3 detail;
 in vec3 world;
@@ -62,6 +67,17 @@ flat in vec2 wall;
 out vec4 color;
 void main(){
  vec3 c=pigment;
+ bool downtown=world.x>20300.&&world.x<22950.&&abs(world.z+4950.)<1640.;
+ vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
+ float bounce=1.;
+ if(downtown){
+   float shade=visibility(world+vec3(0.,1.,0.),sun);
+   bounce=.77+.23*shade;
+   if(detail.z>.5){
+     float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
+     bounce*=1.-.24*smoothstep(0.,17.,obstruction);
+   }
+ }
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
  c*=.52+.48*smoothstep(0.,3.2,world.y);
@@ -84,6 +100,10 @@ void main(){
  float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
  float horizon=.043+.12*n(floor(ray.xz*23.));
  float reflectedSky=smoothstep(horizon-.015,horizon+.015,ray.y);
+ if(downtown){
+   float visible=visibility(exterior,ray);
+   reflectedSky=mix(.04,smoothstep(-.04,.12,ray.y),visible);
+ }
  vec3 skyTint=mix(vec3(.35,.492,.59),mist,cloud);
  vec3 glass=mix(vec3(.045,.085,.113),skyTint,(.17+.53*reflectedSky)*(.47+.53*exposure));
  glass+=vec3(.09,.084,.067)*variation+.065*floorLight;
@@ -113,7 +133,7 @@ void main(){
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.15,.105,.04)*facade.z;
  }
- color=vec4(fog(daylight(c,world),length(world-eye)),1.);
+ color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
 }`;
 export function city(
   gl: WebGL2RenderingContext,
@@ -253,8 +273,16 @@ export function city(
   terminals(add);
   promenade(add);
   const draw = upload(gl, device, data);
+  skyline(gl, device, () => {
+    const u = depth();
+    gl.uniform1i(u.coast ?? null, 1);
+    gl.uniform1i(u.overhead ?? null, 1);
+    draw();
+    gl.uniform1i(u.overhead ?? null, 0);
+  });
   return (apply: Apply, shadow = false) => {
-    apply(shadow ? depth : use);
+    const u = apply(shadow ? depth : use);
+    gl.uniform1i(u.roofDepth ?? null, 8);
     draw();
   };
 }

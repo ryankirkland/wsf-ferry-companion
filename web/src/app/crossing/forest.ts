@@ -2,8 +2,13 @@ import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 
+// Keep the land surface and vegetation below the fixed pier decks.
+export const pier57 = `
+bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
+`;
 export const relief =
   common +
+  pier57 +
   `
 uniform sampler2D lots;
 uniform vec2 origin;
@@ -33,6 +38,7 @@ void main(){
 }`;
 const ground =
   common +
+  pier57 +
   `
 uniform sampler2D lots;
 in vec3 world;
@@ -40,7 +46,7 @@ centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(world.y<0.||(p.x>21430.&&p.x<21565.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(pier57(p)||world.y<0.||(p.x>21430.&&p.x<21565.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -75,7 +81,7 @@ void main(){
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
- if((p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.71||d<13.+seed*12.||dist>4400.||seed<city*.61||density<.13||
+ if(pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.71||d<13.+seed*12.||dist>4400.||seed<city*.61||density<.13||
  (stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
@@ -87,7 +93,7 @@ void main(){
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
  if(urban)h=max(h*.51,8.)*(1.-smoothstep(3650.,4400.,dist));
- float width=h*(broad?1.36:(.31+.24*n(p*.27))) + max(0.,stepSize-9.);
+ float width=h*(broad?1.36:(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
  world=vec3(p.x,elevation(p,d)-(urban?.55:2.)+h*uv.y,p.y)+right*(uv.x-.5)*width;
  detail=vec3(uv,broad?-seed:seed);
  gl_Position=project(world);
