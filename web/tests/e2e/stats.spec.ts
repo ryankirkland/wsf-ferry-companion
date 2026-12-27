@@ -308,7 +308,9 @@ test.describe("pair reliability", () => {
 
 test.describe("drive-up capacity", () => {
   test("space rides on the departure card it describes, in WSF's own wording", async ({ page }) => {
-    const baseMs = Date.now();
+    // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
+    const baseMs = Date.parse("2026-12-10T20:00:00Z");
+    await page.clock.setFixedTime(baseMs);
     await interceptSchedule(page, baseMs);
     await interceptStats(page, baseMs);
     await page.goto(`/trip/${SLUG}/`);

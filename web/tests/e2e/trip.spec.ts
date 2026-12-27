@@ -22,13 +22,13 @@ const HHMM = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
-const soundToday = () =>
+const soundToday = (baseMs = Date.now()) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Los_Angeles",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(new Date(baseMs));
 
 const shiftYmd = (ymd: string, days: number) => {
   const d = new Date(`${ymd}T12:00:00Z`);
@@ -40,7 +40,7 @@ function resolveTemplate(raw: string, baseMs: number): string {
   return raw
     .replace(/"%%MS(-?\d+)%%"/g, (_, n) => String(baseMs + Number(n) * MIN))
     .replace(/%%ISO(-?\d+)%%/g, (_, n) => new Date(baseMs + Number(n) * MIN).toISOString())
-    .replace(/%%TODAY%%/g, soundToday())
+    .replace(/%%TODAY%%/g, soundToday(baseMs))
     .replace(/%%NOW%%/g, new Date(baseMs).toISOString());
 }
 
@@ -118,7 +118,7 @@ async function interceptTripData(page: Page, baseMs: number) {
   };
   const routeId = index.pairs.find((p) => p.dep === DEP && p.arr === ARR)?.route_id ?? null;
   const day = buildDay(baseMs);
-  const today = soundToday();
+  const today = soundToday(baseMs);
   const json = (body: unknown) => ({
     body: JSON.stringify(body),
     contentType: "application/json",
@@ -168,7 +168,9 @@ async function interceptTripData(page: Page, baseMs: number) {
 }
 
 test("trip page answers run-or-relax with live signals", async ({ page }) => {
-  const baseMs = Date.now();
+  // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
+  const baseMs = Date.parse("2026-12-10T20:00:00Z");
+  await page.clock.setFixedTime(baseMs);
   await interceptTripData(page, baseMs);
   await page.goto(`/trip/${SLUG}/`);
 
@@ -293,7 +295,9 @@ test("picker filters to real mates and remembers your run", async ({ page }) => 
 });
 
 test("a cancel WSF already dropped from the schedule holds its slot in the list", async ({ page }) => {
-  const baseMs = Date.now();
+  // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
+  const baseMs = Date.parse("2026-12-10T20:00:00Z");
+  await page.clock.setFixedTime(baseMs);
   await interceptTripData(page, baseMs);
 
   // Override (LIFO): a tidal cancel at a time with no row - WSF drops
@@ -308,7 +312,7 @@ test("a cancel WSF already dropped from the schedule holds its slot in the list"
   day.adjustments = [
     { type: "cancel", time_local: hhmm, terminal_id: DEP, tidal: true, matched: true },
   ];
-  const today = soundToday();
+  const today = soundToday(baseMs);
   await page.route(`**/data/pairs/${DEP}-${ARR}/*.json`, (r) =>
     r.request().url().endsWith(`/${today}.json`)
       ? r.fulfill({ body: JSON.stringify(day), contentType: "application/json" })
