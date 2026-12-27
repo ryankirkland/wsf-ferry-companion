@@ -1,3 +1,4 @@
+import { lumenField } from "@/app/crossing/lumen";
 import { pier56Walk, seattle } from "@/app/crossing/seattle";
 import { pier58 } from "@/app/crossing/pier58";
 import { aquarium } from "@/app/crossing/aquarium";
@@ -815,4 +816,40 @@ test("Pier 50 leaves both queue connectors open and seats the outer caps on pile
         expect(Math.abs(z - edge)).toBeGreaterThan(d / 2 + 0.4);
   }
   expect(piles).toBe(26);
+});
+
+test("Lumen Field arches sit on both bearings across the 720 foot span", () => {
+  const district = boxes();
+  lumenField(district);
+  const a = district.data;
+  const rails = new Map<number, number[]>();
+  for (let j = 0; j < a.length; j += 14) {
+    const x = a[j]!,
+      z = a[j + 2]!,
+      w = a[j + 3]!,
+      h = a[j + 4]!,
+      d = a[j + 5]!;
+    expect(Math.min(w, h, d)).toBeGreaterThan(0);
+    expect(a.slice(j + 12, j + 14)).toEqual([22075, -3685]);
+    if (a[j + 10] === -3) {
+      const angle = a[j + 9]!;
+      const rise =
+        (w * Math.abs(Math.sin(angle)) + h * Math.abs(Math.cos(angle))) / 2;
+      expect(a[j + 1]! + rise).toBeLessThan(61);
+    }
+    if (a[j + 10] !== -1 || w !== 1.63) continue;
+    const dz = Math.cos(a[j + 9]!) * d * 0.5;
+    const points = rails.get(x) ?? [];
+    points.push(z - dz, z + dz);
+    rails.set(x, points);
+  }
+  expect(rails.size).toBe(4);
+  for (const points of rails.values()) {
+    expect(Math.max(...points) - Math.min(...points)).toBeCloseTo(
+      720 * 0.3048,
+      0,
+    );
+    for (let i = 2; i < points.length; i += 2)
+      expect(points[i]).toBeLessThanOrEqual(points[i - 1]!);
+  }
 });

@@ -5,6 +5,14 @@ import type { course } from "./course";
 // Invert the integrated excess jet velocity once in shared GLSL.
 // Both the displaced surface and the bubble film use these coordinates.
 const transport = `
+// A slowly varying pressure imbalance and smaller individual surges
+// travel with the release station. Use the same signed forcing for
+// surface displacement and entrained air on both sides of the jet.
+float shaftBias(float station){
+ float longRoll=n(vec2(station*.037,19.7))-.5;
+ float surge=n(vec2(station*.135,17.3))-.5;
+ return clamp(1.24*longRoll+.66*surge,-.62,.62);
+}
 vec4 jetOrigin(float side,float aft,float station,float age,float speedRatio,out float lateral){
  float load=clamp(speedRatio,0.,1.);
  // Backtrack from the observed distance to the point of release.
@@ -58,8 +66,8 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // A laterally wandering core feeds the two shoulders unequally.
  // Derive both from the same release station to keep the displaced
  // crest attached to its bubbling face through speed changes.
- float exchange=n(vec2(distanceAtRelease*.083,17.3))-.5;
- float offset=1.85*exchange+swirl.x;
+ float exchange=shaftBias(distanceAtRelease);
+ float offset=2.17*exchange+swirl.x;
  float flank=smoothstep(-2.,2.,x-offset)*2.-1.;
  float shear=abs(x-offset)-(3.25+.61*age+.54*flank*curl);
  // Steep outside face and a longer back on each diverging breaker.
@@ -71,7 +79,7 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // steep tongue. The lower back face retains entrained air.
  float front=boil+.22*swirl.x+.09*curl-.53;
  float ridge=1.-smoothstep(.016,.225,abs(front)*(.88+.32*smoothstep(-.06,.05,front)));
- float feed=clamp(.68+.78*overturn-.74*flank*exchange,.32,1.48);
+ float feed=clamp(.68+.78*overturn-1.04*flank*exchange,.24,1.58);
  float rollerHeight=.135+.47*crest+.19*overturn;
  // Limit steepening where independent rollers pile up. Saturate
  // continuously so the shoulder still changes as the plume evolves.
@@ -88,6 +96,9 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float activeFoam=burst*feed*(.22+.78*source.w);
  float lift=1.13*elevation/(1.+elevation*.77);
  lift+=activeFoam*(.18*lip-.41*lift*hollow);
+ // Cross-current boils break up the comparatively quiet axial trough.
+ float eddy=source.w*burst*smoothstep(.52,.81,overturn+.23*curl);
+ lift=mix(lift,.28*lip+.41*ridge,eddy*.69);
  return bowLift+load*energy*lift;
 }
 void main(){
@@ -201,16 +212,18 @@ void main(){
    (transport-.5)*min(16.,travel*.86)*old;
  float crossWake=abs(distorted);
  float width=3.34+min(16.8,travel*(.52+old*(.19+.63*curl.y)));
- float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
- float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
+ float exchange=shaftBias(released.x);
+ float pulse=.5+exchange*.8;
+ float shift=handed*2.17*exchange*(1.-old);
+ float arm=abs(crossWake-shift-width*(.93+.19*pulse+.06*handed));
  // The two margins of the jet roll up at different strengths.
  // Follow the released foam so the dominant side changes downstream.
- float bias=handed*(.19+.81*(pulse-.5));
+ float bias=handed*(.11+1.12*exchange);
  float prop=exp(-arm/(1.19+age*.17))*(.72+.56*tuft)*(.92-bias);
  prop*=mix(1.,.11+.79*smoothstep(.28,.68,transport+roll.x*.42),old);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
- float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.057);
+ float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.047);
  float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
@@ -320,6 +333,13 @@ void main(){
  // Thin interlocking streaks at the edges of newly released bubbles.
  float fringeLine=1.-smoothstep(.008,.05,abs(strands+.11*gradient.x-.52));
  foam+=jetZone*fringeLine*(.17+.51*tuft+.45*seam);
+ // A sheet of whitewater drapes over the loaded shoulder. The
+ // opposite bank sheds narrow lace around pockets of darker water.
+ float shoulderAir=depth*smoothstep(.13,.76,prop);
+ float entrain=shoulderAir*smoothstep(.23,.68,overturn+.24*roll.y);
+ foam=foam*(1.-.43*jetZone*core*(1.-shoulderAir))+
+      entrain*(.61+.56*threads+.36*breaks+.41*micro);
+ foam+=jetZone*core*smoothstep(.57,.83,overturn+.18*curl.x)*(.29*lace+.61*lip+.21*micro);
  float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));

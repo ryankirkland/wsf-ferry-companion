@@ -1,3 +1,4 @@
+import { lumenField } from "./lumen";
 import { passengerPier } from "./pier50";
 import { waterfrontCourts } from "./western";
 import { federalOffice } from "./federal";
@@ -294,31 +295,7 @@ export function seattle(district: District) {
       }
     }
   }
-  // Stadium roofs, with Lumen's twin white trusses.
-  for (const side of [-1, 1]) {
-    const x = 22075 + side * 73;
-    for (let i = -9; i <= 9; i++) {
-      const y = 69 - 31 * (i / 10) ** 2,
-        z = -3685 + 12 * i;
-      if (i % 3 === 0) {
-        add(x + side * 26, y * 0.5, z, 3.12, y, 3.7, 0xe2e1d9);
-        add(x - side * 21, y * 0.5, z, 2.7, y, 3.2, 0x717778);
-      }
-      add(x, y, z, 66, 3, 12.3, 0x9ba6a7, Math.atan(-0.052 * i), -1);
-      add(
-        x + side * 27,
-        y + 6,
-        z,
-        3,
-        3.6,
-        13,
-        0xe7e5db,
-        Math.atan(-0.052 * i),
-        -1,
-      );
-      add(x + side * 27, y + 3, z, 1, 7, 1, 0xe7e5db);
-    }
-  }
+  lumenField(district);
   for (const side of [-1, 1])
     for (let i = -2; i <= 2; i++) {
       const h = 69 - 2.2 * i * i;
