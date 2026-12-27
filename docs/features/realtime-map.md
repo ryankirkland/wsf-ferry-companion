@@ -397,3 +397,7 @@ The vessel card scrolls within the space between the notice and bottom navigatio
 
 After [GA4 permission](google-analytics.md), selecting a vessel reports its
 public fleet ID. Opening a vessel deep link does not count as a selection.
+
+## Scenic crossing
+
+[Follow live](scenic-crossing.md#map-time-and-live-sailings) reuses the map’s fleet poller and Pacific lighting schedule on the crossing page. Only the optional tracking mode reads fleet reports. It estimates progress along the modeled Seattle and Bremerton course while the map shows geographical fixes.

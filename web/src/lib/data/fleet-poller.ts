@@ -14,7 +14,7 @@ export interface FleetUpdate {
 type Listener = (update: FleetUpdate) => void;
 
 const BACKOFF_S = [5, 10, 20, 40, 60];
-const FEED_STALE_MS = 90_000;
+export const FEED_STALE_MS = 90_000;
 
 export interface PollerLike {
   start(): void;

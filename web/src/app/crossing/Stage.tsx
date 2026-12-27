@@ -1,4 +1,8 @@
 "use client";
+import { useMode, type ModePreference } from "@/hooks/use-mode";
+import { LiveSailing } from "./LiveSailing";
+import type { Point } from "./course";
+import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
@@ -7,7 +11,11 @@ import { playback, type Mode } from "./playback";
 import { views } from "./camera";
 import styles from "./stage.module.css";
 
-export function Stage() {
+export function Stage({ points }: { points: Point[] }) {
+  const { mode: light, pref, setPref } = useMode();
+  const simulationPaused = useRef(false);
+  const [live, setLive] = useState(false);
+  const follow = (fix: Sailing | null) => controls.current?.follow(fix);
   const canvas = useRef<HTMLCanvasElement>(null),
     progress = useRef<HTMLInputElement>(null);
   const controls = useRef<ReturnType<typeof playback>["control"] | null>(null);
@@ -34,9 +42,19 @@ export function Stage() {
         reveal();
       },
       choose,
+      points,
     );
     controls.current = scene.control;
+    const query = new URLSearchParams(location.search);
+    const requested = query.get("light");
+    if (requested === "day" || requested === "dusk" || requested === "night")
+      setPref(requested);
+    if (query.get("live") === "1") {
+      scene.control.follow(null);
+      scene.control.setSpeed(1);
+    }
     const sync = () => {
+      setLive(query.get("live") === "1");
       choose(scene.control.view);
       pause(!scene.control.speed);
     };
@@ -52,7 +70,10 @@ export function Stage() {
       window.removeEventListener("pointerdown", reveal);
       window.removeEventListener("keydown", reveal);
     };
-  }, []);
+  }, [points, setPref]);
+  useEffect(() => {
+    controls.current!.setLight(light);
+  }, [light]);
   useEffect(() => {
     if (paused) return;
     let stopped = false;
@@ -87,7 +108,11 @@ export function Stage() {
         aria-hidden={!ready}
         tabIndex={ready ? 0 : -1}
         aria-describedby="orbit-help"
-        aria-label="Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
+        aria-label={
+          live
+            ? "Route estimate using the MV Kitsap model"
+            : "Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
+        }
       />
       {mode === "loading" && (
         <div className={styles.launch}>
@@ -99,8 +124,14 @@ export function Stage() {
       </div>
       <section aria-label="Crossing controls" className={styles.bar}>
         <header>
-          <strong>Bremerton → Seattle</strong>
-          <span>Simulation · MV Kitsap</span>
+          {live ? (
+            <LiveSailing points={points} follow={follow} paused={paused} />
+          ) : (
+            <>
+              <strong>Bremerton → Seattle</strong>
+              <span>Simulation · MV Kitsap</span>
+            </>
+          )}
           <Link href="/">Live map</Link>
         </header>
         {!ready && (
@@ -121,6 +152,7 @@ export function Stage() {
         )}
         <input
           type="range"
+          disabled={live}
           min="0"
           max="3600"
           step="0.1"
@@ -132,7 +164,7 @@ export function Stage() {
         <div>
           <button
             onClick={() => {
-              controls.current!.speed = paused ? rate : 0;
+              controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
             }}
           >
@@ -145,7 +177,7 @@ export function Stage() {
               onChange={(e) => {
                 const v = Number(e.target.value);
                 choose(v);
-                controls.current!.view = v;
+                controls.current!.setView(v);
               }}
             >
               <option value={-1}>Director</option>
@@ -156,18 +188,44 @@ export function Stage() {
               ))}
             </select>
           )}
+          {!live && (
+            <select
+              aria-label="Playback speed"
+              value={rate}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                speed(n);
+                if (!paused) controls.current!.setSpeed(n);
+              }}
+            >
+              <option value={1}>Real time · 60 min</option>
+              <option value={6}>Cinematic · 10 min</option>
+            </select>
+          )}
           <select
-            aria-label="Playback speed"
-            value={rate}
-            onChange={(e) => {
-              const n = Number(e.target.value);
-              speed(n);
-              if (!paused) controls.current!.speed = n;
+            aria-label="Lighting"
+            value={pref}
+            onChange={(e) => setPref(e.target.value as ModePreference)}
+          >
+            <option value="auto">Map time</option>
+            <option value="day">Day</option>
+            <option value="dusk">Sunset</option>
+            <option value="night">Night</option>
+          </select>
+          <button
+            aria-pressed={live}
+            onClick={() => {
+              controls.current!.follow(live ? undefined : null);
+              if (!live) simulationPaused.current = paused;
+              controls.current!.setSpeed(
+                live ? (simulationPaused.current ? 0 : rate) : 1,
+              );
+              pause(live && simulationPaused.current);
+              setLive(!live);
             }}
           >
-            <option value={1}>Real time · 60 min</option>
-            <option value={6}>Cinematic · 10 min</option>
-          </select>
+            {live ? "Simulation" : "Follow live"}
+          </button>
           <button
             onClick={() => {
               if (document.fullscreenElement) void document.exitFullscreen();

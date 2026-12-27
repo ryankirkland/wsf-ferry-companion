@@ -265,3 +265,61 @@ test("Chimacum animates during a pending download and yields to Kitsap on failur
   ).toBeVisible();
   await expect(loader).toHaveCount(0);
 });
+
+test("map clock and live crossing work without WebGL and restore the simulation", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.clock.setFixedTime(new Date("2026-12-27T02:00:00Z"));
+  await page.route("**/data/fleet.json", (route) => {
+    const boat = {
+      id: 74,
+      name: "Chimacum",
+      dep: 4,
+      arr: 7,
+      lat: 47.600493,
+      lon: -122.350705,
+      speed: 12,
+      heading: 90,
+      state: "underway",
+      insvc: true,
+      age_s: 9,
+      routes: ["sea-br"],
+    };
+    return route.fulfill({
+      json: {
+        v: 1,
+        generated_at: "2026-12-27T02:00:00Z",
+        vessels: [boat, { ...boat, id: 17, name: "Kaleetan", dep: 7, arr: 4 }],
+      },
+    });
+  });
+  await page.goto("/crossing/?pause=1&t=830");
+  const html = page.locator("html"),
+    position = page.getByRole("slider");
+  await expect(html).toHaveAttribute("data-mode", "dusk");
+  await page.getByLabel("Lighting").selectOption("night");
+  await expect(html).toHaveAttribute("data-mode", "night");
+  await page.getByLabel("Lighting").selectOption("auto");
+  await expect(html).toHaveAttribute("data-mode", "dusk");
+  await page.getByRole("button", { name: "Follow live" }).click();
+  await expect(position).toBeDisabled();
+  await expect(page.getByLabel("Follow ferry")).toHaveValue("74");
+  await expect
+    .poll(() =>
+      position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
+    )
+    .toBeGreaterThan(3100);
+  await page.getByLabel("Follow ferry").selectOption("17");
+  await expect(page.getByText("Seattle → Bremerton")).toBeVisible();
+  await expect
+    .poll(() =>
+      position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
+    )
+    .toBeLessThan(500);
+  await page.getByRole("button", { name: "Simulation" }).click();
+  await expect(position).toBeEnabled();
+  await expect(position).toHaveValue("830");
+});

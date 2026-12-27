@@ -1,4 +1,12 @@
+import type { Mode } from "@/lib/time/sound-time";
+
+const directions = {
+  day: [-0.745, 0.497, 0.666],
+  dusk: [-0.89, 0.087, -0.449],
+  night: [-0.61, 0.32, -0.72],
+} as const;
 export function gpu(gl: WebGL2RenderingContext) {
+  let mode: Mode = "day";
   const cleanup: Array<() => void> = [];
   const tiled = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 6400;
   function program(vertex: string, fragment: string) {
@@ -25,6 +33,7 @@ export function gpu(gl: WebGL2RenderingContext) {
     gl.linkProgram(program);
     // Submit both shaders together. Defer the synchronizing link check
     // until first use so other programs and mesh generation can overlap.
+    let applied: Mode | undefined;
     let uniforms: Record<string, WebGLUniformLocation> | undefined;
     return () => {
       if (!uniforms) {
@@ -46,6 +55,17 @@ export function gpu(gl: WebGL2RenderingContext) {
         }
       }
       gl.useProgram(program);
+      if (applied !== mode) {
+        applied = mode;
+        if (uniforms.sun) {
+          const [x, y, z] = directions[mode];
+          const length = Math.hypot(x, y, z);
+          gl.uniform3f(uniforms.sun, x / length, y / length, z / length);
+        }
+        if (uniforms.dusk) gl.uniform1i(uniforms.dusk, Number(mode === "dusk"));
+        if (uniforms.night)
+          gl.uniform1i(uniforms.night, Number(mode === "night"));
+      }
       return uniforms;
     };
   }
@@ -117,6 +137,9 @@ export function gpu(gl: WebGL2RenderingContext) {
     }
   }
   return {
+    setLight(next: Mode) {
+      mode = next;
+    },
     coast,
     program,
     texture,

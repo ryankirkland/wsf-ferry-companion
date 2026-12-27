@@ -325,7 +325,10 @@ void main(){
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}||material==${surface.cabGlass}){
    if(material==${surface.glass}&&y>9.){
-     color=vec4(fog(cabin(p,view,normal)*(.58+.42*ambient),length(world-eye)),1.);
+     vec3 interior=cabin(p,view,normal);
+     vec3 lit=fog(interior*(.58+.42*ambient),length(world-eye));
+     if(night||dusk)lit+=vec3(1.,.794,.498)*(night?1.:.25)*(.14+1.18*interior.g)*ambient;
+     color=vec4(lit,1.);
      return;
    }
    vec3 reflected=reflect(-view,normal);
@@ -391,7 +394,9 @@ void main(){
       c=mix(c*.61,outside,through*(.31+.45*fresnel));
    }
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
-   color=vec4(fog(c,length(world-eye)),1.);return;
+   vec3 pane=fog(c,length(world-eye));
+   if(night&&material==${surface.glass}&&y>3.)pane+=vec3(.74,.59,.37)*(.35+.44*ambient);
+   color=vec4(pane,1.);return;
  }
  float ao=.83+.17*smoothstep(0.,5.,y);
  // The mezzanine shadow ends inside the curved header, not on its face.
@@ -675,7 +680,12 @@ if(z>48.62&&z<49.2&&y>2.94){
  // Preserve plating contrast on sunlit white paint above the display knee.
  vec3 excess=max(c-.814,0.);
  c=c-excess+excess/(1.+excess*4.3);
- color=vec4(fog(c,length(world-eye)),1.);
+ vec3 painted=fog(c,length(world-eye));
+ if(night&&parked==0&&y>2.&&y<8.){
+   float pool=1.-smoothstep(30.,44.,abs(p.z));
+   painted+=c*vec3(.58,.47,.31)*pool*(1.-smoothstep(8.6,11.,abs(p.x)));
+ }
+ color=vec4(painted,1.);
 }`;
 
 // Rasterize type locally so the name stays sharp at close range.

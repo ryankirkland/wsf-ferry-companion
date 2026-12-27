@@ -16,6 +16,8 @@ flowchart LR
     OSM[Local Washington OSM extract] --> EXTRACT[Offline route, building section and street extractors]
     EXTRACT --> CROSS[Static course.json, sound.gz and streets.gz]
     CROSS --> SCENE[Browser WebGL 2 simulation] --> U
+    CF -->|Optional fleet.json| FOLLOW[Browser route projection] --> SCENE
+    CLOCK[Pacific time] --> SCENE
 
     subgraph ingest [Ingestion - live]
         EB[EventBridge Scheduler<br/>1 min + 15 min] --> POLL[Lambda poller<br/>4x15s loop]
@@ -287,6 +289,7 @@ erDiagram
     SCENIC_COURSE ||--o{ WATERFRONT_FOOTPRINT : depicts
     VESSEL_CLASS ||--o{ VESSEL : "groups"
     VESSEL ||--o{ FLEET_FIX : "reports"
+    SCENIC_COURSE |o..o{ FLEET_FIX : "projects in memory"
     VESSEL ||--o{ SAILING_ACTUAL : "sailed (joined BY NAME)"
     TERMINAL ||--o{ PAIR : "departs"
     TERMINAL ||--o{ PAIR : "arrives"

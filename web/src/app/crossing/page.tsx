@@ -1,4 +1,6 @@
 import { publicPage } from "@/lib/site-metadata";
+import route from "../../../public/crossing/course.json";
+import type { Point } from "./course";
 import { Stage } from "./Stage";
 export const metadata = publicPage(
   "/crossing/",
@@ -6,5 +8,5 @@ export const metadata = publicPage(
   "A simulated voyage aboard MV Kitsap across Puget Sound.",
 );
 export default function Crossing() {
-  return <Stage />;
+  return <Stage points={route.points as Point[]} />;
 }

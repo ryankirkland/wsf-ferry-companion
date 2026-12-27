@@ -12,13 +12,13 @@ out vec3 local;
 out vec2 parcel;
 out vec3 state;
 void main(){
- float screw=boat.x>20000.?1.:-1.;
+ float screw=(boat.x>20000.)==(boat.z>0.)?1.:-1.;
  float x=float(gl_VertexID/2)*.25-18.;
  float d=float(gl_InstanceID+gl_VertexID%2)*.25-1.;
  // The lip at Colman Dock is fixed in world space. Only the water
  // between hull and lip can carry a free jet. At departure in
  // Bremerton the working screw is at the opposite end.
- float room=screw>0.?21457.-boat.x-48.:48.;
+ float room=boat.x>20000.?21457.-boat.x-48.:48.;
  float stop=1.-smoothstep(room-1.8,room+1.,d);
  float power=smoothstep(.025,.67,speed)*(1.-smoothstep(1.8,4.2,speed));
  float spread=1.+.042*d;
@@ -66,7 +66,7 @@ void main(){
  vec2 footprint=max(fwidth(parcel),vec2(.065));
  if(local.y<.001) discard;
  if(upwell.y<0.)upwell=-upwell;
- float screw=boat.x>20000.?1.:-1.;
+ float screw=(boat.x>20000.)==(boat.z>0.)?1.:-1.;
  vec2 crossAxis=vec2(-boat.w,boat.z);
  vec2 axis=boat.zw*screw;
  vec2 p=boat.xy+axis*(48.+local.z)+crossAxis*local.x;

@@ -190,6 +190,7 @@ void main(){
  vec2 facePixel=vec2(pixel.x+pixel.z,pixel.y);
  bool downtown=world.x>20300.&&world.x<22950.&&abs(world.z+4950.)<1640.;
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
+ vec3 emission=vec3(0.);
  float bounce=1.;
  if(downtown||length(world.xz-vec2(65.,-105.))<535.){
    // The moving depth map covers the nearby terminal, including
@@ -357,8 +358,10 @@ void main(){
    }
  }
  // White tubular members of the Great Wheel pick up diffuse skylight.
- if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
+ if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49){
    bounce=max(bounce,.91);
+   if(night)emission=vec3(.38,.65,1.)*smoothstep(6.,25.,length(world.yz-vec2(31.15,-4910.)));
+ }
  // The overhang cuts off skylight on the timber bents, right down
  // to the high tide stain. Keep the white fascia above them lit.
  if(downtown&&world.x<21600.&&world.y<3.14)
@@ -452,6 +455,7 @@ void main(){
    c=mix(behind,reflected,.32+.44*fresnel+.14*pane);
    if(downtown&&world.y>11.5)c=mix(c,vec3(.56,.687,.736),.26+.21*pane);
    c*=.73+.26*smoothstep(.0,.52,.5*facade.y-detail.y);
+   if(night)emission=vec3(.97,.66,.34)*(.14+.61*office+.33*pane);
    bounce=max(.86,bounce);
  }else if(kind==12.){
    // Smoked glass wraps around the corners of each suspended pod.
@@ -461,6 +465,7 @@ void main(){
    float sky=smoothstep(.01,.34,ray.y);
    float glare=pow(max(0.,dot(ray,sun)),18.);
    c=mix(pigment*.8,vec3(.47,.59,.66),.06+.42*sky)+.26*glare;
+   if(night)emission=vec3(.23,.49,.87);
    bounce=max(.82,bounce);
  }else if(kind==9.){
    // Route diagram and two columns of printed timetable rows.
@@ -638,13 +643,15 @@ void main(){
    reflectedSky=mix(.04,smoothstep(-.04,.12,ray.y),hit.x);
  }
  vec3 skyTint=mix(vec3(.35,.492,.59),mist,cloud);
+ if(dusk){skyTint=mix(vec3(.34,.276,.43),vec3(1.,.56,.321),cloud);}
  if(curtain&&ray.y>.04){
    vec4 bank=skyBank(ray);
-   skyTint=mix(skyTint,bank.rgb+(1.-bank.a)*vec3(.18,.34,.53),.89*smoothstep(.04,.27,ray.y));
+ if(dusk){skyTint=mix(skyTint,bank.rgb+(1.-bank.a)*vec3(.56,.337,.31),.89*smoothstep(.04,.27,ray.y));}else{skyTint=mix(skyTint,bank.rgb+(1.-bank.a)*vec3(.18,.34,.53),.89*smoothstep(.04,.27,ray.y));}
  }
  vec3 glass=mix(vec3(.045,.085,.113),skyTint,(.17+.53*reflectedSky)*(.47+.53*exposure));
  glass+=vec3(.09,.084,.067)*variation+.065*floorLight;
- glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
+ if(dusk){glass+=vec3(1.05,.61,.24)*smoothstep(.825,.935,variation);
+ glass+=vec3(1.25,.664,.22)*pow(max(dot(ray,sun),0.),160.);}else{glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);}
  float blinds=smoothstep(.56,.71,variation)*smoothstep(.32,.6,cell.y);
  glass=mix(glass,vec3(.61,.57,.49),blinds*.37);
  if(shops||portBlock){
@@ -791,6 +798,12 @@ void main(){
    glass=mix(glass,average,.41*(1.-resolved));
    pane=mix((1.-2.*frame.x)*(1.-2.*frame.y),pane,resolved);
  }
+ if(night){
+   // Neighbouring offices share light. Average subpixel windows.
+   float lit=smoothstep(.485,.655,.63*variation+.37*floorLight);
+   float roomLight=mix(.29,lit,resolved)*pane;
+   emission=mix(vec3(1.,.66,.32),vec3(.76,.86,1.),smoothstep(.54,.95,facade.z))*roomLight*(.69+.68*floorLight);
+ }
  c=mix(c,glass,mix(pane,curtain?.82:.37,far*.78));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
@@ -807,7 +820,7 @@ void main(){
    // Low facades and piles retain more contrast than distant towers.
    coverage=exp(-.00142*path*mix(.27,1.,smoothstep(12.,50.,world.y)));
  }
- color=vec4(fog(daylight(c*bounce,world,pavement==1),distanceToEye)*coverage,coverage);
+ color=vec4(fog(daylight(c*bounce,world,pavement==1),distanceToEye)*coverage+emission*coverage*exp(-distanceToEye*.00039),coverage);
 }`;
 export function city(
   gl: WebGL2RenderingContext,

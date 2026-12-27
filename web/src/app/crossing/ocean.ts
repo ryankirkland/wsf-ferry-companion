@@ -45,7 +45,12 @@ vec3 fog(vec3 c,float d){
  // Use the same optical distance for the skyline and its reflection.
  float path=d+min(930.,max(0.,d-370.)*.77);
  vec3 transmittance=exp(-path*vec3(.000127,.000146,.000165));
- vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
+ vec3 haze=dusk?vec3(.66,.404,.385)+vec3(.44,.202,.02)*pow(max(dot(forward,sun),0.),6.):
+   vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
+ if(night){
+   haze=vec3(.092,.134,.214)+vec3(.043,.026,.012)*pow(max(dot(forward,sun),0.),6.);
+   c=c*vec3(.251,.345,.485)+vec3(.006,.011,.022);
+ }
  return mix(haze,c,transmittance);
 }
 // Clip the coarse five-metre terrain at the hard edge of Harborside
@@ -149,6 +154,8 @@ vec3 sky(vec3 r){
  float glow=pow(l,7.);
  vec3 gold=vec3(1.,.74,.43);
  vec3 c=mix(mist,vec3(.17,.364,.568),1.-exp(-h*4.));
+ if(dusk){c=mix(vec3(1.,.52,.293),vec3(.21,.248,.455),1.-exp(-h*4.6));
+ c+=vec3(.24,.105,.07)*exp(-14.*abs(h-.09));}
  vec4 bank=skyBank(r);
  // Resolve the wispy boundary at screen resolution. Perturb
  // coverage only at the edges so clear sky stays clear.
@@ -156,12 +163,20 @@ vec3 sky(vec3 r){
  float wisps=cloud(r.xz*12./(h+.155)+time*.024)-.54;
  float cover=clamp(bank.a+edge*(2.17*wisps-.35),0.,1.);
  c=c*(1.-cover)+bank.rgb*(cover/max(.001,bank.a));
- c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
- c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
+ if(dusk){c+=vec3(.49,.215,.038)*(.52*glow+.46*pow(l,45.)+1.25*pow(l,620.))*(1.-.71*cover);
+ c+=vec3(1.,.96,.66)*smoothstep(.999815,.999874,l);
+ c+=vec3(.4,.18,.056)*pow(l,3800.);}else{c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);}
+ if(dusk){c=mix(c,vec3(1.,.618,.258),(.04+.22*glow)*exp(-h*6.));}else{c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));}
+ if(night){
+   vec3 blue=mix(vec3(.172,.193,.28),vec3(.009,.024,.067),1.-exp(-h*5.));
+   float moon=.115*pow(l,26.)+.23*pow(l,800.)+.8*smoothstep(.99994,.99998,l);
+   c=blue*(1.-cover)+bank.rgb*vec3(.18,.226,.31)+vec3(.78,.88,1.)*moon*(1.-cover);
+ }
  if(h<.13)for(int i=0;i<3;i++){
  float j=float(i);
  float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
- vec3 peak=mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
+ vec3 peak=dusk?mix(vec3(.608,.342,.339)+gold*.26*glow,vec3(.148,.168,.27),.13+j*.132):
+   mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
  float depth=max(0.,ridge-h);
  vec2 spur=r.xz*72.+j*30.+vec2(h*11.,-h*14.);
  spur+=vec2(.47,-.73)*n(spur*1.7+h*88.);
@@ -180,10 +195,12 @@ vec3 sky(vec3 r){
  peak+=snow*vec3(.079,.071,.062)*(.76+.56*sunward);
  float vaporBand=exp(-h*60.)*(.19+.39*n(spur*.29+time*.004));
  peak=mix(peak,mist,vaporBand);
+ if(night)peak*=vec3(.155,.205,.32);
  c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
  }
+ if(night)return c;
  float horizon=exp(-h*6.);
- c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));
+ if(dusk){c=mix(c,vec3(1.,.54,.2),horizon*(.08+glow*.39));}else{c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));}
  return c;
 }
 // Advected, rotated wave bands. Filter subpixel capillary waves at grazing angles.
@@ -317,7 +334,8 @@ void main(){
   vec3 normal=normalize(vec3(g.x,1.,g.y));
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
-  vec3 reflected=mix(mist,vec3(.4,.57,.69),smoothstep(0.,.7,refl.y));
+  vec3 reflected=dusk?mix(vec3(.93,.472,.275),vec3(.212,.214,.38),smoothstep(0.,.49,refl.y)):
+   mix(mist,vec3(.4,.57,.69),smoothstep(0.,.7,refl.y));
   vec4 bank=skyBank(refl);
   reflected+=.64*(bank.rgb-reflected*bank.a);
   reflected+=vec3(.17,.102,.035)*pow(max(0.,dot(refl,sun)),6.);
@@ -461,7 +479,7 @@ void main(){
     c*=dockLight*(1.-.76*cover);
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
-  c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
+ if(dusk){c+=vec3(1.,.61,.23)*(.24*pow(glint,58.)+.62*pow(glint,420.)+7.*pow(glint,3600.))*direct;}else{c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;}
   float surf=coastDistance+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   float wash=beach;
   if(p.x>800.&&p.x<12500.&&coastDistance> -12.){
@@ -479,7 +497,7 @@ void main(){
   // At Colman the braking jet meets the ramp and divides. Measure
   // travel around the bow, then along the straight sides. The spent
   // current broadens and slows as it runs back between the dolphins.
-  if(boat.x>21376.&&station>1.&&station<62.&&beam<23.){
+  if(speed>0.&&boat.z>0.&&boat.x>21376.&&station>1.&&station<62.&&beam<23.){
     float across=dot(ab,vec2(-boat.w,boat.z));
     float turn=max(0.,station-43.);
     float tail=max(0.,43.-station);
@@ -506,6 +524,8 @@ void main(){
     c=mix(c,churn*dockLight*(.65+.24*direct+.18*spray),backflow*(.31+.65*boil));
   }
   c=fog(c,d*.62);
+  // Keep the reflected light from windows warm after atmospheric shading.
+  if(night)c+=max(land.rgb-vec3(.071,.105,.154)*land.a,vec3(0.))*(contact+.87*bay)*(.99+.43*fres);
  }
  color=vec4(c*(1.-.25*dot(uv-.5,uv-.5)),1.);
 }`;
