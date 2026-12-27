@@ -70,7 +70,7 @@ vec3 sky(vec3 r){
  // near the horizon by sampling multiple projected altitudes.
  vec2 p=r.xz*1.76/(h+.103)+time*.006;
  p+=.36*vec2(n(p*1.54),n(p*1.32+53.));
- float f=cloud(p)*.84+.16*n(r.xz*33./(h+.23)+time*.041);
+ float f=cloud(p)*.92+.08*n(r.xz*33./(h+.23)+time*.041);
  float light=cloud(p+sun.xz*.23);
  vec3 vapor=mix(vec3(1.,.976,.912),vec3(.385,.461,.55),smoothstep(.42,.84,f*.58+light*.42));
  vapor+=clamp((light-f)*.7,-.06,.08);
@@ -212,12 +212,15 @@ void main(){
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
-  reflected+= (land.rgb-reflected*land.a)*(1.-.94*smoothstep(45.,640.,d));
+  // Preserve contact reflections at both the hull and the shoreline.
+  float coastDistance=shore(p);
+  float separation=min(clearance,-coastDistance);
+  reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation));
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
-  float shallow=smoothstep(-37.,2.,shore(p))*(.43+.57*beach);
+  float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));

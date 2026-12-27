@@ -278,6 +278,30 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     0x354359, 0x20212a, 0xb95229, 0x737641, 0xd8c9be, 0x305c64, 0x763a40,
   ];
   const tones = [0xd5a37a, 0x825a44, 0xd7ac8d, 0xb47854];
+  if (seattle) {
+    for (const [x, z, count] of [
+      [21296, -4882, 3],
+      [21319, -4884, 2],
+      [21345, -4882, 4],
+      [21373, -4883, 2],
+      [21381, -4919, 3],
+      [21337, -4918, 2],
+      [21307, -4917, 4],
+    ] as const) {
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2.1 + x;
+        figure(
+          yard,
+          [x + i * 0.91, 3.35, z + 0.56 * Math.cos(angle)],
+          angle,
+          0.94 + 0.11 * Math.sin(angle),
+          coats[(x + i) % 7]!,
+          navy,
+          tones[(x + i) % 4]!,
+        );
+      }
+    }
+  }
   const a = seattle ? 0 : -2.159,
     c = Math.cos(a),
     s = Math.sin(a);

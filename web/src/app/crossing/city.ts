@@ -35,11 +35,12 @@ void main(){
  if(face>=4)corner=corner.zxy;
  else if(face>=2)corner=corner.yzx;
  vec3 p=corner*.5*size;
- if(shape.y>=0.){
+ bool traffic=shape.y== -4.;
+ if(shape.y>=0.||traffic){
    if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
    else p.xz*=1.-shape.z*max(0.,corner.y);
  }
- detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
+ detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
  if(shape.y< -2.5){
    p.xy=mat2(c,s,-s,c)*p.xy;
@@ -56,6 +57,15 @@ void main(){
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
  world=p+center+vec3(0.,y,0.);
+ // Traffic reuses foundation for signed speed and initial distance.
+ // Clip the two ends below the pavement and omit moving objects
+ // from the static roof occlusion map.
+ if(traffic){
+   float travel=mod(foundation.y+time*foundation.x,198.);
+   world.z+=travel-4598.;
+   world.y-=y+4.*(1.-smoothstep(0.,7.,min(travel,198.-travel)));
+   if(overhead)world.y=-50.;
+ }
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
  wall=vec2(facing,slope);

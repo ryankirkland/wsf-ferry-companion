@@ -350,19 +350,12 @@ export function alaskanWay({ anchored }: District) {
     for (let j = -2; j <= 2; j++)
       block(x - w * 0.5, h * 0.5, z + j * d * 0.232, 0.73, h, 0.63, paint);
   }
-  // Overhead lamps and vehicles along Alaskan Way.
-  const colors = [0x64696b, 0x314356, 0xa5a7a7, 0xe1dfdd, 0x832e20];
-  for (let i = 0; i < 22; i++) {
+  traffic(anchored);
+  for (let i = 0; i < 22; i += 2) {
     const z = -4610 + i * 10.3;
     if (Math.min(Math.abs(z + 4470), Math.abs(z + 4540)) < 10) continue;
-    const x = 21606 + (i % 2 === 0 ? 5.4 : -5.4);
-    add(x, 4.11, z, 1.94, 1, 4.52, colors[i % 5]!);
-    add(x, 4.86, z, 1.7, 0.57, 2.72, 0x33434a, 0, 0, 0.16);
-    add(x, 5.18, z, 1.48, 0.12, 2.16, colors[i % 5]!);
-    if (i % 2 === 0) {
-      add(21597, 7.77, z, 0.22, 8.4, 0.22, 0x37484d);
-      add(21598, 11.96, z, 2.34, 0.22, 0.35, 0xcecdc8);
-    }
+    add(21597, 7.77, z, 0.22, 8.4, 0.22, 0x37484d);
+    add(21598, 11.96, z, 2.34, 0.22, 0.35, 0xcecdc8);
   }
   // Work from actual mapped pier coordinates north of the Wheel.
   // Leave open gaps between the Aquarium, Pier 62 and Bell Harbor.
@@ -498,4 +491,76 @@ export function westernAvenue(
     if (j % 4 === 2) place(u, 1.5, h + 1.04, 3.11, 3.21, 1.3, 0x8a8f89);
   }
   return true;
+}
+
+// Equal speeds within each lane keep the initial gaps through wraparound.
+// The outer lanes run more slowly and carry buses and delivery vans.
+function traffic(anchored: District["anchored"]) {
+  const colors = [
+    0x64696b, 0x314356, 0xa5a7a7, 0xe1dfdd, 0x832e20, 0x21262e, 0xd7d4c9,
+  ];
+  for (const lane of [-3, -1, 1, 3]) {
+    const x = 21606 + lane * 1.8,
+      dir = -Math.sign(lane),
+      outer = Math.abs(lane) === 3;
+    const count = outer ? 8 : 6;
+    for (let j = 0; j < count; j++) {
+      const bus = outer && j === 1,
+        van = outer && j === 5;
+      const phase =
+        ((j + 0.49 + 0.18 * Math.sin(j * 2 + lane)) * 198) / count + lane * 11;
+      const add = anchored(dir * ((outer ? 6.4 : 9.3) + lane * 0.18), phase);
+      const color = bus
+        ? 0x336456
+        : van
+          ? 0xe1e3df
+          : colors[(j * 3 + lane + 7) % colors.length]!;
+      const d = bus ? 11.9 : van ? 5.9 : 4.25 + 0.46 * (j % 2),
+        w = bus ? 2.51 : van ? 2.1 : 1.85;
+      const h = bus ? 3.1 : van ? 2.39 : 1.42 + 0.24 * (j % 2);
+      function part(
+        y: number,
+        z: number,
+        width: number,
+        height: number,
+        length: number,
+        tint: number,
+        taper = 0,
+      ) {
+        add(x, 3.6 + y, z * dir, width, height, length, tint, 0, -4, taper);
+      }
+      part(0.32, 0, w - 0.18, 0.38, d - 0.65, 0x25272a);
+      part(0.72, 0, w, 0.82, d, color);
+      part(
+        (h + 1) / 2,
+        van ? d * 0.32 : -0.18,
+        w - 0.06,
+        h - 1,
+        bus ? d - 0.4 : van ? 1.72 : d * 0.68,
+        0x283f4d,
+        bus || van ? 0 : 0.19,
+      );
+      if (van) part(1.68, -0.95, w, 1.31, 4, color);
+      part(
+        h,
+        0,
+        bus || van ? w : w * 0.79,
+        0.14,
+        bus || van ? d : d * 0.48,
+        bus ? 0xdbdad4 : color,
+      );
+      if (bus) part(3.33, -2, 1.97, 0.35, 4.2, 0x92999a);
+      for (const side of [-1, 1]) {
+        part(0.32, side * d * 0.31, w + 0.025, 0.63, 0.76, 0x222224);
+        part(
+          0.86,
+          side * d * 0.5,
+          w * 0.88,
+          0.09,
+          0.05,
+          side > 0 ? 0xfff3c4 : 0xb52d1d,
+        );
+      }
+    }
+  }
 }
