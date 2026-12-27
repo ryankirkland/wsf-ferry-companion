@@ -26,7 +26,7 @@ export function mooring(
   const canvas = [0x243f61, 0x535c5a, 0x577882, 0x7f473f, 0xc4b598][
     Math.floor(next() * 5)
   ]!;
-  const paint = [0xe4e6e8, 0xfffef2, 0xddd7c4][Math.floor(next() * 3)]!;
+  const paint = [0xd8dbdd, 0xefede2, 0xd6cdb9][Math.floor(next() * 3)]!;
   const hull = next() < 0.34 ? canvas : paint;
   if (next() < 0.41) heading += Math.PI;
   function part(
@@ -51,35 +51,40 @@ export function mooring(
       taper,
     );
   }
-  const freeboard = launch ? 0.77 : sail ? 0.94 : 1.12 + 0.53 * next();
-  part(
-    -length * 0.09,
-    (freeboard - 0.37) / 2,
-    length * 0.82,
-    freeboard + 0.37,
-    beam,
-    hull,
-  );
-  part(-length * 0.09, 0.28, length * 0.823, 0.13, beam + 0.06, 0x293840);
-  for (let i = 0; i < 5; i++) {
-    const w = beam * (1 - ((i + 0.45) / 5) ** 1.45);
+  const freeboard = launch
+    ? 0.69 + 0.16 * family
+    : sail
+      ? 0.77 + 0.49 * family
+      : 1.12 + 0.53 * next();
+  // Successive sections share a chine and waterline. The taper
+  // parameter below -1 selects longitudinal narrowing in city.ts.
+  const section = (from: number, to: number, width: number, tip: number) => {
+    const center = length * (to + from) * 0.5;
+    const span = length * (to - from);
+    const taper = tip === width ? 0 : -1 - (1 - tip / width);
     part(
-      length * (0.337 + i * 0.036),
-      freeboard * 0.5,
-      length * 0.039,
-      freeboard + 0.08,
-      w,
+      center,
+      (freeboard - 0.37) * 0.5,
+      span,
+      freeboard + 0.37,
+      width * beam,
       hull,
+      taper,
     );
-  }
-  part(
-    -0.04 * length,
-    freeboard + 0.14,
-    0.74 * length,
-    0.32,
-    beam * 0.93,
-    paint,
-  );
+    part(center, 0.16, span, 0.29, width * (beam + 0.056), 0x1d3036, taper);
+    part(
+      center,
+      freeboard + 0.13,
+      span,
+      0.27,
+      width * beam * 0.965,
+      paint,
+      taper,
+    );
+  };
+  section(-0.5, 0.23, 1, 1);
+  section(0.23, 0.375, 1, 0.72);
+  section(0.375, 0.5, 0.72, 0.054);
   // Low canvas runabouts and forward-cabin fishing boats leave
   // more open water and cockpit area between the taller cruisers.
   if (launch || fishing) {

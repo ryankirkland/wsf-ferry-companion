@@ -166,6 +166,19 @@ vec2 slope(vec2 p,float t,float d){
  return g;
 }
 ${basinShelter}
+// Filter the visibility of a surface, not its height. A single pile
+// should only affect its fraction of the wave footprint. This keeps
+// the distortion continuous as a ray crosses a roof texel boundary.
+float roofCoverage(vec2 at, float low, float high){
+ vec2 dims=vec2(textureSize(roofDepth,0));
+ vec2 local=at*dims-.5;
+ vec2 f=fract(local);
+ vec2 q=(floor(local)+.5)/dims;
+ vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
+   rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
+ vec4 masks=smoothstep(vec4(low),vec4(high),heights);
+ return mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
+}
 void main(){
  vec3 r=normalize(forward+right*lens.x*(uv.x*2.-1.)+up*lens.y*(uv.y*2.-1.));
  float d=-eye.y/min(-.000001,r.y);
@@ -294,10 +307,10 @@ void main(){
   if((length(p-vec2(80.,-150.))<580.||
       (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.))&&clearance>0.){
     vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
-    vec3 roofs=vec3(rooftop(district(p+along*5.)),
-                    rooftop(district(p+along*14.)),
-                    rooftop(district(p+along*28.)));
-    vec3 seen=smoothstep(vec3(.4),vec3(3.),roofs);
+    vec2 probe=p+chop*.74+g*1.73;
+    vec3 seen=vec3(roofCoverage(district(probe+along*5.),.27,2.1),
+                   roofCoverage(district(probe+along*14.),.27,2.1),
+                   roofCoverage(district(probe+along*28.),.27,2.1));
     pier=max(seen.x,max(.76*seen.y,.41*seen.z))*smoothstep(0.,12.,clearance);
     scatter=mix(scatter,scatter*.095+vec2(.003,.009)*chop,pier);
     // Short waves immediately below a pile see a much smaller
@@ -307,7 +320,10 @@ void main(){
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);
-  float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier);
+  // Steep rays from above the ferry see short, rough reflected paths.
+  // Fall back to the footprint average away from the base of a pile.
+  float aerial=smoothstep(.19,.54,-r.y)*smoothstep(1.,12.,clearance);
+  float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier)+aerial*pier*1.64;
   vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;
@@ -322,7 +338,7 @@ void main(){
     vec4 quayImage=textureLod(mirror,facet,.48);
     float grey=dot(quayImage.rgb,vec3(.213,.715,.072));
     quayImage.rgb=clamp((quayImage.rgb-grey)*1.48+grey,vec3(0.),vec3(quayImage.a));
-    land=mix(land,quayImage,.78*harbor);
+    land=mix(land,quayImage,.78*harbor*(1.-.84*aerial));
   }
   // Preserve contact reflections at both the hull and the shoreline.
   float separation=min(clearance,-coastDistance);
@@ -356,7 +372,7 @@ void main(){
   body=mix(body,vec3(.088,.224,.215),.31*sheltered);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
-      (waterfront*.21+pier*.32+harbor*.32+bay*.23)*land.a));
+      ((waterfront*.21+pier*.32+harbor*.32)*(1.-.82*aerial)+bay*.23)*land.a));
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);
@@ -378,23 +394,14 @@ void main(){
     float quay=1.-smoothstep(-48.,0.,boundary);
     vec2 foot=p+g*3.1+chop*1.24;
     vec2 at=district(foot);
-    // Bilinear coverage, not an interpolated height. A single piling
-    // should occlude only its own fraction of a wave footprint.
-    vec2 dims=vec2(3072.,2048.);
-    vec2 local=at*dims-.5;
-    vec2 f=fract(local);
-    vec2 q=(floor(local)+.5)/dims;
-    vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
-      rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
-    vec4 masks=smoothstep(vec4(.46),vec4(2.64),heights);
-    float coverage=mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
+    float coverage=roofCoverage(at,.27,1.55);
     float shade=visibility(vec3(foot.x,.17,foot.y),sun);
     // A tall neighboring quay blocks diffuse sky even outside its
     // direct shadow. Sample in four directions at the waterline.
     vec2 gap=vec2(3.8/6144.,3.8/4096.);
     vec4 rim=vec4(rooftop(at+vec2(gap.x,0.)),rooftop(at-vec2(gap.x,0.)),
                   rooftop(at+vec2(0.,gap.y)),rooftop(at-vec2(0.,gap.y)));
-    float occlusion=dot(smoothstep(vec4(.8),vec4(4.),rim),vec4(.25));
+    float occlusion=dot(smoothstep(vec4(.37),vec4(3.4),rim),vec4(.25));
     c*=1.-quay*min(.56,occlusion*.79);
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
