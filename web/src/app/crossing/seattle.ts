@@ -1,3 +1,4 @@
+import { waterfrontCourts } from "./western";
 import { federalOffice } from "./federal";
 import { waterfrontTraffic } from "./alaskan";
 import { pier54 } from "./pier54";
@@ -9,6 +10,7 @@ type District = ReturnType<typeof boxes>;
 export function seattle(district: District) {
   const { anchored } = district;
   federalOffice(district);
+  waterfrontCourts(district);
   const glass = 0x547382,
     steel = 0x61757d;
   thirdAvenue(anchored(21731, -5023));
@@ -451,7 +453,7 @@ export function westernAvenue(
     [21595, -4828, 73, 33, 13, 0xa27055, 9],
     [21639, -4835, 36, 33, 24, 0xbfb7a5, 6],
     [21643, -4749, 74, 33, 20, 0xbba186, 12],
-    [21643, -4640, 74, 41, 13, 0x8a5b4a, 11],
+    [21643, -4640, 74, 41, 19, 0xb99a82, 11],
   ] as const;
   const parcel = properties.find(([a, b]) => x === a && z === b);
   if (!parcel) return false;
@@ -483,7 +485,15 @@ export function westernAvenue(
   }
   place(0, 0, h / 2 - 3, w, d, h + 6, paint, 4);
   place(0, 0, h + 0.19, w + 0.69, d + 0.69, 0.55, 0x514f4a);
-  place(-w * 0.23, 1, h + 1.83, w * 0.24, 7, 2.92, 0x75736e);
+  const maritime = z === -4640;
+  if (maritime) {
+    place(0, 0, h + 0.59, w + 1, d + 1, 0.85, 0xd9ccbb);
+    place(0, 0, h + 6.55, w - 5, d - 5, 11.16, 0x455664, 3);
+    for (let i = 0; i < 4; i++)
+      place(0, 0, h + 1.1 + i * 3.73, w - 4, d - 4, 0.43, 0x323e46);
+    place(0, 0, h + 12.57, w - 2, d - 2, 0.57, 0x333e43);
+    place(-12, 1, h + 14.11, 23, 12, 2.57, 0x697276);
+  } else place(-w * 0.23, 1, h + 1.83, w * 0.24, 7, 2.92, 0x75736e);
   for (const k of [-1, 1]) {
     place(0, (k * d) / 2, h + 0.53, w + 0.79, 0.66, 1.21, 0xc7b8a0);
     place((k * w) / 2, 0, h + 0.53, 0.56, d, 1.21, paint);
@@ -493,7 +503,28 @@ export function westernAvenue(
   for (let j = 0; j < bays; j++) {
     const u = (j + 0.5) * bay - w / 2;
     const front = (out * d) / 2;
-    place(u, front, 1.94, bay - 0.77, 1, 3.91, 0x344347);
+    if (maritime) {
+      place(
+        u,
+        front,
+        1.96,
+        bay - 0.53,
+        0.45,
+        4.01,
+        j % 3 ? 0x3e535a : 0x716153,
+        2,
+      );
+      place(
+        u - bay * 0.5,
+        front + out * 0.74,
+        2.04,
+        0.81,
+        1.02,
+        4.29,
+        0xd9cbbd,
+      );
+      place(u, front + out * 0.81, 4.38, bay, 0.79, 0.35, 0xd9cbbd);
+    } else place(u, front, 1.94, bay - 0.77, 1, 3.91, 0x344347);
     place(
       u,
       front + out * 0.83,

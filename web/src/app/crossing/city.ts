@@ -29,6 +29,19 @@ flat out vec2 wall;
 flat out int pavement;
 const int order[6]=int[6](0,1,2,2,1,3);
 void main(){
+ // Reject complete stationary boxes before sampling terrain. The
+ // solar frustum has half-extents 128,128,460 m, so every caster
+ // lies within 500 m of the ship plus its own bounding radius.
+ // Keep the roof atlas, moving traffic and offset Needle legs intact.
+ if(!overhead&&shape.y>=0.){
+   float radius=.5*length(size)+1.;
+   vec2 delta=center.xz-eye.xz;
+   float farDepth=dot(delta,forward.xz)+(center.y-eye.y)*forward.y+
+                  max(0.,forward.y)*500.+radius;
+   bool hidden=lightCamera?length(center.xz-boat.xy)>500.+radius:
+      (farDepth<0.||abs(dot(delta,right.xz))>lens.x*farDepth+radius);
+   if(hidden){gl_Position=vec4(2.,2.,2.,1.);return;}
+ }
  int face=gl_VertexID/6;
  int i=order[gl_VertexID%6];
  float side=face%2==0?1.:-1.;
