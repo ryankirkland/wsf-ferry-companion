@@ -410,7 +410,12 @@ void main(){
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
   float surf=coastDistance+n(p*.3)*3.+sin(time*1.4+p.x*.45);
-  c=mix(c,vec3(.76,.8,.78),beach*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
+  float wash=beach;
+  if(p.x>800.&&p.x<12500.&&coastDistance> -12.){
+    float runup=.56*n(p*.073)+.44*n(p*.205+time*.043);
+    wash*=.07+.93*smoothstep(.36,.75,runup);
+  }
+  c=mix(c,vec3(.76,.8,.78),wash*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
   // Foam wraps the shoulders and trails off in aerated streaks.
   float front=max(station-49.,0.);

@@ -226,6 +226,33 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       );
     }
   }
+  if (seattle) {
+    // Small groups in the open north queue, between the perimeter
+    // screen and the central bench line. Leave the cross aisle clear.
+    for (const [i, [x, z, heading]] of (
+      [
+        [21476.3, -4391.4, 2.5],
+        [21477.2, -4391.7, -2.31],
+        [21484.2, -4390.4, 1.65],
+        [21484.5, -4391.3, 1.3],
+        [21492.6, -4392.8, 3.01],
+        [21493.4, -4392.6, 2.2],
+        [21494.3, -4392.8, 3.37],
+        [21501.7, -4390.3, -1.73],
+        [21502.8, -4390.6, 1.32],
+      ] as const
+    ).entries()) {
+      figure(
+        yard,
+        [x, 3.295, z],
+        heading,
+        0.93 + 0.13 * Math.sin(i * 1.7),
+        coats[i % 7]!,
+        navy,
+        tones[i % 4]!,
+      );
+    }
+  }
   const a = seattle ? 0 : -2.159,
     c = Math.cos(a),
     s = Math.sin(a);
