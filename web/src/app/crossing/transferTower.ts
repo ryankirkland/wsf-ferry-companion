@@ -44,7 +44,12 @@ function sheave(add: Add, z: number) {
 
 // Steelwork proportions inferred from water-facing loading photographs.
 // The apron is at 3.55 m, with two open bracing bays above the pile cap.
-export function transferTower(add: Add, z: number, slip: number) {
+export function transferTower(
+  add: Add,
+  z: number,
+  slip: number,
+  includeRoad = true,
+) {
   for (const side of [-1, 1]) {
     const v = z + side * 9.5;
     for (const x of [21470.4, 21473.6]) {
@@ -125,6 +130,7 @@ export function transferTower(add: Add, z: number, slip: number) {
     }
     add(21469.83, 9.65, z + side * 7.36, 0.94, 1.68, 0.89, iron);
     signal(add, 21469.36, 10.04, z + side * 7.36, 0xf44323);
+    if (!includeRoad) continue;
     add(21532.5, 4.02, z + side * 7.24, 75, 0.92, 0.47, 0x999890);
     add(21476.12, 3.76, z + side * 7.23, 38, 0.43, 0.42, yellow);
     add(21476.12, 4.41, z + side * 7.23, 38, 0.116, 0.13, yellow);
@@ -154,6 +160,7 @@ export function transferTower(add: Add, z: number, slip: number) {
   add(21470.19, 15.65, z, 0.53, 1.58, 0.73, iron);
   signal(add, 21469.93, 16.02, z, 0xf32b15);
   signal(add, 21469.93, 15.3, z, 0x21413c);
+  if (!includeRoad) return;
   add(21469.5, 3.575, z, 24, 0.04, 0.19, 0xe6e3d6);
   for (let j = -17; j <= 17; j++)
     add(21464, 3.61, z + j * 0.39, 0.19, 0.033, 0.22, yellow, -0.38);

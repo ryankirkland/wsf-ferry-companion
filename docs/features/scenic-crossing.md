@@ -56,6 +56,8 @@ The simulated ground profile eases into the low [Pioneer Square waterfront](http
 
 The twin stadium roofs use [MKA’s 720 ft span and construction photographs](https://www.mka.com/projects/lumen-field/) with illustrative triangulation, seating decks and north tower. The wake samples a shared pressure imbalance at the distance each patch was released. It biases both the displaced surface and the entrained air, with intermittent breaks in the central channel. Shoreline relief and scrub break up the lower bank on Rich Passage.
 
+Bremerton’s vehicle transfer span reuses the open tower framing with a local rotation. Its two running lanes, shoulders, red signals, timber fenders and traffic arm are informed by the [WSF terminal design manual](https://wsdot.wa.gov/publications/manuals/fulltext/m3082/610.pdf#page=9) and a [WSF loading photo](https://www.kuow.org/stories/for-sale-two-retired-state-ferries-dreamers-need-not-apply). The exact markings, slip number and traffic control state are illustrative. The open security gates are separate from the lowered traffic arms.
+
 Harborside Fountain Park uses five elliptical pools, low planted borders and paths. Bronze ribs and the changing plumes follow the [Kitsap Conference Center photo](https://kitsapconferencecenter.com/event-space/). Operation and spray timing are illustrative. Check the park behind the ferry at 20 seconds and from above at 32 seconds.
 
 At 3570 seconds, rotate the deck view toward Pier 50 and zoom to 2x. The passenger at the forward corner wears a canvas pack and turns their head with both hands on the rail. Offset parapets share each building’s terrain anchor to keep the roofline attached above sloping streets.

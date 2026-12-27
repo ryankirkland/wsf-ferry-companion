@@ -1,3 +1,4 @@
+import { transferTower } from "./transferTower";
 import { shipyardCranes } from "./waterfront";
 import type { boxes } from "./boxes";
 type Yard = ReturnType<typeof boxes>;
@@ -146,40 +147,101 @@ export function departure({ anchored }: Yard) {
     for (const side of [-1, 1])
       place(-2.1, j * 0.94 + side * 0.29, 2.95, 0.09, 0.09, 0.05, 0x4b4b44);
   }
-  for (let j = -2; j <= 2; j++) {
-    place(-26.5, j * 3, 2.95, 46, 0.106, 0.035, 0xddd7ac);
+  for (let j = -1; j <= 1; j++) {
+    // Two running lanes and a shoulder beside each attendant.
+    place(-26.5, j * 5.6, 2.95, 46, 0.125, 0.035, 0xebe6d7);
     for (let i = 0; i < 12; i++)
-      place(-51.5 - 4 * i, j * 3, 2.921, 3, 0.12, 0.037, 0xddd7ac);
+      place(-51.5 - 4 * i, j * 5.6, 2.921, 3, 0.12, 0.037, 0xddd7ac);
   }
   for (const u of [-9, -15, -21]) {
     place(u, 0, 1.03, 0.84, 15.9, 0.63, 0x4f5452);
   }
-  for (const v of [-6.97, 6.97]) {
-    for (const u of [-4, -9, -14]) {
+  for (const v of [-6.86, 6.86]) {
+    for (const u of [-4, -8, -13.9, -16]) {
       place(u, v, 3.48, 0.24, 0.21, 1.07, 0xd58520);
       place(u, v, 3.79, 0.25, 0.22, 0.14, 0xe4ddc1);
     }
-    for (const h of [3.46, 3.96]) place(-9, v, h, 10, 0.085, 0.071, 0xb8bfbc);
-    place(-11.6, v, 4.07, 1.21, 0.86, 2.2, 0x517273);
-    place(-11.6, v, 5.26, 1.35, 1.02, 0.22, 0xf4ebd4);
+    for (const h of [3.46, 3.96]) {
+      place(-6, v, h, 4, 0.085, 0.071, 0xb8bfbc);
+      place(-14.95, v, h, 2.1, 0.085, 0.071, 0xb8bfbc);
+    }
+    place(-17.1, v, 4.07, 1.21, 0.86, 2.2, 0x517273);
+    place(-17.1, v, 5.26, 1.35, 1.02, 0.22, 0xf4ebd4);
   }
   for (const side of [-1, 1]) {
-    place(-26, 7.65 * side, 3.31, 47, 0.46, 0.94, 0x71908a);
-    place(-26, 7.6 * side, 3.86, 47, 0.43, 0.16, 0xf1c56f);
-    for (const v of [8, 10]) {
-      place(-11, v * side, 7.7, 1.2, 1.1, 17, 0x72908f);
-      for (let i = 0; i < 6; i++)
-        place(-11, v * side, 4 + i * 2, 1.7, 1.6, 0.22, 0xc0cebd);
+    // Stop the curbs at the concrete tower caps so the base plates
+    // remain exposed. The lane-facing railing ends at the cabinet.
+    for (const [lo, hi] of [
+      [-49.5, -13.62],
+      [-8.38, -2.5],
+    ] as const) {
+      const length = hi - lo,
+        mid = (hi + lo) / 2;
+      place(mid, 7.65 * side, 3.31, length, 0.46, 0.94, 0x477779);
+      place(mid, 7.6 * side, 3.86, length, 0.43, 0.16, 0xf1c56f);
     }
-    for (const u of [-14, -10, -6]) {
-      place(u, side * 10, 3, 2.8, 3, 8, 0x363837);
-      place(u, side * 10, 7.2, 2.91, 3.16, 0.49, 0xe7dfcf);
+    // Security gate leaves lie open along the curb. The striped
+    // traffic arm is separate and shown down during departure.
+    const v = side * 7.12;
+    for (const u of [-47, -41]) {
+      place(u, v, 4.32, 0.23, 0.23, 2.78, 0xa9afaf);
     }
-    place(-11, side * 9, 15.36, 3, 4, 2.27, 0x46696b);
-    place(-11, side * 9, 17.06, 0.46, 0.46, 1.15, 0xe3753d);
+    for (const y of [3.02, 5.65]) place(-44, v, y, 6.08, 0.12, 0.14, 0xadb8b7);
+    for (let i = 1; i < 50; i++)
+      place(-47 + i * 0.12, v, 4.34, 0.041, 0.052, 2.63, 0x909b9c);
+    place(-40, v, 3.62, 0.65, 0.56, 1.38, 0xe7a637);
+    place(-40, v, 4.33, 0.77, 0.66, 0.16, 0x393c3e);
+    place(-40, side * 3.56, 4.09, 0.135, 7.12, 0.19, 0xeeeade);
+    for (let j = 0; j < 7; j++) {
+      place(-40, side * (0.53 + j), 4.09, 0.15, 0.47, 0.198, 0xb93224);
+    }
+    // Counterweight enclosure and rub strips between the guides.
+    for (const u of [-14.9, -6.52]) {
+      place(u, side * 10, 2.19, 2.36, 3.3, 6.5, 0x333739);
+      place(u, side * 10, 5.5, 2.44, 3.41, 0.21, 0x918e82);
+      // Replaceable timber fender faces and through-bolt heads.
+      for (const off of [-1.25, -0.63, 0, 0.63, 1.25]) {
+        place(
+          u + 1.19,
+          side * 10 + off,
+          2.37,
+          0.16,
+          0.59,
+          5.92,
+          off === 0 ? 0x443e37 : 0x302e2c,
+        );
+        for (const y of [1.38, 3.8, 4.96])
+          place(u + 1.28, side * 10 + off, y, 0.069, 0.14, 0.14, 0x747370);
+      }
+      for (const offset of [-0.8, 0, 0.8])
+        place(u + offset, side * 8.31, 2.77, 0.35, 0.21, 5.75, 0x262e31);
+    }
   }
-  place(-11, 0, 14.89, 2, 21, 1.18, 0x94b1ad);
-  place(-11, 0, 15.64, 2.9, 22, 0.43, 0x3f6568);
+  // Reverse the tower to face the water and rotate its vertical
+  // bracing planes into the departure span's local frame.
+  const yaw = a - Math.PI;
+  transferTower(
+    (x, y, z, w, h, d, paint, tilt = 0, kind = 0) => {
+      const u = -11 - (x - 21472),
+        v = -z;
+      const vertical = kind === -1 || kind === -3;
+      add(
+        -3 + c * u - s * v,
+        y - 0.62,
+        34 + s * u + c * v,
+        w,
+        h,
+        d,
+        paint,
+        vertical ? yaw : yaw + tilt,
+        vertical ? (kind === -1 ? -5 : -6) : kind,
+        vertical ? tilt : 0,
+      );
+    },
+    0,
+    1,
+    false,
+  );
 }
 
 // Pale production sheds along the eastern yard boundary. Keep the
