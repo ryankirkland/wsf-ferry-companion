@@ -20,6 +20,8 @@ export const surface = {
   roof: 14,
   watch: 15,
   handset: 16,
+  leftLeg: 17,
+  rightLeg: 18,
 };
 export function shipyard() {
   const vertices: number[] = [];

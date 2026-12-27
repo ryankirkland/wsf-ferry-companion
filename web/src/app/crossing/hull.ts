@@ -27,8 +27,9 @@ void main(){
  localPoint=position;
  vec3 p=position;
  vec3 norm=normal;
- if(parked==0&&(material==${surface.watch}||material==${surface.handset})){
-   moveWatch(p,norm,material==${surface.handset});
+ if(parked==0&&material>=${surface.watch}&&material<=${surface.rightLeg}){
+   float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
+   moveWatch(p,norm,material==${surface.handset},foot);
    localPoint=p;
  }
  if(material==${surface.flag}){
@@ -122,7 +123,8 @@ void main(){
      for(int foot=0;foot<2;foot++){
        float f=float(foot);
        vec2 sole=delta-e*(vec2(.055,.13)*(2.*f-1.)+vec2(-.034,.046))-stationOffset(e,f);
-       c*=.27+.73*smoothstep(.048,.27,length(sole));
+       float lift=sin(3.14159265*length(stationOffset(e,f))/length(vec2(.49,-.29)));
+       c*=1.-(.73-.42*lift)*(1.-smoothstep(.048,.27,length(sole)));
        c*=.81+.19*smoothstep(.0,.57,length(sole));
      }
    }

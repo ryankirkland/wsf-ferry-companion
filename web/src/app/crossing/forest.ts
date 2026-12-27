@@ -147,7 +147,7 @@ void main(){
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
  if(!urban)h*=.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor);
- if(shrubs)h=(4.3+13.2*seed)*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
+ if(shrubs)h=(2.2+8.4*seed)*(1.-.68*smoothstep(.22,.77,parcel))*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
  if(distant&&!urban&&!shrubs){
    h=(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
  }

@@ -43,6 +43,7 @@ function figure(
   }
   const shift = 0.026 * Math.sin(angle * 7);
   for (const k of [-1, 1]) {
+    const legStart = vertices.length;
     const x = k * 0.124 + shift,
       z = k * 0.065;
     rod(
@@ -59,6 +60,9 @@ function figure(
       navy,
       8,
     );
+    if (watch)
+      for (let i = legStart + 9; i < vertices.length; i += 10)
+        vertices[i] = k < 0 ? surface.leftLeg : surface.rightLeg;
     const elbow = at(0.247 * k, 1.146, 0.092);
     rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
     const raised = k === 1 && (radio || (!watch && angle < -0.8));
@@ -168,7 +172,7 @@ function figure(
     rod(at(-0.247, 1, 0.028), at(-0.256, 1.164, 0.025), 0.009 * scale, boot);
     rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
     for (let i = first + 9; i < vertices.length; i += 10)
-      if (vertices[i] !== surface.handset) vertices[i] = surface.watch;
+      if (vertices[i] === surface.steel) vertices[i] = surface.watch;
   }
 }
 export function riders(yard: Yard) {

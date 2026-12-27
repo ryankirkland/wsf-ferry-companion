@@ -255,6 +255,20 @@ export function terminals(add: Add) {
         );
       }
     add(x, 14, z, 92, 2, 39, 0x42616a, a);
+    // Deep canopy, split clerestory and curbside protection beneath
+    // the elevated Bremerton passenger hall.
+    for (const side of [-1, 1]) {
+      onApron(0, side * 16.3, 10.39, 85, 0.32, 0.19, 0xb6b5a4);
+      onApron(0, side * 17.18, 12.92, 87, 2.7, 0.31, 0x657477);
+      for (let j = -3; j <= 3; j++) {
+        onApron(j * 12, side * 16.34, 10.98, 0.41, 0.87, 4.39, 0xd4cbb7);
+        onApron(j * 12, side * 14, 3.28, 1.61, 1.68, 0.76, 0xe2af42);
+      }
+    }
+    for (let j = -2; j <= 2; j++) {
+      onApron(42.7, j * 6.25, 10.93, 0.59, 0.24, 4.17, 0xc6b8a5);
+      onApron(42.9, j * 6.25, 8.49, 0.57, 4.87, 0.18, 0xf3d5a4);
+    }
   }
   // Pile-supported marshalling apron and holding lanes.
   add(21533, 2, -4498, 124, 2.96, 176, 0x686867);

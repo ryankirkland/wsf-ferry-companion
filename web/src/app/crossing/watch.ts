@@ -13,7 +13,7 @@ vec2 watchPost(float e){
 `;
 
 export const watchMovement = `
-void moveWatch(inout vec3 p,inout vec3 norm,bool radio){
+void moveWatch(inout vec3 p,inout vec3 norm,bool radio,float foot){
  float e=sign(p.z);
  vec2 origin=watchPost(e);
  vec2 local=p.xz-origin;
@@ -25,9 +25,9 @@ void moveWatch(inout vec3 p,inout vec3 norm,bool radio){
  float a=cos(turn),b=sin(turn);
  mat2 rot=mat2(a,b,-b,a);
  vec2 leg0=stationOffset(e,0.),leg1=stationOffset(e,1.);
- float foot=step(0.,dot(local*e,vec2(.8,.6)));
+
  vec2 slide=mix(leg0,leg1,foot);
- float rise=sin(length(slide)*5.519);
+ float rise=sin(3.14159265*length(slide)/length(vec2(.49,-.29)));
  vec2 hips=.5*(leg0+leg1);
  vec2 sway=vec2(.061*sin(t*1.17),.026*cos(t*.82));
  if(radio){
@@ -36,7 +36,12 @@ void moveWatch(inout vec3 p,inout vec3 norm,bool radio){
    vec2 axis=e*vec2(-.6365,.7713);
    vec2 elbow=e*vec2(.132,.234);
    vec2 arm=vec2(dot(local-elbow,axis),h-1.17);
-   vec2 shift=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*arm-arm;
+   mat2 bend=mat2(cos(theta),sin(theta),-sin(theta),cos(theta));
+   vec2 armNormal=vec2(dot(norm.xz,axis),norm.y);
+   vec2 tilt=bend*armNormal-armNormal;
+   norm.xz+=axis*tilt.x;
+   norm.y+=tilt.y;
+   vec2 shift=bend*arm-arm;
    local+=axis*shift.x;
    p.y+=shift.y;
  }

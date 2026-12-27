@@ -312,14 +312,19 @@ test("Seattle transfer lip clears the outer corners of the angled apron", () => 
 test("both watchkeepers stand on the apron with a separate radio arm", () => {
   const mesh = kitsap();
   for (const end of [-1, 1]) {
-    let sole = Infinity,
-      hand = Infinity;
+    let hand = Infinity;
+    const soles = [Infinity, Infinity];
     for (let i = 0; i < mesh.length; i += 10) {
       if (mesh[i + 2]! * end < 46) continue;
-      if (mesh[i + 9] === surface.watch) sole = Math.min(sole, mesh[i + 1]!);
+      const kind = mesh[i + 9]!;
+      if (kind === surface.leftLeg || kind === surface.rightLeg) {
+        const leg = kind - surface.leftLeg;
+        soles[leg] = Math.min(soles[leg]!, mesh[i + 1]!);
+        if (mesh[i - (i % 30) + 9] !== kind) throw Error("Split leg triangle");
+      }
       if (mesh[i + 9] === surface.handset) hand = Math.min(hand, mesh[i + 1]!);
     }
-    expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
+    for (const sole of soles) expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
     expect(hand).toBeGreaterThan(3.91);
     expect(hand).toBeLessThan(4.18);
   }

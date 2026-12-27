@@ -244,6 +244,25 @@ void main(){
   float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
   c=mix(c,vec3(.25,.56,.53),breaker*.82);
   c=mix(c,vec3(.94,.975,.93),min(.98,(bow+breaker)*smoothstep(.2,.65,bubbles)));
+  // Berthing thrust can be high even when vessel speed is low.
+  // Expand the jet independently of the distance covered by the hull.
+  // Near Seattle the leading screw brakes the approach.
+  float screw=boat.x>20000.?1.:-1.;
+  float range=screw*station-48.;
+  if(speed<4.2&&range>0.&&range<48.&&beam<19.){
+    float thrust=smoothstep(.01,.39,speed)*(1.-smoothstep(1.8,4.2,speed));
+    float lateral=dot(ab,vec2(-boat.w,boat.z));
+    vec2 jet=vec2(lateral,range+.018*range*range-time*3.9);
+    vec2 spin=vec2(n(jet*.33),n(jet*.49+33.))-.5;
+    jet+=spin*1.78;
+    float clouds=.49*n(jet*.57)+.33*n(jet*1.62)+.18*n(jet*4.7);
+    float extent=abs(lateral+spin.x*3.4)/(3.6+.25*range);
+    float plume=thrust*exp(-extent*extent)*smoothstep(0.,2.7,range)*(1.-smoothstep(6.,47.,range));
+    float speck=n(jet*14.3);
+    float film=smoothstep(.39,.67,clouds+.16*(speck-.5)+.12*plume);
+    vec3 aerated=mix(vec3(.128,.32,.323),vec3(.81,.89,.86),film);
+    c=mix(c,aerated*(.69+.32*speck+.15*direct),min(.96,plume*(.55+1.61*clouds)));
+  }
   c=fog(c,d*.62);
  }
  color=vec4(c*(1.-.25*dot(uv-.5,uv-.5)),1.);

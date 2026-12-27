@@ -70,7 +70,7 @@ export function museumShip(yard: ReturnType<typeof shipyard>) {
     }
   }
   for (const z of [-48, -31, 41]) {
-    const y = z === -48 ? 3.96 : z === -31 ? 7.77 : 5.32;
+    const y = z === -48 ? 3.77 : z === -31 ? 7.77 : 5.32;
     rod([0, y, z], [0, y + 1, z], 2.84, deck, 16);
     plate(0, y + 2.55, z, 5.91, 3.21, 6.2, steel, 0, 4.3, 4.44);
     rod(
@@ -94,7 +94,7 @@ export function museumShip(yard: ReturnType<typeof shipyard>) {
       }
     }
   for (const j of [4, 6, 8])
-    plate(0, 7.7 + 2.65 * j, 11, 21 - j, 0.26, 1.17, deck);
+    plate(0, 7.7 + 2.65 * j, 11, 21 - j, 0.26, 2 * (2.27 - 0.21 * j), deck);
   plate(0, 32.28, 11, 5.19, 1.65, 1.02, steel);
   rod([0, 31.54, 11], [0, 36.2, 11], 0.11, deck);
   const c = Math.cos(0.047),

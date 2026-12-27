@@ -129,7 +129,7 @@ void main(){
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
  float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
  float crossWake=abs(distorted);
- float width=3.86+min(9.8,travel*.61);
+ float width=3.34+min(9.8,travel*.52);
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
  float prop=exp(-arm/(1.36+age*.18))*(.72+.56*tuft);
@@ -195,11 +195,13 @@ void main(){
  foam*=1.-fresh*(.39-.34*split);
  foam+=fresh*(.28+.6*split)*vein*(.53+.88*speck);
  foam+=fresh*(.68+.21*split)*eruption*(.37+.68*strands+.47*micro);
- float suspended=(.83*depth+drift*.48+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
+ float suspended=(.65*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
- float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
+ float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
+ float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
+ alpha*=1.-.48*pockets;
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
  oxygen+=vec3(.139,.21,.17)*depth*(.65+air);
