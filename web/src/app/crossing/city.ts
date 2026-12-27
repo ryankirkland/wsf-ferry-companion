@@ -480,6 +480,26 @@ export function city(
       (x === 21232 && z === -5127)
     )
       continue;
+    if (x === 21417 && z === -5006) {
+      // The coarse rectangular parcel extends over the bridge. Set
+      // the Union face back 8 m, keeping the opposite wall fixed.
+      const east = x - 4 * Math.cos(angle),
+        south = z - 4 * Math.sin(angle);
+      const block = anchored(x, z);
+      block(
+        east,
+        height * 0.5 - 3,
+        south,
+        w - 8,
+        height + 6,
+        d,
+        shade,
+        angle,
+        1,
+      );
+      block(east, height + 0.6, south, w - 7, 1.2, d + 1, 0x686f72, angle);
+      continue;
+    }
     if (x === 22069 && z === -4443) {
       add(x, 34, z, w, 78, d, 0xddd4bf, angle, 1);
       add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);

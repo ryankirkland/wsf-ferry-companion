@@ -57,7 +57,11 @@ float elevation(vec2 p,float d){
  // diagonal of a 40 m terrain cell so neither triangle covers it.
  if(p.x>21200.&&p.x<21810.&&p.y< -4400.&&p.y> -5200.){
    vec2 curb=northAvenue(p)-vec2(11.,174.);
-   height=mix(min(height,3.51),height,smoothstep(57.,127.,max(curb.x,curb.y)));
+   // Past the north end of the flat traffic deck, recover the
+   // original slope by Western Avenue at the Union Street bridge.
+   float along=smoothstep(57.,p.y< -4784. ? 78. : 127.,curb.y);
+   float across=smoothstep(57.,127.,curb.x);
+   height=mix(min(height,3.51),height,max(across,along));
  }
  return height;
 }
@@ -128,7 +132,7 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
-   if(p.x>21470.&&p.y< -5040.)c=unionStreet(p,c);
+   if(p.x>21330.&&p.y< -4980.)c=unionStreet(p,c);
    // The moving sun map covers the ferry. Farther up the hill, cast
    // the same building shadows across streets and planted setbacks.
    if((p.x>20900.&&p.x<22500.&&abs(p.y+4950.)<1550.)||length(p)<570.){

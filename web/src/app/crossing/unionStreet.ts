@@ -16,13 +16,20 @@ vec3 unionStreet(vec2 p, vec3 surface){
  vec2 delta=p-vec2(21430.,-5045.);
  vec2 axis=normalize(vec2(1.,-.62));
  vec2 uv=vec2(dot(delta,axis),dot(delta,vec2(-axis.y,axis.x)));
- if(uv.x<90.||uv.x>611.||abs(uv.y)>11.)return surface;
+ if(uv.x< -81.||uv.x>611.||abs(uv.y)>11.)return surface;
  float junction=abs(mod(uv.x+49.,98.)-49.);
  float side=abs(uv.y);
+ if(uv.x< -35.)junction=abs(uv.x+70.);
+ float edge=uv.x< -10.?3.9:6.3;
+ if(uv.x<98.){
+   float clear=smoothstep(7.,10.,junction);
+   float walkway=smoothstep(edge-.2,edge+.25,side)*(1.-smoothstep(9.,11.,side));
+   surface=mix(surface,vec3(.52,.51,.47),walkway*clear*.88);
+ }
  float crossing=1.-smoothstep(1.6,2.2,abs(junction-10.7));
  float bars=.28+.72*smoothstep(.24,.37,abs(fract(uv.y*.68)-.5));
- float curb=(1.-smoothstep(.12,.44,abs(side-6.3)))*smoothstep(8.,11.,junction);
- float paint=crossing*bars*(1.-smoothstep(6.1,6.5,side));
+ float curb=(1.-smoothstep(.12,.44,abs(side-edge)))*smoothstep(8.,11.,junction);
+ float paint=crossing*bars*(1.-smoothstep(edge-.2,edge+.2,side));
  float stripe=(1.-smoothstep(.04,.24,abs(side-2.3)))*smoothstep(13.,15.,junction);
  return mix(surface,vec3(.76,.75,.68),max(curb*.66,max(stripe*.65,paint*.81)));
 }
@@ -45,7 +52,12 @@ export function unionStreet({ anchored }: District, plantings: number[]) {
   // OSM 62412693 and 1120881010. A glazed lift stands beside the
   // stair, with a screened walk on piers to the upper landing.
   part(-26, 5.1, 9.25, 37, 5.1, 1.15, 0xaca899);
-  part(-6.5, 5.1, 6.66, 2.03, 5.1, 6.33, 0xaca899);
+  // Step down to the sloped Western Avenue sidewalk. Extend the
+  // risers through the terrain so the last one meets the grade.
+  for (let i = 0; i < 9; i++) {
+    const top = 9.825 - (i + 1) * 0.158;
+    part(-7.5 + (i + 0.5) * 0.32, 5.1, top - 2, 0.322, 5.1, 4, 0xaca899);
+  }
   for (const u of [-42, -27, -10]) {
     part(u, 5.1, 6.16, 1.42, 3.74, 5.23, 0x858782);
   }
@@ -79,26 +91,39 @@ export function unionStreet({ anchored }: District, plantings: number[]) {
       0x9c7853,
     );
 
+  for (const [u, v, h] of [
+    [-74, -16, 8],
+    [-60, -11, 6],
+    [-51, -8, 7.3],
+    [-29, -6.6, 5.3],
+    [-18, -6.5, 6.7],
+    [-16, 10.4, 5.2],
+    [-62, 13, 9.7],
+    [-61, 23, 6.3],
+  ] as const) {
+    const [x, z] = point(u, v);
+    plantings.push(x, z, -1, h);
+  }
   // Negative base selects a terrain-relative tree and trunk. Keep the
   // crosswalks clear and vary the curbside parking between blocks.
   const paint = [0xeae8df, 0x364a59, 0x7d3131, 0xc2c6c5, 0x282e33];
-  for (let block = 1; block <= 5; block++) {
+  for (let block = 0; block <= 5; block++) {
     for (const side of [-1, 1]) {
       const start = 98 * block;
       for (let j = 0; j < 4; j++) {
         const phase = block * 31 + side * 13 + j * 7.6;
         const [x, z] = point(
           start + 18 + 19 * j + 4 * Math.sin(phase),
-          side * 8.3,
+          side * 7.28,
         );
-        plantings.push(x, z, -1, 6.4 + 3.7 * Math.sin(phase * 3) ** 2);
+        plantings.push(x, z, -1, 4.8 + 5.9 * Math.sin(phase * 2.37) ** 2);
       }
       const [lx, lz] = point(start + side * 8.7, side * 7.1);
       const pole = anchored(lx, lz);
       pole(lx, 3.1, lz, 0.22, 6.4, 0.22, 0x4b5053);
       pole(lx, 5.7, lz, 0.62, 1.32, 0.53, 0x242a2f, angle);
       for (let j = 0; j < 3; j++) {
-        const seed = block * 17 + j * 3 + side;
+        const seed = block * 17 + j * 3 + side + 100;
         const [x, z] = point(
           start + 21 + j * 21 + 8 * Math.sin(seed),
           side * 4.88,
