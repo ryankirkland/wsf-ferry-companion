@@ -25,33 +25,56 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   bay(9.2, 2.81, 0, white);
   bay(11.99, 0.24, 0.28, white);
   bay(12.23, 0.12, 0.28, green);
-  for (let i = -2; i <= 2; i++)
-    plate(
-      i * 1.73,
-      10.81,
-      31.344 * end,
-      1.54,
-      1.37,
-      0.07,
+  // The front of the observation salon bows outward. Run each
+  // mullion from the sill to a gently cambered brow, carrying the
+  // individual pane normals around the curve.
+  const front = (u: number, y: number): [number, number, number] => [
+    u,
+    y,
+    end * (31.35 + 0.36 * (1 - (u / 4.32) ** 2) + 0.12 * (y - 10.125)),
+  ];
+  const frame = (u: number) => front(u, 11.63 - 0.12 * (u / 4.32) ** 2);
+  for (let i = -3; i <= 3; i++) {
+    const left = (i - 0.5) * 1.23 * end,
+      right = (i + 0.5) * 1.23 * end;
+    const a = left + end * 0.059,
+      b = right - end * 0.059;
+    quad(
+      front(a, 10.125),
+      front(b, 10.125),
+      front(b, 11.495),
+      front(a, 11.495),
       0x294551,
       surface.glass,
-      1.54,
-      0.07,
-      end * 0.167,
     );
-  plate(0, 11.565, end * 31.431, 8.81, 0.14, 0.3, white);
-  for (let i = -2.5; i <= 2.5; i++) {
-    plate(
-      i * 1.73,
-      10.81,
-      end * 31.34,
-      0.156,
-      1.42,
-      0.136,
+    rod(front(left, 10.06), frame(left), 0.081, white, 8);
+    rod(frame(left), frame(right), 0.085, white, 8);
+    rod(front(left, 10.125), front(right, 10.125), 0.078, white, 8);
+    // Close both edges of the curved wall against the straight core.
+    for (const y of [10.125, 11.495]) {
+      const h = y < 11 ? 9.21 : 12.02;
+      const [start, finish] =
+        y < 11 ? ([right, left] as const) : ([left, right] as const);
+      quad(
+        front(start, y),
+        front(finish, y),
+        [finish, h, 31.29 * end],
+        [start, h, 31.29 * end],
+        white,
+      );
+    }
+  }
+  rod(front(end * 4.305, 10.06), frame(end * 4.305), 0.081, white, 8);
+  for (const side of [-1, 1]) {
+    const u = side * 4.305;
+    const [a, b] =
+      side === end ? ([11.495, 10.125] as const) : ([10.125, 11.495] as const);
+    quad(
+      front(u, a),
+      front(u, b),
+      [u, b, 31.29 * end],
+      [u, a, 31.29 * end],
       white,
-      0,
-      0.156,
-      0.45,
     );
   }
   // Return the deckhead over each recessed launch. The curved knee
