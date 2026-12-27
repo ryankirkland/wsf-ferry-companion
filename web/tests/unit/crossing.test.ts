@@ -25,7 +25,7 @@ import { museumShip } from "@/app/crossing/museum";
 import { terminals } from "@/app/crossing/harbor";
 import { waveModes } from "@/app/crossing/ripples";
 import { extrude, type Sections } from "@/app/crossing/sections";
-import { departure } from "@/app/crossing/bremerton";
+import { departure, marinaWalk } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
@@ -297,6 +297,50 @@ test("the waterfront street atlas contains two distinct mapped districts", () =>
         if (roads[j * 4096 + i]! > 200) paved++;
     expect(paved).toBeGreaterThan(1000);
     expect(paved).toBeLessThan(60000);
+  }
+});
+
+test("Bremerton plaza lights and planting islands clear the street and nearby shopfront", () => {
+  const street = gunzipSync(readFileSync("public/crossing/streets.gz"));
+  const district = boxes(),
+    trees: number[] = [];
+  marinaWalk(district, trees);
+  const block = geography.blocks.find(([x, z]) => x === 48 && z === -187)!;
+  const [bx, bz, w, d, , , a] = block as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  function clear(x: number, z: number) {
+    const u = Math.cos(a) * (x - bx) + Math.sin(a) * (z - bz);
+    const v = Math.cos(a) * (z - bz) - Math.sin(a) * (x - bx);
+    expect(Math.max(Math.abs(u) - w / 2, Math.abs(v) - d / 2)).toBeGreaterThan(
+      0,
+    );
+    expect(
+      street[Math.floor(z + 2048) * 4096 + Math.floor(x + 1380)],
+    ).toBeLessThan(36);
+  }
+  for (let i = 0; i < trees.length; i += 4) clear(trees[i]!, trees[i + 1]!);
+  for (let i = 0; i < district.data.length; i += 14)
+    clear(district.data[i]!, district.data[i + 2]!);
+  for (const [u, v, ru, rv] of [
+    [18, -40, 4.95, 3.11],
+    [29, -42, 5.95, 4.1],
+  ] as const) {
+    for (let i = 0; i < 64; i++) {
+      const angle = (i * Math.PI) / 32;
+      const x = u + ru * Math.cos(angle),
+        z = v + rv * Math.sin(angle);
+      clear(
+        24 + 0.509666 * x - 0.860372 * z,
+        -146 + 0.860372 * x + 0.509666 * z,
+      );
+    }
   }
 });
 

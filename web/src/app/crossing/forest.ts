@@ -205,6 +205,31 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
+   // Paved walk between the conference center and marina. Fan
+   // the joints around the recessed bed and retain the mapped roads.
+   if(p.x>13.&&p.x<127.&&p.y> -225.&&p.y< -104.){
+     vec2 terrace=mat2(.509666,-.860372,.860372,.509666)*(p-vec2(24.,-146.));
+     vec2 offset=terrace-vec2(7.,10.);
+     float arc=length(offset);
+     float plaza=max(max(abs(terrace.x-9.)-35.,abs(terrace.y+41.)-22.),arc-76.);
+     float rim=abs(arc-53.);
+     float seam=abs(fract(arc*.48)-.5);
+     vec3 flags=vec3(.632,.578,.512)*(.73+.42*rocky)*(.8+.2*smoothstep(.01,.064,seam));
+     flags*=.73+.27*smoothstep(.14,.37,rim);
+     float bed=min(length((terrace-vec2(18.,-40.))*vec2(.83,1.32)),
+       length((terrace-vec2(29.,-42.))*vec2(.69,1.)));
+     flags*=.69+.31*smoothstep(3.97,4.39,abs(bed));
+     vec3 planting=mix(trees*1.19,vec3(.28,.32,.129),smoothstep(.25,.76,n(p*.82)));
+     flags=mix(flags,planting,1.-smoothstep(3.7,4.1,bed));
+     float coverage=(1.-smoothstep(-1.,1.,plaza))*smoothstep(.4,4.7,d)*(1.-smoothstep(.15,.6,road));
+     float link=abs(terrace.x-37.);
+     float quay=abs(terrace.x-43.);
+     coverage=max(coverage,(1.-smoothstep(4.2,5.6,quay))*smoothstep(.31,2.,d)*
+        (1.-smoothstep(22.,24.,abs(terrace.y+29.)))*(1.-smoothstep(.15,.6,road)));
+     coverage=max(coverage,(1.-smoothstep(2.28,2.76,link))*smoothstep(1.,5.,d)*
+       (1.-smoothstep(25.,29.,abs(terrace.y+39.)))*(1.-smoothstep(.15,.6,road)));
+     c=mix(c,flags,coverage);
+   }
    if(p.x>21410.&&p.x<22200.&&p.y> -4470.&&p.y< -3830.&&road<.28){
      // Match tree origins in the closest lattice. Contact under a
      // crown falls across the planting bed, not across traffic lanes.
@@ -334,6 +359,11 @@ void main(){
     all(lessThan(abs(p-vec2(20541.,-5618.)),vec2(94.,34.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
+ // Only the two planted islands carry trees on the marina walk.
+ if(p.x>13.&&p.x<127.&&p.y> -225.&&p.y< -104.){
+    vec2 terrace=mat2(.509666,-.860372,.860372,.509666)*(p-vec2(24.,-146.));
+    if(all(lessThan(abs(terrace-vec2(9.,-41.)),vec2(35.,22.))))parcel=1.;
+ }
  if(length(p)<200.){
    vec2 park=abs(mat2(14.,-12.,12.,14.)*(p-vec2(-76.,70.)))/sqrt(340.);
    if(park.x<17.&&park.y<49.)parcel=1.;

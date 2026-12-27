@@ -20,7 +20,13 @@ import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
 import { alaskanWay, pier56Walk, seattle, westernAvenue } from "./seattle";
-import { bremerton, departure, yardSheds, conference } from "./bremerton";
+import {
+  bremerton,
+  departure,
+  yardSheds,
+  conference,
+  marinaWalk,
+} from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -984,6 +990,7 @@ export function city(
   }
   marinaRows(district);
   bremerton(district);
+  marinaWalk(district, plantings);
   fountainPark(district, walls, plantings);
   departure(district);
   seattle(district);
