@@ -133,8 +133,14 @@ test("each rescue launch stays with its davits", () => {
     const yard = shipyard();
     rescueLaunch(yard, side);
     let extent = 0;
-    for (let i = 2; i < yard.vertices.length; i += 10)
-      extent = Math.max(extent, Math.abs(yard.vertices[i]! - side * 29.7));
+    for (let i = 2; i < yard.vertices.length; i += 10) {
+      const station = yard.vertices[i]! * side;
+      extent = Math.max(extent, Math.abs(station - 30.53));
+      // The angled cabin return narrows from 9.9 to 4.32 metres.
+      const cabin = 9.9 - ((station - 27.49) * 5.58) / 3.81;
+      if (yard.vertices[i - 2]! * side <= cabin)
+        throw Error("Launch touches cabin");
+    }
     expect(extent).toBeGreaterThan(2);
     expect(extent).toBeLessThan(3);
   }

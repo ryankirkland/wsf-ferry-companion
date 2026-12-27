@@ -349,6 +349,38 @@ export function kitsap() {
       );
       rod(edge(0, 8), edge(1, 8), 0.072, white);
       rod(toe, cap, 0.085, white);
+      // Folded stiffeners follow the raked gallery return. Stop them
+      // short of the main deck and fit a flange on the inboard edge.
+      for (const t of [0.12, 0.31, 0.5, 0.69, 0.88]) {
+        const web = (
+          f: number,
+          inset: number,
+          dz: number,
+        ): [number, number, number] => {
+          const a = edge(t, 2.92),
+            b = edge(t, 7.98);
+          return [
+            a[0] + (b[0] - a[0]) * f - side * inset,
+            2.92 + 5.06 * f,
+            a[2] + (b[2] - a[2]) * f + end * dz,
+          ];
+        };
+        yard.quad(
+          web(0.015, 0.4, 0),
+          web(0.985, 0.4, 0),
+          web(0.985, 0.69, 0),
+          web(0.015, 0.69, 0),
+          0xb6bcb6,
+        );
+        yard.quad(
+          web(0.015, 0.69, -0.088),
+          web(0.985, 0.69, -0.088),
+          web(0.985, 0.69, 0.088),
+          web(0.015, 0.69, 0.088),
+          white,
+        );
+        rod(web(0.25, 0.7, -0.08), web(0.25, 0.7, 0.08), 0.044, 0x6f7776);
+      }
       const post = (i: number, y: number): [number, number, number] => [
         side * (11.59 - 0.145 * i),
         y,
