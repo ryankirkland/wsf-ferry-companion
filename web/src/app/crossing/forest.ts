@@ -1,3 +1,4 @@
+import { groveSize, visibleGroves, type Frustum } from "./groves";
 import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
@@ -121,10 +122,14 @@ void main(){
 const conifer =
   relief +
   `
+layout(location=0) in vec2 grove;
 uniform int side;
 flat out float exposure;
 void main(){
- vec2 tile=origin+vec2(gl_InstanceID%side,gl_InstanceID/side)*stepSize;
+ const int groveWidth=${groveSize};
+ ivec2 cell=ivec2(grove)+ivec2(gl_InstanceID%groveWidth,(gl_InstanceID/groveWidth)%groveWidth);
+ if(max(cell.x,cell.y)>=side){gl_Position=vec4(2.,2.,2.,1.);return;}
+ vec2 tile=origin+vec2(cell)*stepSize;
  // Reject tiles outside the horizontal view before fetching terrain,
  // parcel and road data. Include the whole tile and a generous crown
  // margin on either side. Mirror cameras reverse the vertical axis.
@@ -275,7 +280,27 @@ export function forest(
   }
   const full = grid(256),
     light = grid(64);
-  function draw(apply: Apply, x: number, z: number, reduced: boolean) {
+  const levels = [
+    [8, 380],
+    [19, 466],
+    [45, 336],
+  ] as const;
+  const sideMax = Math.max(...levels.map(([, width]) => width));
+  const offsets = new Float32Array(2 * Math.ceil(sideMax / groveSize) ** 2);
+  const vao = gl.createVertexArray(),
+    buffer = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(0, groveSize * groveSize);
+  gl.bindVertexArray(null);
+  device.cleanup.push(() => {
+    gl.deleteBuffer(buffer);
+    gl.deleteVertexArray(vao);
+  });
+  function draw(apply: Apply, view: Frustum, reduced: boolean) {
+    const { x, z } = view;
     const u = apply(land);
     gl.uniform1i(u.lots ?? null, 6);
     const scale = reduced ? 4 : 1;
@@ -292,7 +317,7 @@ export function forest(
       gl.uniform1f(u.stepSize ?? null, step);
       gl.drawElements(gl.TRIANGLE_STRIP, mesh.count, gl.UNSIGNED_INT, 0);
     }
-    populate(apply, x, z, scale, false);
+    populate(apply, x, z, scale, false, view);
   }
   function populate(
     apply: Apply,
@@ -300,28 +325,34 @@ export function forest(
     z: number,
     scale: number,
     shadow: boolean,
+    view?: Frustum,
   ) {
     const v = apply(shadow ? silhouettes : trees);
     gl.uniform1i(v.lots ?? null, 6);
     gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);
-    for (const [spacing, width] of [
-      [8, 380],
-      [19, 466],
-      [45, 336],
-    ] as const) {
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    for (const [spacing, width] of levels) {
       if ((shadow && spacing > 8) || (scale > 1 && spacing > 19)) break;
       const step = spacing * scale,
         side = 2 * Math.ceil((shadow ? 80 : width) / (2 * scale));
-      gl.uniform2f(
-        v.origin ?? null,
-        (Math.floor(x / step) - side / 2) * step,
-        (Math.floor(z / step) - side / 2) * step,
-      );
+      const originX = (Math.floor(x / step) - side / 2) * step;
+      const originZ = (Math.floor(z / step) - side / 2) * step;
+      const count = visibleGroves(offsets, side, step, originX, originZ, view);
+      if (!count) continue;
+      gl.bufferData(gl.ARRAY_BUFFER, offsets, gl.STREAM_DRAW, 0, 2 * count);
+      gl.uniform2f(v.origin ?? null, originX, originZ);
       gl.uniform1f(v.stepSize ?? null, step);
       gl.uniform1i(v.side ?? null, side);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, side * side);
+      gl.drawArraysInstanced(
+        gl.TRIANGLE_STRIP,
+        0,
+        4,
+        count * groveSize * groveSize,
+      );
     }
+    gl.bindVertexArray(null);
   }
   return {
     draw,

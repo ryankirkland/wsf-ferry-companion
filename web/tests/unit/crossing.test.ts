@@ -1,3 +1,4 @@
+import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
 import { museumShip } from "@/app/crossing/museum";
@@ -397,4 +398,53 @@ test("the raked salon panes face outboard and clear the gallery rails", () => {
     expect(Math.abs(x)).toBeLessThan(10.5);
   }
   expect(sides.size).toBe(2);
+});
+
+test("tree groups preserve visible and reflected stands at partial grid edges", () => {
+  const side = 466,
+    step = 19,
+    start = (-side * step) / 2;
+  const max = Math.ceil(side / groveSize) ** 2;
+  const groups = new Float32Array(max * 2);
+  expect(visibleGroves(groups, side, step, start, start)).toBe(max);
+  for (const pitch of [-1.16, -0.38, 0.05, 0.45]) {
+    const tilt = Math.sin(pitch),
+      horizontal = Math.cos(pitch);
+    for (const yaw of [0, 1.28, 3.41, 5.14]) {
+      const c = Math.cos(yaw),
+        s = Math.sin(yaw);
+      const count = visibleGroves(groups, side, step, start, start, {
+        x: 0,
+        z: 0,
+        height: 68,
+        forwardX: c * horizontal,
+        forwardZ: s * horizontal,
+        tilt,
+        lensX: 0.66,
+        lensY: 0.35,
+      });
+      expect(count).toBeLessThan(max);
+      const kept = new Set<number>();
+      for (let k = 0; k < count; k++)
+        kept.add(groups[k * 2]! + side * groups[k * 2 + 1]!);
+      for (let i = 0; i < side; i += 5)
+        for (let j = 0; j < side; j += 5) {
+          const x = start + i * step,
+            z = start + j * step;
+          const along = x * c + z * s,
+            across = z * c - x * s;
+          for (const elevation of [-420, 0, 60, 420]) {
+            const depth = along * horizontal + tilt * (elevation - 68);
+            if (
+              Math.abs(across) > depth * 0.66 ||
+              Math.abs((elevation - 68) * horizontal - along * tilt) >
+                depth * 0.35
+            )
+              continue;
+            if (!kept.has(i - (i % groveSize) + side * (j - (j % groveSize))))
+              throw Error("Culled a visible tree");
+          }
+        }
+    }
+  }
 });

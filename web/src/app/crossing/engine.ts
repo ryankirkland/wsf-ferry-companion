@@ -150,6 +150,16 @@ export function engine(
       c = Math.cos(pitch),
       s = Math.sin(pitch);
     const reduced = scale < 0.75 || w * h < 210000;
+    const frustum = {
+      x: ex,
+      z: ez,
+      height,
+      forwardX: ax * c,
+      forwardZ: az * c,
+      tilt: s,
+      lensX: (fov * w) / h,
+      lensY: fov,
+    };
     waves(time);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
@@ -182,7 +192,7 @@ export function engine(
         ship(apply, heave, true, x);
         continue;
       }
-      terrain.draw(apply, ex, ez, reduced);
+      terrain.draw(apply, frustum, reduced);
       towns(apply);
       ship(apply, heave, false, x);
       if (sign < 0) {
