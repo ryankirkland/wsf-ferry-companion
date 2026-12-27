@@ -10,6 +10,10 @@ in a popover. Wide screens retain the rail or boat menu. The schedule
 directory offers View sailings for the remembered route above the picker.
 Schedule and Stats use the existing navigation for map access.
 
+Alerts opens Your alerts on every screen size. Signed-out riders can
+choose All alerts to browse and filter public notices without an account.
+The tour links straight to that public list.
+
 ## Quick tour
 
 The first map visit offers a three-step guide covering schedules, finding

@@ -34,9 +34,76 @@ test("switching alert views keeps a prefilled crossing", async ({ page }) => {
   await page.goto("/alerts/?dep=7&arr=4");
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "false");
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").tap();
+  await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("tab-all-alerts").tap();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/view=active/);
   await expect(page).toHaveURL(/dep=7&arr=4/);
   await page.getByRole("tab", { name: "Your alerts" }).tap();
   await expect(page).toHaveURL(/dep=7&arr=4$/);
+});
+
+test("public alerts filter shared notices once, including systemwide and island searches", async ({ page }) => {
+  await page.route("**/data/pairs/index.json", (route) => route.fulfill({
+    path: "public/dev-fixtures/pairs-index.json", contentType: "application/json",
+  }));
+  const bulletin = (id: number, title: string, route_ids: number[]) => ({
+    id, title, route_ids, all_routes: !route_ids.length, published: null, text: null, body: null,
+  });
+  await page.route("**/data/alerts.json", (route) => route.fulfill({ json: {
+    v: 1, generated_at: new Date().toISOString(), watermark: "4:0",
+    alerts: [
+      bulletin(1, "Winter timetable", []),
+      { ...bulletin(2, "Terminal work", [3, 5, 3]), body: "Elevator closed" },
+      bulletin(3, "Island delays", [9]),
+      bulletin(4, "Loading update", [3]),
+    ],
+  } }));
+  await page.goto("/alerts/");
+  await page.getByRole("button", { name: /Browse all alerts/ }).tap();
+  const route = page.getByLabel("Filter by route");
+  const search = page.getByRole("searchbox");
+  await expect(page.getByRole("heading", { name: "Multiple routes" })).toBeVisible();
+  await route.selectOption({ label: "Bremerton ↔ Seattle" });
+  await expect(page.getByRole("status").filter({ hasText: "3 alerts" })).toBeVisible();
+  await expect(page.getByText("Winter timetable")).toBeVisible();
+  await expect(page.getByText("Island delays")).toHaveCount(0);
+  await expect(page.getByText("Elevator closed")).toBeHidden();
+  await search.fill("elevator");
+  await page.getByText("Terminal work").tap();
+  await expect(page.getByText("Elevator closed")).toBeVisible();
+  await search.fill("orcas");
+  await expect(page.getByText("No alerts match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).tap();
+  await search.fill("orcas");
+  await expect(page.getByText("Island delays")).toBeVisible();
+  await search.fill("");
+  await route.selectOption("system");
+  await expect(page.getByText("Winter timetable")).toBeVisible();
+  await expect(page.getByText("Terminal work")).toHaveCount(0);
+  await page.getByTestId("tab-all-alerts").press("ArrowLeft");
+  await expect(page.getByTestId("tab-mine-alerts")).toBeFocused();
+});
+
+test("missing WSF route names and IDs preserve notice coverage", async ({ page }) => {
+  await page.route("**/data/pairs/index.json", (route) => route.fulfill({
+    path: "public/dev-fixtures/pairs-index.json", contentType: "application/json",
+  }));
+  const common = { published: null, text: null, body: null, all_routes: false };
+  await page.route("**/data/alerts.json", (route) => route.fulfill({ json: {
+    v: 1, generated_at: new Date().toISOString(), watermark: "2:0",
+    alerts: [
+      { ...common, id: 1, title: "General update", route_ids: [] },
+      { ...common, id: 2, title: "Dock repair", route_ids: [3, 99, 99] },
+    ],
+  } }));
+  await page.goto("/alerts/?view=active");
+  const picker = page.getByLabel("Filter by route");
+  await expect(picker.getByText("Bremerton ↔ Seattle")).toHaveCount(1);
+  await expect.soft(page.getByRole("region", { name: "Multiple routes" })).toContainText("Dock repair");
+  await picker.selectOption("3");
+  await expect.soft(page.getByText("General update")).toBeVisible();
+  await picker.selectOption("99", { timeout: 2000 });
+  await expect(page.getByText("Dock repair")).toBeVisible();
+  await expect(page.getByText("General update")).toBeVisible();
 });

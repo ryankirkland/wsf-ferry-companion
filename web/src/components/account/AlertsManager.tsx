@@ -19,6 +19,8 @@ import {
 import { PAIRS } from "@/lib/trip/pairs";
 import tripStyles from "@/components/trip/trip.module.css";
 import styles from "./account.module.css";
+import notices from "./alerts.module.css";
+import { NavIcon } from "../nav/NavIcon";
 
 const PRESETS: [string, string, string][] = [
   ["Morning", "05:00", "09:00"],
@@ -27,7 +29,7 @@ const PRESETS: [string, string, string][] = [
   ["Late", "19:00", "23:30"],
 ];
 
-export function AlertsManager() {
+export function AlertsManager({ browse }: { browse: () => void }) {
   const { state, signOut } = useAuth();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -48,17 +50,15 @@ export function AlertsManager() {
       {state.status === "loading" && <p className={tripStyles.rangeNote}>Checking session…</p>}
 
       {state.status === "out" && (
-        <div className={styles.card} data-testid="signed-out">
-          <p style={{ margin: 0 }}>
-            {crossing && <strong>{crossing.depName} → {crossing.arrName}<br /></strong>}
-            {crossing ? "Choose a time window after signing in." : "Pick a crossing and a time window."}
-            {" "}When WSF cancels or delays sailings in your window, you get one plain-language email - usually within two minutes of WSF publishing.
-            No spam: capped, deduplicated, one-click unsubscribe.
-          </p>
-          <p>Read All active alerts without an account.</p>
-          <Link className={tripStyles.go} style={{ textAlign: "center", textDecoration: "none" }} href={`/account?next=${nextHere}`}>
+        <div className={notices.welcome} data-testid="signed-out">
+          <span className={notices.bell}><NavIcon name="alerts" /></span>
+          <h2>{crossing ? `${crossing.depName} → ${crossing.arrName}` : "Get alerts for your crossing"}</h2>
+          <p>Choose {crossing ? "a travel window" : "a route and travel window"}.
+            We’ll email you when WSF reports a delay or cancellation that may affect your trip.</p>
+          <Link className={tripStyles.go} href={`/account?next=${nextHere}`}>
             Sign in or create an account
           </Link>
+          <button onClick={browse}>Browse all alerts without signing in →</button>
         </div>
       )}
 

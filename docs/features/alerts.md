@@ -97,7 +97,7 @@ pair + the EMAIL#/USER pointer; natural-key idempotent; 10-sub cap).
 Frontend (renamed "Ferry Alerts" + split at the owner's 2026-08-19
 walk): /alerts carries two tabs - "Your alerts" (the subscription
 manager: crossing picker, window preset chips, custom times) and "All
-active alerts" (every current WSF bulletin systemwide, straight from
+alerts" (every current WSF bulletin systemwide, straight from
 /data/alerts.json with route names from the pairs index - public, no
 account). /account is account management proper: email display,
 Cognito password change (SRP, in-SDK), sign out; signed-out visitors
@@ -182,9 +182,21 @@ documented option if ParseCoverage proves the regex weak.
 ## First visit
 
 A valid dep and arr deep link names the crossing before sign-in.
-The signed-out view explains how to read All active alerts without an
+The signed-out view links to All alerts without an
 account. The account return URL retains the original terminal pair.
 
 ## Reading service notices
 
-Quick links and the tour open /alerts/?view=active. The tabs update this parameter while preserving crossing parameters. Direct /alerts/ links and Get alerts from schedules default to email preferences. A failed or invalid feed offers a retry. Only a valid empty feed reports no active bulletins.
+Normal navigation opens Your alerts. The tour links directly to the public
+list at `/alerts/?view=active`. Switching tabs preserves crossing parameters.
+The route picker includes systemwide notices on each crossing and offers
+a systemwide-only option. Keyword search matches all entered words across
+the headline, bulletin text and terminal names, including individual islands.
+Filters reset when leaving the public tab.
+
+Show each notice once. Group systemwide notices first, then routes by name.
+Notices with no route IDs count as systemwide, matching the notifier.
+Shared notices appear under Multiple routes or the selected crossing.
+Open a headline for full details and route coverage. Missing route names
+fall back to WSF codes. A failed or invalid feed offers a retry. Only a valid
+empty feed reports no active bulletins. An empty search offers Clear filters.
