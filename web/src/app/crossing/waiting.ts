@@ -17,9 +17,13 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  vec3 room=mix(vec3(.31,.285,.231),vec3(1.07,1.12,1.08),daylight);
  if(floatHall){
    float outside=n(vec2(rear.x*.24,rear.y*.42));
-   vec3 shore=mix(vec3(.225,.309,.322),vec3(.78,.86,.88),
-      smoothstep(1.34,2.4,rear.y+.59*outside));
-   room=mix(vec3(.187,.19,.174),shore*(.72+.38*outside),daylight);
+   // Hold the distant roofline behind the second row of mullions.
+   float block=n(vec2(floor(rear.x*.17)+.5,28.5));
+   float horizon=.72+1.55*block+.18*outside;
+   float skyBand=smoothstep(horizon-.28,horizon+.28,rear.y);
+   float windows=smoothstep(.12,.26,abs(fract(rear.x*.83)-.5));
+   vec3 shore=mix(vec3(.306,.359,.365)+.23*windows*outside,vec3(.71,.8,.83),skyBand);
+   room=mix(vec3(.243,.24,.21),shore*(.82+.38*outside),daylight);
  }
  // Warm overhead baffles and recessed linear lights.
  if(slope.y>.01){
@@ -63,17 +67,29 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
      // A seated row behind the bench and a few standing travelers
      // between the bench and glass. Split legs below the coat hem.
      float h=(i==0?1.04:1.49)+.24*pose;
+     // A turned shoulder, a narrower far arm and a staggered stance
+     // keep neighboring silhouettes distinct through the tinted glass.
+     float facing=sign(lean);
+     float turn=smoothstep(.02,.068,abs(lean));
      float dy=h-person.y;
      x+=lean*clamp(1.-dy,0.,1.);
-     float face=length(vec2(x*1.16,dy))-.119;
-     float coat=length(vec2(x,max(0.,abs(dy-.47)-.194)))-.18;
+     float faceX=x-.036*lean*12.;
+     float face=length(vec2(faceX*1.16,dy))-.119;
+     float coat=length(vec2(x*(1.+.33*turn),max(0.,abs(dy-.47)-.194)))-.18;
      float heel=h-.074;
-     float leg=length(vec2(abs(x)-.099,dy-clamp(dy,.72,heel)))-.074;
-     float sleeve=length(vec2(abs(x)-.19-.047*pose,max(0.,abs(dy-.48)-.16)))-.061;
+     float leg=length(vec2(abs(x+.125*lean*dy)-.078-.047*pose,dy-clamp(dy,.72,heel)))-.074;
+     float sleeve=length(vec2(abs(x-.17*lean)-.168+.036*turn-.063*pose+.12*(dy-.46),max(0.,abs(dy-.48)-.16)))-.061;
      float outline=min(min(face,coat),min(leg,sleeve));
      float alpha=(1.-smoothstep(-.017,.034,outline))*step(i==0?.57:.84,seed);
      vec3 jacket=mix(vec3(.081,.12,.14),vec3(.48,.31,.2),smoothstep(.73,.93,pose));
-     vec3 personColor=mix(jacket,vec3(.46,.325,.235),1.-smoothstep(-.045,.018,face));
+     float key=smoothstep(-.19,.21,x+.073*facing+.031*sin(dy*37.));
+     float cloth=smoothstep(-.04,.015,coat);
+     jacket=mix(jacket,vec3(.27,.325,.325),.77*smoothstep(.58,.64,seed)*(1.-smoothstep(.68,.76,seed)));
+     jacket*=.64+.74*key+.31*cloth+.21*(1.-smoothstep(.22,.39,dy));
+     jacket=mix(jacket,vec3(.088,.12,.141),smoothstep(.69,.79,dy));
+     vec3 skin=mix(vec3(.28,.176,.112),vec3(.72,.485,.324),key);
+     float hair=smoothstep(.013,.054,.03-dy-.18*faceX*facing);
+     vec3 personColor=mix(jacket,mix(skin,vec3(.139,.095,.076),hair),1.-smoothstep(-.045,.018,face));
      room=mix(room,personColor,alpha*(i==0?.64:.81));
    }else room=mix(room,mix(vec3(.053,.078,.087),vec3(.53,.24,.11),step(.92,seed)),figure);
  }
@@ -83,7 +99,13 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float bay=n(vec2(floor(entry.x/1.4425)+.5,41.5));
    vec3 reflected=mix(vec3(.12,.24,.29),sky+.14,level);
    float cover=smoothstep(.0,.83,height-entry.y);
-   return mix(room*(.85+.22*shade),reflected,.23+.16*bay+.33*(1.-cosine))*(.62+.38*cover);
+   // Interior light and the reflected sky remain visible below
+   // the canopy even when direct sun misses the outside face.
+   float fresnel=.225+.102*bay+.39*pow(1.-cosine,2.);
+   float glint=smoothstep(.42,.78,n(vec2(ray.x*8.+bay*.21,ray.y*4.)));
+   reflected+=vec3(.081,.096,.103)*glint;
+   vec3 through=mix(room*(1.08+.26*shade),reflected,fresnel);
+   return through*(.76+.24*cover);
  }
  if(!east)room+=vec3(.14,.113,.07)*(.46+.54*daylight);
  float fresnel=.15+.68*pow(1.-cosine,3.);

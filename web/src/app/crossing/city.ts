@@ -233,6 +233,21 @@ void main(){
  }
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
     c=spanSurface(world,c,wear);
+ // Passenger float at Bremerton. Rain and salt collect below the
+ // deck edge, with green growth at the alternating wet and dry line.
+ if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
+   vec2 local=mat2(-.5549,.8319,-.8319,-.5549)*(world.xz-vec2(145.,37.));
+   if(abs(local.x+16.)<28.8&&abs(local.y+13.)<9.73){
+     float along=local.x+local.y;
+     float grain=n(vec2(along*25.,world.y*17.));
+     float streak=n(vec2(along*5.9,world.y*.82));
+     float dirty=smoothstep(.53,.97,.61*streak+.39*grain);
+     float joint=1.-smoothstep(.019,.078,abs(mod(along+.53,3.)-1.5));
+     float stain=smoothstep(.01,.84,world.y-.43+.56*streak);
+     c*=.81+.28*grain+.14*streak-.34*dirty-.19*joint;
+     c*=mix(vec3(.46,.62,.55),vec3(1.),stain);
+   }
+ }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
