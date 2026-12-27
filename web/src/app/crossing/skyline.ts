@@ -19,16 +19,26 @@ uniform highp sampler2D roofDepth;
 float rooftop(vec2 uv){
  return 400.*(1.-textureLod(roofDepth,uv,0.).r);
 }
-float visibility(vec3 p,vec3 ray){
+// Return the fraction of open sky and a proxy for the brightness of
+// the nearest reflecting wall. Reuse the same roof samples for both.
+vec2 sightline(vec3 p,vec3 ray){
  float result=1.;
  float distance=5.;
+ float wallLight=0.;
  for(int i=0;i<10;i++){
    vec3 q=p+ray*distance;
    float height=rooftop(district(q.xz))-q.y;
-   result=min(result,1.-smoothstep(.65,2.5+distance*.059,height));
+   float visible=1.-smoothstep(.65,2.5+distance*.059,height);
+   float occlusion=max(0.,result-visible);
+   float roof=height+q.y;
+   wallLight+=occlusion*(.35+.42*smoothstep(18.,123.,roof)+.23*smoothstep(12.,61.,q.y));
+   result=min(result,visible);
    distance*=1.63;
  }
- return result;
+ return vec2(result,wallLight);
+}
+float visibility(vec3 p,vec3 ray){
+ return sightline(p,ray).x;
 }
 `;
 

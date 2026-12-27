@@ -554,10 +554,28 @@ if(z>48.62&&z<49.2&&y>2.94){
      }
      if(material==${surface.tinted}){
        vec3 ray=reflect(-view,normal);
-       float light=smoothstep(-.34,.18,ray.y);
-       float bay=n(vec2(u*.27+v*.48,y*.18));
-       c=mix(c,vec3(.39,.48,.53),light*(.14+.31*bay));
-       c*=.54+.36*bay+.28*smoothstep(-.14,.06,ray.y);
+       // Trace a shallow plane behind the forward panes. The far
+       // window posts and seat backs move independently of the glass.
+       bool bridge=y>5.;
+       float along=dot(normal.xz,-axis);
+       float incidence=abs(dot(view,normal));
+       float depth=(bridge?.73:1.14)/max(.31,incidence);
+       float across=abs(along)>.51?u-depth*dot(view.xz,vec2(-axis.y,axis.x)):v+depth*dot(view.xz,axis);
+       float h=(y-(bridge?5.26:2.94)-depth*view.y)/(bridge?.89:1.3);
+       float station=across/(bridge?1.07:1.31)+.5;
+       float bay=fract(station);
+       float panel=n(vec2(floor(station)+.5,bridge?63.5:49.5));
+       float post=smoothstep(.37,.49,abs(bay-.5));
+       float seat=bridge?0.:.32*smoothstep(.17,.59,panel)*
+          (1.-smoothstep(.1,.21,length(vec2(bay-.36-.27*panel,(h-.16)*.81))));
+       float beyond=smoothstep(.11,.34,h)*(1.-smoothstep(.58,.78,h));
+       vec3 room=mix(vec3(.024,.042,.056),vec3(.29,.358,.36),beyond*(1.-seat)*(1.-.51*post)*(.51+.46*panel));
+       float horizon=.06+.13*n(ray.xz*8.);
+       float sky=smoothstep(horizon-.07,horizon+.08,ray.y);
+       vec3 reflected=mix(vec3(.058,.104,.132),vec3(.463,.542,.587),sky);
+       float glare=.22+.43*pow(1.-incidence,3.);
+       c=mix(mix(room,c,.25),reflected,glare);
+       c*=.57+.43*smoothstep(.0,.21,(bridge?6.15:4.24)-y);
      }
      if(v>2.7&&v<3.76&&abs(u)<2.1)
        c=mix(c,vec3(.94,.92,.84),ferryMark(vec2(u/5.32,(y-4.91)/.43),0.));

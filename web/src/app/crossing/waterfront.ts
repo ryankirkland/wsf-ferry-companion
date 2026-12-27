@@ -29,7 +29,18 @@ export function portBlock(
     const floors = 2 + ((seed + 7 * i) % 4);
     const height = h || (shed ? 8 + (seed % 6) : floors * 3.3);
     const color = shed ? 0x9da4a2 : colors[(seed + i * 5) % colors.length]!;
-    add(a, height / 2 - 2, b, width, height + 4, depth, color, angle, 1);
+    const pilasters = !shed && height > 9 && seed % 3 !== 1;
+    add(
+      a,
+      height / 2 - 2,
+      b,
+      width,
+      height + 4,
+      depth,
+      color,
+      angle,
+      shed ? 1 : pilasters ? 11 : 10,
+    );
     add(a, height + 0.18, b, width + 0.7, 0.61, depth + 0.7, 0x4c5452, angle);
     if (shed) {
       add(a, height + 2, b, width + 1, 4, depth + 1, 0x626e72, angle, 0, -0.95);
@@ -92,6 +103,7 @@ export function portBlock(
         tall: number,
         deep: number,
         paint: number,
+        style = 0,
       ) => {
         add(
           a + c * offset - s * front,
@@ -102,9 +114,10 @@ export function portBlock(
           deep,
           paint,
           angle,
+          style,
         );
       };
-      place(0, 2.1, width * 0.94, 3.82, 0.4, 0x32444b);
+      place(0, 2.1, width * 0.94, 3.82, 0.4, 0x32444b, 2);
       const shops = 2 + ((seed + i) % 3);
       const bay = (width * 0.94) / shops;
       for (let j = 0; j < shops; j++) {
@@ -132,10 +145,10 @@ export function portBlock(
       }
       place(0, height - 0.25, width + 0.6, 0.48, 1.1, 0xe6ddcd);
       for (let j = -2; j <= 2; j++) {
-        place(j * width * 0.209, 2.1, 0.24, 4.1, 0.65, 0xb4aca2);
-        if (height > 9 && seed % 3 !== 1) {
+        place(j * width * 0.2, 2.1, 0.24, 4.1, 0.65, 0xb4aca2);
+        if (pilasters) {
           place(
-            j * width * 0.209,
+            j * width * 0.2,
             (height + 4) / 2,
             0.55,
             height - 4,
