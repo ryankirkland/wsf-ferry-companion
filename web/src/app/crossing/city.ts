@@ -1,3 +1,5 @@
+import { pier58 } from "./pier58";
+import { unionStreet } from "./unionStreet";
 import { serviceFloat } from "./pier57";
 import { overlook } from "./overlook";
 import { aquarium } from "./aquarium";
@@ -366,6 +368,10 @@ export function city(
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
+    if (pier && x === 21332 && z === -4979) {
+      pier58(district, walls, plantings);
+      continue;
+    }
     // The passenger float already covers the inner end of this
     // diagonal gangway. Support the exposed segment on paired piles.
     if (pier && x === 21536 && z === -4367) {
@@ -479,6 +485,26 @@ export function city(
       (x === 21232 && z === -5127)
     )
       continue;
+    if (x === 21417 && z === -5006) {
+      // The coarse rectangular parcel extends over the bridge. Set
+      // the Union face back 8 m, keeping the opposite wall fixed.
+      const east = x - 4 * Math.cos(angle),
+        south = z - 4 * Math.sin(angle);
+      const block = anchored(x, z);
+      block(
+        east,
+        height * 0.5 - 3,
+        south,
+        w - 8,
+        height + 6,
+        d,
+        shade,
+        angle,
+        1,
+      );
+      block(east, height + 0.6, south, w - 7, 1.2, d + 1, 0x686f72, angle);
+      continue;
+    }
     if (x === 22069 && z === -4443) {
       add(x, 34, z, w, 78, d, 0xddd4bf, angle, 1);
       add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
@@ -701,14 +727,17 @@ export function city(
   seattle(district);
   aquarium(district, plantings);
   overlook(district, plantings);
+  unionStreet(district, plantings);
   // Subpixel trunks vanish under alpha-tested canopy mipmaps. Keep the
   // connection to each elevated planter in the opaque geometry pass.
   const trunk = district.anchored(20700, -4500);
   for (let i = 0; i < plantings.length; i += 4) {
     const height = plantings[i + 3]! * 0.59;
-    trunk(
+    const base = plantings[i + 2]!;
+    const stem = base < 0 ? district.add : trunk;
+    stem(
       plantings[i]!,
-      plantings[i + 2]! + height / 2,
+      Math.max(0, base) + height / 2,
       plantings[i + 1]!,
       0.34,
       height,

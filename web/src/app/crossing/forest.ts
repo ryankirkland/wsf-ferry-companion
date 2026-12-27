@@ -1,3 +1,4 @@
+import { unionMarkings } from "./unionStreet";
 import { avenueFrame } from "./alaskan";
 import { canyonLight, roofProjection } from "./skyline";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
@@ -56,7 +57,11 @@ float elevation(vec2 p,float d){
  // diagonal of a 40 m terrain cell so neither triangle covers it.
  if(p.x>21200.&&p.x<21810.&&p.y< -4400.&&p.y> -5200.){
    vec2 curb=northAvenue(p)-vec2(11.,174.);
-   height=mix(min(height,3.51),height,smoothstep(57.,127.,max(curb.x,curb.y)));
+   // Past the north end of the flat traffic deck, recover the
+   // original slope by Western Avenue at the Union Street bridge.
+   float along=smoothstep(57.,p.y< -4784. ? 78. : 127.,curb.y);
+   float across=smoothstep(57.,127.,curb.x);
+   height=mix(min(height,3.51),height,max(across,along));
  }
  return height;
 }
@@ -94,6 +99,7 @@ const ground =
 ${avenueFrame}
 uniform sampler2D lots;
 in vec3 world;
+${unionMarkings}
 centroid in vec3 detail;
 out vec4 color;
 void main(){
@@ -101,7 +107,7 @@ void main(){
  // At distance a single terrain triangle can span multiple blocks.
  // Clip inside the solid road and sidewalks even on the 160 m grid.
  if(p.x>21200.&&all(lessThan(northAvenue(p),vec2(10.9,173.99))))discard;
- if(outsideWall(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(outsideWall(p)||underPark(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -126,6 +132,7 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
+   if(p.x>21330.&&p.y< -4980.)c=unionStreet(p,c);
    // The moving sun map covers the ferry. Farther up the hill, cast
    // the same building shadows across streets and planted setbacks.
    if((p.x>20900.&&p.x<22500.&&abs(p.y+4950.)<1550.)||length(p)<570.){
@@ -154,6 +161,7 @@ void main(){
    vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
    vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
    world=grove.xzy+grove.w*(vec3(0.,uv.y,0.)+axis*(uv.x-.5)*1.24);
+   if(grove.z<0.)world.y+=elevation(grove.xy,shore(grove.xy))-grove.z;
    detail=vec3(uv,-max(.001,n(grove.xy)));
    exposure=.94;
    gl_Position=project(world);
@@ -185,7 +193,7 @@ void main(){
  // pedestrian forecourt and the overflow pier south of Colman Dock.
  vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
  vec2 parking=overflowPier(p);
- if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
+ if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||underPark(p)||all(lessThan(terminal,vec2(61.,57.)))||
     all(lessThan(abs(p-vec2(20541.,-5618.)),vec2(94.,34.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
