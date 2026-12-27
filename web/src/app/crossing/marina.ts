@@ -10,6 +10,7 @@ export function mooring(
   z: number,
   heading: number,
   seed: number,
+  scale = 1,
 ) {
   // Each slip gets a stable sequence. Spacings of 3, 5 or 9 in the
   // original pier indices must not force a row of identical craft.
@@ -20,7 +21,7 @@ export function mooring(
   const sail = family < 0.34,
     launch = family >= 0.34 && family < 0.53,
     fishing = family >= 0.53 && family < 0.71;
-  const length = launch ? 6.48 + next() * 1.64 : 7.56 + 4.18 * next();
+  const length = scale * (launch ? 6.48 + next() * 1.64 : 7.56 + 4.18 * next());
   const beam = 2.57 + (length - 8) * 0.18;
   const canvas = [0x243f61, 0x535c5a, 0x577882, 0x7f473f, 0xc4b598][
     Math.floor(next() * 5)

@@ -1,3 +1,6 @@
+import { uploadDistricts } from "./districts";
+import type { Frustum } from "./groves";
+import { marinaRows } from "./marinaRows";
 import { pier58 } from "./pier58";
 import { unionStreet } from "./unionStreet";
 import { serviceFloat } from "./pier57";
@@ -178,7 +181,15 @@ void main(){
  // to the high tide stain. Keep the white fascia above them lit.
  if(downtown&&world.x<21600.&&world.y<3.14)
    c*=.44+.56*smoothstep(1.93,3.14,world.y);
- c*=.52+.48*smoothstep(0.,3.2,world.y);
+ // Above the waterline the light gelcoat and concrete pontoons
+ // pick up sky light. Reserve the wet stain for timber and steel.
+ float stain=.52+.48*smoothstep(0.,3.2,world.y);
+ if(world.x<500.&&world.y<4.){
+   float marina=1.-smoothstep(181.,238.,length(world.xz-vec2(231.,-154.)));
+   float pale=smoothstep(.31,.66,min(pigment.r,pigment.g));
+   stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
+ }
+ c*=stain;
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
@@ -729,6 +740,7 @@ export function city(
     }
     if (height > 40) add(x, height + 2, z, w * 0.45, 6, d * 0.62, shade, angle);
   }
+  marinaRows(district);
   bremerton(district);
   departure(district);
   seattle(district);
@@ -759,7 +771,7 @@ export function city(
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270));
   promenade(anchored(340, 270));
-  const draw = upload(gl, device, data);
+  const draw = uploadDistricts(gl, device, data);
   const drawSections = upload(gl, device, walls, "triangles");
   skyline(gl, device, (western) => {
     for (const [program, render] of [
@@ -774,9 +786,10 @@ export function city(
       gl.uniform1i(u.overhead ?? null, 0);
     }
   });
-  return (apply: Apply, shadow = false) => {
+  return (apply: Apply, view: Frustum, boat?: { x: number; z: number }) => {
+    const shadow = Boolean(boat);
     gl.uniform1i(apply(shadow ? depth : use).roofDepth ?? null, 8);
-    draw();
+    draw(view, boat);
     if (walls.length) {
       gl.uniform1i(apply(shadow ? roof : faces).roofDepth ?? null, 8);
       drawSections();

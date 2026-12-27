@@ -1,4 +1,4 @@
-import { passengerFloat, guestSlips } from "./landings";
+import { passengerFloat } from "./landings";
 import { mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
@@ -40,8 +40,17 @@ export function harbor(
     );
   }
   if (x === 145 && z === 37) return passengerFloat(add);
-  if (x === 238 && z === -160) guestSlips(add, x, z, a, 0);
-  if (x === 205 && z === -109) guestSlips(add, x, z, a);
+  // The four outer rows and split D dock are assembled together
+  // from their endpoints in marinaRows. Ignore the coarse rectangles.
+  if (
+    (x === 238 && z === -160) ||
+    (x === 205 && z === -109) ||
+    (x === 243 && z === -261) ||
+    (x === 199 && z === -222) ||
+    (x === 293 && z === -199) ||
+    (x === 244 && z === -76)
+  )
+    return;
   const timber = 0x554942,
     white = 0xf1eee1;
   if (w < 10 && d > 2) {
@@ -90,24 +99,6 @@ export function harbor(
         );
       }
     }
-    // Lay out the inner rows parallel to each other, perpendicular to
-    // the long floats. Leave the gangway and outer turning basin clear.
-    if ((x === 238 && z === -160) || (x === 243 && z === -261)) {
-      for (let i = -9; i <= 9; i++) {
-        const u = i * 7.1;
-        const side = -1;
-        if ((i + x) % 7 === 0) continue;
-        place(u - 3, 0.56, side * 5.5, 1, 0.44, 10.1, 0x988d76);
-        place(u - 3, 1.39, side * 10, 0.41, 3.8, 0.41, timber);
-        mooring(
-          add,
-          x + u * c - side * 8 * s,
-          z + u * s + side * 8 * c,
-          a + (side * Math.PI) / 2,
-          i + x,
-        );
-      }
-    }
     return;
   }
   place(0, 2.45, 0, w, 1.1, d, 0x8b8377);
@@ -130,7 +121,19 @@ export function harbor(
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
     const passage = x === 68 && z === -38 && side < 0;
-    rail(-w / 2, passage ? 39 : w / 2);
+    // Rail breaks align with the four landings in marinaRows.
+    const gates =
+      x === 137 && z === -197 && side === -1
+        ? [-39.67, -5.71, 47.78]
+        : x === 133 && z === -232 && side === 1
+          ? [50.58]
+          : [];
+    let from = -w / 2;
+    for (const gate of gates) {
+      rail(from, gate - 1.78);
+      from = gate + 1.78;
+    }
+    rail(from, passage ? 39 : w / 2);
     if (passage) {
       place(43.55, 2.41, -13, 9.1, 1.16, 6.64, 0x877d6c);
       for (const u of [39.1, 47.74]) {
@@ -140,6 +143,7 @@ export function harbor(
     }
     for (let j = 2; j < w; j += 7) {
       if (passage && j - w / 2 > 38) continue;
+      if (gates.some((gate) => Math.abs(j - w / 2 - gate) < 2.54)) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);

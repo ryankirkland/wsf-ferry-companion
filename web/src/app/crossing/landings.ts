@@ -1,5 +1,5 @@
 import type { boxes } from "./boxes";
-import { fastFerry, mooring } from "./marina";
+import { fastFerry } from "./marina";
 type Add = ReturnType<typeof boxes>["add"];
 
 // The mapped outer rectangle includes water. Keep the -22 m face of
@@ -113,50 +113,4 @@ export function passengerFloat(add: Add) {
     place(u, -20.69, 3.65, 0.65, 0.43, 1.38, 0xa94426);
   }
   place(-15.35, -17.69, 6.39, 4.65, 7.23, 0.33, 0x3f6173);
-}
-
-// Slips along the water side of the long marina float.
-export function guestSlips(
-  add: Add,
-  x: number,
-  z: number,
-  a: number,
-  setback = 3.5,
-) {
-  const c = Math.cos(a),
-    s = Math.sin(a);
-  for (let j = -7; j < 9; j++) {
-    if (j === -3 || (j >= 5 && j <= 7)) continue;
-    const u = j * 8.1;
-    const reach = 5.5 + setback;
-    add(
-      x + c * (u - 3.6) - s * reach,
-      0.61,
-      z + s * (u - 3.6) + c * reach,
-      1.06,
-      0.51,
-      11.22,
-      0xa59884,
-      a,
-    );
-    // Paired piles secure the low floating finger beside the high pier.
-    for (const v of [reach - 5.2, reach + 4.7])
-      add(
-        x + c * (u - 3.6) - s * v,
-        1.32,
-        z + s * (u - 3.6) + c * v,
-        0.49,
-        4.45,
-        0.5,
-        0x48403b,
-        a,
-      );
-    mooring(
-      add,
-      x + c * u - s * (reach + 2),
-      z + s * u + c * (reach + 2),
-      a + Math.PI / 2,
-      37 + j,
-    );
-  }
 }
