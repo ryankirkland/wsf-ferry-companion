@@ -26,6 +26,9 @@ test("scenic simulation can seek, change view and loop without the live feed", a
     return;
   }
   await expect(position).toHaveValue("830", { timeout: 30000 });
+  const links = page.getByRole("navigation", { name: "Quick links" });
+  await expect(links.getByRole("link", { name: "Map" })).toBeInViewport();
+  await expect(links.getByRole("link", { name: "Schedule" })).toBeInViewport();
   await expect(page.getByTestId("loading-ferry")).toHaveCount(0);
   await expect(page.getByLabel("Camera")).toHaveValue("1");
   const camera = page.getByLabel("Camera");
@@ -336,4 +339,24 @@ test("map clock and live crossing work without WebGL and restore the simulation"
   await page.getByLabel("Ferry model").selectOption("37");
   await expect(drawing).toHaveAccessibleName(/MV Wenatchee/);
   await expect(position).toHaveValue("830");
+});
+
+test("crossing keeps Map and Schedule reachable after controls fade", async ({ page }) => {
+  await page.route("**/sound.gz", (route) => route.abort());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/crossing/");
+  const links = page.getByRole("navigation", { name: "Quick links" });
+  const controls = page.getByLabel("Crossing controls");
+  await expect(controls).toHaveCSS("opacity", "0", { timeout: 15000 });
+  await links.getByRole("link", { name: "Schedule" }).click();
+  await expect(page).toHaveURL(/\/trip\/?$/);
+
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/crossing/?pause=1");
+  await expect(controls).toBeVisible();
+  const map = links.getByRole("link", { name: "Map" });
+  const panel = (await controls.boundingBox())!;
+  expect(panel.y + panel.height).toBeLessThan((await map.boundingBox())!.y);
+  await map.click();
+  await expect(page).toHaveURL(/\/$/);
 });

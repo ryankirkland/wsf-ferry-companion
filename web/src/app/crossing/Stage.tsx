@@ -10,7 +10,7 @@ import { LiveSailing } from "./LiveSailing";
 import type { Point } from "./course";
 import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import { BoatFab } from "@/components/nav/BoatFab";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
@@ -174,7 +174,6 @@ export function Stage({ points }: { points: Point[] }) {
               </label>
             </>
           )}
-          <Link href="/">Live map</Link>
         </header>
         {!ready && (
           <p role="status">
@@ -300,6 +299,7 @@ export function Stage({ points }: { points: Point[] }) {
           · ODbL
         </small>
       </section>
+      <BoatFab />
     </main>
   );
 }
