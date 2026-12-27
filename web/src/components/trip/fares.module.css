@@ -47,7 +47,9 @@ body:has(.dialog[open]) { overflow: hidden; }
 .content th { text-align: left; font-weight: 450; padding: .7rem .7rem .7rem 0; }
 .content td { text-align: right; white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .content tr { border-bottom: 1px solid var(--card-line); }
-.more { display: block; font-size: .92rem; margin: .4rem 0; }
+.actions { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0 .5rem; }
+.more { font-size: .89rem; }
+.content table { margin-bottom: .75rem; }
 .content .source { font-size: .8rem; margin-top: .55rem; }
 .content .warning { font-weight: 600; color: var(--ink); }
 @media (max-width: 36rem) {

@@ -64,7 +64,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
           </div>
           {!ticket && (space || options.hasCounts) && (
             <div className={board.space}>
-              {options.hasCounts && <span className={board.label}>Drive-up</span>}
+              {space && !capacity?.cancelled && <span className={board.label}>Drive-up</span>}
               {space}
               {stamp}
             </div>

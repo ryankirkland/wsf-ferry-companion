@@ -279,6 +279,7 @@ export function TripView({ slug }: { slug: string }) {
         {driving && !indexPair?.passenger_only && isToday && !exhausted && items.length > 0 && (
           <DriveUpNote
             view={capacityView}
+            stamp={stamp}
             depName={entry.depName}
             shown={driveUpRows.length}
           />

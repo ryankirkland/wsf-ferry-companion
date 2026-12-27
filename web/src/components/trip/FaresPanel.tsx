@@ -56,14 +56,24 @@ export function FaresPanel({ fares, viewDate, route, driving, onClose }: {
               </button>
             ))}
           </div>
-          {viewDate > fares.trip_date && (
-            <p className={styles.warning}>Current prices shown. Seasonal fares may change by your travel date.</p>
+          {viewDate !== fares.trip_date && (
+            <p className={styles.warning}>Prices are for {fares.trip_date}. They may differ on your travel date.</p>
           )}
-          {canEstimate && (
-            <button className={styles.more} aria-expanded={view === "estimate"}
-              onClick={() => setView(view === "estimate" ? "common" : "estimate")}>
-              {view === "estimate" ? "Back to fares" : "Estimate my total"}
-            </button>
+          {(canEstimate || canExpand) && (
+            <div className={styles.actions}>
+              {canEstimate && (
+                <button className={styles.more} aria-expanded={view === "estimate"}
+                  onClick={() => setView(view === "estimate" ? "common" : "estimate")}>
+                  {view === "estimate" ? "Back to fares" : "Estimate my total"}
+                </button>
+              )}
+              {canExpand && !(view === "estimate" && canEstimate) && (
+                <button className={styles.more} aria-expanded={view === "all"}
+                  onClick={() => setView(view === "all" ? "common" : "all")}>
+                  {view === "all" ? "Show common fares" : `All fares (${items.length})`}
+                </button>
+              )}
+            </div>
           )}
           {view === "estimate" && canEstimate ? (
             <FareEstimate items={common} driving={driving} />
@@ -80,15 +90,6 @@ export function FaresPanel({ fares, viewDate, route, driving, onClose }: {
                 ))}
               </tbody>
             </table>
-          )}
-          {canExpand && !(view === "estimate" && canEstimate) && (
-            <button className={styles.more} aria-expanded={view === "all"}
-              onClick={(event) => {
-                setView(view === "all" ? "common" : "all");
-                event.currentTarget.parentElement?.scrollTo({ top: 0 });
-              }}>
-              {view === "all" ? "Show common fares" : `All fares (${items.length})`}
-            </button>
           )}
           {fares.collection && <p>{fares.collection}</p>}
           <p className={styles.source}>Fares for travel {fares.trip_date}, retrieved {retrieved}.</p>

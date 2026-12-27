@@ -87,7 +87,8 @@
 /* Adjacent departures share one set of column headings. Start a fresh
    group after a cancellation, retaining accessible labels in every row. */
 @container (min-width: 286px) {
-  .later + .later .label {
+  .later + .later .times > :not(.space) > .label,
+  .later:has(.space .label) + .later .space .label {
     position: absolute;
     width: 1px;
     height: 1px;

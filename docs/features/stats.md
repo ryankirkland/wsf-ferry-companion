@@ -209,7 +209,8 @@ What the move preserved, changed, and dropped:
 
 - DriveUpNote explains missing readings and what the counts include.
   The first available count carries the shared snapshot time. Every stale,
-  undated or terminal-cancelled reading keeps its own warning. Adjacent
+  undated or terminal-cancelled reading keeps its own warning. An old
+  snapshot with no counts cannot establish whether a terminal is reporting. Adjacent
   departure rows share visual column headings while retaining accessible
   labels per sailing.
 - It added a **fourth**: the terminal is reporting, and yet no visible card carries a count -

@@ -466,8 +466,16 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   await fares.getByRole("button", { name: "One-way" }).click();
   await expect(fares.locator("output")).toContainText("$23.40");
   await fares.getByRole("button", { name: "Back to fares" }).click();
-  await fares.getByRole("button", { name: /All fares/ }).click();
+  const all = fares.getByRole("button", { name: /All fares/ });
+  await all.focus();
+  await page.keyboard.press("Enter");
+  const common = fares.getByRole("button", { name: "Show common fares" });
+  await expect(common).toBeFocused();
+  await expect(common).toBeInViewport();
   await expect(fares.getByText(/Monthly Pass/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(all).toBeFocused();
+  await expect(all).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(fares).toBeHidden();
   await expect(trigger).toBeFocused();

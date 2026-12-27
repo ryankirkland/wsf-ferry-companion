@@ -99,15 +99,25 @@ export function DriveUpChip({ sailing, compact = false }: { sailing: CapacitySai
  * `shown` is how many cards above actually carry a count. */
 export function DriveUpNote({
   view,
+  stamp,
   depName,
   shown,
 }: {
   view: CapacityView;
+  stamp: string | null;
   depName: string;
   shown: number;
 }) {
   // No document yet: say nothing rather than guess which absence applies.
   if (view.asOfMs === null && !view.reporting) return null;
+
+  if (shown === 0 && (view.stale || !stamp)) {
+    return (
+      <p className={styles.driveUpAbsent} data-testid="capacity-unconfirmed">
+        Drive-up availability is unconfirmed. {stamp ? `Last update: ${stamp}.` : "Update time unknown."}
+      </p>
+    );
+  }
 
   if (view.feedQuiet) {
     return (

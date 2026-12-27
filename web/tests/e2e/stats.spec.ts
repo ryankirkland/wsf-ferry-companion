@@ -373,6 +373,17 @@ test.describe("drive-up capacity", () => {
     await expect(page.getByRole("dialog", { name: "Fares" })).toBeVisible();
   });
 
+  test("a stale quiet snapshot cannot describe current reporting", async ({ page }) => {
+    const baseMs = Date.now();
+    await interceptSchedule(page, baseMs);
+    await page.route("**/data/capacity.json", (r) => r.fulfill(json({
+      v: 1, generated_at: new Date(baseMs - 45 * MIN).toISOString(), reporting_terminals: [], pairs: {},
+    })));
+    await page.goto(`/trip/${SLUG}/`);
+    await expect(page.getByTestId("capacity-unconfirmed")).toContainText(/Last update: .* [AP]M/);
+    await expect(page.getByTestId("capacity-quiet")).toHaveCount(0);
+  });
+
   test("nothing on a card means the note says so, not an as-of stamp", async ({ page }) => {
     const baseMs = Date.now();
     await interceptSchedule(page, baseMs);
