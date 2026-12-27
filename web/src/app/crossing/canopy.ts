@@ -2,10 +2,11 @@ import { random, type Gpu } from "./gpu";
 
 // Bake branch coverage and local illumination once. Each column holds a
 // separate tree, with the crown at the top of the canvas.
+export const canopyColumns = 12;
 export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
   const rand = random(731);
   const canvas = document.createElement("canvas");
-  canvas.width = 2048;
+  canvas.width = 256 * canopyColumns;
   canvas.height = 512;
   const ctx = canvas.getContext("2d")!;
   function branch(x: number, y: number, u: number, v: number, w: number) {
@@ -38,12 +39,60 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
       );
     }
   }
-  for (let i = 0; i < 8; i++) {
+  // On older shoreline trees, the live crown starts well above
+  // the ground. Model missing whorls and separate hanging tips.
+  function mature(i: number) {
+    const top = i === 8 ? 58 : 16,
+      foot = i === 10 ? 395 : 312;
+    const stem = (y: number) => 128 + (i - 9.5) * 14 * (1 - y / 512) ** 2;
+    let y = top;
+    while (y < 512) {
+      const next = Math.min(512, y + 10 + rand() * 9);
+      branch(stem(y), y, stem(next), next, 2 + y * 0.013);
+      if (y < foot) {
+        for (const sign of [-1, 1]) {
+          if (rand() < (i === 10 ? 0.08 : 0.2)) continue;
+          const age = (y - top) / (foot - top);
+          const span =
+            (i === 8 ? 48 : 14) + Math.pow(age, 0.54) * (i === 8 ? 56 : 89);
+          const reach =
+            sign *
+            span *
+            (0.59 + 0.41 * rand()) *
+            (i === 11 && sign === 1 ? 0.56 : 1);
+          const drop = span * (0.5 * rand() - 0.27 + (i === 10 ? 0.24 : 0));
+          const light = 84 + rand() * 84;
+          let x = stem(y),
+            v = y;
+          for (let j = 1; j <= 8; j++) {
+            const t = j / 8,
+              u = stem(y) + t * reach,
+              b = y + drop * t + span * 0.12 * Math.sin(t * Math.PI);
+            branch(x, v, u, b, 2.9 - 1.6 * t);
+            const tip = b + span * (0.04 + rand() * 0.23);
+            branch(u, b, u + reach * 0.065, tip, 1.2);
+            spray(u, b, 6 + rand() * 7, light + 26);
+            spray(u + reach * 0.065, tip, 5 + rand() * 6, light - 21);
+            x = u;
+            v = b;
+          }
+        }
+      } else if (rand() < 0.36)
+        branch(stem(y), y, stem(y) + rand() * 44 - 22, y - 9, 2);
+      y = next;
+    }
+  }
+  for (let i = 0; i < canopyColumns; i++) {
     ctx.save();
     ctx.translate(256 * i, 0);
     ctx.beginPath();
     ctx.rect(4, 4, 248, 508);
     ctx.clip();
+    if (i >= 8) {
+      mature(i);
+      ctx.restore();
+      continue;
+    }
     const broad = i >= 5;
     branch(128, 512, 128, broad ? 211 : 92, broad ? 8 : 6);
     if (broad) {
