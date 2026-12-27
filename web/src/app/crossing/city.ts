@@ -171,7 +171,7 @@ void main(){
      c*=1.-.41*smoothstep(6.28,7.18,slip);
    }else if(abs(world.x-21472.)<2.65&&abs(slip-9.5)<2.3&&world.y<4.04){
      float runoff=n(vec2(slip*7.3+world.x*3.1,world.y*.57));
-     float post=length(vec2(abs(world.x-21472.)-1.6,abs(slip-9.5)-1.53));
+     float post=length(vec2(abs(world.x-21472.)-1.6,abs(slip-9.5)-1.82));
      c*=.61+.25*mottling+.32*runoff;
      c*=.48+.52*smoothstep(.25,1.23,post);
      c-=vec3(.038,.085,.12)*smoothstep(.66,.85,runoff);

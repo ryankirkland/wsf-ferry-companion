@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { boxes } from "@/app/crossing/boxes";
 import { transferTower } from "@/app/crossing/transferTower";
 
-test("both cable runs on each side clear the overhead platform", () => {
+test("the wire falls clear the truss bays and overhead platform", () => {
   const { data, add } = boxes();
   transferTower(add, 0, 1);
   let runs = 0;
@@ -12,12 +12,22 @@ test("both cable runs on each side clear the overhead platform", () => {
     const x = data[i]!,
       z = data[i + 2]!;
     for (let j = 0; j < data.length; j += 14) {
-      if (data[j + 10] !== 0 || data[j + 1]! < 14 || data[j + 1]! > 15.1)
-        continue;
-      if (Math.abs(x - data[j]!) < data[j + 3]! / 2 + 0.035)
-        expect(Math.abs(z - data[j + 2]!)).toBeGreaterThan(
-          data[j + 5]! / 2 + 0.035,
-        );
+      // Check the horizontal projection of every member between
+      // the lower crosshead and sheave. Include both brace rotations.
+      const y = data[j + 1]!;
+      if (i === j || y < 4.68 || y > 15.1) continue;
+      const kind = data[j + 10]!,
+        a = data[j + 9]!;
+      const reach = (size: number) =>
+        0.5 *
+        (Math.abs(Math.cos(a)) * size + Math.abs(Math.sin(a)) * data[j + 4]!);
+      const halfX = kind === -3 ? reach(data[j + 3]!) : data[j + 3]! / 2;
+      const halfZ = kind === -1 ? reach(data[j + 5]!) : data[j + 5]! / 2;
+      if (Math.abs(x - data[j]!) < halfX + 0.035)
+        expect(
+          Math.abs(z - data[j + 2]!),
+          `clearance at height ${y}`,
+        ).toBeGreaterThan(halfZ + 0.035);
     }
   }
   expect(runs).toBe(8);

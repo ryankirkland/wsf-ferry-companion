@@ -48,7 +48,7 @@ export function transferTower(add: Add, z: number, slip: number) {
   for (const side of [-1, 1]) {
     const v = z + side * 9.5;
     for (const x of [21470.4, 21473.6]) {
-      for (const dz of [-1.53, 1.53]) {
+      for (const dz of [-1.82, 1.82]) {
         add(x, 1, v + dz, 0.97, 6, 0.97, iron);
         add(x, 9.1, v + dz, 0.34, 10.8, 0.32, steel);
         add(x, 9.1, v + dz, 0.41, 10.8, 0.11, edge);
@@ -61,15 +61,15 @@ export function transferTower(add: Add, z: number, slip: number) {
             v,
             0.14,
             0.19,
-            6.04,
+            6.35,
             steel,
-            dir * Math.atan2(5.2, 3.06),
+            dir * Math.atan2(5.2, 3.64),
             -1,
           );
           add(
             21472,
             y,
-            v + (x - 21472) + dir * 0.08,
+            v + Math.sign(x - 21472) * 1.82 + dir * 0.08,
             6.11,
             0.19,
             0.15,
@@ -79,7 +79,7 @@ export function transferTower(add: Add, z: number, slip: number) {
           );
         }
         add(x, y, v, 0.37, 0.64, 0.54, edge);
-        add(x, y + 2.6, v, 0.38, 0.26, 3.4, steel);
+        add(x, y + 2.6, v, 0.38, 0.26, 3.94, steel);
       }
     }
     add(21472, 3.38, v, 5.2, 1.14, 4.45, 0x99978c);
@@ -92,13 +92,13 @@ export function transferTower(add: Add, z: number, slip: number) {
       add(21472, 14.59, v + dir * 2.01, 1.21, 0.94, 0.32, steel);
     }
     // Transom carries the traffic signal on the inside of each tower.
-    add(21472, 9.17, v - side * 1.54, 3.41, 0.26, 0.33, steel);
-    add(21472, 9.17, v + side * 1.54, 3.41, 0.26, 0.33, steel);
+    add(21472, 9.17, v - side * 1.82, 3.41, 0.26, 0.33, steel);
+    add(21472, 9.17, v + side * 1.82, 3.41, 0.26, 0.33, steel);
     add(21472, 4.14, v - side * 1.91, 1.01, 0.53, 1.04, steel);
     add(21472, 4.33, v, 1.25, 0.7, 3.38, iron);
-    for (const offset of [-0.97, 0.97]) sheave(add, v + offset);
+    for (const offset of [-0.805, 0.805]) sheave(add, v + offset);
     // Ladder outside the front column, with standoffs and yellow grips.
-    const ladder = v + side * 1.18;
+    const ladder = v + side * 1.55;
     for (const offset of [-0.27, 0.27]) {
       add(21469.97, 9.43, ladder + offset, 0.068, 10.86, 0.068, zinc);
       for (const y of [4.29, 9.12, 14.16])
@@ -114,7 +114,7 @@ export function transferTower(add: Add, z: number, slip: number) {
         0.59,
         i < 4 ? yellow : zinc,
       );
-    for (const offset of [-1.53, 1.53]) {
+    for (const offset of [-1.82, 1.82]) {
       const foot = v + offset;
       add(21470.4, 4.075, foot, 0.88, 0.135, 0.79, iron);
       for (const delta of [-0.27, 0.27])
