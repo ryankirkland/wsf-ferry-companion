@@ -172,6 +172,7 @@ export function engine(
         gl.uniform1i(u.coast ?? null, 1);
         gl.uniform1i(u.mirror ?? null, 2);
         gl.uniform1i(u.lightCamera ?? null, sign === 0 ? 1 : 0);
+        gl.uniform1i(u.skyTexture ?? null, 11);
         gl.uniform1i(u.sunDepth ?? null, 3);
         return u;
       };
@@ -192,7 +193,7 @@ export function engine(
       } else {
         const waterUniforms = apply(water);
         gl.uniform1i(waterUniforms.ripples!, 10);
-        gl.uniform1i(waterUniforms.clouds!, 11);
+
         gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);

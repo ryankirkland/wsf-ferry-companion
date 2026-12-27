@@ -70,6 +70,9 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  float clouds=n(r.xz*3./(.19+abs(r.y))+time*.006);
  vec3 horizon=mix(vec3(.25,.36,.42),vec3(.059,.131,.111),smoothstep(-.06,.01,r.y));
  vec3 env=mix(horizon,mix(vec3(.39,.56,.68),mist,clouds),smoothstep(coast-.014,coast+.014,r.y));
+ // The glass sees the same evolving cloud bank as the Sound.
+ vec4 sky=skyBank(r);
+ env=mix(env,sky.rgb+(1.-sky.a)*vec3(.24,.428,.619),.79*smoothstep(.042,.25,r.y));
  float fresnel=.123+.79*pow(1.-incidence,4.);
  float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
  env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);

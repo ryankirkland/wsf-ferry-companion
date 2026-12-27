@@ -198,6 +198,10 @@ void main(){
    reflectedSky=mix(.04,smoothstep(-.04,.12,ray.y),visible);
  }
  vec3 skyTint=mix(vec3(.35,.492,.59),mist,cloud);
+ if(curtain&&ray.y>.04){
+   vec4 bank=skyBank(ray);
+   skyTint=mix(skyTint,bank.rgb+(1.-bank.a)*vec3(.18,.34,.53),.89*smoothstep(.04,.27,ray.y));
+ }
  vec3 glass=mix(vec3(.045,.085,.113),skyTint,(.17+.53*reflectedSky)*(.47+.53*exposure));
  glass+=vec3(.09,.084,.067)*variation+.065*floorLight;
  glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
@@ -288,7 +292,7 @@ void main(){
  float coverage=1.;
  if(eye.y<0.){
    float path=distanceToEye*max(0.,world.y)/max(.01,world.y-eye.y);
-   coverage=exp(-.0019*path);
+   coverage=exp(-.00142*path);
  }
  color=vec4(fog(daylight(c*bounce,world),distanceToEye)*coverage,coverage);
 }`;

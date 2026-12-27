@@ -7,6 +7,16 @@ uniform vec2 lens;
 uniform float time,speed;
 uniform sampler2D noiseMap, coast, mirror;
 uniform vec4 boat;
+uniform sampler2D skyTexture;
+vec4 skyBank(vec3 r){
+ float az=atan(r.z,r.x+.000001)*.159154943;
+ float elevation=asin(clamp(r.y,0.,1.))*.63661977;
+ // Drift the distant bank continuously around the horizon. Use
+ // the same angular offset for the water and direct views.
+ vec2 uv=vec2(az+time*.000047,elevation);
+ return textureLod(skyTexture,uv,0.)*smoothstep(.04,.19,r.y);
+}
+
 ${sunProjection}
 ${lighting}
 const vec3 mist=vec3(.744,.805,.835);
@@ -65,15 +75,7 @@ export const ocean =
   `
 in vec2 uv;
 out vec4 color;
-uniform sampler2D ripples, clouds;
-vec4 skyBank(vec3 r){
- float az=atan(r.z,r.x+.000001)*.159154943;
- float elevation=asin(clamp(r.y,0.,1.))*.63661977;
- // Drift the distant bank continuously around the horizon. Use
- // the same angular offset for the water and direct views.
- vec2 uv=vec2(az+time*.000047,elevation);
- return textureLod(clouds,uv,0.)*smoothstep(.04,.19,r.y);
-}
+uniform sampler2D ripples;
 float cloud(vec2 p){
  float a=.52,v=0.;
  for(int i=0;i<7;i++){

@@ -1,3 +1,4 @@
+import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
 import { museumShip } from "./museum";
 import { pierVisitors } from "./riders";
@@ -91,6 +92,7 @@ const fragment =
 in vec3 pigment,world,direction;
 uniform sampler2D lettering;
 uniform highp int parked;
+${skyAccess}
 ${glazing}
 ${watch}
 out vec4 color;
@@ -100,6 +102,7 @@ void main(){
  float z=abs(p.z),x=abs(p.x),y=p.y;
  vec3 view=normalize(eye-world);
  vec3 normal=normalize(direction);
+ float ambient=parked==0?skyAccess(p,normal):1.;
  float facing=max(0.,dot(normal,sun));
  vec3 c=pigment;
  if(material==${surface.port}){
@@ -195,7 +198,7 @@ void main(){
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}){
    if(material==${surface.glass}&&y>9.){
-     color=vec4(fog(cabin(p,view,normal),length(world-eye)),1.);
+     color=vec4(fog(cabin(p,view,normal)*(.58+.42*ambient),length(world-eye)),1.);
      return;
    }
    vec3 reflected=reflect(-view,normal);
@@ -236,7 +239,7 @@ void main(){
      room=(.23* pigment+vec3(.045,.061,.067)*rim)*(1.-.68*pillar);
      fresnel=.174+.72*pow(1.-abs(dot(view,normal)),3.);
    }
-   c=mix(room,environment,sqrt(fresnel));
+   c=mix(room,environment,sqrt(fresnel))*(.54+.46*ambient);
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
@@ -350,7 +353,7 @@ if(z>48.62&&z<49.2&&y>2.94){
     c+=vec3(.082,.119,.143)*pow(1.-min(1.,abs(dot(normal,view))),3.);
  }
  float lit=sunshine(world);
- c*=vec3(.631,.696,.748)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
+ c*=vec3(.631,.696,.748)*(.57+.43*ambient)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
  float halfAngle=max(0.,dot(normal,normalize(sun+view)));
  if(material==${surface.clearcoat}||material==${surface.enamel}){
    vec3 ray=reflect(-view,normal);
@@ -364,7 +367,9 @@ if(z>48.62&&z<49.2&&y>2.94){
      gloss*=.42+.78*smoothstep(-.06,.59,ray.y);
      c+=vec3(.18,.207,.214)*exp(-abs(ray.y-.27)*41.);
    }
-   c=mix(c,vec3(.578,.702,.778),sky*(gloss+.26*rim));
+   vec4 bank=skyBank(ray);
+   vec3 reflectedCloud=bank.rgb+(1.-bank.a)*vec3(.34,.527,.693);
+   c=mix(c,reflectedCloud,sky*ambient*(gloss+.26*rim));
    c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
    c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit*(material==${surface.clearcoat}?1.:.19);
  }
@@ -461,6 +466,7 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
     gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
     gl.enableVertexAttribArray(i);
   }
+  bakeSkylight(gl, device, shell, vessel.length / 10);
   gl.bindVertexArray(null);
   markings(gl, device);
   device.cleanup.push(() => {
@@ -470,6 +476,7 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   return (apply: Apply, heave: number, shadow = false, east = 10000) => {
     const u = apply(shadow ? depth : use);
     gl.uniform1f(u.heave ?? null, heave);
+    gl.uniform1i(u.skyDepth ?? null, 12);
     gl.uniform1i(u.lettering ?? null, 4);
     gl.bindVertexArray(vao);
     gl.uniform1i(u.parked ?? null, 0);
