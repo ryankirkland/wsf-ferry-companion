@@ -8,7 +8,7 @@
 // carry WSF's own scheduled departure instant).
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CAPACITY_STALE_MS, TRIP_HORIZON_DAYS } from "@/config";
 import { useFleet } from "@/hooks/use-fleet";
@@ -40,7 +40,6 @@ import styles from "./trip.module.css";
 export function TripView({ slug }: { slug: string }) {
   useMode(); // keeps the Sound-time day/dusk/night stamp alive on this page
   const entry = PAIRS[slug]!; // the server page 404s unknown slugs
-  const router = useRouter();
   const params = useSearchParams();
   const now = useNow(30_000);
   const today = soundDate(new Date(now));
@@ -64,7 +63,8 @@ export function TripView({ slug }: { slug: string }) {
       : null;
 
   const [, remember] = useTripMemory();
-  const selectedHref = `/trip/${slug}${date === today ? "" : "?date=" + date}`;
+  const hrefForDay = (day: string) => `/trip/${slug}/${day === today ? "" : "?date=" + day}`;
+  const selectedHref = hrefForDay(date);
   useEffect(() => {
     remember(selectedHref);
   }, [remember, selectedHref]);
@@ -170,8 +170,13 @@ export function TripView({ slug }: { slug: string }) {
   );
 
   const fareSection = useRef<HTMLDivElement>(null);
-  const setDate = (d: string) =>
-    router.replace(d === today ? `/trip/${slug}` : `/trip/${slug}?date=${d}`, { scroll: false });
+  const setDate = (day: string) => {
+    // Only the client reads the day. Starting a route transition here can
+    // race an immediate tap on Alerts and cause a full document reload.
+    const href = hrefForDay(day);
+    remember(href);
+    window.history.replaceState(null, "", href);
+  };
 
   // The page shell (masthead, h1) is server-rendered by trip/[pair]/page.tsx
   // so the static export carries a real document body; this component owns
