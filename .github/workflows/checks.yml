@@ -33,6 +33,9 @@ jobs:
 
   web:
     name: web
+    # Exercise the consent UI with a test ID. Collection requires the public origin.
+    env:
+      NEXT_PUBLIC_GA_ID: G-TEST123456
     runs-on: ubuntu-latest
     defaults:
       run:

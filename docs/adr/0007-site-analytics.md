@@ -1,6 +1,6 @@
 # ADR-0007: Homegrown site analytics
 
-- **Status:** Accepted (2026-08-03)
+- **Status:** Retired 2026-12-27. See the [retirement note](../features/site-analytics.md). Accepted 2026-08-03.
 - **Context:** Ryan asked for page-visit, click, referrer, and coarse-geo
   analytics without adopting a third-party tool (task #21). The
   observability runbook (2026-08-01) had already surfaced that CloudFront
@@ -14,9 +14,6 @@
   "not for advertising" framing explicit to visitors. This ADR records
   the shape actually built and the four departures from the F4 pipeline
   it otherwise mirrors.
-
-The restriction on third-party analytics now has one exception for
-[opt-in GA4](../features/google-analytics.md). The first-party pipeline remains.
 
 ## Decisions
 

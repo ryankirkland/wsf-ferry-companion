@@ -22,14 +22,16 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   await expect(tour).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
   await page.reload();
-  await expect(page.getByTestId("consent-banner")).toBeVisible();
+  if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await expect(offer).not.toBeVisible();
   await page.getByRole("button", { name: "Quick tour" }).click();
   await page.keyboard.press("Escape");
   await expect(tour).not.toBeVisible();
   await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
-  await page.getByText("Opt out").click();
-  expect(await page.evaluate(() => localStorage.getItem("wsf_analytics_optout"))).toBe("1");
+  if (process.env.NEXT_PUBLIC_GA_ID) {
+    await page.getByText("Opt out").click();
+    expect(await page.evaluate(() => localStorage.getItem("wsf_analytics_optout"))).toBe("1");
+  }
 });
 
 test("drawer contains focus and returns it, schedule is one tap away", async ({ page }) => {
@@ -48,7 +50,7 @@ test("drawer contains focus and returns it, schedule is one tap away", async ({ 
 
 test("skipping does not change analytics choices or block replay", async ({ page }) => {
   await page.getByRole("button", { name: "Skip tour" }).click();
-  await expect(page.getByTestId("consent-banner")).toBeVisible();
+  if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await page.getByRole("button", { name: "Quick tour" }).click();
   await page.getByRole("link", { name: /Choose a crossing/ }).click();
   await expect(page.getByTestId("pair-picker")).toBeVisible();
@@ -58,7 +60,8 @@ test("all crossings are discoverable in the static export", async ({ request }) 
   const guide = await (await request.get("/llms.txt")).text();
   const home = await (await request.get("/")).text();
   expect(home).toContain('"@type":"WebSite"');
-  for (const path of ["/account/", "/unsubscribe/", "/admin/analytics/"]) {
+  expect((await request.get("/admin/analytics/")).status()).toBe(404);
+  for (const path of ["/account/", "/unsubscribe/"]) {
     expect(await (await request.get(path)).text()).toContain('name="robots" content="noindex');
     expect(guide).not.toContain(path);
   }
@@ -76,4 +79,15 @@ test("all crossings are discoverable in the static export", async ({ request }) 
     expect(html).toContain("Pacific time");
     expect(html).toContain('property="og:image"');
   }
+});
+
+test("page views and navigation no longer send first-party analytics", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/v1/events") requests.push(request.url());
+  });
+  await page.reload();
+  await page.getByRole("navigation", { name: "Quick links" }).getByText("Schedule").click();
+  await expect(page.getByTestId("pair-picker")).toBeVisible();
+  expect(requests).toEqual([]);
 });

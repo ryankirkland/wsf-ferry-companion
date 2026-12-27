@@ -36,11 +36,7 @@ redeploy).
 | `wsf-prod-analytics-capacity` | the 1-minute capacity poller |
 | `wsf-prod-notify-delivery` | delivery attempts, caps and SES sends |
 | `wsf-prod-weather-poller` | NWS and AirNow errors, skips and last-good fallback |
-| `wsf-prod-analytics-events-probe` | Public path check every 10 minutes, HTTP status or transport error |
-| `wsf-prod-analytics-events` | site analytics ingestion |
-| `wsf-prod-analytics-events-stats` | nightly site aggregates |
-| `wsf-prod-analytics-events-admin` | authorized dashboard requests |
-| `wsf-prod-tiles-fallback` | fallback map tile requests |
+
 
 Search schedule logs for `SchedulePairFallback` or `ScheduleRouteRejected`
 if rebuild duration rises. `NwsSkipped` and `AirNowSkipped` indicate that
@@ -50,24 +46,6 @@ in transform logs and WSF/Analytics means route annotation failed.
 Ingest suppresses zero-valued dimension and occasional error counters.
 PollSuccess and EmptyFleet retain explicit zeros for consecutive-period
 alarms. A missing sparse counter alone cannot establish poller health.
-
-**Analytics collection alarm**
-
-`wsf-prod-analytics-events-collection-silent` fires when four consecutive
-10-minute periods have no successful probe. A missing result counts as a
-failure. A successful probe clears the alarm and sends a recovery notice.
-A silent browser tracker will not trigger this check.
-
-1. Check `/aws/lambda/wsf-prod-analytics-events-probe`. Missing runs point
-   to the schedule, invocation permission or function startup. HTTP 502
-   with no collector invocation suggests the CloudFront origin or Host
-   header. Keep the viewer Host out of this origin request.
-2. For a 400, inspect `EventsCollectorError` and S3 write permissions in
-   `/aws/lambda/wsf-prod-analytics-events`. The collector maps internal
-   failures to 400 as well as rejecting invalid payloads.
-3. Verify recovery with a scheduled `EventsProbeSucceeded=1`. A manual
-   POST cannot clear this alarm. If visits seem low while probes succeed,
-   inspect the browser tracker and nightly aggregates separately.
 
 **Tail one live:**
 
@@ -124,8 +102,7 @@ worth knowing:
 | `StatsPublished` / `StatsDataLagDays` | WSF/Analytics | the F4 freshness SLO |
 | `UnmappedSlip` | WSF/Analytics | vocabulary drift, sailings in quarantine |
 | `CapacityTerminalsReporting` | WSF/Analytics | how many terminals report space |
-| `EventsProbeSucceeded` | WSF/Analytics | Scheduled HTTPS check. 1 means 204 after S3 write, 0 means failed POST. Missing points can indicate a scheduler or sender failure. |
-| `EventsCollected` | WSF/Analytics | Stored visitor events only. A quiet day is normal. |
+
 
 ```bash
 aws cloudwatch get-metric-statistics --namespace WSF/Ingest --metric-name PollSuccess \
@@ -133,7 +110,7 @@ aws cloudwatch get-metric-statistics --namespace WSF/Ingest --metric-name PollSu
   --period 86400 --statistics Sum --query 'Datapoints[0].Sum' --output text
 ```
 
-**You should not need to watch any of this.** 23 alarms cover the failure
+**You should not need to watch any of this.** 21 alarms cover the failure
 modes and email the `wsf-prod-alarms` SNS topic; the logs are for
 answering *why* after an alarm says *that*. Current state:
 
@@ -143,7 +120,7 @@ nothing):
 **Why** it fires, in data terms ("WSDOT answered 200 with an empty vessel
 list for 3 straight minutes"), the **Source** (which upstream feed or which
 of our Lambdas), the **Feature** it protects (F1 map, F2 sailing schedule,
-F3 Ferry Alerts, F4 stats, F6 weather, or owner-facing analytics), the
+F3 Ferry Alerts, F4 stats or F6 weather), the
 **Severity**, and a **First stop** log group. Severity means:
 
 - **HIGH** - riders are affected right now (stale map, alert emails not
@@ -249,9 +226,8 @@ and August proved it wrong - actuals through Aug 14 ran ~$0.47/day, then
    exists - upstream cannot serve past values - and they are the substrate
    for future wait-time modelling.
 
-The original line items stand: $0.50 hosted zone, ~$0.04 Athena, and
-**~$1.30 of CloudWatch alarms** - 23 alarms, 13 past the free tier at
-$0.10 each (August is the first month that bills them).
+The estimate includes $0.50 for the hosted zone, ~$0.04 for Athena and
+~$1.10 for 21 CloudWatch alarms assuming 10 free and $0.10 per additional alarm.
 
 **Alarm cost is not the reason to delete an alarm.** At a dime each,
 the question is always signal, never spend. An earlier version of this
@@ -279,36 +255,12 @@ aws ce get-cost-and-usage --region us-east-1 \
 
 ## 3. User activity
 
-**Updated 2026-08-03: this used to be the honest "almost none, by
-construction" section. It no longer is** - see
-`docs/features/site-analytics.md` and ADR-0007 for the full pipeline.
-CloudFront **access logging is still disabled** (unchanged - that
-decision stands on its own merits, see below), but a first-party beacon
-now records page views, clicks, referrers, and coarse geography, rolled
-up nightly into a Cognito-gated `/admin/analytics` dashboard.
-`/account`'s "No tracking" line is gone; the replacement copy states
-plainly what is collected and offers an opt-out.
-
-**Where to look**: `/admin/analytics` (signed in as the account added to
-the Cognito `Admins` group - see `docs/features/site-analytics.md` for
-the one-time setup step) for visit trend, top pages, top-clicked
-elements, referrers, geography, and unique/returning visitor counts. The
-raw event stream lives at `raw/site_events/dt=<date>/*.json` in the raw
-bucket if you ever need to query it directly with Athena
-(`wsf_prod_analytics.site_events`); the nightly rollup Lambda is
-`wsf-prod-analytics-events-stats` (04:10 PT), and its private summary
-JSON lives under `analytics/site_events_daily/` and
-`analytics/site_events_monthly/` in the same bucket - deliberately NOT
-in the public data bucket, since this is the one dataset in the project
-that must stay behind auth.
-
-**Why CloudFront access logging is still off**: nothing about building
-first-party analytics changed the tradeoff that made it off in the
-first place (raw-IP retention, S3 storage/lifecycle for a dataset
-nobody queries). The beacon pipeline gets what was actually wanted
-(clicks, which server logs can't see at all) while hashing and
-discarding the IP at ingestion instead of storing it - a stricter
-privacy posture than turning CloudFront logging on would have been.
+Use Sound Ferries GA4 Realtime for consenting visits and events. Use the
+linked Search Console for search impressions and clicks. For missing events,
+check the deployed measurement ID, consent and outgoing collection requests
+using the [GA4 verification steps](../features/google-analytics.md).
+CloudFront access logging remains off. The [old private event archive](../features/site-analytics.md)
+is historical only.
 
 ### What you can see today
 
@@ -350,22 +302,11 @@ matched-delivery contract and remains available for 14 days; inspect the
 delivery Lambda error first, then use SQS DLQ redrive to return it to the
 source queue after fixing the cause.
 
-### Historical note: the options this runbook used to weigh
-
-As of 2026-08-01 this section listed three options - CloudFront logs,
-a privacy-preserving counter, or leaving it alone - and recommended
-CloudFront logs with a copy change. Ryan instead asked for click
-tracking (which CloudFront logs can't provide at all) plus geography
-and a dashboard, so what got built (`docs/features/site-analytics.md`,
-ADR-0007) is closer in spirit to option 2 but considerably more capable
-- a first-party beacon rather than raw request logs, with the IP hashed
-and discarded at ingestion rather than ever stored. Kept here as
-context for why the pipeline looks the way it does, not as an open
-question anymore.
-
 ---
 
 ## History
+
+- 2026-12-27: Retired the custom visitor pipeline, dashboard and two alarms.
 
 - 2026-08-01: written after the July budget alert, with the two-budget
   discrepancy and the disabled access logging both surfaced as findings.

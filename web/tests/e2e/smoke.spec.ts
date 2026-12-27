@@ -177,7 +177,7 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
   // intercepts pointer events" at any timeout, which is the regression
   // this guards - a short deadline only adds load-flakiness on busy
   // runners.
-  await expect(page.getByTestId("consent-banner")).toBeVisible();
+  if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await page.locator('[class*="fab"]').first().click();
   await expect(page.getByRole("link", { name: /Sailing schedule/ })).toBeVisible();
 });

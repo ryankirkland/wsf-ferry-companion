@@ -101,7 +101,6 @@ export function PairPicker() {
         </label>
         <button
           className={styles.go}
-          data-analytics-label="trip-search-submit"
           onClick={go}
           disabled={to === ""}
         >

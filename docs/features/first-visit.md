@@ -37,7 +37,7 @@ Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
 origin, a trailing slash and no date. Riders can still share dated links.
-Robots advertises the sitemap. Administrative and account pages stay out
+Robots advertises the sitemap. Unsubscribe and account pages stay out
 of it. Search engines decide which pages appear.
 
 ## Launch checks
@@ -59,7 +59,7 @@ Each schedule exports its direction, Pacific time convention, alert and reverse
 links and BreadcrumbList before JavaScript runs. The same PAIRS list builds
 `/llms.txt`, a supplemental Markdown directory for tools that read plain text.
 Keep time-sensitive facts out of it. The crossing is simulated and the data
-for live pages may be unavailable. Account, unsubscribe and admin pages carry
+for live pages may be unavailable. Account and unsubscribe pages carry
 noindex. This is a discovery preference, never access control.
 
 The first-visit export test checks the sitemap, guide and HTML for every

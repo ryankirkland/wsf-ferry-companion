@@ -66,13 +66,12 @@ export function BoatFab({
     <>
       <div className={styles.dock}>
         <nav aria-label="Quick links" className={styles.quick}>
-          <Link href="/" aria-current={path === "/" ? "page" : undefined} data-analytics-label="nav-map">
+          <Link href="/" aria-current={path === "/" ? "page" : undefined}>
             <NavIcon name="map" />Map
           </Link>
           <Link
             href={path.startsWith("/trip") ? "/trip" : lastTrip}
             aria-current={path.startsWith("/trip") ? "page" : undefined}
-            data-analytics-label="nav-trip"
           >
             <NavIcon name="schedule" />Schedule
           </Link>
@@ -136,11 +135,11 @@ export function BoatFab({
           </details>
         ) : null}
         <nav className={styles.links}>
-          <Link href="/" data-analytics-label="nav-map" onClick={close}>
+          <Link href="/" onClick={close}>
             Live map
             <span>The Sound, right now</span>
           </Link>
-          <Link href="/trip" data-analytics-label="nav-trip" onClick={close}>
+          <Link href="/trip" onClick={close}>
             Sailing schedule
             <span>Next sailings, live status, fares</span>
           </Link>
@@ -150,15 +149,15 @@ export function BoatFab({
               <span>Straight to your crossing</span>
             </Link>
           )}
-          <Link href="/stats" data-analytics-label="nav-stats" onClick={close}>
+          <Link href="/stats" onClick={close}>
             On-time record
             <span>24 years of departures, by route and boat</span>
           </Link>
-          <Link href="/alerts" data-analytics-label="nav-alerts" onClick={close}>
+          <Link href="/alerts" onClick={close}>
             Ferry Alerts
             <span>Your crossing, your window, one email</span>
           </Link>
-          <Link href="/ambient" data-analytics-label="ambient-toggle" onClick={close}>
+          <Link href="/ambient" onClick={close}>
             Ambient mode
             <span>The Sound on a wall, all day</span>
           </Link>
@@ -167,12 +166,12 @@ export function BoatFab({
             <span>Bremerton to Seattle, simulated in 3D</span>
           </Link>
           {authUser ? (
-            <Link href="/account" data-analytics-label="nav-account" onClick={close}>
+            <Link href="/account" onClick={close}>
               Account
               <span>{authUser.includes("@") ? authUser : "Email and password"}</span>
             </Link>
           ) : (
-            <Link href="/account?next=/alerts" data-analytics-label="nav-account" onClick={close}>
+            <Link href="/account?next=/alerts" onClick={close}>
               Sign in
               <span>Create an account for ferry alerts</span>
             </Link>
@@ -204,7 +203,7 @@ function AlertsLink({ current, query = "" }: { current?: boolean; query?: string
       event.preventDefault();
       window.history.replaceState(null, "", href);
       window.scrollTo(0, 0);
-    } : undefined} aria-current={current ? "page" : undefined} data-analytics-label="nav-alerts">
+    } : undefined} aria-current={current ? "page" : undefined}>
       <NavIcon name="alerts" />Alerts
     </Link>
   );

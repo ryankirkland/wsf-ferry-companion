@@ -179,8 +179,6 @@ resource "aws_iam_role_policy" "scheduler" {
         aws_lambda_function.sync.arn,
         aws_lambda_function.capacity.arn,
         aws_lambda_function.stats.arn,
-        aws_lambda_function.events_stats.arn,
-        aws_lambda_function.events_probe.arn,
       ]
     }]
   })
