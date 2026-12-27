@@ -35,11 +35,11 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
   const walking = options.mode === "walk";
   const space = capacity && (capacity.cancelled || (!walking && hasDriveUpCount(capacity)))
     ? <DriveUpChip sailing={capacity} compact={!ticket} /> : null;
-  const showFares = ticket && walking && options.onFares && !capacity?.cancelled && sailing.loading_rule !== 2;
+  const showFares = ticket && options.onFares;
   const tomorrow = arrival !== null && soundDate(new Date(arrival)) !== soundDate(new Date(sailing.depart_ms));
-  const stamp = space && !capacity?.cancelled && options.stamp && (
-    <span className={options.stale ? styles.driveUpStale : board.caption}>
-      {options.stale ? "Stale · " : "As of "}{options.stamp}
+  const stamp = space && (
+    <span className={options.stale || !options.stamp ? styles.driveUpStale : board.caption}>
+      {options.stamp ? (options.stale ? "Stale · " : "As of ") : "Update time unknown"}{options.stamp}
     </span>
   );
   return (

@@ -340,6 +340,7 @@ test.describe("drive-up capacity", () => {
     // claim must be attributed rather than sit bare beside it.
     await page.route("**/data/capacity.json", (r) => {
       const doc = buildCapacity(baseMs);
+      doc.generated_at = new Date(baseMs - 45 * MIN).toISOString();
       doc.pairs[`${DEP}-${ARR}`]![0]!.cancelled = true;
       return r.fulfill(json(doc));
     });
@@ -349,6 +350,12 @@ test.describe("drive-up capacity", () => {
     const chip = rows.nth(0).getByTestId("drive-up");
     await expect(chip).toHaveText("Cancelled at the terminal");
     await expect(chip).toHaveAttribute("data-level", "cancelled");
+    await expect(rows.first()).toContainText(/Stale · .* [AP]M/);
+    await page.getByRole("button", { name: "Walking on" }).click();
+    await expect(chip).toHaveText("Cancelled at the terminal");
+    await expect(rows.first()).toContainText(/Stale · .* [AP]M/);
+    await page.getByRole("button", { name: "Fares", exact: true }).click({timeout: 3000});
+    await expect(page.getByTestId("fares-panel").locator("summary")).toBeFocused();
   });
 
   test("nothing on a card means the note says so, not an as-of stamp", async ({ page }) => {

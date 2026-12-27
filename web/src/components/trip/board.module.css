@@ -61,9 +61,9 @@
 .caption, .vessel { color: var(--ink-soft); font-size: .82rem; }
 .vessel { display: inline-block; padding: .22rem 0; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--card-line); }
 .vessel:hover { color: var(--accent); }
-.space { text-align: right; display: grid; align-content: center; line-height: 1.35; font-size: .83rem; }
+.space { text-align: right; display: grid; align-content: start; line-height: 1.55; font-size: .83rem; }
 .space .caption { font-size: .76rem; }
-.space strong { font-size: clamp(1rem, 5.5cqw, 1.25rem); letter-spacing: -.035em; }
+.space strong { line-height: 1.35; font-size: clamp(1rem, 5.5cqw, 1.25rem); letter-spacing: -.035em; }
 .foot, .fares {
   display: flex; align-items: center; justify-content: space-between; gap: .3rem;
   flex-wrap: wrap; width: 100%; min-height: 48px; padding: .5rem 0;

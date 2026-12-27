@@ -190,6 +190,10 @@ export function TripView({ slug }: { slug: string }) {
     panel.querySelector("summary")?.focus({ preventScroll: true });
     panel.scrollIntoView({ block: "start" });
   };
+  // Only offer passenger fares on the ticket if this sailing accepts
+  // walk-ons. Otherwise keep the route-level Fares action below the board.
+  const showTicketFares = !driving && !!trip.fares && !!next && next.sailing.loading_rule !== 2 &&
+    !(isToday && capacityBySailing.get(next.sailing.depart_ms)?.cancelled);
   const scene = (
     <TerminalWeather data={ticketData} dep={entry.dep} arr={entry.arr}
       sailing={next?.sailing} nowMs={now} />
@@ -235,7 +239,7 @@ export function TripView({ slug }: { slug: string }) {
                 featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
                 incomplete: !complete, stamp, stale: capacityView.stale, today: isToday,
                 hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpShown > 0,
-                onFares: trip.fares ? openFares : undefined,
+                onFares: showTicketFares ? openFares : undefined,
               }}
               crossingMin={crossingMin}
               capacity={isToday ? capacityBySailing : undefined}
@@ -248,7 +252,7 @@ export function TripView({ slug }: { slug: string }) {
         )}
 
         <div className={styles.routeActions}>
-          {trip.fares && (driving || !next || next.sailing.loading_rule === 2) && (
+          {trip.fares && !showTicketFares && (
             <button className={styles.swap} onClick={openFares}>Fares</button>
           )}
           {driving && !indexPair?.passenger_only && indexPair?.reservable && (

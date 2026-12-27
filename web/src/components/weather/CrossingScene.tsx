@@ -9,7 +9,7 @@ const palette = {
   dusk: ["#564d7b", "#ffbd82", "#886579", "#403e58", "#555471"],
   night: ["#09182f", "#465f86", "#263e60", "#122641", "#163554"],
 };
-const drops = Array.from({ length: 52 }, (_, i) => [i * 97 % 320, 29 + i * 43 % 47] as const);
+const drops = Array.from({ length: 52 }, (_, i) => [i * 97 % 320, 29 + (i * i * 7 + i * 43) % 47] as const);
 const trees = Array.from({ length: 31 }, (_, i) => {
   const y = 47 + (i * 11 % 13) + i * .57;
   return <path key={i} d={`M${i * 4} ${y}l-6 19h12z`} />;

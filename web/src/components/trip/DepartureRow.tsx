@@ -60,10 +60,11 @@ export function DepartureRow({
     // own time cell, and gone rows already say it all by fading - show
     // only what adds information.
     const clockForm = signal.headline === `Leaves at ${soundTimeShort(sailing.depart_ms)}`;
+    const later = onBoard && board.featured !== sailing;
     const status =
       signal.state === "gone"
         ? null
-        : clockForm
+        : clockForm || (later && signal.state === "comfortable")
           ? signal.detail
           : `${signal.headline}${signal.detail ? ` · ${signal.detail}` : ""}`;
     if (onBoard && signal.state === "no-signal") meta.push(<span key="status">No live signal</span>);

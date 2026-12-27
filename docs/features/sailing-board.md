@@ -20,7 +20,9 @@ fs.rider-mode:v1 in localStorage, shared across routes in the same browser.
 Storage failure leaves the switch usable on the current page. No account,
 server storage or analytics field is needed. Walking on replaces space
 counts with a shortcut to the published fare table when available.
-It hides vehicle reservations and retains terminal cancellation warnings.
+It hides vehicle reservations and retains terminal cancellation warnings
+with the feed timestamp or a missing-time warning. If the terminal reports
+a cancellation, fares remain available below the board.
 The switch changes presentation only. It never removes sailings.
 
 ## Illustration
