@@ -642,3 +642,41 @@ function thirdAvenue(add: District["add"]) {
   part(0, 0, 237, 23, 23, 12, 0x96948a, 0, 0.85);
   part(0, 0, 247, 1.52, 1.52, 12, stone, 0, 0.79);
 }
+
+// The narrow walks are independent mapped ways around Pier 56.
+// Each piling and deck uses the same datum as the adjoining shed.
+export function pier56Walk(
+  { anchored }: District,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  angle: number,
+) {
+  if (!(
+    (x === 21391 && z === -4812) ||
+    (x === 21371 && z === -4856) ||
+    (x === 21410 && z === -4855)
+  ))
+    return false;
+  const add = anchored(20700, -4500);
+  add(x, 2.83, z, w, 0.78, d, 0x796958, angle);
+  const spans = Math.ceil(w / 8);
+  for (let i = 0; i <= spans; i++) {
+    const u = (i / spans - 0.5) * (w - 1.5);
+    for (const side of [-1, 1]) {
+      const v = side * (d * 0.5 - 0.69);
+      add(
+        x + u * Math.cos(angle) - v * Math.sin(angle),
+        0.62,
+        z + v * Math.cos(angle) + u * Math.sin(angle),
+        0.85,
+        3.91,
+        0.85,
+        0x393635,
+        angle,
+      );
+    }
+  }
+  return true;
+}

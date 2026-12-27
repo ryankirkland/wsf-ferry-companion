@@ -1,4 +1,4 @@
-import { seattle } from "@/app/crossing/seattle";
+import { pier56Walk, seattle } from "@/app/crossing/seattle";
 import { pier58 } from "@/app/crossing/pier58";
 import { aquarium } from "@/app/crossing/aquarium";
 import { overlook } from "@/app/crossing/overlook";
@@ -691,4 +691,36 @@ test("Pier 56 crossbeams meet the underside of the deck and piles reach below wa
     expect(supports.some((m) => m.z < beam.z)).toBe(true);
     expect(supports.some((m) => m.z > beam.z)).toBe(true);
   }
+});
+
+test("mapped Pier 56 walks have a shared datum and submerged supports", () => {
+  let count = 0;
+  for (const [x, z, w, d, , pier, a] of geography.blocks as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ][]) {
+    if (!pier) continue;
+    const yard = boxes();
+    if (!pier56Walk(yard, x, z, w, d, a)) continue;
+    count++;
+    const { data } = yard;
+    expect(data.length).toBeGreaterThan(14);
+    for (let j = 0; j < data.length; j += 14) {
+      expect(data.slice(j + 12, j + 14)).toEqual([20700, -4500]);
+      if (j === 0) continue;
+      expect(data[j + 1]! - data[j + 4]! / 2).toBeLessThan(0);
+      expect(data[j + 1]! + data[j + 4]! / 2).toBeGreaterThanOrEqual(
+        data[1]! - data[4]! / 2,
+      );
+      expect(data[j + 1]! + data[j + 4]! / 2).toBeLessThan(
+        data[1]! + data[4]! / 2,
+      );
+    }
+  }
+  expect(count).toBe(3);
 });

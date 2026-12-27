@@ -11,7 +11,7 @@ import { terraces } from "./terraces";
 import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
-import { alaskanWay, seattle, westernAvenue } from "./seattle";
+import { alaskanWay, pier56Walk, seattle, westernAvenue } from "./seattle";
 import { bremerton, departure, yardSheds, conference } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
@@ -426,6 +426,7 @@ export function city(
       pier48(district, angle);
       continue;
     }
+    if (pier && pier56Walk(district, x, z, w, d, angle)) continue;
     if (pier) {
       if (w * d > 410) add(x, 3.08, z, w, 0.55, d, 0x575d5b, angle);
       add(x, 2, z, w, 1.6, d, 0x918b7f, angle);
