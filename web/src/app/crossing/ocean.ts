@@ -38,6 +38,13 @@ bool outsideWall(vec2 p){
           -41.*clamp((p.y-133.)/5.,0.,1.);
  return p.x>x-1.5&&p.x<140.;
 }
+// Pier 58 was rasterized as solid ground in the coarse shoreline.
+// Follow the seawall behind the habitat opening and the plaza.
+bool underPark(vec2 p){
+ if(p.x<21260.||p.x>21375.||p.y< -5032.||p.y> -4925.)return false;
+ float wall=21334.+(p.y+4985.)*(p.y< -4985.?37./47.:38./60.);
+ return p.x<wall;
+}
 // Height and its two partial derivatives share the same dispersive
 // modes. Nearby wavelengths beat in and out of phase along each fetch.
 vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
@@ -187,7 +194,7 @@ void main(){
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
   // Refract the short wave field through slower, crossing wind streaks.
   vec2 breeze=p*.021+vec2(.03,-.014)*time;
-  float coastDistance=shore(p);
+  float coastDistance=underPark(p)?-18.:shore(p);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
   vec2 upwind=vec2(.66,-.75);
@@ -278,12 +285,15 @@ void main(){
     vec3 seen=smoothstep(vec3(.4),vec3(3.),roofs);
     pier=max(seen.x,max(.76*seen.y,.41*seen.z))*smoothstep(0.,12.,clearance);
     scatter=mix(scatter,scatter*.095+vec2(.003,.009)*chop,pier);
+    // Short waves immediately below a pile see a much smaller
+    // reflection footprint than open water at the same eye distance.
+    scatter.y*=1.-.57*pier;
   }
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);
   float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier);
-  vec2 blur=vec2(.0007,.0031)*exp2(lod);
+  vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
@@ -291,9 +301,9 @@ void main(){
   // Short reflected paths retain individual panes, paint colours and
   // timber bands. Anisotropic ripples interrupt the vertical image
   // without averaging the wall and its shadow into the same grey.
-  float harbor=waterfront*max(pier,1.-smoothstep(25.,135.,-coastDistance));
+  float harbor=max(pier,waterfront*(1.-smoothstep(25.,135.,-coastDistance)));
   if(harbor>.01){
-    vec2 facet=uv+scatter*vec2(.21,.36)+vec2(.004,.029)*crossBand;
+    vec2 facet=uv+scatter*vec2(.21,.36)+vec2(.004,.029)*crossBand*(1.-.92*pier);
     vec4 quayImage=textureLod(mirror,facet,.48);
     float grey=dot(quayImage.rgb,vec3(.213,.715,.072));
     quayImage.rgb=clamp((quayImage.rgb-grey)*1.48+grey,vec3(0.),vec3(quayImage.a));
@@ -324,6 +334,7 @@ void main(){
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
+  if(underPark(p))beach=0.;
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);

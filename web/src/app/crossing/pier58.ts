@@ -25,6 +25,23 @@ export function pier58(
   const steel = 0x616664,
     stone = 0xc6bfb1,
     wood = 0x926746;
+  // The two faces match underPark() in the ocean and land shaders.
+  for (const [dx, dz] of [
+    [-37, -47],
+    [38, 60],
+  ] as const) {
+    add(
+      21334 + dx / 2,
+      1.22,
+      -4985 + dz / 2,
+      Math.hypot(dx, dz) + 0.23,
+      4.57,
+      1.12,
+      0x625e57,
+      Math.atan2(dz, dx),
+    );
+  }
+  add(21294.5, 1.22, -5032, 5.7, 4.57, 1.12, 0x625e57);
   extrude(
     walls,
     20700,
@@ -107,53 +124,48 @@ export function pier58(
   }
   // Slatted jelly bell, timber legs and play surface inside way 1417461575.
   add(21303.2, 3.556, -4996, 13.9, 0.06, 19, 0x4797b0);
-  for (let i = 0; i < 24; i++) {
-    const a = (i * Math.PI) / 12;
-    for (let j = 0; j < 4; j++) {
-      const r = [1.84, 1.77, 1.41, 0.78][j]!;
+  jellyBell(walls);
+  for (const x of [-0.82, 0.82]) {
+    for (const sign of [-1, 1]) {
       add(
-        21303 + r * Math.cos(a),
-        8.18 + j * 0.84,
-        -4996 + r * Math.sin(a),
-        0.25,
-        0.97,
-        0.215 * r,
-        0xe4ddc8,
-        a,
-        0,
-        0.18,
+        21303 + x,
+        5.73,
+        -4996 + 1.22 * sign,
+        0.38,
+        4.63,
+        0.33,
+        wood,
+        0.19 * sign,
+        -1,
       );
     }
-    if (i % 4 === 0)
-      add(
-        21303 + 1.09 * Math.cos(a),
-        5.7,
-        -4996 + 1.09 * Math.sin(a),
-        0.3,
-        4.37,
-        0.31,
-        wood,
-        a,
-      );
   }
-  for (let j = 0; j < 3; j++)
+  // Two bent timber arches straddle the climbing net.
+  for (let i = 0; i < 14; i++) {
+    const a = (Math.PI * (i + 0.5)) / 14;
+    const h = 2.49 * Math.sin(a),
+      z = -5003 + 2.49 * Math.cos(a);
+    for (const x of [21298, 21300.25]) {
+      add(x, 3.58 + h, z, 0.21, 0.61, 0.18, 0xd0ac7a, a, -1);
+      add(x, 3.58 + h * 0.5, z, 0.069, h, 0.064, 0x2a5556);
+    }
+    add(21299.125, 3.58 + h * 0.82, z, 2.35, 0.075, 0.095, 0x306863);
+  }
+  for (let j = 0; j < 6; j++)
     add(
       21303,
-      8.12 + j,
+      7.77 + j * 0.003,
       -4996,
-      3.14 - j * 0.66,
-      1.37,
-      3.14 - j * 0.66,
-      0x8f8780,
-      0,
-      0,
-      0.32,
+      4.94,
+      0.29,
+      1.33,
+      wood,
+      (j * Math.PI) / 6,
     );
-  add(21303, 7.83, -4996, 2.68, 0.32, 2.68, wood);
   add(21303, 5.76, -4992.7, 0.87, 0.68, 6.4, 0xc4c5bf, -0.7, -1);
   for (let i = 0; i < 7; i++)
     add(
-      21298 + 1.45 * i,
+      21301 + 1.24 * i,
       4.63,
       -5004,
       0.23,
@@ -161,4 +173,53 @@ export function pier58(
       0.25,
       0x478584,
     );
+}
+
+// Sweep open strips around the climbing bell. The section buffer
+// carries world positions and a common offshore elevation anchor.
+function jellyBell(mesh: number[]) {
+  const profile = [
+    [7.67, 2.42],
+    [8.33, 2.69],
+    [9.03, 2.63],
+    [9.94, 2.25],
+    [10.6, 1.65],
+    [11.03, 0.86],
+    [11.17, 0],
+  ] as const;
+  const pitch = (Math.PI * 2) / 36;
+  for (let i = 0; i < 36; i++) {
+    const a = i * pitch;
+    function vertex(index: number, side: number) {
+      const [y, r] = profile[index]!;
+      const angle = a + side * pitch * 0.39;
+      const shade = 0.78 + index * 0.04;
+      mesh.push(
+        21303 + r * Math.cos(angle),
+        y,
+        -4996 + r * Math.sin(angle),
+        0.96 * shade,
+        0.91 * shade,
+        0.82 * shade,
+        Math.cos(a),
+        Math.sin(a),
+        0,
+        -1,
+        11.17,
+        7.67,
+        20700,
+        -4500,
+      );
+    }
+    for (let j = 1; j < profile.length; j++) {
+      vertex(j - 1, -1);
+      vertex(j, -1);
+      vertex(j - 1, 1);
+      if (j < profile.length - 1) {
+        vertex(j - 1, 1);
+        vertex(j, -1);
+        vertex(j, 1);
+      }
+    }
+  }
 }
