@@ -217,7 +217,16 @@ void main(){
      // Pedestrian links meet the outer promenade to the east.
      if(park.x>9.&&park.x<34.&&abs(park.y)<46.){
        float link=abs(mod(park.y+18.44,36.88)-18.44);
-       c=mix(c,paving,1.-smoothstep(1.6,1.91,link));
+       // Bands of warm and gray pavers along the park edge, leaving
+       // a narrow planted strip against the seawall.
+       vec2 stones=park*vec2(1.7,2.26);
+       stones.x+=.5*mod(floor(stones.y),2.);
+       float tile=mix(n(floor(stones)+.5),.5,smoothstep(.28,1.,max(fwidth(stones.x),fwidth(stones.y))));
+       vec3 plaza=mix(vec3(.358,.371,.366),vec3(.644,.575,.487),tile)*(.83+.32*rocky);
+       float side=park.x+.095*park.y;
+       float edge=26.7+5.31*smoothstep(29.,42.,abs(park.y));
+       float walk=smoothstep(13.,15.,park.x)*(1.-smoothstep(edge-.4,edge,side));
+       c=mix(c,plaza,max(walk,1.-smoothstep(1.6,1.91,link)));
      }
    }
    // The moving sun map covers the ferry. Farther up the hill, cast

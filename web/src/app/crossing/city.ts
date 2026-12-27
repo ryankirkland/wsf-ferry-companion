@@ -173,15 +173,21 @@ void main(){
    float head=clamp(floor(dot(world.xz-vec2(-52.,42.),vec2(-12.,14.))/340.+.5),0.,4.);
    vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
    float radius=length(radial);
-   if(abs(world.y-3.21)<.003&&radius<9.5){
+   if(abs(world.y-3.193)<.021&&radius<10.7){
      vec2 path=mat2(14.,-12.,12.,14.)*radial/sqrt(340.);
      path.x/=1.+.42*path.y/8.9;
-     float arc=atan(path.y,path.x)*12.4;
+     float angle=atan(path.y,path.x);
+     // Advance faster around the broader end of the pool. Use
+     // 78 pavers per turn and wrap the cell IDs at the join.
+     float arc=(angle-.18*cos(angle))*12.414086;
      float course=length(path*vec2(1.,.846))*2.04;
      vec2 tile=vec2(arc+.5*mod(floor(course),2.),course);
      vec2 seam=abs(fract(tile)-.5);
-     c=mix(vec3(.53,.484,.421),vec3(.79,.716,.637),n(floor(tile)));
-     c*=1.-.34*smoothstep(.39,.49,max(seam.x,seam.y));
+     float footprint=max(fwidth(course),fwidth(arc));
+     float visible=1.-smoothstep(.27,.95,footprint);
+     float stone=n(vec2(mod(floor(tile.x),78.),floor(tile.y))+.5);
+     c=mix(vec3(.424,.434,.435),vec3(.741,.716,.683),mix(.5,stone,visible));
+     c*=1.-mix(.036,.19*smoothstep(.39,.49,max(seam.x,seam.y)),visible);
    }else if(abs(world.y-3.37)<.003&&radius<8.2){
      float ripple=sin(radius*9.-time*4.1+wear*6.);
      ripple=.39*ripple+.61*(2.*n(radial*4.+time*.71)-1.);

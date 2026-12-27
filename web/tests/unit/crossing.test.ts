@@ -903,7 +903,7 @@ test("Harborside trees clear all five fountain basins and stand on raised beds",
     mesh: number[] = [],
     plants: number[] = [];
   fountainPark(district, mesh, plants);
-  expect(plants.length).toBe(27 * 4 * 4);
+  expect(plants.length).toBe((27 * 4 + 5 * 3) * 4);
   const sculptures = new Set<number>();
   for (let j = 0; j < mesh.length; j += 14)
     if (mesh[j + 9] === 8) sculptures.add(mesh[j + 8]!);

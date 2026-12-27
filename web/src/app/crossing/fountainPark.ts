@@ -125,4 +125,55 @@ export function fountainPark(
       add(cx, 2.63, cz, 12.6, 1.13, 6.7, 0xad9f8d, Math.atan2(s, c));
     }
   }
+  // The garden strip narrows towards the shipyard. Leave a paved
+  // break at each crosswalk and keep the furniture off the seawall.
+  const angle = Math.atan2(s, c);
+  for (const [u, v, length] of [
+    [24.8, -26, 7.1],
+    [21, -14, 5.4],
+    [25.7, -8, 4.3],
+    [23.9, 11, 8.7],
+    [20.4, 25, 6.4],
+  ] as const) {
+    const x = -76 + c * u - s * v,
+      z = 70 + s * u + c * v;
+    add(x, 2.76, z, 3.09, 1.19, length, 0xa09480, angle);
+    add(x, 3.38, z, 2.74, 0.14, length - 0.35, 0x474834, angle);
+    plants.push(x, z, 3.45, 5.75 + 1.94 * Math.cos(v));
+    for (const end of [-1, 1]) {
+      const along = end * (length * 0.5 - 0.83);
+      plants.push(
+        x - s * along,
+        z + c * along,
+        3.45,
+        1.83 + 0.3 * Math.sin(end * v),
+      );
+    }
+    for (const sign of [-1, 1]) {
+      const along = sign * 0.91;
+      add(
+        x - 1.78 * c - s * along,
+        3.12,
+        z - 1.78 * s + c * along,
+        0.54,
+        0.83,
+        0.13,
+        0x484446,
+        angle,
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const edge = 1.58 + i * 0.13;
+      add(
+        x - edge * c,
+        3.58,
+        z - edge * s,
+        0.112,
+        0.104,
+        2.57,
+        0x916146,
+        angle,
+      );
+    }
+  }
 }
