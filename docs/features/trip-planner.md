@@ -242,3 +242,8 @@ grammar (`%%MS±n%%`), so every signal band renders at once in dev and in
 ## Returning to a crossing
 
 The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or Change route opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens and focuses the fare disclosure.
+
+Date selection updates the in-memory link immediately and uses the native
+History API integrated with Next's useSearchParams. The static page does
+not need a route fetch for a different day. This avoids a navigation race
+when riders select a date and immediately leave for Alerts.

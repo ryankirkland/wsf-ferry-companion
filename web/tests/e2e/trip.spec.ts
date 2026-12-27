@@ -449,9 +449,14 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   const fares = page.getByTestId("fares-panel").locator("summary");
   await expect(fares).toBeFocused();
   await expect(fares).toBeInViewport();
-  await page.getByRole("tab", { name: "Tomorrow" }).click();
   const tomorrow = shiftYmd(soundToday(), 1);
-  await expect(page).toHaveURL(new RegExp(`date=${tomorrow}`));
+  // Switch immediately, without waiting for a URL change. Slow static
+  // route requests used to let the second tap interrupt the date change.
+  await page.route("**/trip/**/*.txt*", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  await page.getByRole("tab", { name: "Tomorrow" }).click();
   await tabs.getByText("Alerts").click();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);

@@ -368,3 +368,11 @@ from an opaque framebuffer into an RGBA texture failed. Match the copy
 format to the canvas (RGB for this opaque renderer). Exercise the larger
 rendering tier in browser tests and check WebGL errors after drawing.
 A small test viewport can skip the entire postprocessing pass.
+
+## Rapid tab switches on static pages
+
+The dated trip test originally waited for the new URL before opening Alerts.
+On the live site an immediate second tap sometimes forced a document load,
+discarding in-memory trip state. Delaying the static route response and
+removing the test's wait reproduced it locally. For a client-only parameter,
+update history directly and test the second tap without an artificial pause.
