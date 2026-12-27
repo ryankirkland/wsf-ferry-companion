@@ -101,11 +101,34 @@ export function passengerFloat(add: Add) {
   }
   // The waiting room is offset from the public walk. Leave a clear
   // path along the outer apron to the gate at u=-15.35.
-  place(-17, -10, 5.02, 30, 9, 4.07, 0x81939a, 2);
+  place(-17, -10, 5.02, 30, 9, 4.07, 0x81939a, 5);
   place(-17, -10, 7.15, 32, 10, 0.36, ivory);
   place(-17, -10, 7.96, 32, 10.3, 1.41, 0x396075, 0, -0.97);
-  for (let j = -7; j <= 7; j++)
-    place(-17 + j * 2, -14.57, 5.03, 0.14, 0.22, 4.08, ivory);
+  // Match the glazing pitch of the terminal room. Projecting
+  // columns, sill and transom frame the recessed queue on each end.
+  for (const side of [-1, 1]) {
+    for (let j = -2; j <= 2; j++) {
+      place(-17 + j * 5.77, -10 + side * 4.56, 5.03, 0.17, 0.26, 4.08, ivory);
+    }
+    const x = -17 + side * 15.04;
+    for (let j = -1; j <= 1; j++)
+      place(x, -10 + j * 2.885, 5.03, 0.26, 0.16, 4.08, ivory);
+    for (const y of [3.31, 5.97]) {
+      place(-17, -10 + side * 4.56, y, 30.16, 0.21, 0.14, beam);
+      place(x, -10, y, 0.23, 9.18, 0.14, beam);
+    }
+    place(-17, -10 + side * 4.56, 3.14, 30.2, 0.32, 0.29, ivory);
+    place(x, -10, 3.14, 0.32, 9.21, 0.29, ivory);
+    // Rubber rubbing strip and timber fender shoes.
+    for (let i = 0; i < 6; i++) {
+      const u = -40 + i * 10;
+      place(u + side * 0.41, -22.54, 2.1, 0.18, 0.19, 3.87, 0x292b2b);
+      for (const y of [1.48, 3.97])
+        place(u + side * 0.41, -22.66, y, 0.12, 0.08, 0.12, 0x828077);
+    }
+  }
+  for (let j = 0; j < 16; j++)
+    place(-32 + j * 2, -10, 7.28, 0.095, 10.52, 0.13, beam);
   place(6, 0, 6.52, 104, 7.2, 0.31, ivory);
   place(6, 0, 7.24, 104, 7.31, 1.22, 0x416374, 0, -0.98);
   for (const u of [-17.4, -13.3]) {
