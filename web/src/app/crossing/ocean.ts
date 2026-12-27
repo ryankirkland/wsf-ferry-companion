@@ -250,10 +250,23 @@ void main(){
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
   scatter+=waterfront*vec2(.013,.034)*crossBand;
+  // The shoreline mask ends at dry land. At overwater piers, use
+  // the roof atlas to estimate the short path from wave to facade.
+  float pier=0.;
+  if((length(p-vec2(80.,-150.))<580.||
+      (abs(p.x-21440.)<450.&&abs(p.y+4750.)<810.))&&clearance>0.){
+    vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
+    vec3 roofs=vec3(rooftop(district(p+along*5.)),
+                    rooftop(district(p+along*14.)),
+                    rooftop(district(p+along*28.)));
+    vec3 seen=smoothstep(vec3(.4),vec3(3.),roofs);
+    pier=max(seen.x,max(.76*seen.y,.41*seen.z))*smoothstep(0.,12.,clearance);
+    scatter=mix(scatter,scatter*.095+vec2(.003,.009)*chop,pier);
+  }
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);
-  float lod=.48+1.44*rough+.64*reach-.92*waterfront;
+  float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier);
   vec2 blur=vec2(.0007,.0031)*exp2(lod);
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;
@@ -261,7 +274,7 @@ void main(){
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
   // Preserve contact reflections at both the hull and the shoreline.
   float separation=min(clearance,-coastDistance);
-  reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation));
+  reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation)*(1.-pier));
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
@@ -271,7 +284,7 @@ void main(){
   body*=.66+.38*n(p*.009+time*.016);
   body=mix(body,vec3(.088,.224,.215),.31*sheltered);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+waterfront*.16*land.a));
+  c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+(waterfront*.16+pier*.32)*land.a));
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);
