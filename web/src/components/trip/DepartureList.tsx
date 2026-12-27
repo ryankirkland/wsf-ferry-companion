@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CapacitySailing } from "@/lib/stats/types";
 import type { GhostCancel } from "@/lib/trip/day";
 import type { Signal } from "@/lib/trip/signal";
 import type { AlertItem, Sailing } from "@/lib/trip/types";
 import { CancelledSlotRow } from "./CancelledSlotRow";
+import type { BoardOptions } from "./SailingBoard";
 import { DepartureRow } from "./DepartureRow";
 import styles from "./trip.module.css";
 
@@ -34,7 +35,9 @@ export function DepartureList({
   alertForGhost,
   nowMs,
   routePassengerOnly = false,
+  board,
 }: {
+  board?: BoardOptions;
   items: DepartureItem[];
   nextIndex: number;
   crossingMin: number | null;
@@ -52,6 +55,7 @@ export function DepartureList({
   /** routedetails' whole-route flag; each row also reads its own LoadingRule. */
   routePassengerOnly?: boolean;
 }) {
+  const list = useRef<HTMLUListElement>(null);
   const [showEarlier, setShowEarlier] = useState(false);
   // An upcoming cancellation may precede the next operating sailing.
   // Collapse only the past so a rider can still find their cancelled boat.
@@ -60,7 +64,6 @@ export function DepartureList({
   );
   const start = firstCancellation < 0 ? nextIndex : Math.min(nextIndex, firstCancellation);
   const cut = showEarlier ? 0 : Math.max(0, start);
-  const hidden = items.slice(0, cut);
   const visible = items.slice(cut);
   const firstVisibleMs = visible[0]?.sailing.depart_ms ?? Infinity;
   const ghostShown = (g: GhostCancel) =>
@@ -70,23 +73,28 @@ export function DepartureList({
     ...ghosts.filter(ghostShown).map((ghost): Row => ({ kind: "ghost", ghost })),
   ].sort((a, b) => rowMs(a) - rowMs(b));
 
+  const earlier = start > 0 && (
+    <button className={styles.earlier} onClick={() => {
+        setShowEarlier(!showEarlier);
+        if (board) {
+          requestAnimationFrame(() => {
+            list.current?.focus({ preventScroll: true });
+            list.current?.scrollIntoView({ block: "start" });
+          });
+        }
+      }}>
+      {showEarlier ? "Hide earlier sailings" : `Show ${start} earlier sailing${start === 1 ? "" : "s"}`}
+    </button>
+  );
   return (
     <div>
-      {hidden.length > 0 && (
-        <button className={styles.earlier} onClick={() => setShowEarlier(true)}>
-          Show {hidden.length} earlier sailing{hidden.length === 1 ? "" : "s"}
-        </button>
-      )}
-      {showEarlier && hidden.length === 0 && cut === 0 && items.length > 0 && (
-        <button className={styles.earlier} onClick={() => setShowEarlier(false)}>
-          Hide earlier sailings
-        </button>
-      )}
-      <ul className={styles.list} data-testid="departures">
+      {(!board || showEarlier) && earlier}
+      <ul ref={list} tabIndex={board ? -1 : undefined} className={styles.list} data-testid="departures">
         {rows.map((row) =>
           row.kind === "sailing" ? (
             <DepartureRow
               key={`${row.item.sailing.vessel_id}-${row.item.sailing.depart_ms}`}
+              board={board}
               sailing={row.item.sailing}
               signal={row.item.signal}
               cancelledReason={row.item.cancelledReason}
@@ -105,6 +113,7 @@ export function DepartureList({
           ),
         )}
       </ul>
+      {board && !showEarlier && earlier}
     </div>
   );
 }

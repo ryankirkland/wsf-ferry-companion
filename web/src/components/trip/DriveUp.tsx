@@ -48,7 +48,7 @@ export function hasDriveUpCount(sailing: CapacitySailing | null | undefined): bo
 /** The drive-up reading for one departure, or null when WSF has published
  * none for it - silence is better than "not published" on every card, and
  * the note under the list explains the absence once. */
-export function DriveUpChip({ sailing }: { sailing: CapacitySailing }) {
+export function DriveUpChip({ sailing, compact = false }: { sailing: CapacitySailing; compact?: boolean }) {
   // The terminal feed carries its own IsCancelled, which can move before the
   // schedule's adjustments do. It is a claim from a different source than the
   // row's signal pill, so it says where it comes from rather than sitting
@@ -78,7 +78,12 @@ export function DriveUpChip({ sailing }: { sailing: CapacitySailing }) {
       data-level={sailing.level ?? "unknown"}
     >
       {spaces.full ? (
-        "Drive-up full"
+        compact ? "Full" : "Drive-up full"
+      ) : compact ? (
+        <>
+          <strong>{sailing.drive_up} left</strong>
+          {word && <span className={styles.levelWord}>{word}</span>}
+        </>
       ) : (
         <>
           <strong>{sailing.drive_up}</strong> drive-up{" "}
@@ -141,7 +146,8 @@ export function DriveUpNote({
     view.asOfMs !== null ? soundStamp(new Date(view.asOfMs).toISOString(), new Date(nowMs)) : null;
 
   return (
-    <p className={styles.driveUpNote} data-testid="capacity-note">
+    <details className={styles.driveUpNote} data-testid="capacity-note">
+      <summary>How drive-up space works</summary>
       {stamp && (
         <span className={view.stale ? styles.driveUpStale : undefined}>
           {view.stale
@@ -151,6 +157,6 @@ export function DriveUpNote({
       )}
       Spaces left for vehicles without a reservation. Reserved spaces are a separate pool that WSF
       does not publish here.
-    </p>
+    </details>
   );
 }

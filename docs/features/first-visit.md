@@ -11,7 +11,8 @@ in a popover. Wide screens retain the rail or boat menu.
 ## Quick tour
 
 The first map visit offers a three-step guide covering schedules, finding
-a boat and disruption alerts. Starting is optional. Each step links to
+a boat and disruption alerts. The schedule step introduces the rider
+mode, date picker and return direction. Starting is optional. Each step links to
 the relevant task. Skipping, following a link, pressing Escape or finishing
 remembers one local flag, `fs.tour-seen:v1`. If local storage is unavailable
 the current page still works and the offer can return after reload.

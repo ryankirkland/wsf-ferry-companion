@@ -218,6 +218,7 @@ test("trip page answers run-or-relax with live signals", async ({ page }) => {
   await expect(page.getByText(/Fares for travel \d{4}-\d{2}-\d{2}, retrieved/)).toBeVisible();
 
   // Date strip: exactly the published 14-day horizon.
+  await page.getByTestId("travel-date").click();
   const chips = page.getByTestId("date-strip").getByRole("tab");
   await expect(chips).toHaveCount(14);
   await expect(chips.first()).toHaveText("Today");
@@ -386,10 +387,12 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   await interceptTripData(page, Date.now());
   const tomorrow = shiftYmd(soundToday(), 1);
   await page.goto(`/trip/${SLUG}/`);
+  await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await page.getByRole("link", { name: /⇄ Bainbridge/ }).click();
   await expect(page).toHaveURL(new RegExp(`bainbridge-island-seattle/?[?]date=${tomorrow}`));
   await page.reload();
+  await page.getByTestId("travel-date").click();
   await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected","true");
 });
 
@@ -456,11 +459,13 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
     await new Promise((resolve) => setTimeout(resolve, 300));
     await route.continue();
   });
+  await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await tabs.getByText("Alerts").click();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);
   await schedule.click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));
+  await page.getByTestId("travel-date").click();
   await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected", "true");
 });

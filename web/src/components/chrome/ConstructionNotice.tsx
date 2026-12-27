@@ -9,7 +9,7 @@ import styles from "./guide.module.css";
 const steps = [
   {
     title: "Find your next ferry",
-    text: "Open Schedule and choose your departure and destination. The first card shows the next boat. Pick a date above the list to plan ahead. Swap directions for the return trip.",
+    text: "Open Schedule and choose your departure and destination. Choose Driving or Walking on. Tap the date to plan ahead, or Swap for the return trip.",
     link: "Choose a crossing",
     href: "/trip",
   },

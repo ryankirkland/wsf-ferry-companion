@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-// F6 weather surfaces: the trip h1's per-terminal chips (both ends at
+// F6 weather surfaces: the ticket's per-terminal conditions (both ends at
 // the viewed sailing's hour, AQI included) and the map terminals'
 // icon+temp chips.
 // The weather doc is route-fulfilled from the committed fixture template,
@@ -33,7 +33,7 @@ async function interceptWeather(page: Page) {
   );
 }
 
-test("the h1's terminal names wear their weather, with the EPA-colored AQI", async ({ page }) => {
+test("terminal conditions expand to reveal EPA-labeled AQI without a sailing", async ({ page }) => {
   await interceptWeather(page);
   // Trip data 404s: the chips must still render on today's "now" hour.
   await page.route("**/data/pairs/**", (r) => r.fulfill({ status: 404, body: "" }));
@@ -44,18 +44,12 @@ test("the h1's terminal names wear their weather, with the EPA-colored AQI", asy
   await page.route("**/data/fleet.json", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/trip/seattle-bainbridge-island/");
 
-  // The weather is worn by the h1 itself - a chip beside each terminal
-  // name, no separate section.
-  const h1 = page.getByRole("heading", { level: 1 });
-  await expect(page.getByTestId("wx-Seattle")).toBeVisible();
-  await expect(h1).toContainText("°");
-  // The fixture pins Seattle at AQI 54 Moderate - category name always
-  // rides with the color.
-  await expect(h1).toContainText("AQI 54 Moderate");
-  // The fixture deliberately starts Bainbridge's hours 60 min out, so
-  // "now" sits outside its horizon: the honest answer is a bare name
-  // (the old strip printed a "no forecast" row here; the h1 placement
-  // renders nothing instead).
+  const weather = page.getByTestId("wx-Seattle");
+  await expect(weather).toBeVisible();
+  await expect(weather).toContainText("°F");
+  await weather.click();
+  await expect(page.getByText("Current AQI 54 Moderate")).toBeVisible();
+  // The opposite terminal starts outside the published forecast.
   await expect(page.getByTestId("wx-Bainbridge Island")).toHaveCount(0);
 });
 
@@ -76,10 +70,11 @@ test("an AQI older than 3 h is withdrawn while the forecast stays", async ({ pag
   }
   await page.goto("/trip/seattle-bainbridge-island/");
 
-  const h1 = page.getByRole("heading", { level: 1 });
-  await expect(page.getByTestId("wx-Seattle")).toBeVisible();
-  await expect(h1).toContainText("°");
-  await expect(h1).not.toContainText("AQI");
+  const weather = page.getByTestId("wx-Seattle");
+  await expect(weather).toContainText("°F");
+  await weather.click();
+  await expect(page.getByText("Current forecast")).toBeVisible();
+  await expect(page.getByText(/Current AQI/)).toHaveCount(0);
 });
 
 test("weather absent means bare terminal names, not a broken h1", async ({ page }) => {

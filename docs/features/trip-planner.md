@@ -127,16 +127,12 @@ GENERATED from the live index by `tools/fixtures/build-trip-fixture.mjs`;
 a vitest drift test compares it against the checked-in index fixture - WSF
 adding/dropping a pair fails CI and the regeneration script is the fix.
 
-Page anatomy: pair header (h1 with each terminal's weather chip under
-its own name - see weather.md; a wrapping action row: swap link, "Reserve a
-vehicle spot" linking WSF's Save A Spot on reservable routes, "Get
-alerts") -> Pacific date and 14-day picker -> route-matched alert banner (the same-day-truth surface) ->
-answer line ("Next boat:
-5:30 PM - leaves in 42 min · Wenatchee is at the dock") -> departures with
-signal pills and today's live drive-up space on the card itself (earlier
-sailings collapsed; the F5 join and its honesty rules live in
-docs/features/stats.md) -> collapsible fares panel
-(basic 13 default, honest effective label).
+The [sailing board](sailing-board.md) replaces the separate answer line.
+Its route heading links to the picker. Open the date to see the 14-day
+window. The rider switch controls space counts and fare access.
+The next ticket and compact rows share one ordered list, including
+cancellations. Route alerts, reservations, fares and reliability use
+the same underlying sources as before.
 
 The [terminal directory](first-visit.md) links every direction. The selected
 date survives reversal. Out-of-range dates fall back to today with a note.
@@ -155,8 +151,8 @@ drawer (live map, sailing schedule, "your run", on-time record, Ferry
 Alerts, ambient, account) now renders on every page except /ambient;
 wide screens additionally get a persistent SideNav rail, and non-map
 mastheads lead with "Back to map" instead of the wordmark. Coaching
-words ("relax", "keep moving") are gone from the answer line - the
-countdown and tone color carry the judgment. Signal pills mark only states that
+words ("relax", "keep moving") are gone from the ticket - the
+countdown and tone color carry the judgment. On the vessel card, signal pills mark only states that
 demand a glance (boarding, leaving now, running late, departed/gone,
 no-signal); tight/comfortable rows let the countdown speak for itself
 (Ryan's call, 2026-07-29).
@@ -241,7 +237,7 @@ grammar (`%%MS±n%%`), so every signal band renders at once in dev and in
 
 ## Returning to a crossing
 
-The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or Change route opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens and focuses the fare disclosure.
+The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or tapping the route heading opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens and focuses the fare disclosure.
 
 Date selection updates the in-memory link immediately and uses the native
 History API integrated with Next's useSearchParams. The static page does
