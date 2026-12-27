@@ -99,7 +99,10 @@ test.describe("retina presentation", () => {
         return viewport.call(this, x, y, w, h);
       };
     });
-    await page.goto("/crossing/?t=88&v=2");
+    // Exercise the same adaptive renderer on open water. Rendering
+    // the full terminal on every warmup frame can exhaust the software
+    // GPU timeout before the first low-resolution frame reaches the screen.
+    await page.goto("/crossing/?t=2900&v=2");
     if (
       !(await page.evaluate(
         () => !!document.createElement("canvas").getContext("webgl2"),

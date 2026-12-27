@@ -1,3 +1,4 @@
+import { uphillBlocks } from "./uphill";
 import { serviceRoof } from "./roofscape";
 import { spanFinish } from "./spanFinish";
 import { fountainPark } from "./fountainPark";
@@ -110,7 +111,7 @@ void main(){
    p.xz=mat2(c,s,-s,c)*(p.xz+vec2(radius,shape.z));
  }else if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
  else p.xz=mat2(c,s,-s,c)*p.xz;
- float y=max(0.,elevation(foundation,shore(foundation)));
+ float y=max(0.,streetGrade(foundation));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
@@ -915,6 +916,7 @@ export function city(
   aquarium(district, plantings);
   overlook(district, plantings);
   unionStreet(district, plantings);
+  uphillBlocks(district, plantings);
   // Street trees on the east sidewalk. Leave the bridge and marked
   // crossings clear, and vary the crown sizes along each block.
   for (const z of [
