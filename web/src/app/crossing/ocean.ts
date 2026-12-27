@@ -307,17 +307,17 @@ void main(){
             (1.-smoothstep(900.,2050.,-coastDistance));
   if(bay>.001){
     vec2 ripple=vec2(.017,.14)*(crossBand+chop*.28+longBand*.65);
-    vec2 sampleAt=mid+ripple;
-    vec4 broken=textureLod(mirror,sampleAt,2.55);
+    vec2 sampleAt=mix(mid,uv,.56)+ripple*.77;
+    vec4 broken=textureLod(mirror,sampleAt,1.42);
     float grey=dot(broken.rgb,vec3(.213,.715,.072));
-    broken.rgb=clamp((broken.rgb-grey)*1.57+grey,vec3(0.),vec3(broken.a));
+    broken.rgb=clamp((broken.rgb-grey)*1.86+grey,vec3(0.),vec3(broken.a));
     // Broad sky light fills the dark facets of the distant image.
     // Preserve the chroma of individual walls as their contrast falls.
     float light=dot(reflected,vec3(.213,.715,.072));
-    broken.rgb+=.53*max(0.,light*broken.a-grey);
+    broken.rgb+=.19*max(0.,light*broken.a-grey);
     land=mix(land,broken,.74*bay);
   }
-  reflected+=(land.rgb-reflected*land.a)*(contact+.49*bay);
+  reflected+=(land.rgb-reflected*land.a)*(contact+.87*bay);
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
@@ -328,7 +328,7 @@ void main(){
   body=mix(body,vec3(.088,.224,.215),.31*sheltered);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
-      (waterfront*.16+pier*.32+harbor*.32)*land.a));
+      (waterfront*.21+pier*.32+harbor*.32+bay*.23)*land.a));
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);

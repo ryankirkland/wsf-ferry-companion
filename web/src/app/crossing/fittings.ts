@@ -305,25 +305,67 @@ export function rescueLaunch({ loft, rod, plate }: Yard, side: number) {
 // Two clips carry the buoy on the outboard face of the rail.
 // The grab line droops between the four retroreflective bands.
 export function lifeRing(
-  { rod }: Yard,
+  { rod, quad }: Yard,
   end: number,
   x: number,
   z: number,
   slope: number,
 ) {
   const cos = 1 / Math.hypot(1, slope);
-  function point(
-    a: number,
-    r: number,
+  // Keep the carrier inboard of the buoy. The sign faces back
+  // toward the passenger walkway on both ends of the ship.
+  function local(
+    u: number,
+    v: number,
     offset: number,
   ): [number, number, number] {
-    const u = r * Math.cos(a);
     return [
       x + cos * (u - offset * slope),
-      9.63 + r * Math.sin(a),
+      9.63 + v,
       end * (z + cos * (u * slope + offset)),
     ];
   }
+  const point = (a: number, r: number, offset: number) =>
+    local(r * Math.cos(a), r * Math.sin(a), offset);
+  for (const sign of [-1, 1]) {
+    const u = sign * 0.463;
+    rod(local(u, -0.38, -0.033), local(u, 0.59, -0.033), 0.023, green, 8);
+    for (const h of [-0.35, 0.34]) {
+      rod(local(u, h, -0.033), local(0, h, -0.033), 0.019, green, 8);
+      rod(local(u, h, -0.065), local(u, h, 0.025), 0.014, metal, 8);
+    }
+    rod(
+      local(0, sign * 0.09, -0.069),
+      local(sign * 0.318, sign * 0.34, -0.033),
+      0.018,
+      green,
+    );
+    rod(
+      local(0, sign * 0.09, -0.069),
+      local(-sign * 0.318, sign * 0.34, -0.033),
+      0.018,
+      green,
+    );
+  }
+  function panel(w: number, h: number, depth: number, paint: number) {
+    const u = w * end;
+    quad(
+      local(-u, -h, depth),
+      local(-u, h, depth),
+      local(u, h, depth),
+      local(u, -h, depth),
+      paint,
+    );
+  }
+  panel(0.127, 0.104, -0.078, white);
+  panel(0.098, 0.077, -0.081, green);
+  for (let i = 0; i < 18; i++)
+    rod(
+      point((i * Math.PI) / 9, 0.052, -0.088),
+      point(((i + 1) * Math.PI) / 9, 0.052, -0.088),
+      0.009,
+      white,
+    );
   for (let i = 0; i < 48; i++) {
     const a = (i * Math.PI) / 24,
       b = ((i + 1) * Math.PI) / 24;
