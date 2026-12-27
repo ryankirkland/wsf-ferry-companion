@@ -1,3 +1,4 @@
+import { stones } from "./stones";
 import { unionMarkings } from "./unionStreet";
 import { avenueFrame } from "./alaskan";
 import { canyonLight, roofProjection } from "./skyline";
@@ -76,6 +77,10 @@ float bankLevel(vec2 p,float d){
    float plot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
    float bluff=smoothstep(.37,.76,n(p*.039)*.68+.32*n(p*.011));
    detailHeight+=bluff*2.53*smoothstep(1.,10.,d)*(1.-smoothstep(12.,30.,d));
+   // Shallow beaches roll up to a steeper scarp. Retain the same
+   // triangle interpolation for roots, shoreline stones and shadows.
+   float shelf=(1.-bluff)*smoothstep(-1.,4.,d)*(1.-smoothstep(10.,20.,d));
+   detailHeight=mix(detailHeight,.035*d-.14*min(10.,d),shelf);
    detailHeight*=1.-smoothstep(.16,.82,plot);
  }
  return elevation(p,d)+(inTown(p)?0.:detailHeight);
@@ -123,7 +128,8 @@ const ground =
   pier57 +
   `
 ${avenueFrame}
-uniform sampler2D lots;
+uniform sampler2D lots,rockContact;
+uniform vec2 stoneCenter;
 in vec3 world;
 ${unionMarkings}
 centroid in vec3 detail;
@@ -155,6 +161,10 @@ void main(){
    float cover=smoothstep(.19,.63,n(p*.037)+.32*(rocky-.5));
    float lip=smoothstep(2.,13.,d+4.*rocky-4.*gravel);
    c=mix(c,trees*(.5+.69*rocky),lip*cover*(1.-smoothstep(19.,44.,d))*.92);
+   if(d<26.&&distance(p,eye.xz)<730.){
+     float contact=textureLod(rockContact,(p-stoneCenter)/1664.+.5,0.).r;
+     c*=1.-.64*contact*(1.-smoothstep(470.,730.,distance(p,eye.xz)));
+   }
    // Outside the ferry shadow map, sample the developed lot in
    // the direction of the sun at the height of a wall and a ridge.
    vec2 yard=(p+vec2(4000,12000))/vec2(32768,16384);
@@ -244,6 +254,31 @@ void main(){
  }
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
+ // Dense ground cover occurs in pockets along the upper beach.
+ // Skip open water and inland cells before sampling the parcel map.
+ if(stepSize<6.){
+   if(p.x<800.||p.x>12500.||d<4.||d>29.||dist>672.){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+   float growth=n(p*.046)*.65+n(p*.117)*.35;
+   float lot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+   if(lot>.69||growth<.38||d<14.-growth*9.+2.1*seed){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+   vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
+   vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
+   float h=(1.12+3.29*seed)*smoothstep(.37,.68,growth)*(1.-smoothstep(485.,672.,dist));
+   // Limit shear across a clump on a steep bank. Embed the
+   // downhill edge while keeping each crown roughly upright.
+   vec2 foot=p+axis.xz*(uv.x-.5)*h*(.97+.59*n(p*.41));
+   float root=bankRoot(p);
+   float slope=clamp(bankRoot(foot)-root,-.22*h,.22*h);
+   world=vec3(foot.x,root+slope*(1.-uv.y)+h*(uv.y-.18),foot.y);
+   exposure=.69+.44*growth;
+   detail=vec3(uv,seed>.68?-seed:-2.-seed);
+   gl_Position=project(world);
+   return;
+ }
  float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
@@ -395,8 +430,10 @@ export function forest(
   device: Gpu,
   blocks: number[][],
   plantings: number[],
+  coastField: Uint8Array,
 ) {
   clearings(device, blocks);
+  const rocks = stones(gl, device, coastField, relief);
   canopy(gl, device);
   const land = device.program(bank, ground),
     trees = device.program(conifer, needles),
@@ -424,6 +461,7 @@ export function forest(
   const full = grid(256),
     light = grid(64);
   const levels = [
+    [4, 352],
     [8, 380],
     [19, 466],
     [45, 336],
@@ -454,7 +492,10 @@ export function forest(
   });
   function draw(apply: Apply, view: Frustum, reduced: boolean) {
     const { x, z } = view;
+    rocks.prepare(x, z);
     const u = apply(land);
+    gl.uniform2f(u.stoneCenter!, rocks.centerX, rocks.centerZ);
+    gl.uniform1i(u.rockContact!, 13);
     gl.uniform1i(u.roofDepth!, 8);
     gl.uniform1i(u.lots ?? null, 6);
     const scale = reduced ? 4 : 1;
@@ -471,6 +512,7 @@ export function forest(
       gl.uniform1f(u.stepSize ?? null, step);
       gl.drawElements(gl.TRIANGLE_STRIP, mesh.count, gl.UNSIGNED_INT, 0);
     }
+    rocks.draw(apply, scale);
     populate(apply, x, z, scale, false, view);
   }
   function populate(
@@ -494,6 +536,7 @@ export function forest(
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [spacing, width] of levels) {
+      if (spacing === 4 && (scale > 1 || x < 120 || x > 13180)) continue;
       if ((shadow && spacing > 8) || (scale > 1 && spacing > 19)) break;
       const step = spacing * scale,
         side = 2 * Math.ceil((shadow ? 80 : width) / (2 * scale));

@@ -18,11 +18,47 @@ export function passengerPier(add: Add) {
       add(x, 2.12, outer, 2.64, 1.17, 1.67, 0xb4afa2);
       add(x, 0.21, outer - edge * 0.49, 1.52, 2.92, 1.18, 0x757572);
       if (i < 12) {
+        // Inclined steel struts run from the inboard faces of the
+        // outer piles to the longitudinal bearer under the slab.
+        const line = outer - edge * 0.76;
+        add(x + 5, 2.37, line, 10, 0.35, 0.38, 0x827e74);
+        for (const s of [-1, 1]) {
+          add(
+            x + 5 + s * 3.13,
+            1.36,
+            line,
+            Math.hypot(2.57, 1.99),
+            0.23,
+            0.26,
+            0x989993,
+            0,
+            -6,
+            -s * Math.atan2(1.99, 2.57),
+          );
+          add(x + 5 + s * 4.32, 0.43, line, 0.32, 0.53, 0.43, 0x565753);
+        }
         add(x + 5, 2.61, outer + edge * 0.66, 9.97, 0.25, 0.26, 0x544e42);
         add(x + 5, 3.14, outer + edge * 0.71, 9.97, 0.081, 0.11, ivory);
       }
     }
     for (const z of [-4402, -4391, -4378, -4362]) {
+      if (i === 0) {
+        for (const sign of [-1, 1]) {
+          if ((z === -4402 && sign < 0) || (z === -4362 && sign > 0)) continue;
+          add(
+            x,
+            1.33,
+            z + sign * 1.78,
+            0.32,
+            0.29,
+            Math.hypot(2.47, 1.85),
+            0xb6b9b1,
+            0,
+            -5,
+            sign * Math.atan2(1.85, 2.47),
+          );
+        }
+      }
       add(x, 0.67, z, 1.26, 3.31, 1.26, 0x444541);
       add(x, 1.93, z, 2.24, 1.22, 2.3, 0x99958a);
     }
@@ -132,6 +168,15 @@ export function passengerPier(add: Add) {
             for (const u of [3.3, 6.6])
               add(x + u, 6.02, edge, 0.114, 3.2, 0.16, frame);
           }
+          if (screened || enclosed) {
+            // Set glazing stops and vents behind the outer frame.
+            for (let bay = 0; bay < 5; bay++) {
+              const center = x + 1 + 2 * bay;
+              add(center, 8.35, out, 1.88, 0.11, 0.12, 0x657072);
+              if ((i + bay) % 4 === 0)
+                add(center, 8.14, out, 1.75, 0.29, 0.09, 0x586268);
+            }
+          }
           if (enclosed) {
             add(x + 5, 4.99, edge, 9.68, 3.4, 0.19, ivory);
             for (let j = 1; j < 10; j++)
@@ -152,7 +197,22 @@ export function passengerPier(add: Add) {
     }
     for (let i = 0; i < 6; i++) {
       const x = 21480 + i * 20;
-      add(x, 3.78, z, 5, 0.96, 0.78, 0x867054);
+      // Slatted seat backs and pairs of steel legs leave a shadow
+      // gap underneath. Keep the middle of the connector unobstructed.
+      for (const end of [-1, 1]) {
+        add(x + end * 1.94, 3.53, z, 0.13, 0.49, 0.66, frame);
+        add(x + end * 1.94, 3.99, z + side * 0.33, 0.11, 0.65, 0.095, frame);
+      }
+      add(x, 3.76, z, 5, 0.116, 0.78, 0x867054);
+      for (let k = 0; k < 4; k++)
+        add(x, 3.91 + 0.126 * k, z + side * 0.33, 5, 0.102, 0.066, 0xa3855f);
+      if (i === 0 || i === 2 || i === 5) {
+        const u = x + 5.6;
+        add(u, 3.96, z, 0.18, 1.39, 0.19, frame);
+        add(u, 5.32, z, 0.28, 1.63, 2.47, 0x344247);
+        add(u - 0.15, 5.31, z, 0.04, 1.34, 2.18, 0xb7b7a8, 0, 9);
+        add(u - 0.18, 5.73, z, 0.03, 0.34, 2.18, 0x2d5e69);
+      }
     }
   }
   for (const z of [-4404, -4359.8]) {

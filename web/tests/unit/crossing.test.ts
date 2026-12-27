@@ -1,3 +1,4 @@
+import { strand } from "@/app/crossing/stones";
 import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
 import { lumenField } from "@/app/crossing/lumen";
@@ -945,4 +946,22 @@ test("Seattle service equipment stays within the rotated roof and shares its dat
       expect(a[i + 1]! - a[i + 4]! / 2).toBeGreaterThanOrEqual(25.199);
     }
   }
+});
+
+test("recentring the shoreline cache preserves stones in the visible overlap", () => {
+  const boat = track.at(900);
+  const x = Math.round(boat.x / 150) * 150,
+    z = Math.round(boat.z / 150) * 150;
+  function visible(cx: number) {
+    const data = strand(land, cx, z);
+    const nearby: number[] = [];
+    for (let i = 0; i < data.length; i += 4) {
+      if (Math.hypot(data[i]! - x - 75, data[i + 1]! - z) < 730)
+        nearby.push(data[i]!, data[i + 1]!, data[i + 2]!, data[i + 3]!);
+    }
+    return nearby;
+  }
+  const before = visible(x);
+  expect(before.length).toBeGreaterThan(0);
+  expect(visible(x + 150)).toEqual(before);
 });

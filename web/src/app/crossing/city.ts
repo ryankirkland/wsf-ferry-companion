@@ -238,7 +238,26 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
- if(detail.z==8.){
+ // Daylight reaches the exposed perimeter of the passenger pier.
+ // Avoid applying the timber undercroft shadow to its pale caps.
+ if(world.y<3.15&&world.x>21471.&&world.x<21596.&&abs(world.z+4382.)<23.){
+   float edge=max(abs(world.z+4382.)-19.,21476.-world.x);
+   float daylightEdge=smoothstep(.0,1.54,edge);
+   c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
+   bounce=max(bounce,.84*daylightEdge);
+ }
+ if(detail.z==9.){
+   // Route diagram and two columns of printed timetable rows.
+   vec2 uv=detail.xy/vec2(2.18,1.34)+.5;
+   float inset=min(.5-abs(uv.x-.5),.5-abs(uv.y-.5));
+   if(inset>.055&&uv.y<.68){
+     if(uv.x<.46){
+       float path=.23+.12*sin(uv.y*7.);
+       c*=vec3(.58,.75,.81);
+       if(abs(uv.x-path)<.026)c=vec3(.72,.38,.14);
+     }else if(abs(fract(uv.x*4.)-.5)<.37&&fract(uv.y*14.)<.49)c*=.36;
+   }
+ }else if(detail.z==8.){
    float rib=fract(detail.y*4.3);
    float patina=n(world.xz*2.+detail.y*.21);
    c+=vec3(.13,.071,.029)*patina;
@@ -251,7 +270,13 @@ void main(){
    float slat=.5+.5*sin(detail.x*65.);
    vec3 sky=mix(vec3(.18,.28,.32),mist,glare);
    c=mix(c*(.95+.21*wear+.09*slat),sky,.19+.41*angle);
-   c*=.78+.32*smoothstep(.0,.23,.5*facade.y-detail.y);
+   float head=.5*facade.y-detail.y;
+   c*=.78+.32*smoothstep(.0,.23,head);
+   if(world.x>21470.&&world.x<21600.&&abs(world.z+4384.)<12.){
+     float panel=n(vec2(floor(detail.x*.5)+.5,floor(world.z)+.5));
+     float recess=smoothstep(.0,.52,head);
+     c*=mix(.53,.87+.23*panel,recess)*(.88+.14*panel);
+   }
    bounce=max(bounce,.85);
  }else if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
