@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="109" viewBox="0 0 550 109" fill="none" stroke-linejoin="round">
+  <title>Jumbo Mark II class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M28 97L35 77H30L34 70H69L82 59H468L481 70H516L520 77H515L522 97Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M68 70L80 55H121L126 49H178L181 56H201L209 49H225L230 43H320L325 49H341L349 56H369L372 49H424L429 55H470L482 70Z"/>
+  <path stroke="#243c48" stroke-width="6" stroke-dasharray="3 2" d="M261 23H289"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M251 44L256 27H294L299 44Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M256 29H294"/>
+  <path stroke="#008765" stroke-width="4" d="M253 42H297"/>
+  <circle cx="275" cy="36" r="3.6" fill="#008765"/>
+  <path stroke="#243c48" stroke-width="1.6" d="M252 24H298M251 31H299"/>
+  <g id="jumbo-mark-ii-bridge">
+    <path stroke="#708895" stroke-width="2" d="M111 1V38M100 19h15M103 13h10M106 19v8"/>
+    <path fill="#e95443" d="M112 6l12 3v5l-12 -3Z"/>
+    <path stroke="#7995a2" stroke-width="2" d="M41 42L75 62M97 36V26M121 12L128 49"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M69 59L75 39H108L120 59Z"/>
+    <path fill="#008765" d="M68 40L75 35H105L114 40Z"/>
+    <path stroke="#183442" stroke-width="5" stroke-dasharray="4 2" d="M75 44H111"/>
+    <path stroke="#7196a6" stroke-width="4" stroke-dasharray="4 4" d="M82 53H112"/>
+  </g>
+  <use href="#jumbo-mark-ii-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#668c9c" stroke-width="5" stroke-dasharray="6 2" d="M127 53H178M209 53H341M372 53H423"/>
+  <path stroke="#6392a2" stroke-width="6" stroke-dasharray="6 2" d="M92 65H458"/>
+  <path stroke="#9eb6bf" stroke-width="2" d="M31 73H519M133 59H417"/>
+  <path stroke="#183442" stroke-width="5.5" stroke-dasharray="6 2" d="M68 81H482M132 92H418"/>
+  <path stroke="#008765" stroke-width="5" d="M20 97H530"/>
+  <path fill="#243c48" d="M1 100H549L540 109H10Z"/>
+  <path fill="#e95443" d="M101 94h25l-5 5h-15Z"/>
+  <path fill="#e95443" d="M425 94h25l-5 5h-15Z"/>
+</svg>

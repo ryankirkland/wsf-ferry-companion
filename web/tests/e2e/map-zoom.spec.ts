@@ -19,14 +19,6 @@ const json = (body: unknown) => ({
   headers: { "access-control-allow-origin": "*" },
 });
 
-// Aspect-correct (55x11) transparent PNG standing in for the mirrored
-// WSDOT drawings, which are gitignored and absent on CI runners - the
-// boat imgs must load from a fulfilled route, never from disk.
-const DRAWING_PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAADcAAAALCAYAAADbYxWQAAAAKUlEQVR4nGMISCi4MFwxw0A7YNRzo54b9dzwwaOeG6p41HNDFQ9rzwEAENKUbWBCUTcAAAAASUVORK5CYII=",
-  "base64",
-);
-
 async function openMap(page: Page, centeredVesselId?: number) {
   const fleet = JSON.parse(fixture("fleet-frame-0.json"));
   fleet.generated_at = new Date().toISOString();
@@ -41,9 +33,6 @@ async function openMap(page: Page, centeredVesselId?: number) {
   );
   await page.route("**/data/terminals.json", (r) =>
     r.fulfill({ body: fixture("terminals.json"), contentType: "application/json" }),
-  );
-  await page.route("**/assets/vessels/*-t.png", (r) =>
-    r.fulfill({ body: DRAWING_PNG, contentType: "image/png" }),
   );
   await page.goto("/");
   await page.waitForSelector("[data-vessel] .boat img");
@@ -79,9 +68,9 @@ test("a missing drawing falls back to the traced icon, never an empty marker", a
   await page.route("**/data/vessels.json", (r) =>
     r.fulfill({ body: fixture("vessels.json"), contentType: "application/json" }),
   );
-  await page.route("**/assets/vessels/*-t.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
-  await expect(page.locator("[data-vessel] .boat svg").first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator("[data-vessel-class] .boat svg").first()).toBeVisible({ timeout: 15_000 });
 });
 
 /** The vessel marker nearest the viewport center, with its current

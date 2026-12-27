@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="120" viewBox="0 0 550 120" fill="none" stroke-linejoin="round">
+  <title>Issaquah class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M31 104L46 69H89L99 57H451L461 69H504L519 104Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M89 75L97 56H130L141 48H178L183 56H367L372 48H409L420 56H453L461 75Z"/>
+  <path stroke="#acbfc5" stroke-width="5" d="M46 72H95M455 72H504M105 58H445"/>
+  <path stroke="#77929b" stroke-width="5" stroke-dasharray="4 5" d="M145 53H176M374 53H405"/>
+  <path stroke="#243c48" stroke-width="6" stroke-dasharray="3 2" d="M264 36H287"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M254 60L259 38H291L296 60Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M259 40H291"/>
+  <path stroke="#008765" stroke-width="4" d="M256 58H294"/>
+  <circle cx="275" cy="50" r="3.6" fill="#008765"/>
+  <g id="issaquah-bridge">
+    <path stroke="#6a8796" stroke-width="2" d="M63 41L94 59M64 45L92 62M129 48L138 2M119 28H136M123 32H134M132 17L146 13L138 44"/>
+    <path fill="#e95443" d="M144 16l12 3v5l-12 -3Z"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M95 57L100 42H128L133 57Z"/>
+    <path fill="#008765" d="M91 44L97 40H130L136 44Z"/>
+    <path stroke="#183442" stroke-width="4" stroke-dasharray="4 2" d="M99 47H128"/>
+    <path stroke="#e95443" stroke-width="4" d="M109 53h4"/>
+  </g>
+  <use href="#issaquah-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#548297" stroke-width="6" stroke-dasharray="9 2" d="M105.5 69H444.5"/>
+  <path stroke="#a5bbc2" stroke-width="1.5" d="M92 75H458"/>
+  <path stroke="#183442" stroke-width="7" stroke-dasharray="9 2" d="M78 97H472"/>
+  <path stroke="#cad7d9" stroke-width="2" d="M104 80H446"/>
+  <path stroke="#7a92a0" stroke-width="4" d="M224 80H234"/>
+  <path stroke="#008765" stroke-width="5" d="M24 104H526"/>
+  <path fill="#243c48" d="M1 107H549L538 120H12Z"/>
+</svg>

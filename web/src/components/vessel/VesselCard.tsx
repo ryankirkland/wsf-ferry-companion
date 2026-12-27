@@ -1,5 +1,6 @@
 "use client";
 
+import { vesselProfile } from "@/lib/data/vessel-profile";
 import { useEffect, useRef, useState } from "react";
 import {
   getTerminalDims,
@@ -40,61 +41,23 @@ function statusLine(fix: VesselFix): string | null {
   }
 }
 
-/** WSDOT's official drawing for this vessel's class.
- *
- * It is a CLASS drawing, not a portrait: all five Issaquah 130s share one,
- * so the caption says "class" rather than implying this is that hull. The
- * plate stays light in every mode because these are dark line drawings on
- * white - knock the background out and the hull outline disappears on a
- * night card. A drawing that fails to load (a class commissioned since the
- * last mirror run) removes itself rather than leaving a broken frame.
- */
-
-// Intrinsic sizes of the mirrored drawings (tools/vessel-drawings
-// MANIFEST), keyed by asset slug. Without dimensions the browser reserved
-// zero height and the facts line jumped down mid-read when the bitmap
-// arrived. Ratios vary 65% across classes, so this is per-class, with the
-// fleet-median ratio as the fallback for a class mirrored after this map
-// was written.
-const DRAWING_SIZES: Record<string, { w: number; h: number }> = {
-  "evergreen-state": { w: 550, h: 131 },
-  "issaquah-130": { w: 550, h: 120 },
-  issaquah: { w: 550, h: 120 },
-  "jumbo-mark-ii": { w: 550, h: 109 },
-  jumbo: { w: 550, h: 94 },
-  "kwa-di-tabil": { w: 549, h: 155 },
-  olympic: { w: 550, h: 130 },
-  super: { w: 550, h: 101 },
-};
-const DRAWING_FALLBACK = { w: 550, h: 120 };
-
-function drawingSize(src: string): { w: number; h: number } {
-  const slug = /\/([^/]+)\.png$/.exec(src)?.[1];
-  return (slug && DRAWING_SIZES[slug]) || DRAWING_FALLBACK;
-}
-
-function ClassDrawing({ src, className }: { src: string; className: string }) {
+function ClassDrawing({ vessel }: { vessel: VesselDim }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return null;
-  const { w, h } = drawingSize(src);
+  const profile = vesselProfile(vessel.drawing);
+  if (failed || !profile) return null;
   return (
     <figure className={styles.drawing} data-testid="class-drawing">
       {/* eslint-disable-next-line @next/next/no-img-element -- a plain img
           with explicit dimensions; next/image adds nothing under
           images.unoptimized and this card renders client-side only */}
       <img
-        src={src}
-        width={w}
-        height={h}
-        alt={`WSDOT profile drawing of a ${className}-class ferry`}
+        {...profile}
+        alt={`Side view of a ${vessel.class}-class ferry`}
         onError={() => setFailed(true)}
       />
-      <figcaption>WSDOT class drawing</figcaption>
     </figure>
   );
 }
-
-
 
 export function VesselCard({
   fix,
@@ -193,7 +156,7 @@ export function VesselCard({
         <p className={styles.run}>{runLine(fix, terms)}</p>
       )}
       {status && <p className={styles.status}>{status}</p>}
-      {dim?.drawing && <ClassDrawing src={dim.drawing} className={dim.class} />}
+      {dim && <ClassDrawing key={dim.drawing} vessel={dim} />}
       {dim && (
         <p className={styles.facts}>
           {dim.max_passengers.toLocaleString()} passengers · {dim.reg_deck_space} vehicles ·

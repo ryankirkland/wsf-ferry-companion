@@ -8,7 +8,7 @@ export interface VesselDim {
   name: string;
   abbrev: string;
   class: string;
-  /** Mirrored WSDOT class drawing, e.g. /assets/vessels/jumbo-mark-ii.png. */
+  /** Legacy WSDOT mirror path. vesselProfile uses its unique class slug. */
   drawing: string | null;
   silhouette: string;
   max_passengers: number;

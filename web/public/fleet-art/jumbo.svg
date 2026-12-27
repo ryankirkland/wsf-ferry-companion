@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="94" viewBox="0 0 550 94" fill="none" stroke-linejoin="round">
+  <title>Jumbo class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M24 79L35 60H27L33 52H76L84 42H466L474 52H517L523 60H515L526 79Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M76 54L87 41H139L145 35H190L193 42H240L243 37H307L310 42H357L360 35H405L411 41H463L474 54Z"/>
+  <path stroke="#243c48" stroke-width="2" d="M265 24V17M275 24V10M285 24V17"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M251 38L256 23H294L299 38Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M256 25H294"/>
+  <path stroke="#008765" stroke-width="4" d="M253 36H297"/>
+  <circle cx="275" cy="31" r="3.6" fill="#008765"/>
+  <path stroke="#809ba7" stroke-width="5" stroke-dasharray="4 2" d="M147 39H190M360 39H403"/>
+  <g id="jumbo-bridge">
+    <path stroke="#708895" stroke-width="2" d="M117 1V42M106 19h15M109 13h10M112 19v8"/>
+    <path fill="#e95443" d="M118 6l12 3v5l-12 -3Z"/>
+    <path stroke="#7995a2" stroke-width="2" d="M47 32L77 51M111 41L118 14M127 16L120 40"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M80 43L90 29H106L116 43Z"/>
+    <path stroke="#008765" stroke-width="4" d="M84 30H112"/>
+    <path stroke="#183442" stroke-width="4" stroke-dasharray="4 2" d="M88 34H110"/>
+  </g>
+  <use href="#jumbo-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#92aab3" stroke-width="4" d="M34 55H82M468 55H516"/>
+  <path stroke="#568597" stroke-width="5" stroke-dasharray="7 2" d="M91.5 51H458.5"/>
+  <path stroke="#183442" stroke-width="5" stroke-dasharray="7 2" d="M69 64H481M136.5 74H413.5"/>
+  <path stroke="#cad7d9" stroke-width="1.5" d="M69 59H481"/>
+  <path stroke="#008765" stroke-width="4" d="M14 79H536"/>
+  <path fill="#243c48" d="M1 81H549L544 94H6Z"/>
+  <path fill="#e95443" d="M103 76h25l-5 5h-15Z"/>
+  <path fill="#e95443" d="M422 76h25l-5 5h-15Z"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="155" viewBox="0 0 550 155" fill="none" stroke-linejoin="round">
+  <title>Kwa-di Tabil class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M27 136L47 93H106L112 67L145 75H405L438 67L444 93H503L523 136Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M171 78L181 63H205V55H219V63H327V55H342V63H367L379 78Z"/>
+  <path stroke="#243c48" stroke-width="6" stroke-dasharray="3 2" d="M263 44H288"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M253 63L258 46H292L297 63Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M258 48H292"/>
+  <path stroke="#008765" stroke-width="4" d="M255 61H295"/>
+  <circle cx="275" cy="55" r="3.6" fill="#008765"/>
+  <g id="kwa-di-tabil-bridge">
+    <path stroke="#708895" stroke-width="2" d="M115 10V58M104 28h15M107 22h10M110 28v8"/>
+    <path fill="#e95443" d="M116 15l12 3v5l-12 -3Z"/>
+    <path stroke="#7995a2" stroke-width="2" d="M64 61L106 85M93 41H115M99 47H116M92 75H127M110 55L128 24V70"/>
+    <path fill="#008765" d="M117 28L130 24V33L117 36Z"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M99 97L96 58H116L130 76L114 76L109 97Z"/>
+    <path fill="#008765" d="M88 59L96 51H116L121 59Z"/>
+    <path stroke="#183442" stroke-width="6" stroke-dasharray="5 2" d="M96 63H117"/>
+    <path stroke="#008765" stroke-width="5" d="M46 96H110"/>
+    <path stroke="#7897a4" stroke-width="3" d="M97 81H112M98 86H111"/>
+  </g>
+  <use href="#kwa-di-tabil-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#008765" stroke-width="5" d="M141 77H409"/>
+  <path stroke="#819ba7" stroke-width="6" stroke-dasharray="8 4" d="M183 70H364"/>
+  <path stroke="#476777" stroke-width="8" stroke-dasharray="10 2" d="M138 91H412M161 111H411"/>
+  <path stroke="#79919d" stroke-width="15" stroke-dasharray="2 1" d="M144 112H157"/>
+  <path stroke="#91aab2" stroke-width="5" d="M49 127H57M92 128H110M166 127H170M248 127H252M331 127H335M416 127H455M481 127H490"/>
+  <path stroke="#008765" stroke-width="7" d="M28 134H522"/>
+  <path fill="#243c48" d="M5 137H545V142L524 149H26L5 142Z"/>
+  <path fill="#e95443" d="M422 131H456L447 137H429Z"/>
+</svg>

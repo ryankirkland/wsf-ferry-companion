@@ -32,7 +32,7 @@ Pacific departure hour and the existing day, dusk and night palette
 boundaries. A missing forecast leaves a neutral landscape for that hour.
 Both terminal labels open weather details. The scheduled vessel ID and
 name must agree with the cached roster before the ticket uses the same
-transparent WSDOT class drawing as the map. Missing artwork leaves the
+transparent [SVG profile](realtime-map.md#reusable-fleet-profiles) as the map. Missing artwork leaves the
 water empty. The illustration represents the class and does not report
 a live location. The [capacity](stats.md) timestamp and stale warning
 travel with visible readings. No new data contracts are needed.
