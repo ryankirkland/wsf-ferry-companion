@@ -35,7 +35,7 @@ export function googlePageview(pathname: string) {
   frame.src = "/measurement.html";
   frame.onload = () => {
     const view = frame.contentWindow;
-    if (!view || frame !== current || !googleAllowed()) return;
+    if (!view || !frame.contentDocument || frame !== current || !googleAllowed()) return;
     if (view.location.pathname !== "/measurement.html") return;
     view.history.replaceState(null, "", path);
     view.document.title = document.title;

@@ -14,7 +14,7 @@ it("only loads the tag in a clean document with permission on a public route", a
   const replaceState = vi.fn();
   const remove = vi.fn();
   const frame = {
-    dataset: {}, remove, onload: () => {}, referrerPolicy: "",
+    contentDocument: {}, dataset: {}, remove, onload: () => {}, referrerPolicy: "",
     contentWindow: {
       location: { pathname: "/measurement.html" },
       history: { replaceState },

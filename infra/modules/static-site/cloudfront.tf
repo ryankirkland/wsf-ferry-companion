@@ -104,6 +104,7 @@ locals {
     "connect-src 'self' https://${var.domain_name} https://api.${var.domain_name} https://cognito-idp.us-west-2.amazonaws.com https://tiles.openfreemap.org https://s3.amazonaws.com",
     "worker-src blob:",
     "child-src blob:",
+    "frame-src https://${var.domain_name}/measurement.html",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",

@@ -37,6 +37,6 @@ The loader can take the browser URL even when page_location is set explicitly.
 Test the actual outgoing collect requests, including client navigation, with
 a synthetic query. The separate document avoids exposing that URL and avoids
 depending on automatic history tracking. Only its CloudFront policy permits
-the loader and collection hosts. The main CSP is unchanged. Same-origin
+the loader and collection hosts. The main CSP allows framing only the measurement URL. Same-origin
 JavaScript still requires trust in Google and the stream configuration.
 There is no server proxy, new application table or secret.
