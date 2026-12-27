@@ -28,12 +28,22 @@ export function solveGait(pose: Float32Array, out: Float32Array) {
     // A trailing hip comes forward with its leg. Load the opposite
     // foot at mid-swing, rising slightly as the support leg straightens.
     const pelvisYaw = yaw - 0.21 * stride;
-    const shift = 0.88 * (pose[i + 3]! - pose[i + 7]!);
+    // Carry the pelvis over the support foot independently of toe
+    // clearance. Lowest height follows heel strike as weight arrives.
+    const active = stern ? pose[24]! : 0;
+    const shift =
+      (1 - active) * 0.88 * (pose[i + 3]! - pose[i + 7]!) +
+      active * 0.034 * pose[25]!;
     const x =
-      (stern ? pose[16]! : (pose[8]! + pose[12]!) * 0.5) + shift * across;
+      (stern
+        ? pose[16]! + active * 0.026 * along
+        : (pose[8]! + pose[12]!) * 0.5) +
+      shift * across;
     const z = (pose[i + 1]! + pose[i + 5]!) * 0.5 + shift * along;
-    let height = 0.907 * size - 0.132 * stride * stride;
-    const reach = (shin + thigh - 0.004) * size;
+    let height = stern
+      ? 0.909 * size - active * 0.027 * pose[26]!
+      : 0.907 * size - 0.132 * stride * stride;
+    const reach = (shin + thigh - (stern ? 0.002 : 0.004)) * size;
     for (let foot = 0; foot < 2; foot++) {
       const k = 2 * foot - 1,
         j = i + 4 * foot,

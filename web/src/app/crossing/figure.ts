@@ -1,3 +1,4 @@
+import { portrait } from "./portrait";
 import { commuterGear } from "./commuter";
 import { surface, type shipyard } from "./shipyard";
 type V = [number, number, number];
@@ -28,20 +29,25 @@ export function figure(
     else if (pose > 0.65) stance = "hip";
   }
   const first = vertices.length;
+  const close = base[1] > 9 || patrol;
+  const build =
+    watch || commuter ? 1 : 1 + 0.12 * Math.sin(base[0] * 3.7 + base[2]);
+  const depth =
+    watch || commuter ? 1 : 1 + 0.11 * Math.cos(base[2] * 2.7 + angle);
   const c = Math.cos(angle),
     s = Math.sin(angle);
   function at(x: number, y: number, z: number): V {
     return [
-      base[0] + scale * (c * x - s * z),
+      base[0] + scale * (c * x * build - s * z * depth),
       base[1] + y * scale,
-      base[2] + scale * (s * x + c * z),
+      base[2] + scale * (s * x * build + c * z * depth),
     ];
   }
   function body(
     sections: [number, number, number, number, number?][],
     paint: number,
   ) {
-    const count = commuter ? 20 : watch ? 12 : 8;
+    const count = commuter ? 20 : watch || close ? 12 : 8;
     skin(
       sections.map(([y, w, d, z, x = 0]) =>
         Array.from({ length: count }, (_, j) => {
@@ -59,7 +65,7 @@ export function figure(
     const legStart = vertices.length;
     const x = k * (stance === "hip" ? 0.172 : 0.124) + shift,
       z = k * (stance === "rest" ? -0.104 : 0.065);
-    if (watch || commuter) {
+    if (watch || close) {
       // A continuous trouser leg follows the knee and bunches at the boot.
       body(
         [
@@ -113,7 +119,7 @@ export function figure(
       ? at(0.392, 1.17, -0.014)
       : at(0.247 * k, 1.146, down ? -0.032 : 0.092);
     const sleeveStart = vertices.length;
-    if ((watch || commuter) && !hip) {
+    if ((watch || close) && !hip) {
       const ez = down ? -0.032 : 0.092;
       body(
         [
@@ -131,21 +137,26 @@ export function figure(
     } else rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
     const raised =
       k === 1 && (radio || (!watch && !down && !hip && angle < -0.8));
-    const hand = hip
-      ? at(0.207, 1, 0.114)
-      : down
-        ? at(k * 0.26, 0.871, 0.064)
-        : at(
-            k * 0.16,
-            raised ? 1.48 : watch || commuter ? 1.09 : 1.04,
-            raised ? 0.207 : watch || commuter ? 0.359 : 0.207,
-          );
+    // The near forearm reaches out along the rail, the other rests
+    // directly ahead. Both palms stay on the straight outer span.
+    const grip = k < 0 ? -0.373 : 0.164;
+    const hand = commuter
+      ? at(grip, 1.096, 0.351)
+      : hip
+        ? at(0.207, 1, 0.114)
+        : down
+          ? at(k * 0.26, 0.871, 0.064)
+          : at(
+              k * 0.16,
+              raised ? 1.48 : watch ? 1.09 : 1.04,
+              raised ? 0.207 : watch ? 0.359 : 0.207,
+            );
     const armStart = vertices.length;
     const speaking = watch && raised && radio;
     if (speaking)
       for (let i = sleeveStart + 9; i < armStart; i += 10)
         vertices[i] = surface.sleeve;
-    if (watch && down)
+    if ((watch || close) && down)
       body(
         [
           [0.86, 0.054, 0.056, 0.072, k * 0.26],
@@ -158,8 +169,11 @@ export function figure(
         coat,
       );
     else if (commuter) {
-      rod(elbow, at(k * 0.18, 1.11, 0.304), 0.071, coat, 16);
-      rod(at(k * 0.184, 1.11, 0.291), hand, 0.055, 0x502d35, 16);
+      const cuff = at(grip * 0.77 + k * 0.247 * 0.23, 1.112, 0.292);
+      const forearm = at(0.5 * (k * 0.247 + grip), 1.126, 0.218);
+      rod(elbow, forearm, 0.072, coat, 16);
+      rod(cuff, hand, 0.048, 0x432531, 16);
+      rod(forearm, cuff, 0.062, coat, 14);
     } else rod(elbow, hand, 0.067 * scale, coat, 8);
     const wristStart = vertices.length;
     if (speaking) {
@@ -230,9 +244,9 @@ export function figure(
       );
     } else if (commuter) {
       // The upper rail is 46 mm in radius. Fingers curl over its far edge.
-      rod(hand, at(k * 0.159, 1.101, 0.416), 0.03, skinTone, 12);
+      rod(hand, at(grip, 1.101, 0.416), 0.03, skinTone, 12);
       for (let i = -1.5; i <= 1.5; i++) {
-        const x = k * (0.159 + i * 0.016);
+        const x = grip + i * 0.016;
         rod(at(x, 1.102, 0.405), at(x, 1.066, 0.439), 0.009, skinTone);
         rod(at(x, 1.066, 0.439), at(x, 1.035, 0.445), 0.009, skinTone);
       }
@@ -310,7 +324,19 @@ export function figure(
     );
   rod(at(0, 1.659, 0.204), at(0, 1.609, 0.228), 0.018 * scale, skinTone, 6);
   if (!watch) {
+    if (close) portrait(at, rod, quad, scale, skinTone, hair);
     const style = Math.sin(angle * 9 + scale * 53);
+    if (style < -0.36) {
+      body(
+        [
+          [1.64, 0.109, 0.126, 0.087],
+          [1.68, 0.115, 0.134, 0.086],
+          [1.75, 0.101, 0.108, 0.07],
+          [1.795, 0.011, 0.021, 0.046],
+        ],
+        style < -0.8 ? 0x465653 : 0x603f36,
+      );
+    }
     if (style > 0.27)
       body(
         [
@@ -391,7 +417,8 @@ export function figure(
       [
         [1.679, 0.114, 0.129, 0.086],
         [1.75, 0.103, 0.112, 0.086],
-        [1.783, 0.062, 0.071, 0.086],
+        [1.774, 0.064, 0.075, 0.086],
+        [1.785, 0.002, 0.002, 0.086],
       ],
       navy,
     );
@@ -405,7 +432,8 @@ export function figure(
     }
     rod(at(-0.217, 0.88, 0.028), at(-0.218, 1.023, 0.029), 0.061 * scale, boot);
     rod(at(-0.247, 1, 0.028), at(-0.256, 1.164, 0.025), 0.009 * scale, boot);
-    rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
+    if (patrol) portrait(at, rod, quad, scale, skinTone, 0x372a24, navy);
+    else rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
     for (let i = first + 9; i < vertices.length; i += 10)
       if (vertices[i] === surface.steel || vertices[i] === surface.enamel)
         vertices[i] = surface.watch;
@@ -414,11 +442,14 @@ export function figure(
   if (!patrol) {
     const tag = surface.person + people.length / 4;
     people.push(...base, scale);
-    for (let i = first + 9; i < vertices.length; i += 10) vertices[i] = tag;
+
     // The integer part indexes the body. Only hanging arms are free to
     // swing, so a hand holding the radio stays against the cheek.
     const yaw = angle / (Math.PI * 2);
     const heading = Math.round((yaw - Math.floor(yaw)) * 256) % 256;
+    // Middle band identifies the torso and head in the same local frame.
+    const bodyTag = tag + (257 + heading) / 1024;
+    for (let i = first + 9; i < vertices.length; i += 10) vertices[i] = bodyTag;
     for (const [start, end, side] of arms) {
       const pose = (side < 0 ? 1 : 513) + heading;
       for (let i = start + 9; i < end; i += 10) vertices[i] = tag + pose / 1024;

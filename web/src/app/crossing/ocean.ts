@@ -86,13 +86,15 @@ vec3 swellField(vec2 p){
        +swellMode(p,vec2(.96,-.28),.014,3.7)
        +swellMode(p,vec2(.13,-1.17),.011,5.1);
 }
-vec4 project(vec3 p){
- if(lightCamera)return vec4(lightPosition(p),1.);
- vec3 a=p-eye;
+vec4 projectRelative(vec3 a){
  float d=dot(a,forward);
  // A long lens resolves individual windows over a kilometre away.
  // Increase depth precision there while keeping 20 km at the far end.
  return vec4(vec2(dot(a,right),dot(a,up))/lens,d+2.*clipNear*(d*.00005-1.),d);
+}
+vec4 project(vec3 p){
+ if(lightCamera)return vec4(lightPosition(p),1.);
+ return projectRelative(p-eye);
 }
 `;
 export const plane =
@@ -111,6 +113,12 @@ export const ocean =
 in vec2 uv;
 out vec4 color;
 uniform sampler2D ripples;
+// The braking stream travels several centimetres between frames.
+// Filter features finer than that travel or the projected pixel.
+// Explicit levels also work inside the local thruster branches.
+float froth(vec2 p,float frequency,float footprint){
+ return textureLod(noiseMap,p*(frequency/256.),log2(max(1.,frequency*footprint))).r;
+}
 float cloud(vec2 p){
  float a=.52,v=0.;
  for(int i=0;i<7;i++){
@@ -470,22 +478,23 @@ void main(){
   if(speed<4.2&&range>0.&&range<48.&&beam<19.){
     float thrust=smoothstep(.01,.39,speed)*(1.-smoothstep(1.8,4.2,speed));
     float lateral=dot(ab,vec2(-boat.w,boat.z));
+    float footprint=max(.23,d*.006);
     vec2 jet=vec2(lateral,range+.018*range*range-time*3.9);
     vec2 spin=vec2(n(jet*.33),n(jet*.49+33.))-.5;
-    jet+=spin*1.78;
-    float clouds=.49*n(jet*.57)+.33*n(jet*1.62)+.18*n(jet*4.7);
+    jet+=spin*1.32;
+    float clouds=.52*n(jet*.57)+.34*n(jet*1.62)+.14*froth(jet,4.7,footprint);
     float extent=abs(lateral+spin.x*3.4)/(3.6+.25*range);
     float plume=thrust*exp(-extent*extent)*smoothstep(0.,2.7,range)*(1.-smoothstep(6.,47.,range));
-    float speck=n(jet*14.3);
+    float speck=froth(jet,14.3,footprint);
     // A narrow lip of bubbles around each boil survives after the
     // interior opens up. Carry the bubbles with the decelerating jet.
-    float film=smoothstep(.51,.74,clouds+.19*(speck-.5)+.074*plume);
-    float edgeAir=1.-smoothstep(.008,.056,abs(clouds+.15*(speck-.5)-.495));
-    float torn=n(jet*2.76+spin*2.13);
-    film=max(film,edgeAir*(.19+.71*torn));
+    float film=smoothstep(.45,.79,clouds+.14*(speck-.5)+.057*plume);
+    float edgeAir=1.-smoothstep(.011,.105,abs(clouds+.08*(speck-.5)-.495));
+    float torn=froth(jet+spin*.77,2.76,footprint);
+    film=mix(film,max(film,.17+.6*torn),edgeAir*.74);
     vec3 aerated=mix(vec3(.146,.302,.303),vec3(.79,.845,.83),film);
     aerated*=dockLight*(.58+.25*speck+.22*direct);
-    c=mix(c,aerated,min(.92,plume*(.39+1.22*clouds+.31*edgeAir)));
+    c=mix(c,aerated,min(.92,plume*(.39+1.22*clouds+.16*edgeAir)));
   }
   // At Colman the braking jet meets the ramp and divides. Measure
   // travel around the bow, then along the straight sides. The spent
@@ -504,13 +513,14 @@ void main(){
     vec2 uvJet=vec2(radial-drift+37.*side,(travel-2.55*time)*.66);
     vec2 rolls=vec2(n(uvJet*.29),n(uvJet*.218+11.))-.5;
     uvJet+=rolls*2.7+vec2(.32,.85)*n(uvJet*.74);
-    float boil=.56*n(uvJet*.61)+.3*n(uvJet*1.68)+.14*n(uvJet*4.3);
+    float footprint=max(.19,d*.006);
+    float boil=.56*n(uvJet*.61)+.3*n(uvJet*1.68)+.14*froth(uvJet,4.3,footprint);
     float spread=(radial-drift+rolls.x*3.8)/(2.1+.09*path);
     float backflow=exp(-spread*spread)*smoothstep(2.,13.,path)*(1.-smoothstep(22.,59.,path));
     backflow*=1.-smoothstep(20.,23.,beam);
     backflow*=smoothstep(21376.,21401.,boat.x)*(.6+.4*smoothstep(.0,.42,speed));
-    float rim=1.-smoothstep(.006,.051,abs(boil-.55));
-    float spray=n(uvJet*12.);
+    float rim=1.-smoothstep(.009,.092,abs(boil-.55));
+    float spray=froth(uvJet,12.,footprint);
     float air=clamp(.13+smoothstep(.49,.78,boil+.24*(spray-.5))+.41*rim*spray,0.,1.);
     vec3 churn=mix(vec3(.14,.355,.35),vec3(.86,.91,.87),air);
     c=mix(c,churn*dockLight*(.65+.24*direct+.18*spray),backflow*(.31+.65*boil));

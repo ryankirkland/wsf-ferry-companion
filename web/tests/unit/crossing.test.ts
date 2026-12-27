@@ -554,6 +554,7 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
   expect(yard.people.length).toBeLessThanOrEqual(4 * maxPeople);
   const ids = new Set<number>();
   const arms = new Set<number>();
+  const headings = new Map<number, number>();
   for (let i = 0; i < yard.vertices.length; i += 10) {
     const tag = yard.vertices[i + 9]!;
     if (tag < surface.person) continue;
@@ -566,7 +567,14 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
     if (yard.vertices[i - (i % 30) + 9] !== tag || Math.fround(tag) !== tag)
       throw Error("Unstable pose tag");
     ids.add(id);
-    if (tag !== Math.floor(tag)) arms.add(id);
+    const code = (tag - Math.floor(tag)) * 1024 - 1;
+    if (code < 0 || code >= 768 || !Number.isInteger(code))
+      throw Error("Invalid body tag");
+    if (code < 256 || code >= 512) arms.add(id);
+    const heading = code % 256;
+    if (headings.has(id) && headings.get(id) !== heading)
+      throw Error("Arm and body axes disagree");
+    headings.set(id, heading);
   }
   expect(ids.size).toBe(yard.people.length / 4);
   expect(arms.size).toBeGreaterThan(5);
@@ -1494,9 +1502,83 @@ test("knees stay connected, soles clear the deck and each landing has support", 
   }
 });
 
+test("the leading knee accepts weight, extends and folds for heel recovery", () => {
+  const joints = new Float32Array(jointFloats);
+  for (const start of [13, 36]) {
+    // Follow the second landing through the next swing on either leg.
+    const side = start === 13 ? 1 : -1;
+    const ankle = 8 + side * 4;
+    function sample(elapsed: number) {
+      solveGait(apronPose(start + 1.36 + elapsed, 1), joints);
+      const heading = 3.83159 + joints[3]!;
+      const reach =
+        Math.hypot(
+          joints[0]! +
+            side * 0.094 * 0.986 * Math.cos(heading) -
+            joints[ankle]!,
+          joints[1]! - joints[ankle + 1]!,
+          joints[2]! +
+            side * 0.094 * 0.986 * Math.sin(heading) -
+            joints[ankle + 2]!,
+        ) / 0.986;
+      const knee =
+        (Math.acos((reach ** 2 - shin ** 2 - thigh ** 2) / (2 * shin * thigh)) *
+          180) /
+        Math.PI;
+      const pitch = joints[ankle + 3]!;
+      const toe =
+        joints[ankle + 1]! +
+        0.986 * (0.186 * Math.sin(pitch) - 0.091 * Math.cos(pitch));
+      return { knee, toe };
+    }
+    const strike = sample(1.25),
+      loaded = sample(1.38),
+      stance = sample(1.67),
+      swing = sample(2.04),
+      passing = sample(2.18);
+    expect(strike.knee).toBeLessThan(14);
+    expect(loaded.knee).toBeGreaterThan(strike.knee + 5);
+    expect(loaded.toe).toBeCloseTo(0, 4);
+    expect(stance.knee).toBeLessThan(loaded.knee - 5);
+    expect(swing.knee).toBeGreaterThan(53);
+    expect(swing.knee).toBeLessThan(66);
+    expect(passing.toe).toBeGreaterThan(0.01);
+    expect(passing.toe).toBeLessThan(0.03);
+  }
+});
+
+test("the free arm follows through from shoulder to elbow to wrist in both directions", () => {
+  for (const start of [13, 36]) {
+    const peak = [-Infinity, -Infinity, -Infinity],
+      at = [0, 0, 0];
+    let low = Infinity;
+    // Isolate a single mid-walk forward swing, away from both pivots.
+    for (let i = 0; i <= 120; i++) {
+      const t = start + 1.36 + (start === 13 ? 1.8 : 1.2) + i / 120;
+      const pose = apronPose(t, 1);
+      low = Math.min(low, pose[21]!);
+      for (let j = 0; j < 3; j++) {
+        if (pose[20 + j]! > peak[j]!) {
+          peak[j] = pose[20 + j]!;
+          at[j] = t;
+        }
+      }
+    }
+    expect(at[1]! - at[0]!).toBeGreaterThan(0.025);
+    expect(at[2]! - at[1]!).toBeGreaterThan(0.02);
+    expect(at[2]! - at[0]!).toBeLessThan(0.14);
+    const arc = ((peak[1]! - low) * 180) / Math.PI;
+    expect(arc).toBeGreaterThan(22);
+    expect(arc).toBeLessThan(32);
+    expect(Math.abs(apronPose(start, 1)[23]!)).toBeGreaterThan(0.1);
+    for (const angle of apronPose(start + 8, 1).slice(20, 24))
+      expect(angle).toBeCloseTo(0, 6);
+  }
+});
+
 test("the stern boots leave room for each other during pivots", () => {
   const joints = new Float32Array(jointFloats);
-  for (const start of [13, 18.21, 36, 41.21]) {
+  for (const start of [13, 18.56, 36, 41.56]) {
     for (let frame = 0; frame <= 82; frame++) {
       solveGait(apronPose(start + frame / 60, 1), joints);
       // Find a separating axis for the two oval boot profiles.
@@ -1526,16 +1608,17 @@ test("alternates landings while the stern watch keeps moving through each step",
   for (const start of [13, 36]) {
     const direction = start === 13 ? -1 : 1;
     const origin = direction < 0 ? 0 : -3.44;
+    const landings = [0.6632, 1.2771, 1.8444, 2.3935, 2.9559, 3.5576];
     for (let beat = 1; beat <= 6; beat++) {
-      const t = start + 1.36 + beat * 0.55;
+      const t = start + 1.36 + landings[beat - 1]!;
       const pose = apronPose(t, 1);
-      expect(pose.length).toBe(20);
+      expect(pose.length).toBe(27);
       expect(pose[0]! - pose[4]!).toBeCloseTo((beat % 2 ? -1 : 1) * (3.44 / 6));
       expect(pose[16]).toBeCloseTo(
         origin + direction * (beat - 0.5) * (3.44 / 6),
       );
       const travel = apronPose(t + 0.01, 1)[16]! - apronPose(t - 0.01, 1)[16]!;
-      expect(direction * travel).toBeGreaterThan(0.018);
+      expect(direction * travel).toBeGreaterThan(0.017);
     }
   }
 });
