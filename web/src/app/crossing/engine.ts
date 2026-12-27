@@ -193,6 +193,7 @@ export function engine(
         const waterUniforms = apply(water);
         gl.uniform1i(waterUniforms.ripples!, 10);
         gl.uniform1i(waterUniforms.clouds!, 11);
+        gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);

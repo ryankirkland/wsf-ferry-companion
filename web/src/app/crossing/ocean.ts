@@ -1,3 +1,4 @@
+import { roofProjection, canyonLight } from "./skyline";
 import { sunProjection, lighting } from "./sunlight";
 export const common = `#version 300 es
 precision highp float;
@@ -59,6 +60,8 @@ void main(){
 }`;
 export const ocean =
   common +
+  roofProjection +
+  canyonLight +
   `
 in vec2 uv;
 out vec4 color;
@@ -252,6 +255,30 @@ void main(){
     vec3 b=vec3(-a.z,0.,a.x);
     direct=.32*direct+.17*(sunshine(receiver+a)+sunshine(receiver-a)+
                            sunshine(receiver+b)+sunshine(receiver-b));
+  }
+  // A short march toward the sun catches pier decks, pilings and
+  // roofs outside the moving hull shadow. Vary the receiver within
+  // a texel with the slope of each wave to soften the tidal boundary.
+  float boundary=min(length(p-vec2(80.,-150.))-620.,
+    max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
+  if(boundary<0.){
+    float quay=1.-smoothstep(-48.,0.,boundary);
+    vec2 foot=p+g*3.1+chop*1.24;
+    vec2 at=district(foot);
+    // Bilinear coverage, not an interpolated height. A single piling
+    // should occlude only its own fraction of a wave footprint.
+    vec2 dims=vec2(3072.,2048.);
+    vec2 local=at*dims-.5;
+    vec2 f=fract(local);
+    vec2 q=(floor(local)+.5)/dims;
+    vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
+      rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
+    vec4 masks=smoothstep(vec4(.46),vec4(2.64),heights);
+    float coverage=mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
+    float shade=visibility(vec3(foot.x,.17,foot.y),sun);
+    float openSky=1.-coverage;
+    direct*=mix(1.,shade*openSky,quay);
+    c*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;

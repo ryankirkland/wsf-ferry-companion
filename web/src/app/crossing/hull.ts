@@ -148,11 +148,19 @@ void main(){
    float v=side?(y-8.37)/.78:(y-13.69)/.53;
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
    c=mix(side?vec3(.012,.125,.099):vec3(.049,.026,.009),c,ink);
- }else if(material==${surface.funnel}&&x>3.9){
+ }else if(material==${surface.funnel}){
+   vec2 panel=vec2(p.z+p.x*.39,y);
+   float streak=n(panel*vec2(5.8,.45));
+   float soot=exp(-abs(y-15.91)*1.94)*(.32+.68*streak);
+   float joint=abs(fract(panel.x*.62)-.5);
+   c*=.94+.076*streak-.23*soot-.09*exp(-joint*78.);
+   c*=.71+.29*smoothstep(.015,.31,y-13.21);
+   if(x>3.9){
    vec2 q=vec2(p.z,y-14.56);
    if(length(q)<1.03){
     c=vec3(.008,.29,.169);
     if(abs(q.x)<.79&&abs(q.y-.13*sin(q.x*4.))<.092)c=vec3(.93);
+   }
    }
  }else if(material==${surface.flag}){
    vec2 uv=vec2((-p.z-25.21)/2.608,(21.14-y)/1.33);

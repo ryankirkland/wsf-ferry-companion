@@ -8,36 +8,41 @@ export function pier54(add: Add, x: number, z: number, w: number, d: number) {
     navy = 0x15465e,
     cream = 0xd4c4a5,
     window = 0x1f414c;
-  add(x, 15.34, z, w, 5.33, 14.4, cream);
-  add(x, 19.12, z, w + 0.94, 2.3, 15.64, 0x555c5a, 0, 0, -0.985);
+  add(x, 15.82, z, w, 6.29, 14.4, cream);
+  add(x, 20.08, z, w + 0.94, 2.3, 15.64, 0x555c5a, 0, 0, -0.985);
   add(x, 14.54, z, w + 0.28, 6.1, d + 0.31, cream, 0, 0, -0.99);
   for (const side of [-1, 1]) {
+    // Terminate the eaves where the monitor wall starts. Otherwise
+    // the trim crosses the sign and roof tiles bisect its windows.
     const angle = -side * Math.atan2(6.1, d * 0.5);
+    const run = d * 0.5 - 7.2;
+    const center = z + side * (7.2 + run * 0.5);
+    const y = 11.53 + (6.1 * run) / d;
     add(
       x,
-      14.58,
-      z + side * d * 0.25,
+      y,
+      center,
       w + 0.64,
       0.38,
-      Math.hypot(d * 0.5, 6.1),
+      run / Math.cos(angle),
       0x64696b,
       angle,
       -1,
     );
     add(
       west - 0.39,
-      14.58,
-      z + side * d * 0.25,
+      y,
+      center,
       0.32,
       0.45,
-      Math.hypot(d * 0.5, 6.1),
+      run / Math.cos(angle),
       navy,
       angle,
       -1,
     );
     add(
       west - 0.43,
-      19.12,
+      20.08,
       z + side * 3.91,
       0.32,
       0.39,
@@ -46,11 +51,11 @@ export function pier54(add: Add, x: number, z: number, w: number, d: number) {
       -side * Math.atan2(2.3, 7.82),
       -1,
     );
-    add(x, 17.86, z + side * 7.25, w, 0.28, 0.33, navy);
+    add(x, 18.82, z + side * 7.25, w, 0.28, 0.33, navy);
     for (let j = 0; j < 17; j++) {
       const u = west + 4 + j * 6.98;
-      add(u, 16.44, z + side * 7.24, 5.97, 1.96, 0.14, window);
-      add(u, 16.44, z + side * 7.37, 0.16, 1.99, 0.12, navy);
+      add(u, 17.04, z + side * 7.24, 5.97, 1.96, 0.14, window);
+      add(u, 17.04, z + side * 7.37, 0.16, 1.99, 0.12, navy);
     }
   }
   // Window banks on both floors, with a double-height bay beneath the sign.
@@ -81,8 +86,8 @@ export function pier54(add: Add, x: number, z: number, w: number, d: number) {
     4: [18, 18, 31, 2, 2],
   };
   for (const [label, base, pitch] of [
-    ["PIER", 18.14, 0.249],
-    ["54", 15.93, 0.47],
+    ["PIER", 18.44, 0.249],
+    ["54", 16.13, 0.47],
   ] as const)
     for (let i = 0; i < label.length; i++) {
       const rows = glyph[label[i]!]!;

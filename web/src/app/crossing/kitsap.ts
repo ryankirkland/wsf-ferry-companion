@@ -247,8 +247,12 @@ export function kitsap() {
   plate(0, 12.84, 0, 10, 0.8, 9.4, green);
   plate(0, 14.56, 0, 10, 2.7, 9.4, white, m.funnel, 8, 6.89);
   plate(0, 16.16, 0, 8, 0.54, 7, black, 0, 7.71, 6.63);
-  for (const z of [-2.1, 0, 2.1]) {
+  // Raised collars with blackened rims and a service platform
+  // between the end uptakes.
+  for (const z of [-2.49, 0, 2.49]) {
     rod([0, 16.25, z], [0, 16.52, z], 0.854, 0x353939, 20);
+    for (const y of [16.55, 17.39])
+      rod([0, y, z], [0, y + 0.064, z], 0.754, 0x434644, 20);
     rod([0, 16.51, z], [0, 17.59, z], 0.72, 0x282d30, 20);
     rod([0, 17.58, z], [0, 17.69, z], 0.758, 0x414744, 20);
     rod([0, 17.69, z], [0, 17.701, z], 0.646, 0x06090a, 20);
@@ -264,6 +268,21 @@ export function kitsap() {
         1.77,
         0x2d383a,
       );
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const station of [-26.9, -11.6, 11.6, 26.9]) {
+      plate(side * 12.034, 2.405, station, 0.055, 0.683, 1.93, 0xe6e5de);
+      for (const j of [-1, 1])
+        plate(
+          side * 12.073,
+          2.42,
+          station + j * 0.83,
+          0.064,
+          0.097,
+          0.108,
+          0x626863,
+        );
     }
   }
   for (let i = -3; i <= 3; i++)

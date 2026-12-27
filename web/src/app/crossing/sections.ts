@@ -97,5 +97,5 @@ void main(){
  detail=vec3(face.z,position.y-section.z,section.x);
  pigment=section.x==0.?mix(paint,vec3(.32,.34,.345),.71):paint*(.6+.42*light);
  pavement=0;
- gl_Position=overhead?vec4(district(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
+ gl_Position=overhead?vec4(overheadUV(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
 }`;

@@ -125,6 +125,18 @@ uniform int side;
 flat out float exposure;
 void main(){
  vec2 tile=origin+vec2(gl_InstanceID%side,gl_InstanceID/side)*stepSize;
+ // Reject tiles outside the horizontal view before fetching terrain,
+ // parcel and road data. Include the whole tile and a generous crown
+ // margin on either side. Mirror cameras reverse the vertical axis.
+ if(!lightCamera){
+   vec2 delta=tile-eye.xz;
+   float margin=1.42*stepSize+175.;
+   float depth=dot(delta,forward.xz)-eye.y*forward.y+
+     max(0.,forward.y)*500.+margin;
+   if(depth<0.||abs(dot(delta,right.xz))>lens.x*depth+margin){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+ }
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
  float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
@@ -183,7 +195,14 @@ vec4 foliageSample(){
  bool broad=detail.z<0.;
  float variant=floor(fract(seed*37.4)*(broad?3.:5.))+(broad?5.:0.);
  float u=fract(seed*21.2)<.5?detail.x:1.-detail.x;
- vec2 uv=vec2((variant+u)/8.,1.-detail.y);
+ // Branch spacing varies with the stand. Keep the root and crown
+ // locations fixed, and sample the same profile for cast shadows.
+ float y=detail.y;
+ float tier=sin(y*13.+seed*167.)*sin(y*3.14159);
+ float crownBias=fract(seed*91.31)-.5;
+ u=.5+(u-.5)*(1.11+.22*tier+.26*crownBias*(y-.5));
+ if(u<0.||u>1.)discard;
+ vec2 uv=vec2((variant+u)/8.,1.-y-.026*tier);
  vec4 leaf=texture(foliage,uv,-.45);
  if(leaf.a<.38)discard;
  return leaf;

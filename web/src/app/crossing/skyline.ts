@@ -1,10 +1,17 @@
 import type { Gpu } from "./gpu";
 
-// One overhead depth capture covers the Seattle waterfront at 2 m per texel.
+// Adjacent overhead views cover both waterfronts at 2 m per texel.
 // A top-down projection also lets us test reflected rays against nearby roofs.
 export const roofProjection = `
 uniform bool overhead;
-vec2 district(vec2 p){return (p-vec2(21500.,-4950.))/4096.+.5;}
+uniform bool westernMap;
+vec2 overheadUV(vec2 p){
+ return westernMap?p/vec2(2048.,4096.)+.5:(p-vec2(21500.,-4950.))/4096.+.5;
+}
+vec2 district(vec2 p){
+ vec2 texel=p.x<10000.?p+vec2(1024.,2048.):p-vec2(17404.,-6998.);
+ return texel/vec2(6144.,4096.);
+}
 `;
 
 export const canyonLight = `
@@ -28,13 +35,13 @@ float visibility(vec3 p,vec3 ray){
 export function skyline(
   gl: WebGL2RenderingContext,
   device: Gpu,
-  draw: () => void,
+  draw: (western: boolean) => void,
 ) {
   const map = gl.createTexture(),
     target = gl.createFramebuffer();
   gl.activeTexture(gl.TEXTURE8);
   gl.bindTexture(gl.TEXTURE_2D, map);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, 2048, 2048);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, 3072, 2048);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
   for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
@@ -50,9 +57,11 @@ export function skyline(
   gl.drawBuffers([gl.NONE]);
   gl.readBuffer(gl.NONE);
   gl.enable(gl.DEPTH_TEST);
-  gl.viewport(0, 0, 2048, 2048);
   gl.clear(gl.DEPTH_BUFFER_BIT);
-  draw();
+  gl.viewport(0, 0, 1024, 2048);
+  draw(true);
+  gl.viewport(1024, 0, 2048, 2048);
+  draw(false);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(target);
   device.cleanup.push(() => gl.deleteTexture(map));
