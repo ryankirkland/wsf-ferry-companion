@@ -383,13 +383,14 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
   await page.goto("/crossing/bainbridge/");
   const ferry = page.getByLabel("Follow ferry");
   await expect(ferry).toHaveValue("37");
-  await expect(page.getByText("Seattle → Bainbridge")).toBeVisible();
+  const controls = page.getByLabel("Crossing controls");
+  await expect(controls.getByText("Seattle → Bainbridge", { exact: true })).toBeVisible();
   const slider = page.getByRole("slider");
   await expect(slider).toBeDisabled();
   await expect(slider).toHaveAttribute("max", "2100");
   await page.goto("/crossing/bainbridge/?vessel=32&live=1&v=3");
   await expect(ferry).toHaveValue("32");
-  await expect(page.getByText("Bainbridge → Seattle")).toBeVisible();
+  await expect(controls.getByText("Bainbridge → Seattle", { exact: true })).toBeVisible();
   await expect(page.getByText(/Docked/)).toBeVisible();
   await page.getByRole("button", { name: "Simulation" }).click();
   await expect(slider).toBeEnabled();
