@@ -86,8 +86,36 @@ export function passengerFloat(add: Add) {
     [6, 3.76, 103],
   ] as const) {
     for (const y of [3.37, 3.71, 4.08]) place(u, v, y, w, 0.069, 0.063, ivory);
-    for (let k = 0; k <= w; k += 2.6)
-      place(u - w / 2 + k, v, 3.52, 0.1, 0.1, 1.15, ivory);
+    const bays = Math.ceil(w / 2.6);
+    for (let k = 0; k <= bays; k++)
+      place(u - w / 2 + (k * w) / bays, v, 3.52, 0.1, 0.1, 1.15, ivory);
+  }
+  // Return the handrails across the ends of the platform. Leave
+  // the diagonal finger open between its two handrails at the toe.
+  const toeRail = -9 - 2.73 * Math.cos(turn - a);
+  const link = 2.73 * Math.sin(a - turn) - 1;
+  place(-44 - link / 2, toeRail, 4.02, link, 0.1, 0.12, ivory);
+  for (const [u, start, stop] of [
+    [-44, -21.71, toeRail],
+    [12, -21.71, -3.76],
+  ] as const) {
+    const span = stop - start;
+    const bays = Math.ceil(span / 2.5);
+    // The longitudinal runs already supply the three corner posts.
+    const last = u === -44 ? bays : bays - 1;
+    for (let i = 1; i <= last; i++)
+      place(u, start + (i * span) / bays, 3.52, 0.1, 0.1, 1.15, ivory);
+    for (const y of [3.37, 3.71, 4.08])
+      place(u, (start + stop) / 2, y, 0.069, span, 0.063, ivory);
+    place(u, (start + stop) / 2, 3.08, 0.18, span, 0.16, beam);
+  }
+  // Edge beam and wear strip stop at the opening for the gangway.
+  for (const [u, w] of [
+    [-31, 26],
+    [-0.5, 25],
+  ] as const) {
+    place(u, -22.04, 2.87, w, 0.16, 0.24, beam);
+    place(u, -21.96, 3.025, w, 0.25, 0.05, 0xd9a94c);
   }
   for (let i = -4; i <= 5; i++) {
     for (const v of [-3.21, 3.21]) {

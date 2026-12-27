@@ -26,7 +26,10 @@ float shore(vec2 p){return (textureLod(coast,(p+vec2(4000,14000))/vec2(32000,240
 // Shorter blue wavelengths attenuate faster along the sight line.
 // Blend distant surfaces toward the same horizon value as the foothills.
 vec3 fog(vec3 c,float d){
- vec3 transmittance=exp(-d*vec3(.000127,.000146,.000165));
+ // A shallow marine layer thickens the air path across Elliott Bay.
+ // Use the same optical distance for the skyline and its reflection.
+ float path=d+min(930.,max(0.,d-370.)*.77);
+ vec3 transmittance=exp(-path*vec3(.000127,.000146,.000165));
  vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
  return mix(haze,c,transmittance);
 }

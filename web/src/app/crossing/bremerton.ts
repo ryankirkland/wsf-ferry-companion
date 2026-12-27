@@ -338,6 +338,18 @@ export function conference({ anchored }: Yard) {
   // Drop the footing well below the local hillside at the outer edge.
   const pale = 0xb2ab9d;
   part(0, 0, -3.78, 96, 46, 10.1, 0x676964);
+  // The sloping marina side exposes a second course of concrete
+  // below the colonnade. Separate the recessed panels from its piers.
+  for (let i = -7; i <= 7; i++) {
+    const u = 6.31 * i;
+    part(u, -23.23, -1.88, 0.71, 0.65, 5.92, pale);
+    if (i < 7) {
+      part(u + 3.155, -23.06, -0.87, 5.65, 0.22, 1.92, 0x384446);
+      part(u + 3.155, -23.15, -1.87, 5.72, 0.54, 0.17, 0xa6a397);
+      for (let j = 1; j <= 4; j++)
+        part(u + 0.36 + j * 1.12, -23.21, -0.86, 0.09, 0.17, 1.95, 0x6e7069);
+    }
+  }
   part(0, 0, 3.81, 92, 43, 5.7, 0x48616b, 2);
   part(0, 0, 6.28, 97, 47, 0.66, 0x464849);
   part(0, 0, 6.72, 97, 47, 0.31, pale);
@@ -383,7 +395,7 @@ export function conference({ anchored }: Yard) {
     if (j % 2 === 0) part(j * 4.34, -24.33, 1.58, 0.92, 0.98, 10.03, 0xa59c89);
   }
   for (const u of [-32, -18, 18, 32]) {
-    part(u, -23, 3.15, 11, 1, 6.5, 0x324a53);
+    part(u, -23, 3.15, 11, 1, 6.5, 0x324a53, 2);
     part(u, -24, 4.77, 12, 4.2, 0.27, 0x63837d);
   }
 }

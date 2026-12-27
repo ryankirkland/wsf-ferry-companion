@@ -118,6 +118,18 @@ void main(){
  tangentSign=face<2?side:-side;
  float light=max(0.,dot(sun.xz,vec2(facing,slope)));
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);
+ // Fit an integer number of upper floor windows to each wall.
+ if(detail.z==10.||detail.z==11.){
+   float span=face>=4?size.z:size.x;
+   float pitch=2.36+.34*mod(floor(facade.x*7.),4.);
+   // Five pilasters on each long face. Keep each exposed
+   // interval an integer number of windows, with half bays at both ends.
+   if(detail.z==11.&&face<2){
+     float bay=.2*span;
+     float count=2.*max(1.,floor(.5*bay/pitch+.5));
+     detail.x=detail.x/bay*count;
+   }else detail.x=(detail.x/span+.5)*max(1.,floor(span/pitch+.5));
+ }
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
 
  gl_Position=overhead?vec4(overheadUV(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
@@ -300,7 +312,8 @@ void main(){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
  bool historic=detail.z==7.;
- bool masonry=historic||detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
+ bool portBlock=detail.z==10.||detail.z==11.;
+ bool masonry=portBlock||historic||detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
  if(masonry){ribbon=false;glassTower=0.;}
  if(detail.z==3.)glassTower=1.;
  bool curtain=glassTower>.5||ribbon;
@@ -344,6 +357,14 @@ void main(){
    }
    if(world.y<8.1)grid=vec2(detail.x/1.52,(world.y-3.47)/4.64);
  }
+ if(portBlock){
+   // Four metres of the shell extend below grade. Keep the upper
+   // sashes between the projecting shop canopy and the cornice.
+   float floors=max(1.,floor((facade.y-8.)/3.3+.5));
+   grid=vec2(detail.x,
+             (detail.y-.5*facade.y)*floors/max(2.,facade.y-8.));
+   c*=.53+.47*smoothstep(.25,.97,.5*facade.y-detail.y);
+ }
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
@@ -371,7 +392,7 @@ void main(){
  // offices together suppresses dark rooms and fully deployed blinds.
  vec2 office=floor(grid)+floor(vec2(87.,153.)*facade.x);
  float variation=n(floor(grid)+facade.x*87.);
- if(downtown){
+ if(portBlock||downtown){
    float suite=n(floor(office/vec2(3.,1.))+.5);
    variation=mix(variation,.57*n(office+.5)+.43*suite,.84);
  }
@@ -402,9 +423,11 @@ void main(){
  float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
  float horizon=.043+.12*n(floor(ray.xz*23.));
  float reflectedSky=smoothstep(horizon-.015,horizon+.015,ray.y);
+ float reflectedWall=0.;
  if(downtown){
-   float visible=visibility(exterior,ray);
-   reflectedSky=mix(.04,smoothstep(-.04,.12,ray.y),visible);
+   vec2 hit=sightline(exterior,ray);
+   reflectedWall=hit.y;
+   reflectedSky=mix(.04,smoothstep(-.04,.12,ray.y),hit.x);
  }
  vec3 skyTint=mix(vec3(.35,.492,.59),mist,cloud);
  if(curtain&&ray.y>.04){
@@ -416,7 +439,7 @@ void main(){
  glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
  float blinds=smoothstep(.56,.71,variation)*smoothstep(.32,.6,cell.y);
  glass=mix(glass,vec3(.61,.57,.49),blinds*.37);
- if(shops){
+ if(shops||portBlock){
    // Project the back of the masonry opening onto the front plane.
    // The visible thickness of the jamb grows at an oblique angle.
    vec3 view=normalize(eye-world);
@@ -424,11 +447,18 @@ void main(){
    vec2 shift=vec2(tangentSign*dot(view.xz,vec2(wall.y,-wall.x)),view.y)*depth;
    vec2 back=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5-shift));
    float head=1.-smoothstep(.0,.21,1.-frame.y-cell.y);
-   if(historic&&world.y>=8.1){
+   if(portBlock||(shops&&world.y>=8.1)){
      vec2 inset=cell-shift;
      float suite=n(floor(office/vec2(2.,1.))+.5);
      float blind=smoothstep(.63,.74,suite)*smoothstep(.24,.44,inset.y+.42*(variation-.5));
-     glass=mix(glass,vec3(.59,.56,.49),blind*.71);
+     // Pale roller shades sit behind the sash. A narrow transom
+     // catches a different reflection above the recessed window.
+     float transom=smoothstep(.63-aa.y,.69+aa.y,inset.y);
+     float room=n(office.yx+vec2(28.5,72.5));
+     glass*=.71+.61*room;
+     glass+=skyTint*(.06+.23*room)*transom;
+     glass=mix(glass,vec3(.67,.64,.57),blind*.81);
+     if(portBlock)pane*=smoothstep(7.8,8.12,detail.y+.5*facade.y);
      float rail=1.-smoothstep(.01,.038+aa.y,abs(inset.y-.54));
      float bar=1.-smoothstep(.01,.033+aa.x,abs(inset.x-.5));
      float sash=max(rail,bar*step(.47,suite));
@@ -463,6 +493,11 @@ void main(){
    // shadowed face of a neighboring tower. Slab edges stay opaque.
    if(downtown){
      vec3 reflectedCity=mix(vec3(.058,.084,.096),skyTint,reflectedSky);
+     // Retain reflected masonry in the shadows of nearby blocks.
+     // Let a floor or a corner read through a row of tinted panes.
+     reflectedCity+=reflectedWall*vec3(.29,.273,.24);
+     float corner=smoothstep(.34,.78,n(ray.xz*3.+world.xz*.011+facade.x*71.));
+     glass+=vec3(.077,.089,.099)*corner*(.28+.72*reflectedWall);
      float grazing=pow(1.-abs(dot(ray.xz,wall)),4.);
      float clear=.39+.48*grazing;
      glass=mix(glass,film*reflectedCity,clear);
@@ -491,7 +526,10 @@ void main(){
    glass=mix(glass*officeLight,vec3(.55,.52,.46)*(.54+.47*floorLight),shade*.52);
    if(downtown){
      float transmittance=(1.-shade)*(.36+.64*variation);
-     glass*=1.-.38*transmittance*(1.-.76*reflectedSky);
+     glass*=1.-.31*transmittance*(1.-.76*reflectedSky);
+     float blindDrop=smoothstep(.46,.72,tenants+.17*(floorLight-.5));
+     glass+=vec3(.054,.049,.04)*blindDrop*shade*(1.-.74*reflectedSky);
+     c*=.82+.18*reflectedSky;
    }
    glass*=.55+.46*floorLight+.182*variation;
    if(module==1.||module==6.){
