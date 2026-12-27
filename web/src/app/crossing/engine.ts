@@ -81,8 +81,9 @@ export function engine(
   device.texture(1, 6400, 4800, data.land);
   const ship = ferry(gl, device),
     foam = wake(gl, device, track);
-  const towns = city(gl, device, data.blocks, data.sections);
-  const terrain = forest(gl, device, data.blocks);
+  const plantings: number[] = [];
+  const towns = city(gl, device, data.blocks, data.sections, plantings);
+  const terrain = forest(gl, device, data.blocks, plantings);
   const mirror = device.texture(2, 800, 450, null);
   // Four reductions cover a 16-pixel footprint in the reflection pass.
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);

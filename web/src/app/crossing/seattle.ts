@@ -44,7 +44,7 @@ export function seattle(district: District) {
     [21378, -4831, 125, 32, 0xb1815f],
     [21449, -4758, 70, 27, 0x905141],
     [21475, -4685, 121, 48, 0xd4c4a5],
-    [21218, -5049, 147, 22, 0x596c75],
+    [21218, -5049, 147, 22, 0x38464b],
   ] as const) {
     const trim =
       z === -4831
@@ -176,7 +176,7 @@ export function seattle(district: District) {
       }
       // Each remaining shed has one continuous ridge.
       const pitch = d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
-      const roof = d < 28 ? 0x645047 : 0x3f5055;
+      const roof = z === -5049 ? 0x3a444c : d < 28 ? 0x645047 : 0x3f5055;
       const mid = z;
       add(x, 11.5 + pitch / 2, mid, w + 3, pitch, d + 1.1, roof, 0, 0, -0.98);
       add(x, 11.5 + pitch, mid, w + 3, 0.39, 0.72, 0x888781);
@@ -195,6 +195,31 @@ export function seattle(district: District) {
           -side * Math.atan2(pitch, run),
           -1,
         );
+      if (z === -5049) {
+        add(x, 14.39, mid, 134, 2.1, 5.7, 0x405055);
+        add(x, 15.97, mid, 135, 1.17, 6.42, 0x393f43, 0, 0, -0.96);
+        for (const side of [-1, 1])
+          for (let j = -21; j <= 21; j++) {
+            add(
+              x + j * 3,
+              14.84,
+              mid + side * 2.86,
+              2.88,
+              0.93,
+              0.13,
+              0xbec1bc,
+            );
+            add(
+              x + j * 3,
+              14.84,
+              mid + side * 2.94,
+              2.59,
+              0.72,
+              0.13,
+              0x303939,
+            );
+          }
+      }
       if (z === -4831) {
         // Raised clerestory with recessed lights and roof cap.
         add(x, 17.81, mid, w * 0.7, 2.43, 4.91, 0x33434a);
@@ -202,7 +227,11 @@ export function seattle(district: District) {
         for (let j = -10; j <= 10; j++)
           add(x + j * 4.23, 18.22, mid, 0.22, 1.47, 5.06, trim);
       }
-      for (let j = 0; z !== -4831 && j < Math.floor(w / 19); j++) {
+      for (
+        let j = 0;
+        z !== -5049 && z !== -4831 && j < Math.floor(w / 19);
+        j++
+      ) {
         const u = x - w / 2 + 9.5 + j * 19;
         add(u, 11.5 + pitch, mid, 5.7, 0.68, 1.25, 0x767d7d);
         add(u, 11.9 + pitch, mid, 6, 0.27, 1.53, 0xa6aba9);
