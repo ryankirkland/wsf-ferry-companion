@@ -11,6 +11,17 @@ export function passengerPier(add: Add) {
   for (let i = 0; i <= 12; i++) {
     const x = 21473.5 + 10 * i;
     add(x, 2.33, -4382, 1.16, 0.52, 44, 0x77736b);
+    // Project the two outer pile caps beyond the bearer. Leave
+    // daylight through each span below the concrete fascia.
+    for (const edge of [-1, 1]) {
+      const outer = -4382 + edge * 21.8;
+      add(x, 2.12, outer, 2.64, 1.17, 1.67, 0xb4afa2);
+      add(x, 0.21, outer - edge * 0.49, 1.52, 2.92, 1.18, 0x757572);
+      if (i < 12) {
+        add(x + 5, 2.61, outer + edge * 0.66, 9.97, 0.25, 0.26, 0x544e42);
+        add(x + 5, 3.14, outer + edge * 0.71, 9.97, 0.081, 0.11, ivory);
+      }
+    }
     for (const z of [-4402, -4391, -4378, -4362]) {
       add(x, 0.67, z, 1.26, 3.31, 1.26, 0x444541);
       add(x, 1.93, z, 2.24, 1.22, 2.3, 0x99958a);
@@ -46,9 +57,39 @@ export function passengerPier(add: Add) {
         }
       }
     }
+    // The monitor and outer gutters cast a thin line above the
+    // clerestories. Separate standing seams catch the low sun.
+    for (const [x, length, top] of [
+      [21503.5, 61, 9.84],
+      [21538, 8, 9.21],
+      [21568.5, 53, 9.55],
+    ] as const) {
+      add(x, top, z + side * 4.91, length, 0.22, 0.23, 0x929793);
+      for (let j = 1; j < length; j += 2)
+        add(x - length / 2 + j, top + 0.032, z, 0.086, 0.088, 9.82, 0x637174);
+    }
     // West-facing bays catch the light when approached from the water.
     add(21474, 3.94, z, 0.25, 1.29, 9.6, ivory);
-    add(21474, 7.58, z, 0.2, 1.89, 9.56, side === 1 ? 0xd7ab68 : 0x788f99);
+    add(
+      21474,
+      7.58,
+      z,
+      0.2,
+      1.89,
+      9.56,
+      side === -1 ? 0xd7ab68 : 0x788f99,
+      0,
+      6,
+    );
+    // The service enclosure backs onto the screened end. Above
+    // the open queue the raised sash admits a clear view through.
+    if (side < 0) {
+      add(21474, 5.61, z + 2.98, 0.26, 1.97, 3.42, ivory);
+      add(21473.83, 5.93, z + 2.94, 0.096, 0.45, 1.42, frame);
+    } else {
+      add(21474, 6.22, z, 0.19, 0.73, 9.52, 0x81929d, 0, 6);
+      add(21474, 5.83, z, 0.33, 0.11, 9.57, frame);
+    }
     for (const h of [4.63, 6.62, 8.66])
       add(21474, h, z, 0.43, 0.2, 9.72, frame);
     for (let j = -2; j <= 2; j++)
@@ -61,12 +102,51 @@ export function passengerPier(add: Add) {
         if (i === 12) continue;
         add(x + 5, 8.62, edge, 9.75, 0.33, 0.3, frame);
         if (sign === side) {
-          add(x + 5, 7.54, edge, 9.68, 1.84, 0.16, i < 6 ? 0xd6a869 : 0x80949c);
-          for (let j = 1; j < 5; j++)
-            add(x + 2 * j, 7.54, edge, 0.12, 1.86, 0.23, frame);
-          if (i === 3 || i === 10)
+          // A lower open connector separates the warm screened
+          // waiting area from the glazed, operable eastern bays.
+          const screened = i < 6;
+          const enclosed = i === 4 || i === 5 || i === 11;
+          const out = edge + side * 0.12;
+          if (screened || enclosed) {
+            add(
+              x + 5,
+              7.54,
+              edge,
+              9.68,
+              1.84,
+              0.16,
+              screened ? 0xe1ac58 : 0x82949c,
+              0,
+              6,
+            );
+            add(x + 5, 6.62, edge, 9.73, 0.16, 0.26, frame);
+            for (let j = 1; j < 5; j++)
+              add(x + 2 * j, 7.54, edge, 0.115, 1.86, 0.26, frame);
+          } else if (i !== 6) {
+            // Raised sash and pull bar. The view through the open
+            // lower bays reveals the queue and the far columns.
+            add(x + 5, 8.03, edge, 9.68, 0.84, 0.13, 0x90a4ab, 0, 6);
+            add(x + 5, 7.56, edge, 9.72, 0.15, 0.24, frame);
+            for (let j = 1; j < 5; j++)
+              add(x + 2 * j, 8.02, edge, 0.095, 0.94, 0.2, frame);
+            for (const u of [3.3, 6.6])
+              add(x + u, 6.02, edge, 0.114, 3.2, 0.16, frame);
+          }
+          if (enclosed) {
             add(x + 5, 4.99, edge, 9.68, 3.4, 0.19, ivory);
-          else add(x + 5, 3.9, edge, 9.68, 1.21, 0.19, concrete);
+            for (let j = 1; j < 10; j++)
+              add(x + j, 4.98, out, 0.035, 3.29, 0.052, 0xa5a396);
+            add(x + 2.36, 5.77, out + side * 0.05, 2.75, 0.74, 0.13, 0x313b42);
+            add(x + 2.36, 5.77, out + side * 0.12, 2.37, 0.19, 0.03, 0xa7b9ad);
+          } else if (i !== 6) {
+            add(x + 5, 3.9, edge, 9.68, 1.21, 0.19, concrete);
+            add(x + 5, 4.53, edge, 9.68, 0.09, 0.31, ivory);
+          }
+          if (i === 2 || i === 8) {
+            add(x + 5, 4.29, edge - side * 1.62, 0.93, 2.01, 0.57, 0x464f52);
+            add(x + 5, 4.71, edge - side * 1.33, 0.72, 0.66, 0.057, 0x789eac);
+            add(x + 5, 4.17, edge - side * 1.29, 0.68, 0.082, 0.18, 0xc3c4bc);
+          }
         }
       }
     }

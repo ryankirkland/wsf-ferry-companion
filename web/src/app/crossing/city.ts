@@ -207,7 +207,16 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
- if(detail.z>.5){
+ if(detail.z==6.){
+   vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
+   float angle=1.-abs(dot(normalize(world-eye).xz,wall));
+   float glare=smoothstep(-.29,.15,ray.y+.13*wear);
+   float slat=.5+.5*sin(detail.x*65.);
+   vec3 sky=mix(vec3(.18,.28,.32),mist,glare);
+   c=mix(c*(.95+.21*wear+.09*slat),sky,.19+.41*angle);
+   c*=.78+.32*smoothstep(.0,.23,.5*facade.y-detail.y);
+   bounce=max(bounce,.85);
+ }else if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
  bool masonry=detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
