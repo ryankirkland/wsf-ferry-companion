@@ -35,7 +35,8 @@ void main(){
  float height=elevation(p,d)+max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
  // Meet the fixed decks at their landward seams. Fade out the
  // procedural relief across the surrounding blocks.
- float road=max(abs(p.x-21601.)-19.,abs(p.y+4498.)-90.);
+ // Include both neighboring vertices on the coarsest 40 m grid.
+ float road=max(abs(p.x-21600.)-40.,abs(p.y+4498.)-90.);
  height=mix(3.51,height,smoothstep(0.,32.,road));
  vec2 apron=abs(mat2(.696707,-.717356,.717356,.696707)*(p-vec2(-49.,-26.)));
  float edge=max(apron.x-60.,apron.y-56.);
