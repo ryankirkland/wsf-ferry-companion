@@ -88,12 +88,16 @@ const ground =
   common +
   pier57 +
   `
+${avenueFrame}
 uniform sampler2D lots;
 in vec3 world;
 centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
+ // At distance a single terrain triangle can span multiple blocks.
+ // Clip inside the solid road and sidewalks even on the 160 m grid.
+ if(p.x>21200.&&all(lessThan(northAvenue(p),vec2(10.9,173.99))))discard;
  if(outsideWall(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
