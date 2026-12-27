@@ -1,16 +1,13 @@
 import { useRef } from "react";
-import Link from "next/link";
 import { NavIcon } from "../nav/NavIcon";
 import { SOUND_TZ } from "@/config";
 import { DateStrip } from "./DateStrip";
 import board from "./board.module.css";
 
-export function TravelDate({ today, selected, onSelect, reverse, reverseLabel }: {
+export function TravelDate({ today, selected, onSelect }: {
   today: string;
   selected: string;
   onSelect: (date: string) => void;
-  reverse?: string;
-  reverseLabel: string;
 }) {
   const picker = useRef<HTMLDetailsElement>(null);
   const label = new Date(selected + "T12:00:00Z").toLocaleDateString("en-US", {
@@ -31,7 +28,6 @@ export function TravelDate({ today, selected, onSelect, reverse, reverseLabel }:
           onSelect(day);
         }} />
       </details>
-      {reverse && <Link aria-label={reverseLabel} href={reverse}>⇄ Swap</Link>}
     </div>
   );
 }

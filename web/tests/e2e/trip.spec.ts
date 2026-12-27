@@ -396,7 +396,12 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   await page.goto(`/trip/${SLUG}/`);
   await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
-  await page.getByRole("link", { name: /⇄ Bainbridge/ }).click();
+  const swap = page.getByRole("link", { name: /⇄ Bainbridge/ });
+  const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
+  const link = await swap.boundingBox();
+  expect(link!.x).toBeGreaterThanOrEqual(heading!.x + heading!.width);
+  expect(Math.abs(link!.y + link!.height / 2 - heading!.y - heading!.height / 2)).toBeLessThan(2);
+  await swap.click();
   await expect(page).toHaveURL(new RegExp(`bainbridge-island-seattle/?[?]date=${tomorrow}`));
   await page.reload();
   await page.getByTestId("travel-date").click();

@@ -8,8 +8,9 @@ The map's inline vessel schedule keeps its smaller format.
 
 ## Reading the board
 
-Tap the route heading to change crossings, Swap to return, or the Pacific
-date to browse the published window. The first operating departure on
+Tap the route heading to change crossings. Swap beside the heading reverses
+the crossing and keeps the selected date. Tap the Pacific date below the
+route to browse the published window. The first operating departure on
 the chosen day gets the ticket. Earlier departures are collapsed. Upcoming
 cancellations still appear in sequence, even ahead of the ticket. Boarding
 restrictions stay on individual rows. Arrival estimates add the published
