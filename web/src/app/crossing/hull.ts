@@ -215,16 +215,18 @@ void main(){
      float e=sign(p.z);
      vec2 delta=p.xz-watchPost(e);
      for(int foot=0;foot<2;foot++){
-       float f=float(foot);
-       // The stern watchkeeper stands with the opposite foot forward.
-       // Resolve the contact ellipse in the local axes of each boot.
-       vec4 stepPose=footPose(e,foot);
-       vec2 facing=watchRotation(stepPose.z)*watchFacing(e);
-       vec2 relative=(delta-stepPose.xy)/watchScale(e);
+       // Resolve contact in the rolled boot frame.
+       int j=(e<0.?1:6)+2*foot;
+       vec4 ankle=joints[j];
+       float pitch=ankle.w;
+       float edge=pitch<0.?.186:-.084;
+       vec2 facing=watchRotation(joints[j+1].w)*watchFacing(e);
+       vec2 relative=(delta-ankle.xz)/watchScale(e);
        vec2 sole=vec2(dot(relative,vec2(facing.y,-facing.x)),dot(relative,facing));
-       sole-=vec2(.124,e>0.?.065:-.104)*(2.*f-1.)+vec2(e>0.?-.02582:.02582,.051);
+       float contact=mix(.051,edge,smoothstep(0.,.34,abs(pitch)));
+       sole.y-=contact*cos(pitch)+.091*sin(pitch);
        float heel=length(sole*vec2(1.,.5));
-       float lift=stepPose.w/(e<0.?.058:.096);
+       float lift=clamp((ankle.y/watchScale(e)-.091*cos(pitch)+edge*sin(pitch))/.061,0.,1.);
        c*=1.-(.87-.68*lift)*(1.-smoothstep(.047,.117,heel));
        c*=.81+.19*smoothstep(.0,.57,length(sole));
      }

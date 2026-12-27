@@ -4,8 +4,8 @@
 const towardCentre = -Math.PI / 2 - 0.69;
 const towardSide = Math.PI / 2 - 0.69;
 const distance = 3.44;
-const steps = 8;
-const cadence = 0.465;
+const steps = 6;
+const cadence = 0.55;
 const pivot = 0.34;
 const duration = 4 * pivot + (steps + 1) * cadence + 2 * pivot;
 
@@ -37,18 +37,27 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       const t = (elapsed - 4 * pivot) / cadence - foot;
       // Every other beat is a planted foot. The first and last
       // landings cover half the distance of a full walking stride.
-      for (let beat = 0; beat <= steps; beat += 2) {
-        const swing = Math.max(0, Math.min(1, t - beat));
+      for (let beat = 0; beat + foot <= steps; beat += 2) {
+        const u = t - beat;
+        const swing = Math.max(0, Math.min(1, (u - 0.06) / 0.88));
         const phase = ease(swing);
         const advance =
           Math.min(steps, beat + 1 + foot) - Math.max(0, beat - 1 + foot);
         travel += (advance * phase) / steps;
-        lift += 0.052 * Math.sin(Math.PI * swing);
-        roll -= 0.29 * Math.sin(2 * Math.PI * swing);
+        lift += 0.046 * Math.sin(Math.PI * swing) ** 2;
+        // Roll through double support. The rear heel rises before
+        // its toe leaves the deck, the front heel lands toes-up.
+        const first = beat + foot === 0;
+        const last = beat + foot === steps;
+        const toe = first ? ease(u / 0.31) : ease((u + 0.24) / 0.5);
+        const heel = last ? ease((1 - u) / 0.16) : ease((1.19 - u) / 0.38);
+        roll +=
+          0.28 * ease((u - 0.57) / 0.28) * heel -
+          0.54 * toe * ease((0.61 - u) / 0.36);
       }
     } else {
       travel = 1;
-      const phase = ease((elapsed - duration) / pivot + 2 - foot);
+      const phase = ease((elapsed - duration) / pivot + 1 + foot);
       yaw = facing + phase * (end - facing);
       lift = 0.044 * Math.sin(Math.PI * phase);
     }
@@ -74,26 +83,37 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       start +
       (facing - start) * ease((elapsed + 0.14) / (4 * pivot)) +
       (end - facing) *
-        ease((elapsed - duration + 2 * pivot + 0.22) / (2 * pivot));
+        ease((elapsed - duration + 2 * pivot + 0.2) / (2 * pivot + 0.14));
   }
   return output;
+}
+
+// Bound the step by the animation clock even at 6x sailing speed.
+// A newly opened view starts in the appropriate stance.
+export function bowStep(
+  speed: number,
+  previous: number | undefined,
+  dt: number,
+) {
+  const target = Math.max(0, Math.min(1, (speed - 2.31) * 11));
+  if (previous === undefined || dt < 0) return target;
+  return previous + Math.min(dt, Math.max(-dt, target - previous));
 }
 
 // One motion source per end. The bow watch shifts inboard with
 // acceleration and the stern watch follows the independent patrol.
 export function apronPose(
   time: number,
-  speed: number,
+  stepTime: number,
   output = new Float32Array(20),
 ) {
   patrolPose(time, output);
-  const stepTime = (speed - 2.31) * 11;
   for (let i = 0; i < 2; i++) {
-    const f = ease((stepTime - 0.51 * i) / 0.48);
+    const f = ease((stepTime - 0.51 * (1 - i)) / 0.48);
     output[8 + i * 4] = 0.49 * f;
     output[9 + i * 4] = -0.29 * f;
     output[10 + i * 4] = 0;
-    output[11 + i * 4] = 0.096 * Math.sin(Math.PI * f);
+    output[11 + i * 4] = 0.061 * Math.sin(Math.PI * f);
   }
   return output;
 }
