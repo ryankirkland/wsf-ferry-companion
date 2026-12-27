@@ -895,7 +895,7 @@ test("Harborside trees clear all five fountain basins and stand on raised beds",
     mesh: number[] = [],
     plants: number[] = [];
   fountainPark(district, mesh, plants);
-  expect(plants.length).toBe(27 * 4);
+  expect(plants.length).toBe(27 * 4 * 4);
   const sculptures = new Set<number>();
   for (let j = 0; j < mesh.length; j += 14)
     if (mesh[j + 9] === 8) sculptures.add(mesh[j + 8]!);
@@ -909,16 +909,22 @@ test("Harborside trees clear all five fountain basins and stand on raised beds",
       expect(Math.hypot(x + 52 + 12 * k, z - 42 - 14 * k)).toBeGreaterThan(9);
     const across = (14 * (x + 76) + 12 * (z - 70)) / Math.sqrt(340);
     const along = (-12 * (x + 76) + 14 * (z - 70)) / Math.sqrt(340);
+    const tall = plants[i + 3]! > 2.2;
     if (across > 0)
       for (const station of [-2, 0, 2])
         expect(Math.abs(along - station * Math.sqrt(340))).toBeGreaterThan(
-          1.91 + 5.58 / 2,
+          1.91 + (tall ? 5.58 / 2 : 1.02),
         );
     let supported = false;
     for (let j = 0; j < a.length; j += 14) {
+      const dx = x - a[j]!,
+        dz = z - a[j + 2]!;
+      const c = Math.cos(a[j + 9]!),
+        s = Math.sin(a[j + 9]!);
+      const top = 1 - a[j + 11]!;
       if (
-        a[j] === x &&
-        a[j + 2] === z &&
+        Math.abs(c * dx + s * dz) < (a[j + 3]! * top) / 2 &&
+        Math.abs(c * dz - s * dx) < (a[j + 5]! * top) / 2 &&
         Math.abs(a[j + 1]! + 0.5 * a[j + 4]! - root) < 0.1
       )
         supported = true;

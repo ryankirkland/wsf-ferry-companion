@@ -169,13 +169,13 @@ void main(){
  c*=.82+.31*wear;
  // Ripples expand from the five bronze fountain heads. Limit the
  // highlights to basin tops and the film running down each sculpture.
- if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<107.){
+ if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<108.){
    float head=clamp(floor(dot(world.xz-vec2(-52.,42.),vec2(-12.,14.))/340.+.5),0.,4.);
    vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
    float radius=length(radial);
-   if(abs(world.y-3.21)<.003&&radius<9.){
+   if(abs(world.y-3.21)<.003&&radius<9.5){
      vec2 path=mat2(14.,-12.,12.,14.)*radial/sqrt(340.);
-     path.x/=1.+.18*path.y/8.9;
+     path.x/=1.+.42*path.y/8.9;
      float arc=atan(path.y,path.x)*12.4;
      float course=length(path*vec2(1.,.846))*2.04;
      vec2 tile=vec2(arc+.5*mod(floor(course),2.),course);
@@ -187,12 +187,11 @@ void main(){
      ripple=.39*ripple+.61*(2.*n(radial*4.+time*.71)-1.);
      vec2 reflected=radial+normalize(world.xz-eye.xz)*(1.86+.46*ripple);
      float bronze=1.-smoothstep(1.,2.2,length(reflected));
-     c=mix(vec3(.095,.207,.217),vec3(.31,.158,.095),bronze);
+     c=mix(vec3(.095,.207,.217),vec3(.46,.219,.112),bronze);
      c+=vec3(.34,.41,.45)*(.5+.5*ripple)*wear;
-     c+=vec3(.56)*exp(-abs(radius-2.15)*2.8)*wear;
-   }else if(world.y>3.38&&world.y<7.34&&radius<2.62){
-     float film=n(normalize(radial+vec2(.001))*30.+world.y*.26+time*.53);
-     c+=vec3(.46,.63,.67)*smoothstep(.52,.9,film)*wear;
+     vec2 basin=mat2(14.,-12.,12.,14.)*radial/sqrt(340.);
+     float impact=length(basin/vec2(1.56,2.46));
+     c+=vec3(.62)*exp(-abs(impact-1.03)*8.9)*wear;
    }
  }
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
@@ -258,11 +257,24 @@ void main(){
      }else if(abs(fract(uv.x*4.)-.5)<.37&&fract(uv.y*14.)<.49)c*=.36;
    }
  }else if(detail.z==8.){
-   float rib=fract(detail.y*4.3);
-   float patina=n(world.xz*2.+detail.y*.21);
-   c+=vec3(.13,.071,.029)*patina;
-   c*=.54+.55*smoothstep(.0,.32,rib);
-   c+=vec3(.26,.19,.104)*smoothstep(.79,.99,rib);
+   // Continuous normals along the copper rings, independent of
+   // the triangulated panel boundaries and the moving water film.
+   vec2 radial=world.xz-vec2(-52.-12.*detail.x,42.+14.*detail.x);
+   vec2 local=mat2(14.,-12.,12.,14.)*radial/sqrt(340.);
+   vec2 normal=normalize(mat2(14.,12.,-12.,14.)*(local*vec2(2.38,1.))+.001);
+   float key=max(.0,dot(normal,sun.xz)+.18);
+   float row=world.y*4.73;
+   float aa=fwidth(row);
+   float arc=dot(normal,vec2(.64,.768));
+   float patina=n(vec2(arc*5.+detail.x*13.,world.y*.34));
+   vec3 copper=mix(vec3(.39,.204,.102),vec3(.63,.364,.186),.23+.61*key);
+   float rib=cos(row*6.2831853)*(1.-smoothstep(.26,.84,aa));
+   c=copper*(.79+.32*patina+.21*rib);
+   float wet=n(vec2(arc*17.,world.y*.62+time*1.21));
+   vec2 view=normalize(eye.xz-world.xz);
+   float spec=pow(max(0.,dot(normal,normalize(view+sun.xz))),12.);
+   c+=vec3(.27,.25,.22)*spec*(.38+.55*wet);
+   c+=vec3(.15,.152,.141)*smoothstep(.61,.93,wet);
  }else if(detail.z==6.){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float angle=1.-abs(dot(normalize(world-eye).xz,wall));

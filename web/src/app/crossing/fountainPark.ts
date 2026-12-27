@@ -53,33 +53,76 @@ export function fountainPark(
         point(b, j + 1);
       }
     }
-    band([2, 7.7, 8.9], [3.21, 7.7, 8.9], 0xaa9e89, 0, 0.18);
-    band([3.21, 7.7, 8.9], [3.21, 5.62, 7.37], 0xc4ad94, 0, 0.18);
-    band([3.21, 5.62, 7.37], [3.44, 5.62, 7.37], 0x756556, 0, 0.18);
-    band([3.44, 5.62, 7.37], [3.44, 5.29, 7.04], 0xb6a18f, 0, 0.18);
-    band([3.44, 5.29, 7.04], [3.37, 5.29, 7.04], 0x514844, 0, 0.18);
-    band([3.37, 5.29, 7.04], [3.37, 0, 0], 0x477577, 0, 0.18);
+    // The narrow bow of each basin opens into a broad apron.
+    // Carry the taper through the rim, water and lower surround.
+    band([2, 7.7, 8.9], [3.21, 7.7, 8.9], 0xaa9e89, 0, 0.42);
+    band([3.21, 7.7, 8.9], [3.21, 5.62, 7.37], 0xc4ad94, 0, 0.42);
+    band([3.21, 5.62, 7.37], [3.44, 5.62, 7.37], 0x756556, 0, 0.42);
+    band([3.44, 5.62, 7.37], [3.44, 5.29, 7.04], 0xb6a18f, 0, 0.42);
+    band([3.44, 5.29, 7.04], [3.37, 5.29, 7.04], 0x514844, 0, 0.42);
+    band([3.37, 5.29, 7.04], [3.37, 0, 0], 0x477577, 0, 0.42);
     band([3.37, 1.44, 2.27], [7.17, 0.86, 1.27], 0x925338, 8);
     band([7.17, 0.86, 1.27], [7.17, 0, 0], 0x664932, 8);
     for (const side of [-1, 1]) {
-      const [ax, az] = at(side * 8.32, 0);
-      add(ax, 2.58, az, 3.36, 1.19, spacing + 0.02, 0xb7a58a, Math.atan2(s, c));
+      // Sweep the walk and its stone curb around the broad end.
+      // Endpoints match at each inter-pool crossing.
+      const bow = (v: number) =>
+        6.23 +
+        2.85 *
+          Math.cos((v * Math.PI) / spacing) ** 2 *
+          (1 + 0.71 * Math.sin((v * Math.PI) / spacing));
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16 - 0.5) * spacing,
+          b = a + spacing / 16;
+        const [ax, az] = at(side * bow(a), a),
+          [bx, bz] = at(side * bow(b), b);
+        const angle = Math.atan2(bz - az, bx - ax);
+        const length = Math.hypot(bx - ax, bz - az);
+        const cx = (ax + bx) / 2,
+          cz = (az + bz) / 2;
+        add(cx, 2.56, cz, length + 0.43, 1.23, 2.52, 0xb7a58a, angle);
+        const crossing =
+          side === 1 && i % 2 === 0 && Math.abs((a + b) / 2) < 2.31;
+        if (!crossing) {
+          add(
+            cx + side * Math.sin(angle) * 1.28,
+            3.19,
+            cz - side * Math.cos(angle) * 1.28,
+            length + 0.41,
+            0.21,
+            0.24,
+            0x91816e,
+            angle,
+          );
+        }
+      }
       for (let j = -1; j <= 1; j++) {
-        // Leave the three east-west pedestrian connections clear.
         if (side === 1 && j === 0 && i % 2 === 0) continue;
-        const [px, pz] = at(side * (11.8 + Math.sin(i * 6.7 + j)), j * 5.61);
-        add(px, 2.37, pz, 3.3, 1.94, 5.58, 0x53633c, Math.atan2(s, c), 0, 0.17);
+        const along = j * 5.61;
+        const center = side * (j === -1 ? 11.22 : j === 1 ? 12.61 : 12.76);
+        const [px, pz] = at(center, along);
+        const angle = Math.atan2(s, c);
+        add(px, 2.37, pz, 3.31, 1.94, 5.58, 0x43502b, angle, 0, 0.1);
         plants.push(
           px,
           pz,
           3.28,
-          6.4 + 2.66 * Math.sin(i * 3.9 + j * 1.94) + j * 0.6,
+          5.81 + 2.53 * Math.sin(i * 3.9 + j * 1.94) + j * 0.61,
         );
+        // Low mounds fill out each bed beneath the taller canopy.
+        for (let k = -1; k <= 1; k++) {
+          const phase = 8 * i + 3 * j + k + side;
+          const [u, v] = at(
+            center + 0.96 * Math.cos(phase * 2.1),
+            along + k * 1.76,
+          );
+          plants.push(u, v, 3.29, 1.57 + 0.52 * Math.sin(phase * 7.31));
+        }
       }
     }
     if (i < 4) {
       const [cx, cz] = at(0, spacing * 0.5);
-      add(cx, 2.63, cz, 14, 1.13, 8.8, 0xad9f8d, Math.atan2(s, c));
+      add(cx, 2.63, cz, 12.6, 1.13, 6.7, 0xad9f8d, Math.atan2(s, c));
     }
   }
 }
