@@ -49,15 +49,6 @@ export function AllActiveAlerts() {
     return names;
   }, [index]);
 
-  function routeLabel(ids: number[]) {
-    if (!ids.length) return "All routes";
-    const named = ids.flatMap((id) => routeNames.get(id) ?? []);
-    const unknown = ids.length - named.length;
-    if (!unknown) return named.join(" · ");
-    if (!named.length) return ids.length === 1 ? "1 route" : `${ids.length} routes`;
-    return `${named.join(" · ")} and ${unknown} other route${unknown === 1 ? "" : "s"}`;
-  }
-
   if (!settled) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
 
   if (!alerts) {
@@ -97,7 +88,9 @@ export function AllActiveAlerts() {
               <p key={detail}>{detail}</p>
             ))}
             <p className={styles.alertRoutes}>
-              {a.all_routes ? "All routes" : routeLabel(a.route_ids)}
+              {a.all_routes || a.route_ids.length === 0
+                ? "All routes"
+                : a.route_ids.map((id) => routeNames.get(id) ?? `route ${id}`).join(" · ")}
             </p>
           </article>
         );

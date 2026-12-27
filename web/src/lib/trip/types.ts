@@ -183,12 +183,18 @@ export function isAdjustmentsDoc(value: unknown): value is AdjustmentsDoc {
 
 export function isAlertsDoc(value: unknown): value is AlertsDoc {
   if (!isDoc(value) || typeof value.watermark !== "string" || !Array.isArray(value.alerts)) return false;
-  return value.alerts.every(
-    (a: unknown) =>
-      typeof a === "object" &&
-      a !== null &&
-      typeof (a as AlertItem).id === "number" &&
-      typeof (a as AlertItem).title === "string" &&
-      Array.isArray((a as AlertItem).route_ids),
-  );
+  return value.alerts.every((item: unknown) => {
+    if (!item || typeof item !== "object") return false;
+    const a = item as Partial<AlertItem>;
+    return (
+      typeof a.id === "number" &&
+      typeof a.title === "string" &&
+      (a.text === null || typeof a.text === "string") &&
+      (a.body == null || typeof a.body === "string") &&
+      (a.published === null || typeof a.published === "string") &&
+      typeof a.all_routes === "boolean" &&
+      Array.isArray(a.route_ids) &&
+      a.route_ids.every((id) => typeof id === "number")
+    );
+  });
 }
