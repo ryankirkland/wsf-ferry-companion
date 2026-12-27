@@ -1,3 +1,4 @@
+import { passengerPier } from "./pier50";
 import { waterfrontCourts } from "./western";
 import { federalOffice } from "./federal";
 import { waterfrontTraffic } from "./alaskan";
@@ -345,15 +346,7 @@ export function alaskanWay({ anchored }: District) {
     if (x < 21570 || x > 21615) add(x, 6.23, -4495, 1.05, 6.6, 5.7, concrete);
     add(x, 11.72, -4495, 0.28, 4, 8.4, frame);
   }
-  // Passenger-only dock south of the ferry and the low slatted fascia.
-  add(21547, 1.86, -4382, 150, 2.87, 45, 0x686965);
-  add(21538, 6.27, -4384, 120, 6, 20, 0xc0b6a0, 0, 2);
-  add(21538, 9.63, -4384, 126, 0.76, 23, 0x55666b);
-  for (let i = 0; i <= 24; i++) {
-    const x = 21476 + i * 5;
-    add(x, 1, -4360, 1.32, 4.6, 1.3, 0x3c3531);
-    add(x, 6.3, -4373, 0.39, 6.7, 0.36, frame);
-  }
+  passengerPier(add);
   // Frontage facing the dock. Vary setbacks, roof equipment and parapets.
   for (const [x, z, h, w, d, paint] of [
     [21646, -4457, 23, 32, 40, 0x916657],

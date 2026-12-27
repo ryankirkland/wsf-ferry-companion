@@ -1,3 +1,4 @@
+import { boardingFloat } from "./pier50";
 import { waitingRoom } from "./waiting";
 import { pier48 } from "./pier48";
 import { terraces } from "./terraces";
@@ -363,6 +364,7 @@ export function city(
     // diagonal gangway. Support the exposed segment on paired piles.
     if (pier && x === 21536 && z === -4367) {
       const path = anchored(20700, -4500);
+      boardingFloat(path, x, z, angle);
       path(
         x + Math.cos(angle) * 22,
         2.81,
