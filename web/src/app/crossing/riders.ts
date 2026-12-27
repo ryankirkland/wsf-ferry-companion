@@ -241,6 +241,29 @@ export function riders(yard: Yard) {
     0x544128,
     0xbb8859,
   );
+  // Small groups on the outer wings, clear of the ring and the
+  // forward camera sightline. Keep the inboard boarding path free.
+  for (const [x, end, setback, angle, scale, coat, tone] of [
+    [-8.43, 1, 0.77, -0.28, 1.05, 0x3c4d57, 0xd4a67a],
+    [-9.19, 1, 0.86, 0.42, 0.94, 0xb27243, 0xbd825e],
+    [-9.33, 1, 1.75, 2.2, 0.99, 0x282c30, 0x956449],
+    [9.66, 1, 1.77, -0.42, 1, 0x723d43, 0xc58b66],
+    [8.62, -1, 0.76, 3.52, 0.94, 0x343639, 0xb67d5d],
+    [-7.2, -1, 0.75, 2.88, 0.98, 0x516768, 0xdfb28e],
+    [-8.08, -1, 0.81, 3.55, 1.04, 0x4c382f, 0xab714e],
+  ] as const)
+    figure(
+      yard,
+      [x, 9.21, end * (deckEdge(x) - setback)],
+      angle,
+      scale,
+      coat,
+      0x392923,
+      tone,
+      false,
+      false,
+      scale < 1 ? "rest" : "ready",
+    );
   figure(yard, [10.34, 9.21, -17.45], -1.46, 1, 0x4b6354, 0x392923, 0xe5b986);
   figure(yard, [-10.34, 9.21, 14.3], 1.44, 0.93, 0x956640, 0x352521, 0xb67754);
 }

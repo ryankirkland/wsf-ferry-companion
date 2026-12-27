@@ -527,3 +527,16 @@ test("Pier 50 ceiling lights meet their local roof panel", () => {
     expect(Math.abs(gap)).toBeLessThan(0.02);
   }
 });
+
+test("deck passengers leave the default forward sightline open", () => {
+  const yard = shipyard();
+  riders(yard);
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    const x = yard.vertices[i]!,
+      y = yard.vertices[i + 1]!,
+      z = yard.vertices[i + 2]!;
+    if (y < 9 || z <= 32.1) continue;
+    if (Math.abs(x - 5.55) < (z - 32.1) * 0.81)
+      throw Error("Passenger in forward view");
+  }
+});

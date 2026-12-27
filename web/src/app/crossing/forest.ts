@@ -1,7 +1,7 @@
 import { avenueFrame } from "./alaskan";
 import { canyonLight, roofProjection } from "./skyline";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
-import { canopy, clearings } from "./canopy";
+import { canopy, canopyColumns, clearings } from "./canopy";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 
@@ -236,7 +236,9 @@ uniform sampler2D foliage;
 vec4 foliageSample(){
  float seed=abs(detail.z);
  bool broad=detail.z<0.;
- float variant=floor(fract(seed*37.4)*(broad?3.:5.))+(broad?5.:0.);
+ float variant=floor(fract(seed*37.4)*(broad?3.:9.));
+ if(broad)variant+=5.;
+ else if(variant>=5.)variant+=3.;
  float u=fract(seed*21.2)<.5?detail.x:1.-detail.x;
  // Branch spacing varies with the stand. Keep the root and crown
  // locations fixed, and sample the same profile for cast shadows.
@@ -245,7 +247,7 @@ vec4 foliageSample(){
  float crownBias=fract(seed*91.31)-.5;
  u=.5+(u-.5)*(1.11+.22*tier+.26*crownBias*(y-.5));
  if(u<0.||u>1.)discard;
- vec2 uv=vec2((variant+u)/8.,1.-y-.026*tier);
+ vec2 uv=vec2((variant+u)/${canopyColumns}.,1.-y-.026*tier);
  vec4 leaf=texture(foliage,uv,-.45);
  if(leaf.a<.38)discard;
  return leaf;
