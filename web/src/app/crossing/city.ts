@@ -1,7 +1,10 @@
+import { pier48 } from "./pier48";
+import { terraces } from "./terraces";
+import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
-import { alaskanWay, seattle } from "./seattle";
-import { bremerton, departure } from "./bremerton";
+import { alaskanWay, seattle, westernAvenue } from "./seattle";
+import { bremerton, departure, yardSheds, conference } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -33,11 +36,12 @@ void main(){
  if(face>=4)corner=corner.zxy;
  else if(face>=2)corner=corner.yzx;
  vec3 p=corner*.5*size;
- if(shape.y>=0.){
+ bool traffic=shape.y== -4.;
+ if(shape.y>=0.||traffic){
    if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
    else p.xz*=1.-shape.z*max(0.,corner.y);
  }
- detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
+ detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
  if(shape.y< -2.5){
    p.xy=mat2(c,s,-s,c)*p.xy;
@@ -54,6 +58,15 @@ void main(){
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
  world=p+center+vec3(0.,y,0.);
+ // Traffic reuses foundation for signed speed and initial distance.
+ // Clip the two ends below the pavement and omit moving objects
+ // from the static roof occlusion map.
+ if(traffic){
+   float travel=mod(foundation.y+time*foundation.x,198.);
+   world.z+=travel-4598.;
+   world.y-=y+4.*(1.-smoothstep(0.,7.,min(travel,198.-travel)));
+   if(overhead)world.y=-50.;
+ }
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
  wall=vec2(facing,slope);
@@ -82,7 +95,7 @@ void main(){
  float bounce=1.;
  if(downtown){
    float shade=visibility(world+vec3(0.,1.,0.),sun);
-   bounce=.77+.23*shade;
+   bounce=.54+.46*shade;
    if(detail.z>.5){
      float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
      bounce*=1.-.24*smoothstep(0.,17.,obstruction);
@@ -95,6 +108,21 @@ void main(){
  bounce*=.76+.34*sunlight;
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
+ // Ripples expand from the five bronze fountain heads. Limit the
+ // highlights to basin tops and the film running down each sculpture.
+ if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<107.){
+   float head=clamp(floor((world.z-35.)/14.),0.,4.);
+   vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
+   float radius=length(radial);
+   if(abs(world.y-3.37)<.003&&radius<8.2){
+     float ripple=sin(radius*11.-time*5.1+wear*4.);
+     c=vec3(.16,.35,.37)+vec3(.31,.41,.45)*(.5+.5*ripple)*wear;
+     c+=vec3(.56)*exp(-abs(radius-2.15)*2.8)*wear;
+   }else if(world.y>3.38&&world.y<7.34&&radius<2.62){
+     float film=n(normalize(radial+vec2(.001))*30.+world.y*.26+time*.53);
+     c+=vec3(.46,.63,.67)*smoothstep(.52,.9,film)*wear;
+   }
+ }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
@@ -112,6 +140,9 @@ void main(){
      c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
    }
  }
+ // White tubular members of the Great Wheel pick up diffuse skylight.
+ if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
+   bounce=max(bounce,.91);
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
@@ -126,7 +157,13 @@ void main(){
    // Stone and copper cladding pick up diffuse light from the sky.
    c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.42)*.78;
  }
- if(curtain)grid.x+=.1*fract(world.y*.23);
+ // Give each building a structural bay module. Align spandrel
+ // heights with the floor and carry the mullions through the slab.
+ float module=floor(facade.x*7.);
+ if(curtain){
+   grid.x=detail.x/(1.17+.28*mod(module,4.));
+   grid.y=world.y/(3.32+.22*mod(module,3.));
+ }
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
  bool concourse=detail.z==2.;
@@ -146,7 +183,7 @@ void main(){
  }
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
  vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
- float exposure=smoothstep(.01,.27,ray.y+.07*facade.x);
+ float exposure=smoothstep(-.06,.22,ray.y+.07*facade.x);
  vec2 cloudPoint=ray.xz*3./(.18+abs(ray.y))+time*.006;
  float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
  float horizon=.043+.12*n(floor(ray.xz*23.));
@@ -171,17 +208,45 @@ void main(){
  }
  if(curtain){
    float streak=n(vec2(floor(grid.x*.45),world.y*.026));
-   float reflected=clamp(.14+reflectedSky*(.48+.36*streak),0.,1.);
+   float reflected=clamp(.035+reflectedSky*(.64+.38*streak),0.,1.);
    vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
    vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
    if(facade.x<.2)film=vec3(.48,.65,.69);
    if(detail.z==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
    glass=mix(glass,azure,.35+.51*facade.x)*film;
+   // The same glazing can reflect open water, overcast sky or the
+   // shadowed face of a neighboring tower. Slab edges stay opaque.
+   if(downtown){
+     vec3 reflectedCity=mix(vec3(.058,.084,.096),skyTint,reflectedSky);
+     float grazing=pow(1.-abs(dot(ray.xz,wall)),4.);
+     float clear=.39+.48*grazing;
+     glass=mix(glass,film*reflectedCity,clear);
+     // Thin solar control coatings and an unlit slab behind each floor.
+     float coating=n(vec2(facade.x*73.,7.));
+     glass*=mix(vec3(.48,.76,.91),vec3(1.12,1.03,.98),coating);
+     glass+=vec3(.123,.131,.143)*reflectedSky*sunlight;
+     glass*=1.-.26*(1.-smoothstep(.06,.21,cell.y));
+   }
    float bay=fract((grid.x+.1)/5.);
    if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
    if(facade.x<.39)glass*=.61+.43*smoothstep(.1,.25,cell.y);
 
-   glass*=.76+.32*floorLight+.096*variation;
+   float column=abs(fract((grid.x+.03)/(3.+mod(module,4.)))-.5);
+   float rib=smoothstep(.425,.493,column);
+   float floorBand=1.-smoothstep(.08,.24,cell.y);
+   if(module==0.||module==4.)glass=mix(glass,vec3(.1,.15,.18),.51*floorBand);
+   if(module==2.||module==5.)glass=mix(glass,pigment*.79,.73*rib);
+   if(module==3.)glass*=.65+.35*smoothstep(.09,.17,fract(grid.y*.25));
+   float grouping=floor(grid.x/(2.+mod(module,5.)));
+   float tenants=n(vec2(grouping+43.*facade.x,floor(grid.y)));
+   float shadeBottom=.89-.78*smoothstep(.44,.84,tenants);
+   float shade=smoothstep(shadeBottom-aa.y,shadeBottom+aa.y,cell.y);
+   glass=mix(glass,vec3(.55,.52,.46)*(.42+.39*floorLight),shade*.49);
+   glass*=.55+.46*floorLight+.182*variation;
+   if(module==1.||module==6.){
+     float piers=1.-smoothstep(.061-aa.x*.22,.067+aa.x*.22,abs(fract(grid.x*.25)-.5));
+     glass=mix(glass,pigment*(.74+.34*facade.z),piers);
+   }
    glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
    if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
  }else if(!cottage){
@@ -202,10 +267,14 @@ void main(){
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
- c=mix(c,glass,mix(pane,curtain?.76:.37,far));
+ // Keep the sky component of reflections bright on shaded faces.
+ float glare=curtain?reflectedSky:0.;
+ glass*=1.+.62*glare*(1.-bounce);
+ c=mix(c,glass,mix(pane,curtain?.82:.37,far*.78));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
- c+=vec3(.135,.093,.043)*facade.z*sunlight;
+ c+=vec3(.214,.151,.081)*facade.z*sunlight;
+ c*=.73+.41*facade.z+.17*glare;
  }
  color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
 }`;
@@ -229,6 +298,53 @@ export function city(
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
+    // The passenger float already covers the inner end of this
+    // diagonal gangway. Support the exposed segment on paired piles.
+    if (pier && x === 21536 && z === -4367) {
+      const path = anchored(20700, -4500);
+      path(
+        x + Math.cos(angle) * 22,
+        2.81,
+        z + Math.sin(angle) * 22,
+        34,
+        1,
+        d,
+        0x918b7f,
+        angle,
+      );
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const u = 9 + i * 5.6;
+          path(
+            x + Math.cos(angle) * u - Math.sin(angle) * side * 3.9,
+            1.59,
+            z + Math.sin(angle) * u + Math.cos(angle) * side * 3.9,
+            0.47,
+            5.62,
+            0.47,
+            0x46443f,
+            angle,
+          );
+        }
+        path(
+          x + Math.cos(angle) * 24 - Math.sin(angle) * side * 3.9,
+          4.37,
+          z + Math.sin(angle) * 24 + Math.cos(angle) * side * 3.9,
+          30,
+          0.12,
+          0.14,
+          0xbebdac,
+          angle,
+        );
+      }
+      continue;
+    }
+    // This small mapped rectangle lies entirely inside Pier 48.
+    if (pier && x === 21630 && z === -4298) continue;
+    if (pier && x === 21606 && z === -4239) {
+      pier48(district, angle);
+      continue;
+    }
     if (pier) {
       if (w * d > 410) add(x, 3.08, z, w, 0.55, d, 0x575d5b, angle);
       add(x, 2, z, w, 1.6, d, 0x918b7f, angle);
@@ -252,7 +368,19 @@ export function city(
     // The replacement Alaskan Way corridor includes both exit aprons.
     if ((x === 21606 && z === -4534) || (x === 21616 && z === -4391)) continue;
     if (x === 20746 && z === -6505) continue;
+    if (x === 21692 && z === -4900) {
+      seneca(district);
+      continue;
+    }
     if (x === 243 && z === -308) continue;
+    if (x === 24 && z === -146) {
+      conference(district);
+      continue;
+    }
+    if (x === -202 && z === -23) {
+      yardSheds(district);
+      continue;
+    }
     if (
       (x === 21335 && z === -4899) ||
       (x === 21841 && z === -5222) ||
@@ -280,8 +408,22 @@ export function city(
       add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
       continue;
     }
+    if (x > 21500 && x < 21700 && westernAvenue(district, x, z, angle))
+      continue;
     if (sections[id]) {
       extrude(walls, x, z, sections[id], shade);
+      continue;
+    }
+    if (
+      x > 20600 &&
+      x < 21320 &&
+      z < -5080 &&
+      z > -5800 &&
+      h > 12 &&
+      h <= 45 &&
+      w > 60
+    ) {
+      terraces(district, x, z, w, d, h, angle);
       continue;
     }
     const width = home ? w * 0.81 : w,

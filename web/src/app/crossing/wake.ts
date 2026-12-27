@@ -59,10 +59,10 @@ void main(){
    slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
  }
  float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
- // Keep the foam film above the same two swells as the ray-traced
+ // Keep the foam film above the same swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
  float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
- float base=mix(.134,.087+swash*swellHeight(point),energy);
+ float base=mix(.134,.087+swash*swellField(point).x,energy);
  float lift=base+rise;
  wave=vec4(x,a.z,a.w,lift);
  gl_Position=project(vec3(point.x,lift,point.y));
@@ -129,19 +129,19 @@ void main(){
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
  float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
  float crossWake=abs(distorted);
- float width=3.86+min(9.8,travel*.61);
+ float width=3.34+min(9.8,travel*.52);
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
- float prop=exp(-arm/(1.36+age*.18));
+ float prop=exp(-arm/(1.36+age*.18))*(.72+.56*tuft);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
- float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.086);
+ float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.057);
  float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
  float edge=(crest*.34*smoothstep(.38,.91,load)+shoulder*.8)*exp(-d*.009);
- float white=wash+edge+stern*vortices*.52*exp(-age*.09);
+ float white=wash+edge+stern*vortices*.62*exp(-age*.052);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
  float drift=exp(-crossWake/(10.+age*.63))*stern*exp(-age*.022);
@@ -149,7 +149,7 @@ void main(){
  vec2 fizz=bubbles+.32*curl+.087*roll;
  float micro=froth(fizz*24.+.61*travel)*.53+froth(fizz*43.-travel)*.47;
  float spray=smoothstep(.65,.88,micro)*density;
- float filaments=(lace*.67+threads*.65)*(.34+speck*.75+.38*micro);
+ float filaments=(lace*.31+threads*.24)*(.34+speck*.75+.38*micro);
  float mass=clamp(white*(.38+tuft*.51)+.21*(cells-.5),0.,.91);
  float breaks=smoothstep(.31,.74,cells*.6+field*.4);
  float foam=clamp(mass*(.34+.78*breaks)+density*filaments*.81,0.,1.);
@@ -171,24 +171,42 @@ void main(){
  float overturn=sin(crossWake*2.3-3.71*travel+3.*curl.x+1.9*roll.y);
  float ridge=depth*smoothstep(.4,.97,overturn)*(.38+.62*tuft);
  foam+=ridge*(.47+.49*lace)*(.55+.64*micro);
- foam+=.23*drift*threads*(.35+.65*tuft);
+ foam+=.095*drift*threads*(.35+.65*tuft);
  // Stretch thin strings of old foam around clear water outside the
  // propeller wash. These filaments drift more slowly than its core.
  vec2 rim=bubbles*vec2(.74,.43)+roll*.34+curl*1.85+.15*travel*vec2(handed,.18);
  float envelope=froth(rim)*.53+froth(rim*2.73)*.32+froth(rim*7.1)*.15;
  float filament=1.-smoothstep(.004,.05,abs(envelope-.49+.045*(micro-.5)));
- float fringe=stern*exp(-travel*.116)*exp(-abs(crossWake-width-4.8)/4.36);
- foam+=fringe*filament*(.35+.76*speck+.53*micro);
- foam*=1.-.24*depth*core*(1.-laceEdge);
- float suspended=(.83*depth+drift*.48+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
+ float skirt=width+4.8+min(14.,travel*.29)*(.62+.71*pulse+.18*handed);
+ float fringe=stern*exp(-travel*.048)*exp(-abs(crossWake-skirt)/5.13);
+ foam+=fringe*filament*tuft*.92*(.35+.76*speck+.53*micro);
+ foam*=1.-.47*depth*core*(1.-laceEdge);
+ // Anisotropic foam filaments stream along the two turbulent
+ // shear layers. Preserve dark clearings between their broken caps.
+ vec2 shreds=(bubbles+.48*roll+.91*curl)*vec2(4.7,1.74);
+ float strands=.51*froth(shreds)+.32*froth(shreds*2.83)+.17*froth(shreds*6.3);
+ // Break foam into patches above rising plumes, leaving streaks in
+ // the shear. Advect submerged air with the faster propeller current.
+ vec2 plume=(flow+1.71*curl+.43*roll)*vec2(.63,.25);
+ float air=.63*froth(plume)+.37*froth(plume*2.84);
+ float eruption=smoothstep(.35,.68,air+.21*(boil-.5));
+ float vein=smoothstep(.51,.72,strands+.19*(micro-.5));
+ float fresh=depth*exp(-travel*.22);
+ float split=smoothstep(.13,.59,prop);
+ foam*=1.-fresh*(.39-.34*split);
+ foam+=fresh*(.28+.6*split)*vein*(.53+.88*speck);
+ foam+=fresh*(.68+.21*split)*eruption*(.37+.68*strands+.47*micro);
+ float suspended=(.65*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
- float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
+ float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
+ float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
+ alpha*=1.-.48*pockets;
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
- oxygen+=vec3(.093,.125,.103)*depth;
- caps*=.86+.22*boil+.12*roll.y;
+ oxygen+=vec3(.139,.21,.17)*depth*(.65+air)*(1.-.58*core);
+ caps*=.82+.22*boil+.12*roll.y+.14*vein;
  vec3 normal=normalize(slope);
  vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
  float churn=depth*smoothstep(.1,.64,wave.w);

@@ -1,3 +1,7 @@
+import { landmarks } from "@/app/crossing/landmarks";
+import { riders } from "@/app/crossing/riders";
+import { museumShip } from "@/app/crossing/museum";
+import { terminals } from "@/app/crossing/harbor";
 import { waveModes } from "@/app/crossing/ripples";
 import { extrude, type Sections } from "@/app/crossing/sections";
 import { departure } from "@/app/crossing/bremerton";
@@ -263,4 +267,134 @@ test("the two wind bands wrap at the tile edges and advance at the deep-water ra
     expect(k).toBeGreaterThan(0);
     expect(modes[i + 2]! ** 2).toBeCloseTo(9.81 * k, 4);
   }
+});
+
+test("Turner Joy follows the mapped berth and measured length", () => {
+  const yard = shipyard();
+  museumShip(yard);
+  expect(yard.vertices.every(Number.isFinite)).toBe(true);
+  const stations = [];
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    const x = yard.vertices[i]! - 243,
+      z = yard.vertices[i + 2]! + 308;
+    stations.push(x * Math.cos(0.047) + z * Math.sin(0.047));
+  }
+  expect(Math.min(...stations)).toBeCloseTo(-63.8, 1);
+  expect(Math.max(...stations)).toBeCloseTo(63.8, 1);
+});
+
+test("Seattle transfer lip clears the outer corners of the angled apron", () => {
+  const { data, add } = boxes();
+  terminals(add);
+  const end = track.at(duration);
+  const bowX = end.x + end.dx * 50.21 + Math.abs(end.dz) * 7.25;
+  let nearest = Infinity;
+  for (let i = 0; i < data.length; i += 14) {
+    const [x, y, z, w, h, d] = data.slice(i, i + 6) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (
+      x < 21455 ||
+      Math.abs(z - end.z) > 7.25 + d / 2 ||
+      y - h / 2 > 3.15 ||
+      y + h / 2 < 1.9
+    )
+      continue;
+    nearest = Math.min(nearest, x - w / 2);
+  }
+  expect(nearest - bowX).toBeGreaterThan(0.04);
+  expect(nearest - bowX).toBeLessThan(0.75);
+});
+
+test("both watchkeepers stand on the apron with a separate radio arm", () => {
+  const mesh = kitsap();
+  for (const end of [-1, 1]) {
+    let hand = Infinity;
+    const soles = [Infinity, Infinity];
+    for (let i = 0; i < mesh.length; i += 10) {
+      if (mesh[i + 2]! * end < 46) continue;
+      const kind = mesh[i + 9]!;
+      if (kind === surface.leftLeg || kind === surface.rightLeg) {
+        const leg = kind - surface.leftLeg;
+        soles[leg] = Math.min(soles[leg]!, mesh[i + 1]!);
+        if (mesh[i - (i % 30) + 9] !== kind) throw Error("Split leg triangle");
+      }
+      if (mesh[i + 9] === surface.handset) hand = Math.min(hand, mesh[i + 1]!);
+    }
+    for (const sole of soles) expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
+    expect(hand).toBeGreaterThan(3.91);
+    expect(hand).toBeLessThan(4.18);
+  }
+});
+
+test("the whole moving watchkeeper follows the step, including tubular sleeves", () => {
+  const yard = shipyard();
+  riders(yard);
+  const moving = new Set([
+    surface.leftLeg,
+    surface.rightLeg,
+    surface.watch,
+    surface.handset,
+  ]);
+  const mesh = yard.vertices;
+  for (let i = 0; i < mesh.length; i += 10) {
+    if (Math.abs(mesh[i + 2]!) > 46 && !moving.has(mesh[i + 9]!))
+      throw Error("Stationary watchkeeper vertex");
+  }
+});
+
+test("the Seattle reveal keeps the northern skyline and tower crowns in frame", () => {
+  expect(shot(3400, -1).view).toBe(3);
+  const eye = camera(track, land, 3400, 0, 3);
+  for (const [x, y, z] of [
+    [20746, 184, -6505],
+    [21731, 245, -5023],
+    [21258, 55, -4910],
+  ] as const) {
+    const dx = x - eye.x,
+      dz = z - eye.z,
+      dy = y - eye.height;
+    const along = dx * Math.cos(eye.yaw) + dz * Math.sin(eye.yaw);
+    const across = dz * Math.cos(eye.yaw) - dx * Math.sin(eye.yaw);
+    const forward = along * Math.cos(eye.pitch) + dy * Math.sin(eye.pitch);
+    const vertical = dy * Math.cos(eye.pitch) - along * Math.sin(eye.pitch);
+    expect(forward).toBeGreaterThan(0);
+    expect(Math.abs(across / forward)).toBeLessThan((0.94 * eye.fov * 16) / 9);
+    expect(Math.abs(vertical / forward)).toBeLessThan(0.94 * eye.fov);
+  }
+});
+
+test("all Great Wheel cabins clear the Pier 57 deck", () => {
+  const { add, data } = boxes();
+  landmarks(add);
+  let count = 0;
+  for (let i = 0; i < data.length; i += 14) {
+    if (data[i] !== 21258 || data[i + 3] !== 2.41) continue;
+    count++;
+    expect(data[i + 1]! - data[i + 4]! / 2).toBeGreaterThan(3.35);
+  }
+  expect(count).toBe(42);
+});
+
+test("the raked salon panes face outboard and clear the gallery rails", () => {
+  const mesh = kitsap();
+  const sides = new Set<number>();
+  for (let i = 0; i < mesh.length; i += 10) {
+    const x = mesh[i]!,
+      y = mesh[i + 1]!,
+      z = mesh[i + 2]!;
+    if (mesh[i + 9] !== surface.glass || y < 10 || y > 11.6 || Math.abs(z) > 27)
+      continue;
+    sides.add(Math.sign(x));
+    expect(mesh[i + 3]! * x).toBeGreaterThan(0);
+    expect(mesh[i + 4]!).toBeLessThan(0);
+    expect(Math.abs(x)).toBeGreaterThan(9.9);
+    expect(Math.abs(x)).toBeLessThan(10.5);
+  }
+  expect(sides.size).toBe(2);
 });

@@ -6,7 +6,7 @@ const white = 0xf7f5ed,
 
 // Carry the salon out under each wheelhouse. The four angled panes on
 // each return have their own plane of reflection and continuous reveals.
-export function observationBay({ loft, plate, quad }: Yard, end: number) {
+export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   function bay(y: number, h: number, over: number, paint: number) {
     const near: [number, number, number, number] = [
       27.49 * end,
@@ -29,13 +29,49 @@ export function observationBay({ loft, plate, quad }: Yard, end: number) {
     plate(
       i * 1.73,
       10.81,
-      31.32 * end,
+      31.344 * end,
       1.54,
       1.37,
       0.07,
       0x294551,
       surface.glass,
+      1.54,
+      0.07,
+      end * 0.167,
     );
+  plate(0, 11.565, end * 31.431, 8.81, 0.14, 0.3, white);
+  for (let i = -2.5; i <= 2.5; i++) {
+    plate(
+      i * 1.73,
+      10.81,
+      end * 31.34,
+      0.156,
+      1.42,
+      0.136,
+      white,
+      0,
+      0.156,
+      0.45,
+    );
+  }
+  // Return the deckhead over each recessed launch. The curved knee
+  // supports the outboard lip beyond the end of the cabin.
+  const x = end * 10.39;
+  plate(end * 9.21, 11.98, end * 30.12, 2.83, 0.27, 4.72, white);
+  plate(end * 9.21, 12.16, end * 30.12, 2.83, 0.105, 4.72, green);
+  for (let j = 0; j < 7; j++) {
+    const knee = (k: number): [number, number, number] => {
+      const angle = (k * Math.PI) / 14;
+      return [
+        x,
+        10.95 + 0.93 * Math.cos(angle),
+        end * (31.54 + 0.93 * Math.sin(angle)),
+      ];
+    };
+    rod(knee(j), knee(j + 1), 0.094, white, 8);
+  }
+  rod([x, 9.21, end * 32.47], [x, 10.95, end * 32.47], 0.094, white, 8);
+
   for (const side of [-1, 1]) {
     const point = (t: number, y: number): [number, number, number] => [
       side * (4.34 + 5.58 * t),

@@ -92,7 +92,8 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
   }
   plate(0, 16.425, z, 10.44, 0.21, 7.8, green, 0, 9.86, 7.41);
   plate(0, 16.64, z, 9.86, 0.23, 7.4, white);
-  plate(0, 13.39, z + end * 3.46, 5, 1.06, 0.04, white, m.name);
+  plate(0, 13.69, z + end * 3.49, 3.21, 0.61, 0.1, 0x543f27);
+  plate(0, 13.69, z + end * 3.55, 3.12, 0.53, 0.046, 0xd6a75e, m.name);
   const mast = 24 * end;
   rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
   rod([0, 16.74, z], [0, 20, mast + end], 0.091, dark);
@@ -152,9 +153,9 @@ export function kitsap() {
     m.apron,
   );
   loft(
-    stations.map(([z, w]) => [z, w, 1.84, 1.98]),
-    0x414846,
-    0.18,
+    stations.map(([z, w]) => [z, w + 0.113, 1.68, 1.99]),
+    0x303537,
+    0.095,
   );
   for (const sign of [-1, 1]) {
     plate(0, 2.74, sign * 50, 14.5, 0.22, 0.42, 0x84775d);
@@ -349,8 +350,47 @@ export function kitsap() {
     plate(side * 11.46, 8.36, 0, 0.12, 0.78, 62, white);
     plate(side * 11.76, 8.37, 0, 0.15, 0.83, 16, white, m.operator);
     plate(side * 11.84, 2.44, 0, 0.21, 0.2, 67, green);
-    for (let j = -14; j <= 14; j++)
-      plate(side * 9.935, 10.81, j * 1.83, 0.115, 1.37, 1.64, glass, m.glass);
+    // Raked panes sit between projecting jambs with a continuous
+    // rain lip. Keep the return clear of the launch at each end.
+    for (let j = -14; j <= 14; j++) {
+      const center = j * 1.83;
+      const first = center + side * 0.82,
+        last = center - side * 0.82;
+      yard.quad(
+        [side * 9.93, 10.125, first],
+        [side * 9.93, 10.125, last],
+        [side * 10.097, 11.495, last],
+        [side * 10.097, 11.495, first],
+        glass,
+        m.glass,
+      );
+      plate(
+        side * 9.992,
+        10.81,
+        center + 0.915,
+        0.194,
+        1.42,
+        0.18,
+        white,
+        0,
+        0.46,
+        0.18,
+      );
+    }
+    plate(
+      side * 9.992,
+      10.81,
+      -26.535,
+      0.194,
+      1.42,
+      0.18,
+      white,
+      0,
+      0.46,
+      0.18,
+    );
+    plate(side * 10.02, 11.548, 0, 0.29, 0.106, 53.26, white);
+    plate(side * 9.967, 10.088, 0, 0.159, 0.084, 53.26, rail);
     for (let j = -17; j <= 17; j++)
       rod(
         [side * 10.61, 9.2, j * 1.86],

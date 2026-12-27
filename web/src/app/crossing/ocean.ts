@@ -27,8 +27,20 @@ bool outsideWall(vec2 p){
           -41.*clamp((p.y-133.)/5.,0.,1.);
  return p.x>x-1.5&&p.x<140.;
 }
-float swellHeight(vec2 k){
- return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+// Height and its two partial derivatives share the same dispersive
+// modes. Nearby wavelengths beat in and out of phase along each fetch.
+vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
+ float angle=dot(p,k)+time*sqrt(9.81*length(k))+phase;
+ return amplitude*vec3(sin(angle),k*cos(angle));
+}
+vec3 swellField(vec2 p){
+ return swellMode(p,vec2(.44,.17),.027,1.1)
+       +swellMode(p,vec2(.58,.34),.021,4.3)
+       +swellMode(p,vec2(.39,.39),.018,2.6)
+       +swellMode(p,vec2(.59,-.41),.023,.2)
+       +swellMode(p,vec2(.38,-.78),.019,1.9)
+       +swellMode(p,vec2(.96,-.28),.014,3.7)
+       +swellMode(p,vec2(.13,-1.17),.011,5.1);
 }
 vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
@@ -65,13 +77,16 @@ vec3 sky(vec3 r){
  float h=max(.001,r.y);
  float glow=pow(l,7.);
  vec3 gold=vec3(1.,.74,.43);
- vec3 c=mix(mist,vec3(.22,.39,.545),1.-exp(-h*3.2));
- vec2 p=r.xz*1.35/(h+.065)+time*.006;
- float f=cloud(p);
+ vec3 c=mix(mist,vec3(.175,.325,.495),1.-exp(-h*3.2));
+ // Higher, more broken patches of marine cloud. Preserve relief
+ // near the horizon by sampling multiple projected altitudes.
+ vec2 p=r.xz*1.76/(h+.103)+time*.006;
+ p+=.36*vec2(n(p*1.54),n(p*1.32+53.));
+ float f=cloud(p)*.92+.08*n(r.xz*33./(h+.23)+time*.041);
  float light=cloud(p+sun.xz*.23);
  vec3 vapor=mix(vec3(1.,.976,.912),vec3(.385,.461,.55),smoothstep(.42,.84,f*.58+light*.42));
  vapor+=clamp((light-f)*.7,-.06,.08);
- c=mix(c,vapor,smoothstep(.29,.58,f)*smoothstep(.015,.17,h));
+ c=mix(c,vapor,smoothstep(.42,.624,f)*smoothstep(.015,.17,h));
  float cover=smoothstep(.39,.68,f);
  c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
  c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
@@ -120,7 +135,7 @@ void main(){
   float nearWeight=1.-smoothstep(45.,240.,d);
   if(nearWeight>0.){
    vec2 k=hit.xz;
-   float swell=swellHeight(k);
+   float swell=swellField(k).x;
    d+=swell*nearWeight/r.y;
    hit=eye+d*r;
   }
@@ -147,17 +162,22 @@ void main(){
   vec2 waveUV=p+.82*warp;
   vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
   vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
-  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust*.76;
-  g+=(.207*longBand+.184*shortBand)*gust;
+  vec2 g=slope((p+warp*3.7)*vec2(.92,.76),time*.88,d)*gust*.76;
+  // At grazing angles the footprint stretches mainly along the view.
+  // Keep a crossing capillary band resolved across the shorter axis.
+  vec2 crossUV=mat2(.6,.8,-.8,.6)*(waveUV+.25*longBand)/5.76;
+  float width=max(length(dFdx(crossUV)),.00391);
+  vec2 crossBand=textureLod(ripples,crossUV,log2(width*256.)+.67).zw-.5;
+  g+=(.226*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
-  g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
+  if(nearWeight>0.)g-=nearWeight*swellField(p).yz;
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
   // Longer wind rows remain readable from the aerial camera.
   vec2 wind=vec2(.66,-.75);
-  float phase=dot(p,wind)*.68+time*2.6+4.8*n(p*.081);
-  g+=wind*(.021*sin(phase)+.013*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
+  float phase=dot(p,wind)*.68+time*2.6+7.8*n(p*.129)+2.1*warp.y;
+  g+=wind*(.013*sin(phase)+.008*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
   // Diverging hull waves. Superpose stationary deep-water modes with
   // k = gravity / (speed * cos(theta))^2 along their travel directions.
   float run=49.-station;
@@ -204,12 +224,15 @@ void main(){
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
-  reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
+  // Preserve contact reflections at both the hull and the shoreline.
+  float coastDistance=shore(p);
+  float separation=min(clearance,-coastDistance);
+  reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation));
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
-  float shallow=smoothstep(-37.,2.,shore(p))*(.43+.57*beach);
+  float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
@@ -239,6 +262,25 @@ void main(){
   float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
   c=mix(c,vec3(.25,.56,.53),breaker*.82);
   c=mix(c,vec3(.94,.975,.93),min(.98,(bow+breaker)*smoothstep(.2,.65,bubbles)));
+  // Berthing thrust can be high even when vessel speed is low.
+  // Expand the jet independently of the distance covered by the hull.
+  // Near Seattle the leading screw brakes the approach.
+  float screw=boat.x>20000.?1.:-1.;
+  float range=screw*station-48.;
+  if(speed<4.2&&range>0.&&range<48.&&beam<19.){
+    float thrust=smoothstep(.01,.39,speed)*(1.-smoothstep(1.8,4.2,speed));
+    float lateral=dot(ab,vec2(-boat.w,boat.z));
+    vec2 jet=vec2(lateral,range+.018*range*range-time*3.9);
+    vec2 spin=vec2(n(jet*.33),n(jet*.49+33.))-.5;
+    jet+=spin*1.78;
+    float clouds=.49*n(jet*.57)+.33*n(jet*1.62)+.18*n(jet*4.7);
+    float extent=abs(lateral+spin.x*3.4)/(3.6+.25*range);
+    float plume=thrust*exp(-extent*extent)*smoothstep(0.,2.7,range)*(1.-smoothstep(6.,47.,range));
+    float speck=n(jet*14.3);
+    float film=smoothstep(.39,.67,clouds+.16*(speck-.5)+.12*plume);
+    vec3 aerated=mix(vec3(.128,.32,.323),vec3(.81,.89,.86),film);
+    c=mix(c,aerated*(.69+.32*speck+.15*direct),min(.96,plume*(.55+1.61*clouds)));
+  }
   c=fog(c,d*.62);
  }
  color=vec4(c*(1.-.25*dot(uv-.5,uv-.5)),1.);

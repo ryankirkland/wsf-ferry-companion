@@ -36,6 +36,9 @@ export function seattle({ anchored }: District) {
   const municipal = anchored(22228, -4782);
   municipal(22228, 95, -4782, 48, 190, 48, 0x867467, -0.545, 1);
   municipal(22228, 205, -4782, 51, 31, 51, steel, -0.545, 0, 0.49);
+  // The 1201 Third crown rises above stepped limestone shoulders.
+  third(21731, 238, -5023, 17.5, 6.7, 25, steel, -0.555, 0, 0.68);
+  third(21731, 246, -5023, 1.53, 13.9, 1.53, limestone, -0.555, 0, 0.83);
   // Rainier Square narrows above the podium.
   const rainier = anchored(21841, -5222);
   for (let i = 0; i < 11; i++) {
@@ -61,7 +64,100 @@ export function seattle({ anchored }: District) {
     [21218, -5049, 147, 22, 0x596c75],
   ] as const) {
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
-    add(x, 7.36, z, w, 8.36, d, paint, 0, 1);
+    add(x, 7.36, z, w, 8.36, d, paint);
+    // Recessed timber bays and projecting canopies on the overwater sheds.
+    const count = Math.floor(w / (d > 40 ? 9.3 : 6.9)),
+      bay = w / count;
+    for (const sign of [-1, 1]) {
+      const face = z + sign * d * 0.5;
+      for (let i = 0; i < count; i++) {
+        const u = x - w * 0.5 + bay * (i + 0.5);
+        const door = (i + count) % 5 === 0;
+        const size = bay * (door ? 0.76 : 0.84);
+        add(
+          u,
+          door ? 5.93 : 6.34,
+          face + sign * 0.06,
+          size,
+          door ? 5.36 : 3.63,
+          0.17,
+          door ? 0x473f36 : 0x26383d,
+        );
+        add(u, 9.71, face + sign * 0.13, bay * 0.85, 1.29, 0.32, 0x435054);
+        add(
+          u - bay * 0.5 + 0.17,
+          7.36,
+          face + sign * 0.23,
+          0.4,
+          8.33,
+          0.57,
+          0x504038,
+        );
+        if (door) {
+          for (let j = 1; j < 7; j++)
+            add(
+              u,
+              3.36 + j * 0.73,
+              face + sign * 0.17,
+              size,
+              0.052,
+              0.09,
+              0x827c6f,
+            );
+        } else {
+          for (let j = -2; j <= 2; j++)
+            add(
+              u + (j * size) / 6,
+              6.35,
+              face + sign * 0.18,
+              0.123,
+              3.7,
+              0.16,
+              0xbfb8a8,
+            );
+        }
+        if ((i + count) % 4 < 2) {
+          add(
+            u,
+            8.53,
+            face + sign * 1.25,
+            bay,
+            0.42,
+            2.57,
+            d > 40 ? 0x36574f : 0x964b36,
+          );
+          add(u, 8.29, face + sign * 2.5, bay, 0.13, 0.13, 0xe2ceb0);
+        }
+      }
+    }
+    // Public end of the pier. Harborside glazing, shade canopies
+    // and benches sit inside the outer line of pilings.
+    for (const sign of [-1, 1]) {
+      const face = x - w / 2;
+      const center = z + sign * d * 0.303;
+      add(face - 0.14, 6.48, center, 0.41, 4.49, d * 0.267, 0x335467, 0, 2);
+      add(
+        face - 1.32,
+        8.87,
+        center,
+        3.28,
+        0.38,
+        d * 0.31,
+        sign < 0 ? 0x9c4932 : 0x456c69,
+      );
+      for (const j of [-1, 1]) {
+        add(
+          face - 2.62,
+          6.01,
+          center + j * d * 0.14,
+          0.16,
+          5.77,
+          0.16,
+          0x423f36,
+        );
+        add(face - 4.51, 3.57, center + j * 2.14, 0.61, 0.69, 2.51, 0x80593b);
+      }
+    }
     // Break the roof silhouette into bays. The wide shed has two
     // parallel ridges with a valley gutter between them.
     const bays = d > 40 ? 2 : 1;
@@ -254,31 +350,217 @@ export function alaskanWay({ anchored }: District) {
     for (let j = -2; j <= 2; j++)
       block(x - w * 0.5, h * 0.5, z + j * d * 0.232, 0.73, h, 0.63, paint);
   }
-  // Overhead lamps and vehicles along Alaskan Way.
-  const colors = [0x64696b, 0x314356, 0xa5a7a7, 0xe1dfdd, 0x832e20];
-  for (let i = 0; i < 22; i++) {
+  traffic(anchored);
+  for (let i = 0; i < 22; i += 2) {
     const z = -4610 + i * 10.3;
     if (Math.min(Math.abs(z + 4470), Math.abs(z + 4540)) < 10) continue;
-    const x = 21606 + (i % 2 === 0 ? 5.4 : -5.4);
-    add(x, 4.11, z, 1.94, 1, 4.52, colors[i % 5]!);
-    add(x, 4.86, z, 1.7, 0.57, 2.72, 0x33434a, 0, 0, 0.16);
-    add(x, 5.18, z, 1.48, 0.12, 2.16, colors[i % 5]!);
-    if (i % 2 === 0) {
-      add(21597, 7.77, z, 0.22, 8.4, 0.22, 0x37484d);
-      add(21598, 11.96, z, 2.34, 0.22, 0.35, 0xcecdc8);
+    add(21597, 7.77, z, 0.22, 8.4, 0.22, 0x37484d);
+    add(21598, 11.96, z, 2.34, 0.22, 0.35, 0xcecdc8);
+  }
+  // Work from actual mapped pier coordinates north of the Wheel.
+  // Leave open gaps between the Aquarium, Pier 62 and Bell Harbor.
+  for (const [x, z, span, depth, a] of [
+    [21083, -5173, 149, 37, 0.084],
+    [20893, -5326, 208, 50, 0.708],
+  ] as const) {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const pier = anchored(x, z);
+    function part(
+      u: number,
+      v: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      tint: number,
+      kind = 0,
+      roof = 0,
+    ) {
+      pier(
+        x + c * u - s * v,
+        y,
+        z + s * u + c * v,
+        w,
+        h,
+        d,
+        tint,
+        a,
+        kind,
+        roof,
+      );
+    }
+    for (let u = 6 - span / 2; u < span / 2; u += 7)
+      for (const side of [-1, 1]) {
+        part(u, side * (depth / 2 - 0.45), 1.62, 0.84, 4.97, 0.84, 0x534744);
+        if (u > 0)
+          part(u, side * (depth / 2 - 0.45), 6.41, 0.11, 4.88, 0.11, 0xe8e1c8);
+      }
+    if (x === 21083) {
+      for (const k of [-1, 1]) {
+        part(k * 36, 0, 4.57, 22, 2.61, 14, 0x937558);
+        part(k * 36, 0, 6.35, 23, 0.99, 15, 0xe2d7bd, 0, -0.89);
+      }
+    } else {
+      for (let j = -2; j <= 2; j++) {
+        const h = 9.7 + (2 - Math.abs(j)) * 2.8;
+        part(j * 32, 0, 3.25 + h * 0.5, 32, h, 29, 0xd6d1be, 2);
+        part(j * 32, 0, 3.32 + h, 33, 0.62, 32, 0xe1ddd1);
+        part(j * 32, 0, 5 + h, 32, 3.1, 32, 0x596d74, 0, -0.96);
+        for (let k = -2; k <= 2; k++)
+          part(j * 32 + k * 6, 14.75, 3.26 + h * 0.5, 0.57, h, 0.95, 0xe2daca);
+      }
     }
   }
-  // Elliott Bay pier sheds and background blocks along the north shore.
-  for (let i = 0; i < 10; i++) {
-    const z = -5520 - i * 92,
-      x = 20680 - i * 90;
-    const shore = anchored(x, z);
-    shore(x, 6, z, 81, 16, 44, colors[(i + 2) % 5]!, 0.76, 1);
-    shore(x, 14.4, z, 82, 0.8, 45, concrete, 0.76);
-    if (i % 3 === 0) {
-      add(x - 90, 2.2, z + 57, 148, 2.3, 46, 0x776c5a, -0.77);
-      add(x - 80, 8, z + 49, 114, 10, 32, 0xa5a29a, -0.77, 1);
-      add(x - 80, 15, z + 49, 115, 4, 34, 0x687477, -0.77, 0, -0.98);
+  for (const z of [-4593, -4470, -4399])
+    for (let k = -7; k <= 7; k++)
+      add(21606 + k * 1.09, 3.63, z, 0.61, 0.035, 4.61, 0xe4e2d6);
+}
+
+// Low-rise street wall behind the piers. The long sides of these
+// mapped blocks follow Western Avenue. Reuse the centre elevation so
+// projecting bays and rooftop equipment don't step down the slope.
+export function westernAvenue(
+  { anchored }: District,
+  x: number,
+  z: number,
+  angle: number,
+) {
+  const properties = [
+    [21595, -4828, 73, 33, 13, 0xa27055, 9],
+    [21639, -4835, 36, 33, 24, 0xbfb7a5, 6],
+    [21643, -4749, 74, 33, 20, 0xbba186, 12],
+    [21643, -4640, 74, 41, 13, 0x8a5b4a, 11],
+  ] as const;
+  const parcel = properties.find(([a, b]) => x === a && z === b);
+  if (!parcel) return false;
+  const [, , w, d, h, paint, bays] = parcel;
+  const add = anchored(x, z);
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    width: number,
+    depth: number,
+    height: number,
+    tint: number,
+    glass = 0,
+  ) {
+    add(
+      x + c * u - s * v,
+      y,
+      z + s * u + c * v,
+      width,
+      height,
+      depth,
+      tint,
+      angle,
+      glass,
+    );
+  }
+  place(0, 0, h / 2 - 3, w, d, h + 6, paint, 4);
+  place(0, 0, h + 0.19, w + 0.69, d + 0.69, 0.55, 0x514f4a);
+  place(-w * 0.23, 1, h + 1.83, w * 0.24, 7, 2.92, 0x75736e);
+  for (const k of [-1, 1]) {
+    place(0, (k * d) / 2, h + 0.53, w + 0.79, 0.66, 1.21, 0xc7b8a0);
+    place((k * w) / 2, 0, h + 0.53, 0.56, d, 1.21, paint);
+  }
+  const out = Math.sign(s);
+  const bay = w / bays;
+  for (let j = 0; j < bays; j++) {
+    const u = (j + 0.5) * bay - w / 2;
+    const front = (out * d) / 2;
+    place(u, front, 1.94, bay - 0.77, 1, 3.91, 0x344347);
+    place(
+      u,
+      front + out * 0.83,
+      4.1,
+      bay - 0.19,
+      2.96,
+      0.22,
+      j % 3 ? 0x3c5151 : 0x754539,
+    );
+    place(u - bay * 0.5, front, h * 0.5, 0.72, 1.42, h, paint);
+    if (h === 20 && j % 3 !== 0) {
+      place(u, front + out * 0.81, 11.34, bay - 0.59, 1.86, 12.4, 0x7d9094, 3);
+      for (let k = 0; k < 5; k++)
+        place(u, front + out, 5.14 + k * 3.1, bay - 0.44, 2.03, 0.31, 0xe1d9c7);
+    }
+    if (j % 4 === 2) place(u, 1.5, h + 1.04, 3.11, 3.21, 1.3, 0x8a8f89);
+  }
+  return true;
+}
+
+// Equal speeds within each lane keep the initial gaps through wraparound.
+// The outer lanes run more slowly and carry buses and delivery vans.
+function traffic(anchored: District["anchored"]) {
+  const colors = [
+    0x64696b, 0x314356, 0xa5a7a7, 0xe1dfdd, 0x832e20, 0x21262e, 0xd7d4c9,
+  ];
+  for (const lane of [-3, -1, 1, 3]) {
+    const x = 21606 + lane * 1.8,
+      dir = -Math.sign(lane),
+      outer = Math.abs(lane) === 3;
+    const count = outer ? 8 : 6;
+    for (let j = 0; j < count; j++) {
+      const bus = outer && j === 1,
+        van = outer && j === 5;
+      const phase =
+        ((j + 0.49 + 0.18 * Math.sin(j * 2 + lane)) * 198) / count + lane * 11;
+      const add = anchored(dir * ((outer ? 6.4 : 9.3) + lane * 0.18), phase);
+      const color = bus
+        ? 0x336456
+        : van
+          ? 0xe1e3df
+          : colors[(j * 3 + lane + 7) % colors.length]!;
+      const d = bus ? 11.9 : van ? 5.9 : 4.25 + 0.46 * (j % 2),
+        w = bus ? 2.51 : van ? 2.1 : 1.85;
+      const h = bus ? 3.1 : van ? 2.39 : 1.42 + 0.24 * (j % 2);
+      function part(
+        y: number,
+        z: number,
+        width: number,
+        height: number,
+        length: number,
+        tint: number,
+        taper = 0,
+      ) {
+        add(x, 3.6 + y, z * dir, width, height, length, tint, 0, -4, taper);
+      }
+      part(0.32, 0, w - 0.18, 0.38, d - 0.65, 0x25272a);
+      part(0.72, 0, w, 0.82, d, color);
+      part(
+        (h + 1) / 2,
+        van ? d * 0.32 : -0.18,
+        w - 0.06,
+        h - 1,
+        bus ? d - 0.4 : van ? 1.72 : d * 0.68,
+        0x283f4d,
+        bus || van ? 0 : 0.19,
+      );
+      if (van) part(1.68, -0.95, w, 1.31, 4, color);
+      part(
+        h,
+        0,
+        bus || van ? w : w * 0.79,
+        0.14,
+        bus || van ? d : d * 0.48,
+        bus ? 0xdbdad4 : color,
+      );
+      if (bus) part(3.33, -2, 1.97, 0.35, 4.2, 0x92999a);
+      for (const side of [-1, 1]) {
+        part(0.32, side * d * 0.31, w + 0.025, 0.63, 0.76, 0x222224);
+        part(
+          0.86,
+          side * d * 0.5,
+          w * 0.88,
+          0.09,
+          0.05,
+          side > 0 ? 0xfff3c4 : 0xb52d1d,
+        );
+      }
     }
   }
 }

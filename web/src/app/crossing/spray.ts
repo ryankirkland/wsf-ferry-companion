@@ -16,7 +16,7 @@ float randomValue(float seed){
 void main(){
  float i=float(gl_VertexID);
  float seed=randomValue(i);
- float cycle=time*(1.32+seed*.91)+randomValue(i+5120.);
+ float cycle=time*(1.32+seed*.91)+randomValue(i+10240.);
  float birth=floor(cycle);
  float u=randomValue(mod(i+birth*153.,65536.));
  float v=randomValue(mod(i*3.+birth*31.,65536.));
@@ -30,7 +30,8 @@ void main(){
  if(!stern&&station>48.)across-=pow((station-48.)*.44,3.)*v*8.;
  vec2 start=vec2(across,station);
  float burst=n(start*.47+birth*.29);
- float rise=(.24+burst*.32)*force+age*((.72+2.45*v)*force-4.905*age);
+ float launch=stern?(.38+.59*burst):(.24+burst*.32);
+ float rise=launch*force+age*((.72+2.45*v)*force-4.905*age);
  station-=age*speed*(stern?1.2:.73);
  across+=age*(.77+u*1.27)*force;
  vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*(side*across);
@@ -39,7 +40,7 @@ void main(){
  float size=(.012+.049*seed)*projectionScale/max(1.,gl_Position.w);
  gl_PointSize=clamp(size,1.,8.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
- opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst)*sin(phase*3.14159);
+ opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
 }`;
 const fragment = `#version 300 es
 precision highp float;
@@ -59,7 +60,7 @@ export function spray(gl: WebGL2RenderingContext, device: Gpu) {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArrays(gl.POINTS, 0, 5120);
+    gl.drawArrays(gl.POINTS, 0, 10240);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };

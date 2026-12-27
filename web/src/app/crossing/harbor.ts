@@ -1,4 +1,5 @@
-import { fastFerry, mooring } from "./marina";
+import { passengerFloat, guestSlips } from "./landings";
+import { mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -37,7 +38,9 @@ export function harbor(
       taper,
     );
   }
-  if (x === 145 && z === 37) fastFerry(add);
+  if (x === 145 && z === 37) return passengerFloat(add);
+  if (x === 238 && z === -160) guestSlips(add, x, z, a, 0);
+  if (x === 205 && z === -109) guestSlips(add, x, z, a);
   const timber = 0x554942,
     white = 0xf1eee1;
   if (w < 10 && d > 2) {
@@ -69,6 +72,23 @@ export function harbor(
         x,
       );
     }
+    // Guest berths on the inside of the southern float. Keep the
+    // outside face free and leave the first two fingers open.
+    if (x === 154 && z === -70) {
+      for (let j = 0; j < 8; j++) {
+        const u = 10 + j * 8.3;
+        place(u - 3.8, 0.61, -6.26, 1.07, 0.52, 11.8, 0xaea18b);
+        place(u - 3.8, 1.37, -11.37, 0.46, 4.5, 0.46, timber);
+        if (j < 2 || j === 5) continue;
+        mooring(
+          add,
+          x + c * u + 8.1 * s,
+          z + s * u - 8.1 * c,
+          a - Math.PI / 2,
+          j * 9 + 8,
+        );
+      }
+    }
     // Lay out the inner rows parallel to each other, perpendicular to
     // the long floats. Leave the gangway and outer turning basin clear.
     if ((x === 238 && z === -160) || (x === 243 && z === -261)) {
@@ -93,7 +113,7 @@ export function harbor(
   for (const side of [-1, 1]) {
     const edge = side * (d / 2 - 0.35);
     place(0, 2.6, edge, w, 0.45, 1.02, timber);
-    const boarding = x === 145 && z === 37 && side === -1;
+
     const rail = (start: number, end: number) => {
       for (let i = 0; i < 3; i++)
         place(
@@ -108,48 +128,24 @@ export function harbor(
       for (let u = start + 0.4; u < end; u += 3.1)
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
-    if (boarding) {
-      // Carry the covered route from the waiting room to the landing.
-      // Leave space for a pedestrian to pass on either side of the posts.
-      for (const u of [-17.25, -13.45]) {
-        for (let i = 0; i < 5; i++) {
-          const v = -4 - i * 3.5;
-          place(u, 4.69, v, 0.16, 3.42, 0.16, 0x637677);
-          place(u, 3.28, v, 0.29, 0.56, 0.29, 0x92938d);
-          place(u, 5.99, v, 0.18, 0.11, 3.49, 0xffebbb);
-        }
-        place(u, 6.29, -11.5, 0.24, 0.34, 17, 0xd5d6ca);
-        place(u, 3.64, -11.5, 0.11, 0.08, 16, 0x9aa3a3);
+    const passage = x === 68 && z === -38 && side < 0;
+    rail(-w / 2, passage ? 39 : w / 2);
+    if (passage) {
+      place(43.55, 2.41, -13, 9.1, 1.16, 6.64, 0x877d6c);
+      for (const u of [39.1, 47.74]) {
+        place(u, 3.47, -11.2, 0.11, 1.18, 0.11, white);
+        place(u, 3.98, -10.4, 0.11, 0.081, 1.81, white);
       }
-      place(-15.35, 6.62, -11.5, 4.44, 0.45, 17.5, 0x547583, 0.13);
-      place(-15.35, 6.34, -20.04, 4.28, 0.59, 0.12, 0x284965);
-      for (let i = -10; i <= 10; i++) {
-        place(i * 5.45, 3.009, 0, 0.04, 0.016, 43, 0x574f47);
-      }
-      for (const center of [-43, -30, 1, 19, 38]) {
-        place(center, 3.47, -8, 3.92, 0.21, 0.92, 0x715242);
-        for (const k of [-1, 1])
-          place(center + k * 1.61, 3.18, -8, 0.28, 0.38, 0.82, 0x323f43);
-        place(center + 3.3, 6.52, -8, 0.16, 7.08, 0.16, 0x31474e);
-        place(center + 3.3, 10.09, -8, 1.32, 0.26, 0.57, 0xd9ddcc);
-      }
-      for (const u of [-18.7, -12.3]) {
-        place(u, 3.77, -20.08, 0.87, 1.52, 0.64, 0x99352b);
-        place(u, 3.98, -20.42, 0.43, 0.38, 0.05, white);
-      }
-
-      rail(-w / 2, -16.86);
-      rail(-13.84, w / 2);
-    } else rail(-w / 2, w / 2);
+    }
     for (let j = 2; j < w; j += 7) {
-      if (boarding && Math.abs(j - w / 2 + 15.35) < 2) continue;
+      if (passage && j - w / 2 > 38) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);
     }
     if (d >= 16) place(0, 3.03, side * d * 0.26, w, 0.05, 0.12, 0xe0d8a8);
   }
-  if (w > 60 && d > 16) {
+  if (x === 68 && z === -38) {
     // Covered passenger walkway, fascia, framing and glazed waiting room.
     place(-w * 0.14, 5.5, 0, w * 0.64, 4.9, 6, 0x425869);
     place(-w * 0.14, 7.92, 0, w * 0.66, 0.47, 7.7, 0xcac6b9);
@@ -194,6 +190,25 @@ export function promenade(add: Add) {
       place(j, 0, 3.83, 0.11, 1.22, 0.11, 0x33434a);
       place(j, -0.58, 1, 0.52, 4.5, 0.48, 0x454039);
     }
+    // Riprap below the outer park path, clear of the loading span.
+    if (i >= 3)
+      for (let j = 0; j < length; j += 1.36) {
+        for (let k = 0; k < 3; k++) {
+          const r = 0.54 + 0.39 * Math.sin(j * 9.38 + k * 63.7);
+          add(
+            x + c * (j + 0.41 * k) + s * (k + 1),
+            2.09 - k * 0.94 + r * 0.36,
+            z + s * (j + 0.41 * k) - c * (k + 1),
+            1.61 + r,
+            0.98 + r,
+            1.73 + r * 0.4,
+            k === 2 ? 0x434641 : r < 0.5 ? 0x67645a : 0x89847a,
+            a + r,
+            0,
+            0.52,
+          );
+        }
+      }
     for (let j = 6; j < length; j += 15) {
       place(j, 1.3, 6, 0.16, 5.6, 0.16, 0x313a40);
       place(j, 1.3, 8.79, 0.58, 0.7, 0.58, 0xf4e2b9);
@@ -226,8 +241,27 @@ export function terminals(add: Add) {
     ) => {
       add(x + c * u - s * v, y, z + s * u + c * v, l, h, w, color, a);
     };
+    // A one-way sweep from the holding rows around the passenger
+    // building. The strips follow the inside and outside curb.
+    for (const radius of [5.16, 8.84, 12.52, 16.2, 19.88]) {
+      for (let j = 0; j < 17; j++) {
+        const t = ((j + 0.5) * Math.PI) / 34;
+        const u = 39 + radius * Math.sin(t),
+          v = -13 - radius * Math.cos(t);
+        add(
+          x + c * u - s * v,
+          2.937,
+          z + s * u + c * v,
+          radius * 0.093,
+          0.044,
+          0.17,
+          0xe2d8b2,
+          a + t,
+        );
+      }
+    }
     for (let i = 0; i <= 4; i++)
-      onApron(-26, -18.16 - i * 3.68, 2.933, 51, 0.14, 0.04, 0xe8dfbf);
+      onApron(-6.25, -18.16 - i * 3.68, 2.933, 90.5, 0.14, 0.04, 0xe8dfbf);
     for (let j = 0; j < 6; j++)
       onApron(-2, -19.5 - j * 2.3, 2.937, 3.7, 1.16, 0.05, 0xe4e1d4);
     for (let i = -3; i <= 3; i++) {
@@ -255,6 +289,20 @@ export function terminals(add: Add) {
         );
       }
     add(x, 14, z, 92, 2, 39, 0x42616a, a);
+    // Deep canopy, split clerestory and curbside protection beneath
+    // the elevated Bremerton passenger hall.
+    for (const side of [-1, 1]) {
+      onApron(0, side * 16.3, 10.39, 85, 0.32, 0.19, 0xb6b5a4);
+      onApron(0, side * 17.18, 12.92, 87, 2.7, 0.31, 0x657477);
+      for (let j = -3; j <= 3; j++) {
+        onApron(j * 12, side * 16.34, 10.98, 0.41, 0.87, 4.39, 0xd4cbb7);
+        onApron(j * 12, side * 14, 3.28, 1.61, 1.68, 0.76, 0xe2af42);
+      }
+    }
+    for (let j = -2; j <= 2; j++) {
+      onApron(42.7, j * 6.25, 10.93, 0.59, 0.24, 4.17, 0xc6b8a5);
+      onApron(42.9, j * 6.25, 8.49, 0.57, 4.87, 0.18, 0xf3d5a4);
+    }
   }
   // Pile-supported marshalling apron and holding lanes.
   add(21533, 2, -4498, 124, 2.96, 176, 0x686867);
@@ -333,6 +381,14 @@ export function terminals(add: Add) {
       add(21457.55, 3.58, z + i * 0.92, 1.06, 0.087, 0.86, 0x797974);
       add(21457.09, 3.63, z + i * 0.92, 0.15, 0.03, 0.83, 0xe1af47);
     }
+    for (let i = -7; i <= 7; i++) {
+      const v = z + 0.94 * i;
+      add(21457.2, 2.98, v, 0.25, 0.96, 0.85, 0x464947);
+      add(21457.16, 3.43, v, 0.45, 0.22, 0.74, 0xc69341);
+      add(21459.1, 2.18, v, 4.12, 0.77, 0.16, 0x373e41);
+      for (const side of [-1, 1])
+        add(21457.05, 3.03, v + 0.28 * side, 0.14, 0.12, 0.12, 0xb3b09c);
+    }
     for (let lane = -2; lane <= 2; lane++)
       for (let j = 0; j < 12; j++)
         add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);
@@ -367,16 +423,57 @@ export function terminals(add: Add) {
     }
     for (const sign of [-1, 1]) {
       add(
-        21470.72,
-        12.98,
+        21471.35,
+        13.1,
         z + sign * 6.18,
-        0.42,
-        0.48,
-        5.4,
+        0.62,
+        0.58,
+        5.68,
         0xc3c8bb,
         sign * -0.74,
         -1,
       );
+      // Gussets overlap the two brace ends and the front flanges.
+      for (const [v, y] of [
+        [8.23, 11.19],
+        [4.12, 15.01],
+      ] as const) {
+        add(21470.89, y, z + sign * v, 0.58, 1.38, 1.38, 0x5d7473);
+        for (const h of [-0.42, 0.42])
+          for (const u of [-0.44, 0, 0.44]) {
+            add(
+              21470.55,
+              y + h,
+              z + sign * (v + u),
+              0.15,
+              0.119,
+              0.119,
+              0xb6bcb3,
+            );
+          }
+      }
+      // Hoist sheaves, wire falls and moving crosshead.
+      for (const offset of [-0.34, 0.34]) {
+        add(
+          21470.34,
+          9.38,
+          z + sign * (8.3 + offset),
+          0.072,
+          9.89,
+          0.072,
+          0x313a3c,
+        );
+        add(
+          21470.51,
+          14.25,
+          z + sign * (8.3 + offset),
+          0.74,
+          0.79,
+          0.25,
+          0x4d5554,
+        );
+      }
+      add(21470.45, 4.7, z + sign * 8.3, 0.81, 0.69, 1.14, 0x596969);
       for (const offset of [-0.71, 0.71])
         add(21470.76, 9, z + sign * 8.3 + offset, 0.26, 14, 0.17, 0xc7c9b9);
       for (let i = 0; i < 16; i++)
@@ -398,7 +495,7 @@ export function terminals(add: Add) {
   // Passenger concourse set behind the three vehicle transfer spans.
   add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
   add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 2);
-  add(21508, 14.61, -4498, 39, 0.85, 173, 0xebe9dc);
+  add(21508, 14.61, -4498, 39, 0.85, 173, 0x515556);
   add(21508, 15.36, -4498, 38, 0.72, 173, 0x4b5659);
   for (let j = -14; j <= 14; j++) {
     const z = -4498 + j * 5.77;
@@ -408,7 +505,7 @@ export function terminals(add: Add) {
       add(21490, 3.95, z, 1.57, 0.19, 1.49, 0x646c6c);
       add(21490, 5.5, z, 1.39, 0.65, 1.33, 0xe3dcd2);
     }
-    add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);
+    add(21490, 12, z, 0.38, 5.1, 0.37, 0x475055);
     add(21491, 13.71, z, 1.1, 0.61, 5.75, 0xb5884a);
   }
   // Bays of timber louvers alternate with exposed glass under the

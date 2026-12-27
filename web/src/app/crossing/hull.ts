@@ -1,3 +1,5 @@
+import { watch, watchMovement } from "./watch";
+import { museumShip } from "./museum";
 import { pierVisitors } from "./riders";
 import { glazing } from "./glazing";
 import { queue } from "./vehicle";
@@ -10,6 +12,8 @@ import { surface, shipyard } from "./shipyard";
 const vertex =
   common +
   `
+${watch}
+${watchMovement}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
@@ -22,6 +26,12 @@ void main(){
  material=int(kind);
  localPoint=position;
  vec3 p=position;
+ vec3 norm=normal;
+ if(parked==0&&material>=${surface.watch}&&material<=${surface.rightLeg}){
+   float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
+   moveWatch(p,norm,material==${surface.handset},foot);
+   localPoint=p;
+ }
  if(material==${surface.flag}){
   float u=-p.z-25.21;
   p.x+=u*.14*sin(u*5.-time*3.+p.y*.53);
@@ -30,8 +40,8 @@ void main(){
  mat2 basis=mat2(-boat.w,boat.z,boat.z,boat.w);
  world=vec3(boat.x,p.y+heave,boat.y);
  world.xz+=basis*p.xz;
- direction=normal;
- direction.xz=basis*normal.xz;
+ direction=norm;
+ direction.xz=basis*norm.xz;
  pigment=paint;
  if(parked==3){
   world=position;
@@ -82,6 +92,7 @@ in vec3 pigment,world,direction;
 uniform sampler2D lettering;
 uniform highp int parked;
 ${glazing}
+${watch}
 out vec4 color;
 void main(){
  if(world.y<-.2||opening())discard;
@@ -106,6 +117,17 @@ void main(){
    c*=.57+.43*smoothstep(.1,.56,abs(z-48.91));
    c*=.54+.46*smoothstep(.31,1.23,length(vec2(x-7.48,z-46.35)));
    c*=.49+.51*smoothstep(.18,.56,length(vec2(x-6.86,z-48.91)));
+   if(z>44.&&x<7.){
+     float e=sign(p.z);
+     vec2 delta=p.xz-watchPost(e);
+     for(int foot=0;foot<2;foot++){
+       float f=float(foot);
+       vec2 sole=delta-e*(vec2(.055,.13)*(2.*f-1.)+vec2(-.034,.046))-stationOffset(e,f);
+       float lift=sin(3.14159265*length(stationOffset(e,f))/length(vec2(.49,-.29)));
+       c*=1.-(.73-.42*lift)*(1.-smoothstep(.048,.27,length(sole)));
+       c*=.81+.19*smoothstep(.0,.57,length(sole));
+     }
+   }
    float coneZ=46.18+.34*sign(p.x);
    for(int i=0;i<2;i++){
      vec2 offset=vec2(x-6.45-.51*float(i)-sign(p.x*p.z)*.11,z-coneZ-.25*float(i));
@@ -122,10 +144,10 @@ void main(){
    c*=.91+.14*n(p.xz*1.16);
  }else if(material==${surface.name}||material==${surface.operator}){
    bool side=material==${surface.operator};
-   float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/5.);
-   float v=side?(y-8.37)/.78:(y-13.39)/1.06;
+   float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/3.12);
+   float v=side?(y-8.37)/.78:(y-13.69)/.53;
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
-   c=mix(vec3(.012,.125,.099),c,ink);
+   c=mix(side?vec3(.012,.125,.099):vec3(.049,.026,.009),c,ink);
  }else if(material==${surface.funnel}&&x>3.9){
    vec2 q=vec2(p.z,y-14.56);
    if(length(q)<1.03){
@@ -274,6 +296,13 @@ if(z>48.62&&z<49.2&&y>2.94){
    ao*=1.-.19*shade*smoothstep(13.43,14.09,y);
  }
  if(z>28.&&x<10.5&&y>2.92&&y<3.68)ao*=.6+.4*smoothstep(2.92,3.54,y);
+ // Sky visibility drops quickly inside the vehicle deck, especially
+ // beneath the overhang and at the sides behind the sponsons.
+ if(parked==0&&y>2.89&&y<8.7&&x<9.74){
+    float entry=smoothstep(29.,38.2,z);
+    float occlusion=.59+.22*smoothstep(6.,9.74,x);
+    ao*=mix(1.-occlusion,1.,entry);
+ }
  c*=ao*(.994+.006*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
    c+=vec3(.08,.103,.107)*max(0.,normal.y)*smoothstep(3.32,4.23,y);
@@ -329,17 +358,19 @@ if(z>48.62&&z<49.2&&y>2.94){
    }
    c=mix(c,vec3(.578,.702,.778),sky*(gloss+.26*rim));
    c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
-   c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit;
+   c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit*(material==${surface.clearcoat}?1.:.19);
  }
  // Rolled enamel handrails retain a broad highlight, interrupted by
  // fine chips and handling wear along the upper surface.
- if(y>9.16&&y<10.38&&material==0&&(x>10.5||z>33.56)){
+ if(parked==0&&y>9.16&&y<10.38&&material==${surface.enamel}&&(x>10.5||z>33.56)){
    float fleck=n(vec2((p.x+p.z)*29.,y*53.));
    float chalk=smoothstep(.74,.97,fleck)*smoothstep(.1,.81,normal.y);
-   c=mix(c,vec3(.49,.527,.465),chalk*.52);
+   float scuff=n(vec2(p.x+p.z,y*2.)*34.)*.48+n(vec2(p.x-p.z,y*6.)*7.1)*.52;
+   c=mix(c,vec3(.055,.085,.071)+pigment*.66,.42);
+   c=mix(c,vec3(.58,.589,.52),max(chalk,smoothstep(.79,.92,scuff))*.71);
    c*=.86+.24*n(vec2((p.x+p.z)*3.1,y*9.));
    c+=vec3(.153,.142,.109)*pow(halfAngle,15.)*lit;
-   halfAngle*=.938;
+   halfAngle*=.88;
  }
  float spec=pow(halfAngle,44.);
  c+=vec3(.32,.27,.2)*spec*lit;
@@ -405,6 +436,7 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
     cars = queue();
   const passengers = shipyard();
   pierVisitors(passengers, false);
+  museumShip(passengers);
   const westCount = passengers.vertices.length;
   pierVisitors(passengers, true);
   const visitorStart = vessel.length + cars.length;

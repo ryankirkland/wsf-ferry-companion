@@ -12,10 +12,8 @@ bool inTown(vec2 p){
  return (p.x>20482.&&p.x<22525.&&p.y> -6795.&&p.y< -2706.)||
         (p.x> -1376.&&p.x<665.&&abs(p.y)<2043.);
 }
-float holdingLaneDistance(vec2 p){
- vec2 local=mat2(cos(.8),-sin(.8),sin(.8),cos(.8))*(p+vec2(49.,26.));
- vec2 outside=abs(local+vec2(26.,25.5))-vec2(26.,10.);
- return max(outside.x,outside.y);
+vec2 overflowPier(vec2 p){
+ return abs(mat2(.999532,-.030588,.030588,.999532)*(p-vec2(21606.,-4239.)));
 }
 bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
 `;
@@ -42,6 +40,14 @@ float elevation(vec2 p,float d){
    float coastBlend=smoothstep(0.,18.,d);
    height=mix(height,cityHeight,coastBlend*smoothstep(0.,360.,min(border.x,border.y)));
  }
+ // Keep the fountain park plaza level up to the shipyard retaining
+ // wall, then spread the grade change over the next two blocks.
+ float plaza=max(abs(p.x+84.)-53.,abs(p.y-54.)-57.);
+ height=mix(min(height,2.92),height,smoothstep(0.,88.,plaza));
+ // Carry the grade under adjacent foundations as well as terrain.
+ vec2 parking=overflowPier(p);
+ float pier=max(parking.x-134.,parking.y-79.);
+ height=mix(min(height,3.12),height,smoothstep(41.,125.,pier));
  return height;
 }
 out vec3 world;
@@ -79,7 +85,7 @@ centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(outsideWall(p)||pier57(p)||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(outsideWall(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -125,7 +131,13 @@ void main(){
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
- if(outsideWall(p)||holdingLaneDistance(p)<1.)parcel=1.;
+ // Remove volunteer trees from terminal paving, including the
+ // pedestrian forecourt and the overflow pier south of Colman Dock.
+ vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
+ vec2 parking=overflowPier(p);
+ if(outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
+    all(lessThan(parking,vec2(135.,80.)))||
+    all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
@@ -141,19 +153,20 @@ void main(){
  h*=1.-parcel;
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
- if(urban)h=max(h*(.39+.25*seed),6.4)*(1.-smoothstep(3650.,4400.,dist));
+ if(!urban&&d<80.)h*=1.-.61*smoothstep(.09,.32,parcel);
+ if(urban)h=max(h*(.23+.29*n(p*.63)),4.7)*(1.-smoothstep(3650.,4400.,dist));
  // Mix younger shoreline growth with isolated emergent crowns.
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
  if(!urban)h*=.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor);
- if(shrubs)h=(4.3+13.2*seed)*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
+ if(shrubs)h=(2.2+8.4*seed)*(1.-.68*smoothstep(.22,.77,parcel))*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
  if(distant&&!urban&&!shrubs){
    h=(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
  }
  vec2 toward=p+sun.xz*29.;
  float rise=elevation(toward,shore(toward))-elevation(p,d);
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
- float width=h*(broad?1.36:(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
+ float width=h*(broad?1.05+.52*n(p*.41):(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
  vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
  vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
  vec2 center=p+lean*.145*h*uv.y*uv.y;

@@ -86,9 +86,46 @@ export function car(
     m.clearcoat,
   );
   const cabEnd = vertices.length;
+  // Roof accessories and black glass panels break up the silhouette
+  // of the first row seen from the gallery.
+  if (!suv && Math.abs(z) > 40 && Math.abs(x) > 4.5) {
+    plate(
+      x,
+      y + crown + 0.005,
+      z - 0.16,
+      1.073,
+      0.021,
+      1.32,
+      0x162029,
+      m.windshield,
+    );
+    plate(x, y + crown + 0.022, z + 0.28, 1.09, 0.029, 0.066, dark);
+  }
+  if (suv && !pickup && Math.abs(z) > 40 && body % 4 !== 0) {
+    for (const station of [-0.84, 0.56])
+      rod(
+        [x - 0.62, y + 1.174, z + station],
+        [x + 0.62, y + 1.174, z + station],
+        0.049,
+        dark,
+      );
+    plate(x, y + 1.295, z - 0.13, 0.82, 0.19, 1.96, 0x272d31, 0, 0.93, 2.03);
+    plate(
+      x,
+      y + 1.45,
+      z - 0.12,
+      0.93,
+      0.18,
+      2.03,
+      0x454d53,
+      m.clearcoat,
+      0.72,
+      1.69,
+    );
+  }
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
 
-  if (suv && !pickup && body % 3 !== 0)
+  if (suv && !pickup && body % 4 === 0)
     plate(
       x,
       y + crown + 0.009,
@@ -254,7 +291,7 @@ export function car(
   const size = Math.abs(Math.sin(x * 19 + z * 3.47));
   const length = pickup ? 1.094 : suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
   const width = 0.91 + 0.09 * size;
-  const height = pickup ? 1.08 : 0.9 + 0.115 * size;
+  const height = pickup ? 1.08 : suv ? 0.98 + 0.11 * size : 0.865 + 0.14 * size;
   const roofScale = pickup ? 1.01 : 0.86 + 0.2 * ((body % 11) / 10);
   for (let i = first; i < vertices.length; i += 10) {
     const cab = i >= cabStart && i < cabEnd;

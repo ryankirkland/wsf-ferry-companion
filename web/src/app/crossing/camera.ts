@@ -52,13 +52,18 @@ export function camera(
     fov = 0.46;
   } else if (view === 3) {
     // A low oblique angle keeps the bank above the vessel even on a tall phone.
+    // The city grows beyond the open-water lens. Ease into a wider
+    // composition before the Great Wheel passes behind the ferry.
+    const t = clamp((b.x - 17500) / 3150);
+    const city = t * t * (3 - 2 * t);
+    const lensAngle = 1.045 + city * 0.024;
     const range = 262;
-    ahead = -range * Math.cos(1.045);
-    side = range * Math.sin(1.045);
+    ahead = -range * Math.cos(lensAngle);
+    side = range * Math.sin(lensAngle);
     height = 68;
-    pitch = aspect < 1 ? -0.168 : -0.134;
-    yaw = bearing - 1.045;
-    fov = 0.312;
+    pitch = aspect < 1 ? -0.168 + 0.064 * city : -0.134 + 0.079 * city;
+    yaw = bearing - lensAngle;
+    fov = 0.312 + 0.087 * city;
   } else if (view === 4) {
     // Find a fixed position just outside the tree line for each two-minute shot.
     const anchor = track.at(Math.floor(seconds / 120) * 120 + 60);
@@ -137,7 +142,10 @@ export function camera(
 }
 export function shot(t: number, choice: number) {
   const order = [0, 1, 3, 2, 4, 1];
-  const view = choice < 0 ? order[Math.floor(t / 120) % order.length]! : choice;
+  const index = Math.floor(t / 120);
+  // Let the approaching skyline fill the penultimate director shot.
+  const view =
+    choice < 0 ? (index === 28 ? 3 : order[index % order.length]!) : choice;
   const phase = t % 120;
   const edge =
     choice < 0 || view === 4
