@@ -362,6 +362,75 @@ export function conference({ anchored }: Yard) {
       part(sign * 46.43, j * 6.33, 0.84, 1.44, 0.88, 10.7, pale);
     part(sign * 46.41, 0, 10.63, 0.42, 36, 6.2, 0x537180, 2);
   }
+  // The uphill return borders the footpath to the terminal.
+  // Recess dark door pairs behind the light concrete portico.
+  for (let j = 0; j < 14; j++) {
+    const u = (j - 6.5) * 6.31;
+    part(u, 23.09, 1.36, 5.59, 0.24, 6.87, 0x445863, 2);
+    part(u, 23.29, 3.31, 5.62, 0.31, 0.22, 0x77756b);
+    part(u, 23.31, -0.58, 5.72, 0.41, 0.35, pale);
+    for (const side of [-1, 1])
+      part(u + side * 1.38, 23.27, 1.49, 0.14, 0.19, 6.34, 0x727a78);
+    if (j === 2 || j === 9 || j === 12) {
+      part(u, 23.73, 2.95, 5.87, 3.11, 0.28, 0x668089);
+      part(u, 23.3, 1.1, 2.92, 0.36, 3.19, 0x293641);
+      part(u, 23.51, 1.12, 0.14, 0.09, 3.29, pale);
+    }
+  }
+  part(0, 23.61, 4.81, 89.1, 2.39, 0.23, 0xc3bcab);
+  // Extend the curved bay over a recessed lower gallery facing
+  // the terminal. Its solid backing conceals the inland grade.
+  for (let j = -5; j <= 5; j++) {
+    const v = j * 4.09;
+    const u = 48.43 + 2.91 * Math.cos(v * 0.073);
+    part(u - 2.78, v, -3.38, 5.58, 4.17, 5.1, 0x887d68);
+    part(u - 2.74, v, 1.75, 5.54, 4.15, 5.23, 0x3d5b65, 2);
+    part(u - 0.27, v, 4.49, 6.34, 4.22, 0.32, 0x535f65);
+    part(u + 2.89, v, 4.64, 0.16, 4.26, 0.19, 0xe1d3ba);
+    part(u + 0.36, v - 1.92, -0.43, 0.66, 0.41, 9.84, pale);
+    part(u + 0.24, v, 2.93, 0.42, 4.12, 0.14, 0x64645e);
+    part(u + 0.12, v, -0.8, 0.34, 4.13, 0.26, 0xd6d1c5);
+    // A row of vents breaks up the exposed foundation.
+    for (let k = 0; k < 4; k++)
+      part(u + 0.049, v, -1.42 - 0.17 * k, 0.107, 2.56, 0.094, 0x464744);
+    for (const offset of [-0.96, 0, 0.96])
+      part(u + 0.075, v + offset, 1.73, 0.15, 0.096, 5.09, 0x778381);
+  }
+  // The lower bay sweeps around the marina plaza. Give each pane
+  // the tangent of the arc and carry its base down to the lower walk.
+  for (let j = -10; j <= 10; j++) {
+    const arc = j * 0.061;
+    const angle = a + arc;
+    const u = 7 + 44 * Math.sin(arc),
+      v = 10 - 44 * Math.cos(arc);
+    const bay = (
+      out: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      color: number,
+      style = 0,
+    ) =>
+      add(
+        x + c * u - s * v + out * Math.sin(angle),
+        y,
+        z + s * u + c * v - out * Math.cos(angle),
+        w,
+        h,
+        d,
+        color,
+        angle,
+        style,
+      );
+    bay(-5, -3.24, 2.76, 4.54, 10.11, 0x807e72);
+    bay(-4.4, 2.48, 2.72, 7.1, 8.89, 0x405865, 2);
+    bay(0.18, 2.54, 0.18, 7.24, 0.32, 0x9fa7a3);
+    bay(0.13, 1.44, 2.78, 0.26, 0.26, 0x435353);
+    bay(-4.95, 6.23, 2.91, 0.46, 11.83, 0xa29f91);
+    bay(-4.9, 6.59, 2.94, 0.29, 11.98, 0x586669);
+    if (j % 3 === 0) bay(0.54, 0.34, 0.54, 11.17, 0.6, pale);
+  }
   // Curved, blue-grey projecting bay toward the ferry terminal.
   for (let j = -8; j <= 8; j++) {
     const bend = j * 0.069,
@@ -397,5 +466,36 @@ export function conference({ anchored }: Yard) {
   for (const u of [-32, -18, 18, 32]) {
     part(u, -23, 3.15, 11, 1, 6.5, 0x324a53, 2);
     part(u, -24, 4.77, 12, 4.2, 0.27, 0x63837d);
+  }
+}
+
+// Position planting and lights in the plaza coordinate frame. Each
+// lamp shares a single grade sample with its base and lantern.
+export function marinaWalk({ anchored }: Yard, plantings: number[]) {
+  const c = Math.cos(1.036),
+    s = Math.sin(1.036);
+  const at = (u: number, v: number) =>
+    [24 + c * u - s * v, -146 + s * u + c * v] as const;
+  for (const [u, v, h] of [
+    [15.1, -39, 5.7],
+    [19.6, -40.3, 7.6],
+    [26, -42.1, 7.9],
+    [31.7, -41.6, 6.25],
+  ] as const) {
+    const [x, z] = at(u, v);
+    plantings.push(x, z, -0.15, h);
+  }
+  for (const [u, v] of [
+    [12, -37],
+    [21, -46],
+    [34, -35],
+    [34, -51],
+  ] as const) {
+    const [x, z] = at(u, v);
+    const add = anchored(x, z);
+    add(x, 0.12, z, 0.57, 0.83, 0.57, 0x716958);
+    add(x, 2.63, z, 0.136, 4.66, 0.136, 0x383d3d);
+    add(x, 5.03, z, 0.44, 0.66, 0.44, 0xe1d5b4);
+    add(x, 5.45, z, 0.57, 0.25, 0.57, 0x3b4241, 0, 0, 0.56);
   }
 }

@@ -78,7 +78,7 @@ Pier 50 uses stepped roofs and open boarding bays over pile caps. Diagonal strut
 
 The [Pier 55 tour dock](https://www.argosycruises.com/accessibility-overview-docks-facilities-vessels/) has an illustrative harbor cruiser with stepped salons, an outdoor seating deck, a boarding float and sloped gangway. The boat and berth are scenery, with no live vessel or timetable association.
 
-Bremerton shopfronts use whole window bays between masonry piers. The conference center has a lower course of recessed panels facing the marina. The fast ferry has a shallow projected interior behind its raked glazing. The platform railings return at the ends, leaving the diagonal finger accessible. These details are visual approximations.
+Bremerton shopfronts use whole window bays between masonry piers. The conference center has a curved marina frontage and a lower gallery facing the terminal. Paving and grouped planting beds follow the plaza visible in the [WSDOT Bremerton terminal aerial, figure BR-2](https://wsdot.wa.gov/sites/default/files/2021-10/Env-FW-BA_BAR_5a_TerminalA-Kinfo.pdf#page=42). The facade details, bed layouts and lamps are illustrative. The fast ferry has a shallow projected interior behind its raked glazing. The platform railings return at the ends, leaving the diagonal finger accessible. These details are visual approximations.
 
 In Seattle the same roof samples that determine sky visibility estimate how much light reaches a pane from facing buildings. Window shades vary by suite. Marine haze increases across the middle distance, including reflected views of the skyline.
 
