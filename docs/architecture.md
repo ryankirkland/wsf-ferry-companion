@@ -56,7 +56,7 @@ flowchart LR
         RAW[(S3 raw archive<br/>gzipped NDJSON by fetch-time<br/>+ analytics/history Parquet)]
         GLUE[Glue catalog<br/>partition projection 2002-2035] --> ATH[Athena<br/>workgroup, 2 GB cutoff]
         DATA[(S3 data bucket<br/>fleet.json + dims)]
-        WEB[(S3 web bucket<br/>Next.js static export)]
+        WEB[(S3 web bucket<br/>Next.js static export + fleet SVGs)]
         ASSETS[(S3 map-assets bucket<br/>style + glyphs + sprites<br/>+ WSDOT class drawings)]
         TILES[(S3 tiles bucket<br/>wa.pmtiles)]
         TLAMBDA[Protomaps Lambda<br/>tiles fallback]
@@ -160,7 +160,9 @@ on a map of where you can catch a boat today.
 
 Class slugs come from `ClassName`, never `PublicDisplayName`: `Issaquah`
 and `Issaquah 130` share a display name and have different drawings, so a
-display-name key merges two classes.
+display-name key merges two classes. The frontend uses the slug in the
+legacy drawing URL to select a reusable `/fleet-art/<class-slug>.svg`
+from the web export. The mirror remains available to older clients.
 
 The dims refresher is token-gated on `cacheflushdate`; `{"mode":
 "force-rebuild"}` is the lever for shipping a CONTRACT change when

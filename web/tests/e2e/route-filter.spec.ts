@@ -33,7 +33,7 @@ async function openMap(page: Page) {
   await page.route("**/data/pairs/index.json", (r) =>
     r.fulfill({ body: fixture("pairs-index.json"), contentType: "application/json" }),
   );
-  await page.route("**/assets/vessels/*-t.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   // First-visit notice cards sit over the bottom-left control column
   // until dismissed - these specs model a user past that.
   await page.addInitScript(() => {
@@ -120,7 +120,7 @@ test("the opened panel wins over first-visit notice cards", async ({ page }) => 
   await page.route("**/data/pairs/index.json", (r) =>
     r.fulfill({ body: fixture("pairs-index.json"), contentType: "application/json" }),
   );
-  await page.route("**/assets/vessels/*-t.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
   await page.waitForSelector("[data-vessel] .boat svg");
   await expect(page.getByTestId("consent-banner")).toBeVisible();

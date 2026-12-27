@@ -462,9 +462,6 @@ test("one illustrated ticket, compact later boats and persistent walk-on fares",
   await page.route("**/data/vessels.json", (r) => r.fulfill({
     body: fixture("vessels.json"), contentType: "application/json",
   }));
-  await page.route("**/assets/vessels/*.png", (r) => r.fulfill({
-    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="42" height="10"/>',
-  }));
   await page.route("**/data/weather.json", (r) => r.fulfill(json({
     v: 1, terminals: { 7: { name: "Seattle", as_of: new Date(at).toISOString(),
       hours: [[at, 44, "rain", 70, 5, "W", "Rain"]] } },
@@ -473,7 +470,7 @@ test("one illustrated ticket, compact later boats and persistent walk-on fares",
   const ticket = page.getByTestId("answer-line");
   await expect(ticket).toHaveCount(1);
   await expect(ticket.locator('[data-sky="day"]')).toHaveAttribute("data-weather", "rain");
-  await expect(ticket.locator("img")).toHaveAttribute("src", /\/assets\/vessels\/jumbo-mark-ii-t\.png$/);
+  await expect(ticket.locator("img")).toHaveAttribute("src", /\/fleet-art\/jumbo-mark-ii\.svg$/);
   await expect(ticket.getByTestId("drive-up")).toContainText("90 drive-up spaces");
   await expect(page.getByTestId("board-row").first()).toContainText("24 left");
   const walk = page.getByRole("button", { name: "Walking on" });

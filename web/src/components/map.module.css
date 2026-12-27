@@ -107,7 +107,7 @@
   z-index: 20;
 }
 
-/* The boat graphic is a transparent WSDOT drawing (img) with the traced
+/* The boat graphic is a transparent class SVG (img) with the traced
  * svg as fallback - both fill the class-proportioned marker width. */
 .vm :global(svg),
 .vm :global(.boat img) {

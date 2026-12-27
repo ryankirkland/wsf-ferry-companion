@@ -81,6 +81,10 @@ const dims = {
     year_built: r.YearBuilt,
     year_rebuilt: r.YearRebuilt ?? null,
     length: r.Length,
+    // ClassName distinguishes the two classes displayed as Issaquah.
+    drawing: r.Class?.ClassName
+      ? `/assets/vessels/${r.Class.ClassName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`
+      : null,
   })),
 };
 await writeFile(path.join(OUT, "vessels.json"), JSON.stringify(dims, null, 1));

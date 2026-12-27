@@ -68,7 +68,7 @@ ambient "frame on a wall" mode (`/ambient`) that runs unattended for days.
 LoadingFerry draws Chimacum's hull, decks, wheelhouses and windows once,
 then adds color within the same inline SVG. The geometry follows the Olympic
 profile used for Chimacum (vessel 74). Vector artwork keeps the loader sharp
-on high-density screens without fetching or decoding the vessel card PNG.
+on high-density screens without fetching the separate vessel card SVG.
 The hull rolls gently over two scrolling wave layers. LiveMap keeps one
 veil mounted from static HTML through hydration and
 map initialization so delayed scripts cannot restart the drawing. MapView
@@ -76,22 +76,26 @@ reports loading changes and owns retry. Ambient uses its own local veil.
 Map readiness dismisses the veil immediately and pauses the looping motion.
 Reduced motion shows a static boat throughout.
 
-## The boats ARE the drawings now (2026-08-18)
+## Reusable fleet profiles
 
-Owner's beauty-gate call after a side-by-side A/B at real map sizes: the
-map markers use WSDOT's official class drawings with the page background
-extracted (border-flood-fill, interior whites preserved - see
-tools/vessel-drawings/MANIFEST.md), served as `<slug>-t.png` beside the
-card's white-plate originals. The frontend derives the `-t` URL from the
-dim's `drawing` field; class footage still sets marker width, so a
-Jumbo reads longer than a Kwa-di Tabil. The vector-traced icons remain
-in the bundle as the fallback for a class without a drawing or a failed
-asset load - an empty marker is never acceptable.
+The map (including ambient), vessel card and next sailing use the same
+transparent SVG per class from `web/public/fleet-art/`. These are our
+illustrations based on class proportions, with an Olympic profile matching
+the animated Chimacum. The loader keeps its inline paths to draw during
+first paint. Standalone files scale independently, work outside React and
+can be cached across views without bundling the whole fleet in JavaScript.
 
-Costs accepted with eyes open: the dusk "lantern moment" (windows going
-amber via the --win token) is retired - raster art has no themable
-layers - and night mode instead tames the white superstructure with a
-brightness filter. If the lantern is missed in practice, revisit.
+`web/src/lib/data/vessel-profile.ts` reads the unique slug from the existing
+roster drawing path. Issaquah and Issaquah 130 share a display name, so
+never derive the file from the public name. The site does not request
+either mirrored PNG. For a new class, add a transparent SVG with intrinsic
+dimensions and matching viewBox, register the dimensions in the lookup,
+and verify the roster test, card, map and ticket. Keep the legacy WSDOT
+mirror available for older consumers.
+
+The marker scales by vessel length and dims at night. An unknown class or
+failed SVG uses the smaller traced silhouette. Cards and sailing scenes
+omit the profile if unavailable.
 
 ## Vessel markers under zoom (2026-08-18)
 
@@ -129,7 +133,7 @@ literal must be in the consumer). VesselSchedule consumes `usePairDay`, not
 `useTripData`: the combined hook started a permanent alerts poll from a
 card disclosure.
 
-## Vessel class icons (2026-07-30)
+## Fallback vessel class icons (2026-07-30)
 
 Each of the 7 vessel classes renders its own silhouette, vector-traced
 from WSDOT's official class profile drawings by
@@ -142,7 +146,7 @@ proportionally smaller). Layers reuse the existing mode tokens
 windows work per class for free. Vessel->class comes from the dims feed;
 the pool retrofits markers created before dims resolve and falls back to
 the Issaquah silhouette for unknown classes. Reference photos/drawings
-stay out of the repo; only the traced originals ship.
+stay out of the repo; only the vector illustrations ship.
 
 ## Legibility pass (2026-07-31)
 
@@ -254,26 +258,12 @@ the two never overlap.
 Basemap town labels are also dimmed (55% opacity, 85% size): Woodway and
 SeaTac were rendering brighter than the ferries.
 
-## WSDOT class drawing on the vessel card (2026-07-31)
+## Class profile on the vessel card
 
-Tapping a boat shows WSDOT's official profile drawing for its class,
-mirrored into the map-assets bucket by `tools/vessel-drawings/` (script and
-MANIFEST committed, images gitignored - same convention as
-`tools/map-assets/`, and it keeps WSDOT artwork out of a public repo).
-
-Three constraints the data imposed:
-
-- **Slugs come from `ClassName`, never `PublicDisplayName`.** `Issaquah`
-  and `Issaquah 130` both display as "Issaquah" and have different
-  drawings; a display-name key silently merges two classes.
-  `wsf_core.vessel_classes.class_slug` is the one source shared by the
-  mirror script and the published dim.
-- **The white background stays.** These are dark line drawings made for
-  white paper; knocking the background out erases the hull outline on a
-  dusk or night card. The card gives them a light plate instead.
-- **It is a class drawing, not a portrait.** All five Issaquah 130s share
-  one, and `VesselDrawingImg` is null for all 21 vessels, so the caption
-  says "WSDOT class drawing" rather than implying it is that hull.
+The vessel name and class appear above the status. A soft sky background
+keeps the transparent illustration legible in every mode. The card
+reserves the correct aspect ratio before the file loads and identifies
+it as a class illustration in the alternative text.
 
 The drawing sits after the status lines: someone who taps a boat wants to
 know where it is going, and an image above that answer pushes it down the
@@ -286,10 +276,6 @@ estimated arrival sits above the destination. The 400px desktop card keeps
 the inline departure timing and "Next sailings" control on one line; phones
 retain the full-width bottom sheet. The scheduled departure remains a
 separate comparison below rather than repeating either live time.
-
-Shipping it needs two credentialed steps - upload the mirror, then
-`{"mode": "force-rebuild"}` on the dims refresher, because a new CONTRACT
-field cannot wait for a WSDOT cacheflush that may be weeks away.
 
 ## Vessel card entry motion (2026-09-13)
 
