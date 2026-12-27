@@ -324,3 +324,14 @@ point, and the alarm is the signal.
 - Review infra plans before merging even with green CI - the check that
   matters is "updated in-place" vs "must be replaced" on stateful
   resources (the Cognito user pool holds real accounts).
+
+## Rolling windows and cancellation
+
+A rolling schedule can still grow without bound if the deduplication
+map remembers every file ever published. Test a quiet refresh across a
+date change and inspect the persisted map. An in-memory prune alone can
+pass a unit test while the DynamoDB item keeps growing.
+
+Aborting a browser fetch still runs its cleanup. Only the current
+request should rearm a polling timer. Test a wake event in the middle
+of a request and a true network timeout separately.

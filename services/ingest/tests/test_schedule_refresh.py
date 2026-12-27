@@ -541,3 +541,18 @@ def test_the_two_cadence_stamps_do_not_clobber_each_other(aws, monkeypatch, fake
     item = table.get_item(Key={"PK": schedule_refresh.META_PK, "SK": "HORIZON#pairs"})["Item"]
     assert "last_full_utc" in item, "the rebuild stamp was erased"
     assert "last_today_utc" in item, "the today-refresh stamp was erased"
+
+
+def test_idle_refresh_persists_pruning_without_republishing(aws, monkeypatch, fake):
+    _run(monkeypatch, fake)
+    table = aws["table"]
+    current = schedule_refresh._load_hashes(table)
+    assert "data/pairs/7-3/2026-07-24.json" in current
+    expired = {
+        "data/pairs/7-3/2026-07-23.json": "old",
+        "items/pairs/7-3/2026-07-23": "old",
+    }
+    schedule_refresh._save_hashes(table, current | expired)
+    counts = _run(monkeypatch, fake)
+    assert counts["PairDatesPublished"] == 0
+    assert schedule_refresh._load_hashes(table) == current
