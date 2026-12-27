@@ -179,8 +179,35 @@ export function departure({ anchored }: Yard) {
     add(-3 + c * u - s * v, y, 34 + s * u + c * v, w, h, d, paint, a);
   }
   place(-26, 0, 2.41, 47, 15.6, 1.04, 0x504d47);
-  for (let j = -2; j <= 2; j++)
-    place(-26, j * 3, 2.95, 47, 0.106, 0.035, 0xddd7ac);
+  // Underhung longitudinal girders, articulated lip and hinge barrels.
+  for (let j = -4; j <= 4; j++) {
+    place(-13, j * 1.67, 1.55, 20, 0.28, 0.89, 0x35383a);
+    place(-13, j * 1.67, 1.12, 20, 0.49, 0.14, 0x726e67);
+  }
+  for (let j = -7; j <= 7; j++) {
+    place(-2.42, j * 0.94, 2.83, 1.61, 0.92, 0.21, 0x888883);
+    place(-1.66, j * 0.94, 2.92, 0.17, 0.89, 0.07, 0xddad45);
+    place(-3.23, j * 0.94, 2.9, 0.32, 0.74, 0.21, 0x4f5959);
+    for (const side of [-1, 1])
+      place(-2.1, j * 0.94 + side * 0.29, 2.95, 0.09, 0.09, 0.05, 0x4b4b44);
+  }
+  for (let j = -2; j <= 2; j++) {
+    place(-26.5, j * 3, 2.95, 46, 0.106, 0.035, 0xddd7ac);
+    for (let i = 0; i < 12; i++)
+      place(-51.5 - 4 * i, j * 3, 2.921, 3, 0.12, 0.037, 0xddd7ac);
+  }
+  for (const u of [-9, -15, -21]) {
+    place(u, 0, 1.03, 0.84, 15.9, 0.63, 0x4f5452);
+  }
+  for (const v of [-6.97, 6.97]) {
+    for (const u of [-4, -9, -14]) {
+      place(u, v, 3.48, 0.24, 0.21, 1.07, 0xd58520);
+      place(u, v, 3.79, 0.25, 0.22, 0.14, 0xe4ddc1);
+    }
+    for (const h of [3.46, 3.96]) place(-9, v, h, 10, 0.085, 0.071, 0xb8bfbc);
+    place(-11.6, v, 4.07, 1.21, 0.86, 2.2, 0x517273);
+    place(-11.6, v, 5.26, 1.35, 1.02, 0.22, 0xf4ebd4);
+  }
   for (const side of [-1, 1]) {
     place(-26, 7.65 * side, 3.31, 47, 0.46, 0.94, 0x71908a);
     place(-26, 7.6 * side, 3.86, 47, 0.43, 0.16, 0xf1c56f);

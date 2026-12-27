@@ -62,7 +62,53 @@ export function seattle({ anchored }: District) {
   ] as const) {
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
     add(x, 7.36, z, w, 8.36, d, paint, 0, 1);
-    add(x, 14, z, w + 3, 5, d + 2, 0x464747, 0, 0, -0.98);
+    // Break the roof silhouette into bays. The wide shed has two
+    // parallel ridges with a valley gutter between them.
+    const bays = d > 40 ? 2 : 1;
+    const pitch = d > 40 ? 3.6 : d < 26 ? 2.7 : 5;
+    const roof = d > 40 ? 0x666967 : d < 28 ? 0x524744 : 0x45494b;
+    for (let i = 0; i < bays; i++) {
+      const mid = z + ((i + 0.5 - bays * 0.5) * d) / bays;
+      add(
+        x,
+        11.5 + pitch / 2,
+        mid,
+        w + 3,
+        pitch,
+        d / bays + 1.1,
+        roof,
+        0,
+        0,
+        -0.98,
+      );
+      add(x, 11.5 + pitch, mid, w + 3, 0.39, 0.72, 0x888781);
+      for (let j = 0; j < Math.floor(w / 19); j++) {
+        const u = x - w / 2 + 9.5 + j * 19;
+        add(u, 11.5 + pitch, mid, 5.7, 0.68, 1.25, 0x767d7d);
+        add(u, 11.9 + pitch, mid, 6, 0.27, 1.53, 0xa6aba9);
+      }
+      add(x - w * 0.5 - 0.19, 6.01, mid, 0.48, 5.55, 6.1, 0x343e41);
+      for (const sign of [-1, 1]) {
+        add(
+          x - w * 0.5 - 0.39,
+          6.21,
+          mid + sign * 3.13,
+          0.47,
+          5.97,
+          0.38,
+          0xc9c4b4,
+        );
+        add(
+          x - w * 0.5 - 1.16,
+          9.14,
+          mid + sign * 1.75,
+          3.43,
+          0.29,
+          3.56,
+          0x375053,
+        );
+      }
+    }
     add(x, 11, z, w + 3, 0.51, d + 2, 0xe5dcca);
     for (const side of [-1, 1]) {
       add(x, 4.22, z + side * (d / 2 + 4), w + 14, 0.12, 0.13, steel);

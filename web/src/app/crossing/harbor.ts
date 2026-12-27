@@ -109,6 +109,35 @@ export function harbor(
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
     if (boarding) {
+      // Carry the covered route from the waiting room to the landing.
+      // Leave space for a pedestrian to pass on either side of the posts.
+      for (const u of [-17.25, -13.45]) {
+        for (let i = 0; i < 5; i++) {
+          const v = -4 - i * 3.5;
+          place(u, 4.69, v, 0.16, 3.42, 0.16, 0x637677);
+          place(u, 3.28, v, 0.29, 0.56, 0.29, 0x92938d);
+          place(u, 5.99, v, 0.18, 0.11, 3.49, 0xffebbb);
+        }
+        place(u, 6.29, -11.5, 0.24, 0.34, 17, 0xd5d6ca);
+        place(u, 3.64, -11.5, 0.11, 0.08, 16, 0x9aa3a3);
+      }
+      place(-15.35, 6.62, -11.5, 4.44, 0.45, 17.5, 0x547583, 0.13);
+      place(-15.35, 6.34, -20.04, 4.28, 0.59, 0.12, 0x284965);
+      for (let i = -10; i <= 10; i++) {
+        place(i * 5.45, 3.009, 0, 0.04, 0.016, 43, 0x574f47);
+      }
+      for (const center of [-43, -30, 1, 19, 38]) {
+        place(center, 3.47, -8, 3.92, 0.21, 0.92, 0x715242);
+        for (const k of [-1, 1])
+          place(center + k * 1.61, 3.18, -8, 0.28, 0.38, 0.82, 0x323f43);
+        place(center + 3.3, 6.52, -8, 0.16, 7.08, 0.16, 0x31474e);
+        place(center + 3.3, 10.09, -8, 1.32, 0.26, 0.57, 0xd9ddcc);
+      }
+      for (const u of [-18.7, -12.3]) {
+        place(u, 3.77, -20.08, 0.87, 1.52, 0.64, 0x99352b);
+        place(u, 3.98, -20.42, 0.43, 0.38, 0.05, white);
+      }
+
       rail(-w / 2, -16.86);
       rail(-13.84, w / 2);
     } else rail(-w / 2, w / 2);
@@ -278,6 +307,32 @@ export function terminals(add: Add) {
   }
   for (const z of [-4450, -4506, -4547]) {
     add(21514, 3, z, 114, 1.1, 15, 0x63696a);
+    // Apron hinge plates, marker stripes and operator cabinets.
+    for (const side of [-1, 1]) {
+      add(21474, 4.45, z + side * 7.85, 1.22, 2.4, 1.1, 0x517273);
+      add(21474, 5.72, z + side * 7.85, 1.46, 0.18, 1.26, 0xf4ebd4);
+      for (let j = 0; j < 4; j++) {
+        const x = 21459.2 + j * 3.7;
+        add(x, 3.6, z + side * 5.54, 0.37, 0.1, 0.37, 0x272727);
+        add(x, 3.96, z + side * 5.54, 0.29, 0.67, 0.29, 0xf46421, 0, 0, 0.87);
+        add(
+          x,
+          4.024,
+          z + side * 5.54,
+          0.166,
+          0.107,
+          0.166,
+          0xffefd3,
+          0,
+          0,
+          0.26,
+        );
+      }
+    }
+    for (let i = -7; i <= 7; i++) {
+      add(21457.55, 3.58, z + i * 0.92, 1.06, 0.087, 0.86, 0x797974);
+      add(21457.09, 3.63, z + i * 0.92, 0.15, 0.03, 0.83, 0xe1af47);
+    }
     for (let lane = -2; lane <= 2; lane++)
       for (let j = 0; j < 12; j++)
         add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);

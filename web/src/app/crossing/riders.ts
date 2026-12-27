@@ -17,6 +17,7 @@ function figure(
   hair: number,
   skinTone: number,
   watch = false,
+  radio = false,
 ) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -59,19 +60,20 @@ function figure(
     );
     const elbow = at(0.247 * k, 1.146, 0.092);
     rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
-    const raised = !watch && angle < -0.8 && k === 1;
+    const raised = k === 1 && (radio || (!watch && angle < -0.8));
     const hand = at(
       k * 0.16,
       raised ? 1.48 : watch ? 1.09 : 1.04,
-      watch ? 0.359 : 0.207,
+      raised ? 0.207 : watch ? 0.359 : 0.207,
     );
+    if (raised && radio) rod(hand, at(0.157, 1.64, 0.207), 0.035 * scale, boot);
     rod(elbow, hand, 0.067 * scale, coat, 8);
     rod(
       hand,
       at(
         k * 0.144,
         raised ? 1.55 : watch ? 1.085 : 1.041,
-        watch ? 0.414 : 0.24,
+        raised ? 0.24 : watch ? 0.414 : 0.24,
       ),
       scale * 0.048,
       skinTone,
@@ -173,6 +175,47 @@ export function riders(yard: Yard) {
 // Small groups waiting at the two passenger piers. Use the same metric
 // scale as the people on Kitsap so the gangway reads at a distance.
 export function pierVisitors(yard: Yard, seattle: boolean) {
+  // Ramp attendants face the approaching vessel from outside the
+  // running lanes. Place their boots on the transfer span, not the apron.
+  function attendant(
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    radio = false,
+  ) {
+    figure(
+      yard,
+      [x, y, z],
+      angle,
+      1 + 0.03 * Math.sin(z),
+      navy,
+      navy,
+      0xbd8c69,
+      true,
+      radio,
+    );
+  }
+  if (seattle) {
+    attendant(21461, 3.55, -4443.7, 1.52, true);
+    attendant(21467, 3.55, -4456.24, 1.8);
+    attendant(21478, 3.55, -4443.97, 1.42);
+    attendant(21483, 3.55, -4512.3, 0.91);
+  } else {
+    for (const [u, v] of [
+      [-5, 6.64],
+      [-7, -6.5],
+      [-16, 6.19],
+    ] as const) {
+      attendant(
+        -3 + Math.cos(0.84) * u - Math.sin(0.84) * v,
+        2.93,
+        34 + Math.sin(0.84) * u + Math.cos(0.84) * v,
+        u === -5 ? -1.09 : u === -7 ? -0.29 : -0.83,
+        u === -5,
+      );
+    }
+  }
   const coats = [
     0x354359, 0x20212a, 0xb95229, 0x737641, 0xd8c9be, 0x305c64, 0x763a40,
   ];
