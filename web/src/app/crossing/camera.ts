@@ -47,7 +47,7 @@ export function camera(
     ahead = -range * Math.cos(1.045);
     side = range * Math.sin(1.045);
     height = 68;
-    pitch = -0.134;
+    pitch = aspect < 1 ? -0.168 : -0.134;
     yaw = bearing - 1.045;
     fov = 0.312;
   } else if (view === 4) {
