@@ -4,6 +4,7 @@
 const towardCentre = -Math.PI / 2 - 0.69;
 const towardSide = Math.PI / 2 - 0.69;
 const distance = 3.44;
+export const patrolFloats = 24;
 const steps = 6;
 const cadence = 0.6;
 const pivot = 0.34;
@@ -97,6 +98,26 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
           (elapsed - turnStart + 0.2) / ((returning ? 2 : 4) * pivot + 0.14),
         );
   }
+  if (output.length >= patrolFloats) {
+    // The arm continues through double support, even while the sole
+    // positions hold still. The elbow trails the upper arm and the
+    // wrist rolls last. Rest angles come from the mesh in figure.ts.
+    const effort = ease(walk / 0.96) * ease((steps + 1 - walk) / 1.14);
+    const phase = Math.PI * (walk + (returning ? 1 : 0));
+    output[20] = effort * (0.16 + 0.26 * Math.cos(phase));
+    output[21] = effort * (-0.18 + 0.23 * Math.cos(phase - 0.29));
+    output[22] = effort * 0.115 * Math.cos(phase - 0.53);
+    // Acquire the next sightline early. Interpolating boot yaw here
+    // would reintroduce a small head jerk on each planted pivot.
+    const gaze =
+      start +
+      (facing - start) * ease((elapsed + 0.28) / (4 * pivot - 0.11)) +
+      (end - facing) *
+        ease(
+          (elapsed - turnStart + 0.31) / ((returning ? 2 : 4) * pivot + 0.03),
+        );
+    output[23] = gaze - output[17]!;
+  }
   return output;
 }
 
@@ -117,7 +138,7 @@ export function bowStep(
 export function apronPose(
   time: number,
   stepTime: number,
-  output = new Float32Array(20),
+  output = new Float32Array(patrolFloats),
 ) {
   patrolPose(time, output);
   for (let i = 0; i < 2; i++) {

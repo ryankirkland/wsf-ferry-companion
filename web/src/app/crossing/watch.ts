@@ -1,9 +1,10 @@
+import { patrolFloats } from "./patrol";
 import { surface } from "./shipyard";
 // Both watchkeepers receive the pose of each foot. Their hips
 // follow the planted foot. Use the same displacement in the sun pass,
 // the mirror, the main view and the deck's local contact shadow.
 export const watch = `
-uniform vec4 patrol[5];
+uniform vec4 patrol[${patrolFloats / 4}];
 mat2 watchRotation(float yaw){
  return mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
 }
@@ -88,7 +89,7 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  float shoulder=(.34*glance.y+.062*sin(t*.51))*(1.-.86*moving)+.24*swing;
  float facingYaw=e<0.?patrol[4].y:0.;
  float chest=facingYaw+shoulder;
- float lead=clamp(.64*(facingYaw-yaw),-.35,.35);
+ float lead=e<0.?patrol[5].w:0.;
  float turn=mix(pelvis.w,chest,upper);
  if(part==${surface.watch}&&h>1.48*watchScale(e)){
    float size=watchScale(e);
@@ -128,8 +129,13 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    float wristDrop=1.-smoothstep(.18,1.,listen);
    if(part==${surface.freeArm}){
      float bend=1.-smoothstep(1.08,1.16,arm.y);
-     hinge(arm,norm,vec2(-.032,1.146),bend*(.08*moving-.19*stride));
-     hinge(arm,norm,vec2(.048,1.398),-.46*swing);
+     // Rotate around the tapered forearm, keeping the elbow fixed.
+     vec2 axis=mix(vec2(-.26,.064),vec2(-.247,-.032),clamp((arm.y-.871)/.275,0.,1.));
+     mat2 twist=watchRotation(patrol[5].z*(1.-smoothstep(.87,1.14,arm.y)));
+     arm.xz=axis+twist*(arm.xz-axis);
+     norm.xz=twist*norm.xz;
+     hinge(arm,norm,vec2(-.032,1.146),bend*patrol[5].y);
+     hinge(arm,norm,vec2(.048,1.398),patrol[5].x);
    }else{
    if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.58*wristDrop);
    if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-2.23*elbowDrop);

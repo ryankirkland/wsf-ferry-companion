@@ -1,5 +1,5 @@
 import { jointFloats, solveGait } from "./gait";
-import { apronPose, bowStep } from "./patrol";
+import { apronPose, bowStep, patrolFloats } from "./patrol";
 import { clouds } from "./clouds";
 import { ripples } from "./ripples";
 import type { Sections } from "./sections";
@@ -63,7 +63,7 @@ export function engine(
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
   let inboard: number | undefined;
-  const patrol = new Float32Array(20);
+  const patrol = new Float32Array(patrolFloats);
   const rand = random(23);
   device.texture(
     0,

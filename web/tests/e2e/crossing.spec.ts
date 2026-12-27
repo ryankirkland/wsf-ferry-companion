@@ -5,7 +5,9 @@ test.use({ viewport: { width: 512, height: 360 } });
 test("scenic simulation can seek, change view and loop without the live feed", async ({
   page,
 }) => {
-  test.setTimeout(120000);
+  // Allow the same total software-rendering budget as the retina
+  // scenario across multiple resizes, camera changes and the loop.
+  test.setTimeout(210000);
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const fleet: string[] = [];

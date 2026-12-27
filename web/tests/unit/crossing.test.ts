@@ -1502,6 +1502,35 @@ test("knees stay connected, soles clear the deck and each landing has support", 
   }
 });
 
+test("the free arm follows through from shoulder to elbow to wrist in both directions", () => {
+  for (const start of [13, 36]) {
+    const peak = [-Infinity, -Infinity, -Infinity],
+      at = [0, 0, 0];
+    let low = Infinity;
+    // Isolate a single mid-walk forward swing, away from both pivots.
+    for (let i = 0; i <= 120; i++) {
+      const t = start + 1.36 + (start === 13 ? 1.8 : 1.2) + i / 120;
+      const pose = apronPose(t, 1);
+      low = Math.min(low, pose[21]!);
+      for (let j = 0; j < 3; j++) {
+        if (pose[20 + j]! > peak[j]!) {
+          peak[j] = pose[20 + j]!;
+          at[j] = t;
+        }
+      }
+    }
+    expect(at[1]! - at[0]!).toBeGreaterThan(0.025);
+    expect(at[2]! - at[1]!).toBeGreaterThan(0.02);
+    expect(at[2]! - at[0]!).toBeLessThan(0.14);
+    const arc = ((peak[1]! - low) * 180) / Math.PI;
+    expect(arc).toBeGreaterThan(22);
+    expect(arc).toBeLessThan(32);
+    expect(Math.abs(apronPose(start, 1)[23]!)).toBeGreaterThan(0.1);
+    for (const angle of apronPose(start + 8, 1).slice(20))
+      expect(angle).toBeCloseTo(0, 6);
+  }
+});
+
 test("the stern boots leave room for each other during pivots", () => {
   const joints = new Float32Array(jointFloats);
   for (const start of [13, 18.56, 36, 41.56]) {
@@ -1538,7 +1567,7 @@ test("alternates landings while the stern watch keeps moving through each step",
     for (let beat = 1; beat <= 6; beat++) {
       const t = start + 1.36 + landings[beat - 1]!;
       const pose = apronPose(t, 1);
-      expect(pose.length).toBe(20);
+      expect(pose.length).toBe(24);
       expect(pose[0]! - pose[4]!).toBeCloseTo((beat % 2 ? -1 : 1) * (3.44 / 6));
       expect(pose[16]).toBeCloseTo(
         origin + direction * (beat - 0.5) * (3.44 / 6),
