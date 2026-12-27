@@ -92,6 +92,10 @@ The transfer span has a pair of hoisting wheels at each tower, thin safety rails
 
 In Rich Passage, the first wet and dry bands of the coast field seed irregular rock clusters. Each stone follows the same terrain triangle as the nearby scrub. A moving 1,664 m square cache stores local instances and a one-metre contact shadow mask. The geometry fades before it reaches the cache boundary. Shore wash breaks up along the beach, and the full detail setting adds low thickets above the gravel.
 
+The northern skyline uses mapped wall segments for First Light balcony edges, Century Square piers and Denny Triangle fins. The [First Light project](https://mg2.com/projects/first-light-2/) and [1600 Seventh brochure](https://www.1600seventh.com/uploads/1/1/4/2/114265181/1600seventh_-_brochure_2019.pdf) guide the silhouettes and window bands. Fin colors, floor spacing and cooler glass coatings are estimates. Sky visibility controls the change in glazing brightness above neighboring roofs.
+
+Cars in the side galleries vary in belt height, roofline and wheel size, with closed cargo panels on vans. The clearcoat reflection accounts for the limited sky visible under the deck above.
+
 The lower Seattle blocks use angle-dependent masonry reveals, light loss across narrow streets and procedural rooftop service equipment. Lift housings, ducts and fan banks share each building's elevation sample. Glazing varies across office suites, with small panel tilts that break up reflected rooflines as the camera moves. These details illustrate the waterfront building types and do not represent surveyed equipment locations.
 
 The simulated ground profile eases into the low [Pioneer Square waterfront](https://www.seattle.gov/neighborhoods/historic-preservation/historic-districts/pioneer-square-preservation-district). Cornices, arched openings and brick colors are illustrative. On Rich Passage, the house and vegetation mask share the same estimated building size to leave room for growth around larger parcels.
