@@ -505,3 +505,25 @@ test("Pier 50 leaves open water under the shelter and connects to the float", ()
     expect(data[i + 2]! + data[i + 5]! * 0.5).toBeLessThan(-4320);
   }
 });
+
+test("Pier 50 ceiling lights meet their local roof panel", () => {
+  const { add, data } = boxes();
+  passengerPier(add);
+  const parts = Array.from({ length: data.length / 14 }, (_, i) =>
+    data.slice(i * 14, i * 14 + 6),
+  );
+  const lamps = parts.filter((part) => part[3] === 7 && part[5] === 0.43);
+  expect(lamps).toHaveLength(12);
+  for (const lamp of lamps) {
+    const panel = parts.find(
+      (p) =>
+        p[5] === 10 &&
+        p[4] === 0.46 &&
+        p[2] === lamp[2] &&
+        Math.abs(p[0]! - lamp[0]!) < p[3]! / 2,
+    );
+    expect(panel).toBeDefined();
+    const gap = panel![1]! - panel![4]! / 2 - lamp[1]! - lamp[4]! / 2;
+    expect(Math.abs(gap)).toBeLessThan(0.02);
+  }
+});

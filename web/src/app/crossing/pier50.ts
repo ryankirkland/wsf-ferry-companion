@@ -26,12 +26,17 @@ export function passengerPier(add: Add) {
     ] as const) {
       add(x, 8.98 + rise, z, length, 0.46, 10, frame);
       add(x, 8.93 + rise, z + side * 4.94, length, 0.15, 0.23, 0x9fadae);
+      // Mount each strip light directly under its own roof panel.
+      for (let lamp = 21480; lamp < 21595; lamp += 20) {
+        if (Math.abs(lamp - x) < length * 0.5)
+          add(lamp, 8.65 + rise, z, 7, 0.22, 0.43, ivory);
+      }
       if (rise > 0) {
         for (const edge of [-1, 1]) {
-          add(x, 8.74 + rise * 0.5, z + edge * 4.75, length, rise, 0.32, frame);
+          add(x, 8.75 + rise * 0.5, z + edge * 4.75, length, rise, 0.32, frame);
           add(
             x + edge * (length * 0.5 - 0.21),
-            8.74 + rise * 0.5,
+            8.75 + rise * 0.5,
             z,
             0.42,
             rise,
@@ -44,7 +49,7 @@ export function passengerPier(add: Add) {
     // West-facing bays catch the light when approached from the water.
     add(21474, 3.94, z, 0.25, 1.29, 9.6, ivory);
     add(21474, 7.58, z, 0.2, 1.89, 9.56, side === 1 ? 0xd7ab68 : 0x788f99);
-    for (const h of [4.63, 6.62, 8.63])
+    for (const h of [4.63, 6.62, 8.66])
       add(21474, h, z, 0.43, 0.2, 9.72, frame);
     for (let j = -2; j <= 2; j++)
       add(21474, 6.58, z + 1.58 * j, 0.32, 4.12, 0.15, frame);
@@ -68,7 +73,6 @@ export function passengerPier(add: Add) {
     for (let i = 0; i < 6; i++) {
       const x = 21480 + i * 20;
       add(x, 3.78, z, 5, 0.96, 0.78, 0x867054);
-      add(x, 8.65, z, 7, 0.22, 0.43, ivory);
     }
   }
   for (const z of [-4404, -4359.8]) {
