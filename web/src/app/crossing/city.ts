@@ -1,3 +1,4 @@
+import { unionStreet } from "./unionStreet";
 import { serviceFloat } from "./pier57";
 import { overlook } from "./overlook";
 import { aquarium } from "./aquarium";
@@ -701,14 +702,17 @@ export function city(
   seattle(district);
   aquarium(district, plantings);
   overlook(district, plantings);
+  unionStreet(district, plantings);
   // Subpixel trunks vanish under alpha-tested canopy mipmaps. Keep the
   // connection to each elevated planter in the opaque geometry pass.
   const trunk = district.anchored(20700, -4500);
   for (let i = 0; i < plantings.length; i += 4) {
     const height = plantings[i + 3]! * 0.59;
-    trunk(
+    const base = plantings[i + 2]!;
+    const stem = base < 0 ? district.add : trunk;
+    stem(
       plantings[i]!,
-      plantings[i + 2]! + height / 2,
+      Math.max(0, base) + height / 2,
       plantings[i + 1]!,
       0.34,
       height,

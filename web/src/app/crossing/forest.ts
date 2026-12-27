@@ -1,3 +1,4 @@
+import { unionMarkings } from "./unionStreet";
 import { avenueFrame } from "./alaskan";
 import { canyonLight, roofProjection } from "./skyline";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
@@ -94,6 +95,7 @@ const ground =
 ${avenueFrame}
 uniform sampler2D lots;
 in vec3 world;
+${unionMarkings}
 centroid in vec3 detail;
 out vec4 color;
 void main(){
@@ -126,6 +128,7 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
+   if(p.x>21470.&&p.y< -5040.)c=unionStreet(p,c);
    // The moving sun map covers the ferry. Farther up the hill, cast
    // the same building shadows across streets and planted setbacks.
    if((p.x>20900.&&p.x<22500.&&abs(p.y+4950.)<1550.)||length(p)<570.){
@@ -154,6 +157,7 @@ void main(){
    vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
    vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
    world=grove.xzy+grove.w*(vec3(0.,uv.y,0.)+axis*(uv.x-.5)*1.24);
+   if(grove.z<0.)world.y+=elevation(grove.xy,shore(grove.xy))-grove.z;
    detail=vec3(uv,-max(.001,n(grove.xy)));
    exposure=.94;
    gl_Position=project(world);
