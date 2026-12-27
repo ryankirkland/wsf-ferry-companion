@@ -19,22 +19,40 @@ void main(){
  if(gl_VertexID>=10240){
    int index=gl_VertexID-10240;
    float i=float(index);
-   float head=float(index/1536);
+   float head=float(index/3072);
    float seed=randomValue(i);
    float age=2.55*fract(time/2.55+randomValue(i+8192.));
    float pressure=.5+.5*sin((time-age)*.89+head*1.38);
-   float speedUp=3.1+5.87*smoothstep(.06,.91,pressure);
+   float speedUp=3.91+5.13*smoothstep(.11,.92,pressure);
    float velocity=speedUp*(.72+.36*seed);
    float dy=age*(velocity-4.905*age);
    float a=randomValue(i+16384.)*6.2831853;
    float radius=randomValue(i+24576.);
-   vec2 offset=vec2(cos(a),sin(a))*(.47*sqrt(radius)+age*(.24+radius*.51));
+   vec2 offset=vec2(cos(a),sin(a))*(.73*sqrt(radius)+age*(.18+radius*.35));
+   // A portion of the water spills over the lip and follows the
+   // widening sides. Accelerate until it reaches the basin surface.
+   bool film=index%5==0;
+   if(film){
+     float drop=fract(age/1.275);
+     float fraction=drop*(.17+.83*drop);
+     dy=-3.8*fraction;
+     vec2 radii=mix(vec2(.86,1.27),vec2(1.44,2.27),fraction);
+     offset=mat2(14.,12.,-12.,14.)*(vec2(cos(a),sin(a))*(radii+.03+.15*radius))/sqrt(340.);
+   }
    vec2 p=vec2(-52.-12.*head,42.+14.*head)+offset;
    gl_Position=project(vec3(p.x,7.17+dy,p.y));
-   float size=(.21+.33*radius)*projectionScale/max(1.,gl_Position.w);
+   // Fine mist scatters beyond the near-vertical water strands.
+   // Broader, fainter particles overlap at the top of the plume.
+   float mist=smoothstep(.61,.85,radius);
+   float size=(.31+.18*radius+.83*mist)*projectionScale/max(1.,gl_Position.w);
    gl_PointSize=clamp(size,1.,25.);
-   streak=normalize(vec2(.33,9.81*age-velocity));
-   opacity=smoothstep(-3.78,-2.92,dy)*min(1.,size)*(.105+.23*seed);
+   streak=normalize(vec2(.08+.45*mist,9.81*age-velocity));
+   opacity=smoothstep(-3.78,-2.92,dy)*min(1.,size)*(.101+.18*seed)*(1.-.84*mist);
+   if(film){
+     streak=vec2(0.,1.);
+     opacity=.026+.092*seed;
+     gl_PointSize=clamp(.29*projectionScale/max(1.,gl_Position.w),1.,12.);
+   }
    return;
  }
  float i=float(gl_VertexID);
@@ -84,7 +102,7 @@ export function spray(gl: WebGL2RenderingContext, device: Gpu) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     if (hull) gl.drawArrays(gl.POINTS, 0, 10240);
-    if (park) gl.drawArrays(gl.POINTS, 10240, 5 * 1536);
+    if (park) gl.drawArrays(gl.POINTS, 10240, 5 * 3072);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };

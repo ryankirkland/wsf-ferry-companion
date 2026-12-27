@@ -192,6 +192,24 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
+   if(p.x>21410.&&p.x<22200.&&p.y> -4470.&&p.y< -3830.&&road<.28){
+     // Match tree origins in the closest lattice. Contact under a
+     // crown falls across the planting bed, not across traffic lanes.
+     vec2 grid=floor(p/8.)*8.;
+     float shade=0.;
+     for(int i=0;i<4;i++){
+       vec2 tile=grid+vec2(i%2,i/2)*sign(fract(p/8.)-.5)*8.;
+       vec2 root=tile+8.*vec2(n(tile*.75),n(tile*.72+7.));
+       if(n(root*.77)<.49||n(root*.009)<.13||textureLod(streets,roadUV(root),0.).r>.14)continue;
+       vec2 delta=p-root;
+       float well=1.-smoothstep(.92,2.39,length(delta));
+       float crown=1.-smoothstep(.82,2.87,length(delta+sun.xz*1.39));
+       shade=max(shade,.73*well+.42*crown);
+     }
+     float garden=smoothstep(.09,.28,shade)*(1.-smoothstep(.07,.26,road));
+     c=mix(c,vec3(.212,.231,.156)*(.49+.87*rocky),garden);
+     c*=1.-.57*min(1.,shade);
+   }
    if(p.x>21330.&&p.y< -4980.)c=unionStreet(p,c);
    if(p.x<0.){
      float beds=1.-smoothstep(0.,3.,max(abs(park.x)-15.,abs(park.y)-46.));
@@ -231,7 +249,9 @@ void main(){
    vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
    world=grove.xzy+grove.w*(vec3(0.,uv.y,0.)+axis*(uv.x-.5)*1.24);
    if(grove.z<0.)world.y+=elevation(grove.xy,shore(grove.xy))-grove.z;
-   detail=vec3(uv,-max(.001,n(grove.xy)));
+   bool scrub=grove.w<2.2&&grove.x<0.&&grove.y>20.;
+   if(scrub)world.y-=.16*grove.w;
+   detail=vec3(uv,(scrub?-2.:0.)-max(.001,n(grove.xy)));
    exposure=.94;
    gl_Position=project(world);
    return;
@@ -308,6 +328,7 @@ void main(){
       rooftop(at+vec2(gap.x,-gap.y))<.5&&rooftop(at+vec2(-gap.x,gap.y))<.5)
      parcel=.04;
  }
+ bool southEnd=p.x>21410.&&p.x<22200.&&p.y> -4470.&&p.y< -3830.;
  bool distant=stepSize>30.*qualityStep;
  bool bankGrowth=p.x>800.&&p.x<12500.&&d<38.&&density>.085;
  bool shrubs=bankGrowth||city<.55&&(d<16.+seed*11.||parcel>.28);
@@ -349,13 +370,17 @@ void main(){
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
  if(!urban)exposure*=.72+.28*smoothstep(.16,.82,stand+.32*vigor);
  bool thicket=bankGrowth&&(seed<.37||d<7.||stand<.22);
+ if(southEnd&&urban){
+   thicket=stand<.28||vigor<.23;
+   h=thicket?1.88+2.17*seed:min(17.8,h*(.72+.76*vigor));
+ }
  if(thicket)h*=.73+.27*vigor;
  float width=h*(broad?1.05+.52*n(p*.41):(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
  if(thicket)width*=.97+.32*stand;
  vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
  vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
  vec2 center=p+lean*.145*h*uv.y*uv.y;
- float root=elevation(p,d)-(urban?.55:2.);
+ float root=elevation(p,d)-(southEnd?.94:urban?.55:2.);
  if(bankGrowth&&dist<1250.){
    vec2 foot=p+axis.xz*(uv.x-.5)*width;
    root=bankRoot(thicket?foot:p)-min(.83,.095*h);
