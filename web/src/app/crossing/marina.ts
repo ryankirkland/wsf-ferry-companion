@@ -267,19 +267,22 @@ export function fastFerry(add: Place) {
     const bit = sign * 12;
     part(bit, 6.57, 3.17, 0.23, 0.25, 0.4, navy);
     part(bit, 6.57, 3.39, 0.42, 0.33, 0.11, navy);
-    const reach = Math.hypot(4, 2.6);
+    // Leave the full gangway clear between the two rail ends.
+    const rail = sign > 0 ? 10.06 : 7.86;
+    const run = 12 - rail;
+    const reach = Math.hypot(run, 2.6);
     for (let j = 0; j < 8; j++) {
       const t = (j + 0.5) / 8;
       part(
-        sign * (8 + 4 * t),
+        sign * (rail + run * t),
         3.97 + 2.6 * t,
-        3.21 + 0.07 * t - 0.12 * Math.sin(t * Math.PI),
+        (sign > 0 ? 3.35 - 0.07 * t : 3.23 + 0.05 * t) - 0.12 * Math.sin(t * Math.PI),
         reach / 8 + 0.04,
         0.069,
         0.075,
         0xd3ba86,
         0,
-        sign * Math.atan2(2.6, 4),
+        sign * Math.atan2(2.6, run),
       );
     }
   }

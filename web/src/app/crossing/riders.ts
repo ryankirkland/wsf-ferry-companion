@@ -323,7 +323,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     for (let j = 0; j < count; j++) {
       const id = Math.abs(Math.floor(z)) + j;
       const u = start + j * 0.89,
-        v = 0.72 + 0.29 * Math.cos(id * 1.98);
+        v = 0.94 + 0.21 * Math.cos(id * 1.98);
       figure(
         yard,
         [
