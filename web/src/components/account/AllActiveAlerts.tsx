@@ -6,7 +6,7 @@ import { soundStamp } from "@/lib/time/sound-time";
 import { alertDetails } from "@/lib/trip/alert-text";
 import type { AlertItem, AlertsDoc, PairsIndex } from "@/lib/trip/types";
 import tripStyles from "@/components/trip/trip.module.css";
-import { alertRoutes, groupAlerts, SHARED, type AlertRoute } from "@/lib/trip/alert-groups";
+import { alertRoutes, groupAlerts, type AlertRoute } from "@/lib/trip/alert-groups";
 import styles from "./alerts.module.css";
 
 export function AllActiveAlerts() {
@@ -63,6 +63,7 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   const [search, setSearch] = useState("");
   const routes = useMemo(() => alertRoutes(index, items), [index, items]);
   const options = [...routes].sort(([, a], [, b]) => a.label.localeCompare(b.label));
+  const codes = options.filter(([, item]) => !item.terminals.length);
   const groups = groupAlerts(items, routes, route, search);
   const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
 
@@ -72,7 +73,14 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
         <select aria-label="Filter by route" value={route} onChange={(event) => setRoute(event.target.value)}>
           <option value="">All routes</option>
           <option value="system">Systemwide only</option>
-          {options.map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+          {options.filter(([, item]) => item.terminals.length).map(([id, item]) => (
+            <option key={id} value={id}>{item.label}</option>
+          ))}
+          {codes.length > 0 && (
+            <optgroup label="Other WSF routes">
+              {codes.map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+            </optgroup>
+          )}
         </select>
         <label>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -94,7 +102,7 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
           <h2>{label}</h2>
           <div>
             {rows.map((item) => (
-              <Bulletin key={item.id} item={item} routes={routes} shared={label === SHARED} />
+              <Bulletin key={item.id} item={item} routes={routes} />
             ))}
           </div>
         </section>
@@ -104,14 +112,14 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   );
 }
 
-function Bulletin({ item, routes, shared }: {
-  item: AlertItem; routes: Map<number, AlertRoute>; shared: boolean;
+function Bulletin({ item, routes }: {
+  item: AlertItem; routes: Map<number, AlertRoute>;
 }) {
   const paragraphs = alertDetails(item);
   const ids = [...new Set(item.route_ids)];
-  const scopes = ids.flatMap((id) => routes.get(id)?.label ?? []);
-  const missing = ids.filter((id) => !routes.has(id));
-  const showScope = !item.all_routes && (shared || ids.length > 1);
+  const scopes = ids.flatMap((id) => routes.get(id)?.terminals.length ? [routes.get(id)!.label] : []);
+  const missing = ids.filter((id) => !routes.get(id)?.terminals.length);
+  const showScope = !item.all_routes && ids.length > 1;
   const headline = (
     <span className={styles.headline}>
       <span>{item.title}</span>

@@ -195,6 +195,7 @@ the headline, bulletin text and terminal names, including individual islands.
 Filters reset when leaving the public tab.
 
 Show each notice once. Group systemwide notices first, then routes by name.
+Notices with no route IDs count as systemwide, matching the notifier.
 Shared notices appear under Multiple routes or the selected crossing.
 Open a headline for full details and route coverage. Missing route names
 fall back to WSF codes. A failed or invalid feed offers a retry. Only a valid

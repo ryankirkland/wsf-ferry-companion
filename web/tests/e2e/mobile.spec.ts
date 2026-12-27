@@ -84,3 +84,26 @@ test("public alerts filter shared notices once, including systemwide and island 
   await page.getByTestId("tab-all-alerts").press("ArrowLeft");
   await expect(page.getByTestId("tab-mine-alerts")).toBeFocused();
 });
+
+test("missing WSF route names and IDs preserve notice coverage", async ({ page }) => {
+  await page.route("**/data/pairs/index.json", (route) => route.fulfill({
+    path: "public/dev-fixtures/pairs-index.json", contentType: "application/json",
+  }));
+  const common = { published: null, text: null, body: null, all_routes: false };
+  await page.route("**/data/alerts.json", (route) => route.fulfill({ json: {
+    v: 1, generated_at: new Date().toISOString(), watermark: "2:0",
+    alerts: [
+      { ...common, id: 1, title: "General update", route_ids: [] },
+      { ...common, id: 2, title: "Dock repair", route_ids: [3, 99, 99] },
+    ],
+  } }));
+  await page.goto("/alerts/?view=active");
+  const picker = page.getByLabel("Filter by route");
+  await expect(picker.getByText("Bremerton ↔ Seattle")).toHaveCount(1);
+  await expect.soft(page.getByRole("region", { name: "Multiple routes" })).toContainText("Dock repair");
+  await picker.selectOption("3");
+  await expect.soft(page.getByText("General update")).toBeVisible();
+  await picker.selectOption("99", { timeout: 2000 });
+  await expect(page.getByText("Dock repair")).toBeVisible();
+  await expect(page.getByText("General update")).toBeVisible();
+});
