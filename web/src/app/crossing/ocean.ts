@@ -194,7 +194,11 @@ void main(){
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
   // Refract the short wave field through slower, crossing wind streaks.
   vec2 breeze=p*.021+vec2(.03,-.014)*time;
-  float coastDistance=underPark(p)?-18.:shore(p);
+  // Terrain needs a hard cut, but the tidal colour must remain
+  // continuous where the opening meets the surrounding water.
+  float parkWater=smoothstep(21260.,21292.,p.x)*(1.-smoothstep(21374.,21391.,p.x))
+    *smoothstep(-5044.,-5032.,p.y)*(1.-smoothstep(-4925.,-4915.,p.y));
+  float coastDistance=mix(shore(p),-18.,parkWater);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
   vec2 upwind=vec2(.66,-.75);
@@ -334,7 +338,7 @@ void main(){
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
-  if(underPark(p))beach=0.;
+  beach*=1.-parkWater;
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
