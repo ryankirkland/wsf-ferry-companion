@@ -129,13 +129,16 @@ export function engine(
     scale: number,
     view: number,
     rotation: Rotation,
+    density: number,
   ) {
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
+    // Change the internal viewport under load. Resizing the display
+    // buffer can stall presentation and renegotiate a capture stream.
+    const outputWidth = Math.round(canvas.clientWidth * density);
+    const outputHeight = Math.round(canvas.clientHeight * density);
+    if (canvas.width !== outputWidth) canvas.width = outputWidth;
+    if (canvas.height !== outputHeight) canvas.height = outputHeight;
     const { x, z, dx, dz, speed } = track.at(seconds);
     const {
       x: ex,
@@ -212,7 +215,9 @@ export function engine(
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);
         if (speed > 1 && scale >= 0.75) droplets(apply, h / (2 * fov));
-        if (scale >= 0.75 && w * h >= 210000) expose(w, h);
+        const grade = scale / density >= 0.75 && w * h >= 210000;
+        if (grade || w !== outputWidth || h !== outputHeight)
+          expose(w, h, grade);
       }
     }
   }
