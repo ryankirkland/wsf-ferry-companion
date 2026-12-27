@@ -1,6 +1,10 @@
 // Trace the view through the terminal curtain wall. Fixed depth planes
 // keep passengers and structural bays still behind passing mullions.
-export const waitingRoom = `
+import { attention } from "./idle";
+
+export const waitingRoom =
+  attention +
+  `
 vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  vec2 tangent=vec2(-wall.y,wall.x);
  vec3 sight=normalize(pos-eye);
@@ -11,8 +15,10 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  bool floatHall=!east&&height<4.2;
  float span=east?5.77:5.8;
  vec2 rear=entry+slope*(east?14.:5.9);
+ vec2 footprint=fwidth(rear);
  float gap=abs(fract(rear.x/1.45)-.5);
- float daylight=(1.-smoothstep(.435,.49,gap))*smoothstep(.36,.68,rear.y)*
+ float lit=mix(1.-smoothstep(.435,.49,gap),.925,smoothstep(.12,1.45,footprint.x));
+ float daylight=lit*smoothstep(.36,.68,rear.y)*
    (1.-smoothstep(height-.65,height-.38,rear.y));
  vec3 room=mix(vec3(.31,.285,.231),vec3(1.07,1.12,1.08),daylight);
  if(floatHall){
@@ -38,7 +44,8 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  // Lit reveals at the far side of the waiting room and a suspended
  // service band behind the foremost column line.
  vec2 gate=entry+slope*(east?8.5:3.);
- float lintel=step(height-1.35,gate.y)*step(gate.y,height-.97);
+ float halfPixel=max(.02,.5*footprint.y);
+ float lintel=max(0.,min(gate.y+halfPixel,height-.97)-max(gate.y-halfPixel,height-1.35))/(2.*halfPixel);
  float board=step(.28,fract(gate.x/(span*2.)));
  room=mix(room,vec3(.07,.12,.14),lintel*board);
  vec2 post=entry+slope*(east?6.2:4.2);
@@ -61,9 +68,9 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float x=mod(person.x,.91)-.455+.21*(seed-.5);
    // Keep each pair of feet fixed in room space as the upper
    // body shifts. The same pose is visible through adjacent panes.
-   float phase=time*(.42+.43*pose)+seed*48.;
-   x+=.046*sin(phase)*smoothstep(.22,1.04,person.y);
-   float lean=(pose-.5)*.14+.033*smoothstep(.38,.93,cos(1.43*phase));
+   float phase=time*(.81+.32*pose)+seed*48.;
+   x+=.041*loadShift(phase,seed*7.)*smoothstep(.22,1.04,person.y);
+   float lean=(pose-.5)*.14+.064*glanceAt(phase,seed*12.).x;
    float d=min(length(vec2(x+lean,person.y-head))-.124,
      length(vec2(x*.76,max(0.,abs(person.y-head+.56)-.26)))-.18);
    float figure=(1.-smoothstep(-.025,.047,d))*step(i==0?.48:.73,seed)*step(.16,fract(id*.071));
