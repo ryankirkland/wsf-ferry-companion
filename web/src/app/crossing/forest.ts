@@ -145,12 +145,22 @@ const conifer =
   roofProjection +
   canyonLight +
   `
-layout(location=0) in vec2 grove;
+layout(location=0) in vec4 grove;
 uniform int side;
 flat out float exposure;
 void main(){
+ // Authored planters carry their own base elevation above the piers.
+ if(side==0){
+   vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
+   vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
+   world=grove.xzy+grove.w*(vec3(0.,uv.y,0.)+axis*(uv.x-.5)*1.24);
+   detail=vec3(uv,-max(.001,n(grove.xy)));
+   exposure=.94;
+   gl_Position=project(world);
+   return;
+ }
  const int groveWidth=${groveSize};
- ivec2 cell=ivec2(grove)+ivec2(gl_InstanceID%groveWidth,(gl_InstanceID/groveWidth)%groveWidth);
+ ivec2 cell=ivec2(grove.xy)+ivec2(gl_InstanceID%groveWidth,(gl_InstanceID/groveWidth)%groveWidth);
  if(max(cell.x,cell.y)>=side){gl_Position=vec4(2.,2.,2.,1.);return;}
  vec2 tile=origin+vec2(cell)*stepSize;
  // Reject tiles outside the horizontal view before fetching terrain,
@@ -293,6 +303,7 @@ export function forest(
   gl: WebGL2RenderingContext,
   device: Gpu,
   blocks: number[][],
+  plantings: number[],
 ) {
   clearings(device, blocks);
   canopy(gl, device);
@@ -328,6 +339,14 @@ export function forest(
   ] as const;
   const sideMax = Math.max(...levels.map(([, width]) => width));
   const offsets = new Float32Array(2 * Math.ceil(sideMax / groveSize) ** 2);
+  const pots = gl.createVertexArray(),
+    planted = gl.createBuffer();
+  gl.bindVertexArray(pots);
+  gl.bindBuffer(gl.ARRAY_BUFFER, planted);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(plantings), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.vertexAttribDivisor(0, 1);
   const vao = gl.createVertexArray(),
     buffer = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -337,6 +356,8 @@ export function forest(
   gl.vertexAttribDivisor(0, groveSize * groveSize);
   gl.bindVertexArray(null);
   device.cleanup.push(() => {
+    gl.deleteBuffer(planted);
+    gl.deleteVertexArray(pots);
     gl.deleteBuffer(buffer);
     gl.deleteVertexArray(vao);
   });
@@ -374,6 +395,11 @@ export function forest(
     gl.uniform1i(v.lots ?? null, 6);
     gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);
+    if (x > 16600) {
+      gl.bindVertexArray(pots);
+      gl.uniform1i(v.side!, 0);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, plantings.length / 4);
+    }
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     for (const [spacing, width] of levels) {

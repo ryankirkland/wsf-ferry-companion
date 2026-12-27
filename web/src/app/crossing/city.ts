@@ -1,3 +1,5 @@
+import { overlook } from "./overlook";
+import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { waitingRoom } from "./waiting";
@@ -347,6 +349,7 @@ export function city(
   device: Gpu,
   blocks: [number, number, number, number, number, number, number][],
   sections: Sections = {},
+  plantings: number[] = [],
 ) {
   const walls: number[] = [];
   const faces = device.program(sectionVertex, fragment);
@@ -468,6 +471,13 @@ export function city(
       ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
       : [0xa4afb3, 0x8f9598, 0xc2b29c, 0x8a7470, 0xb7b9b3];
     const shade = palette[Math.floor(rand() * palette.length)]!;
+    // Replace mapped boxes after sampling the palette so other blocks retain their finishes.
+    if (
+      (x === 21281 && z === -5212) ||
+      (x === 21200 && z === -5090) ||
+      (x === 21232 && z === -5127)
+    )
+      continue;
     if (x === 22069 && z === -4443) {
       add(x, 34, z, w, 78, d, 0xddd4bf, angle, 1);
       add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
@@ -688,6 +698,23 @@ export function city(
   bremerton(district);
   departure(district);
   seattle(district);
+  aquarium(district, plantings);
+  overlook(district, plantings);
+  // Subpixel trunks vanish under alpha-tested canopy mipmaps. Keep the
+  // connection to each elevated planter in the opaque geometry pass.
+  const trunk = district.anchored(20700, -4500);
+  for (let i = 0; i < plantings.length; i += 4) {
+    const height = plantings[i + 3]! * 0.59;
+    trunk(
+      plantings[i]!,
+      plantings[i + 2]! + height / 2,
+      plantings[i + 1]!,
+      0.34,
+      height,
+      0.34,
+      0x514239,
+    );
+  }
   edgewater(district, walls);
   alaskanWay(district);
   landmarks(add);

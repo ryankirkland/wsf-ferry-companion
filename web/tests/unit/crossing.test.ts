@@ -1,3 +1,5 @@
+import { aquarium } from "@/app/crossing/aquarium";
+import { overlook } from "@/app/crossing/overlook";
 import { richPassage } from "@/app/crossing/richPassage";
 import { edgewater } from "@/app/crossing/edgewater";
 import { mooring } from "@/app/crossing/marina";
@@ -610,4 +612,38 @@ test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", ()
   }
   expect(top - stern).toBeCloseTo(21.95, 1);
   expect(top - water).toBeGreaterThan(1.25);
+});
+
+test("market and aquarium plantings root in the structures above the piers", () => {
+  const district = boxes(),
+    plants: number[] = [];
+  aquarium(district, plants);
+  overlook(district, plants);
+  const { data } = district;
+  expect(plants.length % 4).toBe(0);
+  expect(plants.length).toBeGreaterThan(0);
+  for (let i = 0; i < plants.length; i += 4) {
+    const [x, z, root, height] = plants.slice(i, i + 4) as [
+      number,
+      number,
+      number,
+      number,
+    ];
+    expect(height).toBeGreaterThan(0);
+    let supported = false;
+    for (let j = 0; j < data.length; j += 14) {
+      if (Math.abs(data[j + 1]! - root) > data[j + 4]! / 2) continue;
+      const dx = x - data[j]!,
+        dz = z - data[j + 2]!,
+        a = data[j + 9]!;
+      if (
+        Math.abs(dx * Math.cos(a) + dz * Math.sin(a)) <= data[j + 3]! / 2 &&
+        Math.abs(dz * Math.cos(a) - dx * Math.sin(a)) <= data[j + 5]! / 2
+      ) {
+        supported = true;
+        break;
+      }
+    }
+    expect(supported, "Missing planter at " + x + ", " + z).toBe(true);
+  }
 });
