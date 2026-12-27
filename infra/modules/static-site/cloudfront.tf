@@ -2,13 +2,13 @@ data "aws_cloudfront_cache_policy" "caching_optimized" {
   name = "Managed-CachingOptimized"
 }
 
-# Short-TTL policy for the realtime snapshot (ADR-0005): the edge re-fetches
-# at most every ~5-10 s regardless of viewer count.
+# Honor per-file Cache-Control. Fleet and alerts stay at 5 seconds,
+# while weather, dimensions, fares and stats can use their full 5 minutes.
 resource "aws_cloudfront_cache_policy" "data_short" {
   name        = "wsf-data-short"
   min_ttl     = 0
   default_ttl = 5
-  max_ttl     = 10
+  max_ttl     = 300
 
   parameters_in_cache_key_and_forwarded_to_origin {
     cookies_config {

@@ -170,3 +170,11 @@ the day - including the air, in smoke season.
   poller + tests + infra written; live-fire local run against real
   upstreams: 20/21 covered, 0 errors, Seattle 72F Mostly Clear AQI 54
   Moderate, 156 h/terminal. W1 frontend next.
+
+## Refresh behavior
+
+The poller budgets 15 seconds per upstream attempt plus the retry delay
+and reserves 20 seconds for publication. When time runs low it drops
+the NWS retry first, then skips new requests and uses the existing
+last-good or unavailable path. HTTP phase timeouts are estimates, so
+the reserve cannot guarantee completion.

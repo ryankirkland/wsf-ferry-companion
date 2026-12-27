@@ -16,7 +16,7 @@ flowchart LR
         EB[EventBridge Scheduler<br/>1 min + 15 min] --> POLL[Lambda poller<br/>4x15s loop]
         EB --> DIMS[Lambda dims refresher<br/>cacheflushdate-gated]
         EB --> SCHED[Lambda schedule refresher<br/>token + horizon gated, 15 min]
-        EB2[EventBridge rate 30 min] --> WX[Lambda weather poller<br/>NWS 19 cells + AirNow 6 areas] -- weather.json --> DATA
+        EBWX[EventBridge rate 30 min] --> WX[Lambda weather poller<br/>NWS 19 cells + AirNow 6 areas] -- weather.json --> DATA
         EB --> AL[Lambda alerts poller<br/>watermark-gated, 1 min]
         AL -- "on change: today-refresh" --> SCHED
         AL -- "on change: full slim feed" --> NOTIF[Lambda notifier<br/>diff + match]
@@ -43,7 +43,7 @@ flowchart LR
     end
 
     subgraph usw2 [AWS us-west-2]
-        DDB[(DynamoDB wsf-prod-hot<br/>FLEET + META items)]
+        DDB[(DynamoDB wsf-prod-hot<br/>metadata + subscriptions + delivery state)]
         RAW[(S3 raw archive<br/>gzipped NDJSON by fetch-time<br/>+ analytics/history Parquet)]
         GLUE[Glue catalog<br/>partition projection 2002-2035] --> ATH[Athena<br/>workgroup, 2 GB cutoff]
         DATA[(S3 data bucket<br/>fleet.json + dims)]
@@ -52,7 +52,6 @@ flowchart LR
         TILES[(S3 tiles bucket<br/>wa.pmtiles)]
         TLAMBDA[Protomaps Lambda<br/>tiles fallback]
         AGW[API Gateway HTTP<br/>api.soundferries.com]
-        HELLO[Lambda hello]
     end
 
     subgraph edge [Global edge]
@@ -68,7 +67,9 @@ flowchart LR
     POLL -- every poll --> DATA
     DIMS --> DATA
     DIMS -. "force-rebuild lever" .-> DATA
-    SCHED --> DDB
+    SCHED -- tokens and publish hashes --> DDB
+    NOTIF --> DDB
+    NDEL --> DDB
     SCHED --> RAW
     SCHED -- "pairs index + 532 day files + fares" --> DATA
     AL --> RAW
@@ -84,11 +85,12 @@ flowchart LR
     ST -- "stats/summary.json + 38 pair files" --> DATA
     U -- HTTPS --> CF
     CF -- default --> WEB
-    CF -- "/data/* (5s TTL)" --> DATA
+    CF -- "/data/* (5-300s TTL)" --> DATA
     CF -- "/assets/*" --> ASSETS
     CF -. "/tiles/* (fallback)" .-> TLAMBDA --> TILES
     CF -- "/v1/events (CachingDisabled,<br/>geo headers forwarded)" --> AGW
-    U -- HTTPS --> AGW --> HELLO
+    U -- HTTPS --> AGW
+    AGW --> SUBAPI[Lambda subscriptions] --> DDB
     U -.-> BEACON
     AGW --> EVL
     EVL --> RAW
@@ -128,12 +130,11 @@ notifications.
 
 | Item | PK | SK | Content |
 |---|---|---|---|
-| Fleet position (21) | `FLEET` | `VESSEL#0038` (zero-padded VesselID) | name, lat/lon/speed/heading (N), at_dock, in_service, state, terminals, eta/left/sched ISO strings, source_ts, fetched_at |
 | Poll health | `META` | `POLLER#vessellocations` | last_success/attempt, polls ok/failed, last_error |
 | Refresh tokens | `META` | `CACHEFLUSH#vessels\|terminals\|schedule\|fares` | opaque cacheflushdate token |
 | Pairs horizon | `META` | `HORIZON#pairs` | last published horizon window |
 | Alerts watermark | `META` | `ALERTS#watermark` | `d:<digest>` over (id, published_ms, text_hash, body_hash) - moves on any appearance, edit (body included), or withdrawal |
-| Departures, today+tomorrow (M2) | `PAIR#0007#0003` | `DEP#<iso>` | vessel, depart_ms; TTL `expires_at` = depart + 6 h; M3's alert-evaluator Query substrate |
+| Publish hashes | `META` | `PUBLISHHASH#v1` | Current schedule, index, adjustments and fare content hashes. Expired schedule dates pruned on refresh. |
 | Bulletin state (M3) | `ALERTS` | `BULLETIN#<id>` | first_seen_ms, text_hash (notification key: title+text, pinned), body_hash (metered; a change re-notifies with the email saying why, since 2026-09-04), gone_at; notifier-owned diff state |
 | Subscriptions (M3) | `USER#<sub>` + `ROUTE#<rid>` mirror | `SUB#...` | pair, window, email; TransactWrite pairs |
 | Send records / caps (M3) | `USER#<sub>` | `SENT#<bulletin>` / `NOTIF#<date>` | recorded after SES accepts; last_hash holds send_hash (text+body) for per-send-version dedup, body_sends bounds body re-notifications, + daily caps |
@@ -423,8 +424,8 @@ is the one entity in this model designed to stay unlinkable.
 |---|---|
 | VESSEL, VESSEL_CLASS, TERMINAL | `/data/vessels.json`, `/data/terminals.json` (dims, token-gated) |
 | PAIR, ROUTE | `/data/pairs/index.json` |
-| FLEET_FIX | DynamoDB `FLEET` items + `/data/fleet.json` |
-| SAILING_SCHEDULED | `/data/pairs/{dep}-{arr}/{date}.json`, DynamoDB `PAIR#` items, archived in `raw/schedule_refresh/` |
+| FLEET_FIX | `/data/fleet.json` and `raw/vessellocations/` |
+| SAILING_SCHEDULED | `/data/pairs/{dep}-{arr}/{date}.json`, archived in `raw/schedule_refresh/` |
 | SAILING_ACTUAL | `analytics/history/year=YYYY/part-0.parquet` |
 | PAIR_STATS | `/data/stats/pairs/{dep}-{arr}.json` + `/data/stats/summary.json` |
 | CAPACITY_READING | `/data/capacity.json` (1 min) + `raw/terminalsailingspace/` |

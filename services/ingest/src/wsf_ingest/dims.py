@@ -186,5 +186,6 @@ def lambda_handler(event, context):
             },
         )
 
-    emit(DimsRefreshed=len(refreshed), DimsTokenChurn=token_churn)
+    counts = {"DimsRefreshed": len(refreshed), "DimsTokenChurn": token_churn}
+    emit(**{k: v for k, v in counts.items() if v})
     return {"refreshed": refreshed, "token_churn": token_churn}

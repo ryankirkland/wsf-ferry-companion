@@ -77,7 +77,9 @@ def _pair_routes() -> dict[tuple[int, int], int]:
             for p in index["pairs"]
             if p.get("route_id") is not None
         }
-    except Exception:
+    except Exception as exc:
+        print(json.dumps({"PairRoutesUnavailable": {"error": type(exc).__name__}}))
+        emit(PairRoutesUnavailable=1)
         return {}  # annotation only - never a reason to fail a rebuild
 
 

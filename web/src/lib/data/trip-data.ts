@@ -34,8 +34,8 @@ export interface TripFetchers {
   adjustments(): Promise<AdjustmentsDoc | null>;
 }
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { cache: "no-store" });
+async function getJson(url: string, cache: RequestCache = "default"): Promise<unknown> {
+  const res = await fetch(url, { cache });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.json();
 }
@@ -55,7 +55,7 @@ const live: TripFetchers = {
   day: async (dep, arr, date) =>
     guarded(await getJson(DATA_BASE + pairDayPath(dep, arr, date)), isPairDay),
   fares: async (dep, arr) => guarded(await getJson(DATA_BASE + pairFaresPath(dep, arr)), isPairFares),
-  alerts: async () => guarded(await getJson(DATA_BASE + ALERTS_PATH), isAlertsDoc),
+  alerts: async () => guarded(await getJson(DATA_BASE + ALERTS_PATH, "no-cache"), isAlertsDoc),
   adjustments: async () => guarded(await getJson(DATA_BASE + ADJUSTMENTS_PATH), isAdjustmentsDoc),
 };
 

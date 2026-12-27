@@ -18,7 +18,7 @@ class FakeWsf:
         self._timeadj = timeadj
         self.tokens = tokens
         self._fares = fares_payload
-        self.pair_calls = 0
+        self.route_calls = 0
         self.fares_calls = 0
         # Counted so a test can prove the debounce declines BEFORE any upstream
         # contact - these three run at the top of the handler.
@@ -41,8 +41,8 @@ class FakeWsf:
     def timeadj_raw(self):
         return self._timeadj
 
-    def schedule_pair_raw(self, d, dep, arr):
-        self.pair_calls += 1
+    def schedule_route_raw(self, d, route_id):
+        self.route_calls += 1
         return self._env
 
     def fare_line_items_verbose_raw(self, d):
@@ -99,7 +99,7 @@ def _get_json(aws, key):
     return json.loads(aws["s3"].get_object(Bucket=DATA_BUCKET, Key=key)["Body"].read())
 
 
-def test_full_rebuild_publishes_index_days_and_pair_items(aws, monkeypatch, fake):
+def test_full_rebuild_publishes_index_days_without_pair_items(aws, monkeypatch, fake):
     counts = _run(monkeypatch, fake)
     assert counts["PairDatesPublished"] == 4  # 2 pairs x 2 dates
     assert counts["FaresPublished"] == 38  # first run: no stored token yet
@@ -125,17 +125,16 @@ def test_full_rebuild_publishes_index_days_and_pair_items(aws, monkeypatch, fake
     from boto3.dynamodb.conditions import Key
 
     resp = aws["table"].query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))
-    assert resp["Count"] == 23
-    first = resp["Items"][0]
-    assert int(first["expires_at"]) == int(first["depart_ms"]) // 1000 + 6 * 3600
+    assert resp["Count"] == 0
+    assert fake.route_calls == 2  # one route per day for both directions
 
 
 def test_second_run_with_same_tokens_noops(aws, monkeypatch, fake):
     _run(monkeypatch, fake)
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
     counts = _run(monkeypatch, fake)
     assert counts["PairDatesPublished"] == 0
-    assert fake.pair_calls == calls_after_first  # no upstream schedule refetch
+    assert fake.route_calls == calls_after_first  # no upstream schedule refetch
 
 
 def test_decision_log_reflects_token_gating(aws, monkeypatch, fake, capsys):
@@ -153,19 +152,19 @@ def test_schedule_token_churn_with_identical_content_publishes_nothing(aws, monk
     """WSDOT flips the schedule token on essentially every run; the content
     gate must absorb the churn instead of re-PUTting 532 identical files."""
     _run(monkeypatch, fake)
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
 
     fake.tokens["schedule"] = "S2"
     counts = _run(monkeypatch, fake)
     assert counts["PairDatesPublished"] == 0
     assert counts["PairDatesUnchanged"] == 4
-    assert fake.pair_calls == 2 * calls_after_first  # refetched (fetch gate is separate)
+    assert fake.route_calls == 2 * calls_after_first  # refetched (fetch gate is separate)
 
     # The churned token was stored: the same token now takes the cheap gate.
     counts = _run(monkeypatch, fake)
     assert counts["PairDatesPublished"] == 0
     assert counts["PairDatesUnchanged"] == 0
-    assert fake.pair_calls == 2 * calls_after_first
+    assert fake.route_calls == 2 * calls_after_first
 
 
 def test_schedule_token_change_with_content_change_republishes(aws, monkeypatch, fake):
@@ -315,102 +314,11 @@ def test_full_rebuild_publishes_adjustments_calendar(aws, monkeypatch, fake):
 
 def test_force_rebuild_ignores_unmoved_tokens(aws, monkeypatch, fake):
     _run(monkeypatch, fake)
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
     counts = _run(monkeypatch, fake, {"mode": "force-rebuild"})
     assert counts["PairDatesPublished"] == 4  # full horizon again, tokens unchanged
     assert counts["FaresPublished"] == 38
-    assert fake.pair_calls > calls_after_first
-
-
-def test_pair_items_are_written_once_then_gated(aws, monkeypatch, fake):
-    """~134,000 write units/day were identical rewrites (audit 2026-08-23):
-    today+tomorrow x 38 pairs x ~188 runs, 99.85% byte-identical."""
-    from boto3.dynamodb.conditions import Key
-
-    _run(monkeypatch, fake)
-    first = aws["table"].query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))
-    assert first["Count"] == 23
-
-    # Token churn with identical content: the 99.85% case. The horizon is
-    # rebuilt and every pair-date refetched, but nothing actually changed.
-    writes = {"n": 0}
-    real_batch = aws["table"].batch_writer
-
-    def counting_batch(*args, **kwargs):
-        writes["n"] += 1
-        return real_batch(*args, **kwargs)
-
-    aws["table"].batch_writer = counting_batch
-    fake.tokens["schedule"] = "S2"
-    counts = _run(monkeypatch, fake)
-
-    assert counts["PairDatesUnchanged"] == 4, "the horizon really was rebuilt"
-    assert writes["n"] == 0, "unchanged sailings must not be rewritten"
-    # ...and the items are still there for the alert-citation join.
-    again = aws["table"].query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))
-    assert again["Count"] == 23
-
-
-def test_items_are_written_even_when_the_s3_file_is_gated(aws, monkeypatch, fake):
-    """The scenario the separate namespace exists for.
-
-    A date's S3 file is published the moment it ENTERS the 14-day horizon,
-    days before that date reaches the today/tomorrow window where DynamoDB
-    items are written. So by then its S3 hash is already recorded. If the
-    two shared one gate, the items would never be written at all - and the
-    alert-citation join reads them.
-
-    Simulated exactly: keep the S3 gate entries from a real run, drop the
-    item-gate entries and the items themselves, then churn the token so the
-    horizon rebuilds with identical content. The S3 publishes are all
-    gated; the items must still come back."""
-    from boto3.dynamodb.conditions import Key
-    from wsf_ingest import schedule_refresh
-
-    table = aws["table"]
-    _run(monkeypatch, fake)
-
-    hashes = schedule_refresh._load_hashes(table)
-    s3_only = {k: v for k, v in hashes.items() if not k.startswith(schedule_refresh._ITEMS_PREFIX)}
-    assert len(s3_only) < len(hashes), "the run should have recorded item-gate entries"
-    schedule_refresh._save_hashes(table, s3_only)
-
-    existing = table.query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))["Items"]
-    with table.batch_writer() as batch:
-        for item in existing:
-            batch.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
-    assert table.query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))["Count"] == 0
-
-    fake.tokens["schedule"] = "S2"
-    counts = _run(monkeypatch, fake)
-
-    assert counts["PairDatesPublished"] == 0, "every S3 file was gated, as intended"
-    resp = table.query(KeyConditionExpression=Key("PK").eq("PAIR#0007#0003"))
-    assert resp["Count"] == 23, "items must be rewritten even when the S3 gate says skip"
-
-
-def test_item_hashes_are_pruned_once_the_day_passes(aws):
-    """Unpruned, this map grows daily inside ONE DynamoDB item and
-    eventually trips the 400 KB limit, which stops publishing outright."""
-    from datetime import date as _date
-
-    from wsf_ingest import schedule_refresh
-
-    p = schedule_refresh._ITEMS_PREFIX
-    hashes = {
-        f"{p}7-3/2026-07-20": "old",
-        f"{p}7-3/2026-07-24": "today",
-        f"{p}7-3/2026-07-25": "tomorrow",
-        "data/pairs/index.json": "keep-me",
-        f"{p}7-3/not-a-date": "keep-me-too",
-    }
-    dropped = schedule_refresh._prune_item_hashes(hashes, _date(2026, 7, 24))
-
-    assert dropped == 1
-    assert f"{p}7-3/2026-07-20" not in hashes
-    assert f"{p}7-3/2026-07-24" in hashes and f"{p}7-3/2026-07-25" in hashes
-    assert hashes["data/pairs/index.json"] == "keep-me", "S3 gate entries are untouched"
-    assert hashes[f"{p}7-3/not-a-date"] == "keep-me-too", "unparseable keys are left alone"
+    assert fake.route_calls > calls_after_first
 
 
 def test_full_rebuild_is_rate_limited_not_token_driven(aws, monkeypatch, fake):
@@ -419,22 +327,22 @@ def test_full_rebuild_is_rate_limited_not_token_driven(aws, monkeypatch, fake):
     calls every 15 minutes to learn nothing: ~52,000 requests/day and the
     largest Lambda consumer in the account."""
     _run(monkeypatch, fake, rebuild_interval_h="3")
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
 
     # Token churns again inside the window: no refetch at all.
     fake.tokens["schedule"] = "S2"
     counts = _run(monkeypatch, fake, rebuild_interval_h="3")
-    assert fake.pair_calls == calls_after_first, "no upstream refetch inside the window"
+    assert fake.route_calls == calls_after_first, "no upstream refetch inside the window"
     assert counts["PairDatesPublished"] == 0
     assert counts["PairDatesUnchanged"] == 0
 
 
 def test_force_rebuild_ignores_the_cadence(aws, monkeypatch, fake):
     _run(monkeypatch, fake, rebuild_interval_h="24")
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
 
     _run(monkeypatch, fake, event={"mode": "force-rebuild"}, rebuild_interval_h="24")
-    assert fake.pair_calls > calls_after_first, "an operator force must always rebuild"
+    assert fake.route_calls > calls_after_first, "an operator force must always rebuild"
 
 
 def test_rebuild_due_reads_the_stamp():
@@ -479,11 +387,11 @@ def test_today_refresh_is_debounced(aws, monkeypatch, fake):
     ScheduleDivergence instrument found nothing in three days."""
     _run(monkeypatch, fake)  # seeds the horizon
     _run(monkeypatch, fake, event={"mode": "today-refresh"}, rebuild_interval_h="0")
-    calls_after_first = fake.pair_calls
+    calls_after_first = fake.route_calls
 
     # A second alerts change moments later must not re-fetch anything.
     counts = _run(monkeypatch, fake, event={"mode": "today-refresh"}, rebuild_interval_h="0")
-    assert fake.pair_calls == calls_after_first, "debounced run must not touch upstream"
+    assert fake.route_calls == calls_after_first, "debounced run must not touch upstream"
     assert counts["PairDatesUnchanged"] == 0
 
 
@@ -505,11 +413,11 @@ def test_the_debounce_declines_before_any_upstream_call(aws, monkeypatch, fake):
 def test_today_refresh_runs_again_once_the_window_passes(aws, monkeypatch, fake):
     _run(monkeypatch, fake)
     _run(monkeypatch, fake, event={"mode": "today-refresh"}, rebuild_interval_h="0")
-    calls = fake.pair_calls
+    calls = fake.route_calls
 
     monkeypatch.setenv("TODAY_REFRESH_MIN_INTERVAL_MIN", "0")
     _run(monkeypatch, fake, event={"mode": "today-refresh"}, rebuild_interval_h="0")
-    assert fake.pair_calls > calls, "the window must reopen"
+    assert fake.route_calls > calls, "the window must reopen"
 
 
 def test_today_refresh_due_reads_the_stamp():
@@ -550,9 +458,42 @@ def test_idle_refresh_persists_pruning_without_republishing(aws, monkeypatch, fa
     assert "data/pairs/7-3/2026-07-24.json" in current
     expired = {
         "data/pairs/7-3/2026-07-23.json": "old",
-        "items/pairs/7-3/2026-07-23": "old",
+        "items/pairs/7-3/2026-07-25": "retired",
     }
     schedule_refresh._save_hashes(table, current | expired)
     counts = _run(monkeypatch, fake)
     assert counts["PairDatesPublished"] == 0
     assert schedule_refresh._load_hashes(table) == current
+
+
+def test_rebuild_uses_each_service_dates_routes(aws, monkeypatch, fake):
+    from copy import deepcopy
+    from unittest.mock import Mock, call
+
+    details = fake._route_details[0]
+    fake.route_details_raw = Mock(
+        side_effect=[[details], [{**details, "RouteID": 9, "CrossingTime": "45"}]]
+    )
+    tomorrow = deepcopy(fake._env)
+    for combo in tomorrow["TerminalCombos"]:
+        for sailing in combo["Times"]:
+            sailing["Routes"] = [9]
+    fake.schedule_route_raw = Mock(side_effect=[fake._env, tomorrow])
+    _run(monkeypatch, fake)
+    assert fake.schedule_route_raw.call_args_list == [call("2026-07-24", 5), call("2026-07-25", 9)]
+    assert _get_json(aws, "data/pairs/7-3/2026-07-25.json")["crossing_min"] == 45
+    assert _get_json(aws, "data/pairs/index.json")["pairs"][0]["route_id"] == 5
+
+
+def test_unavailable_future_route_list_falls_back_to_pairs(aws, monkeypatch, fake):
+    from unittest.mock import Mock
+
+    from wsf_core import WsfBadRequestError
+
+    fake.route_details_raw = Mock(
+        side_effect=[fake._route_details, WsfBadRequestError("no routes")]
+    )
+    fake.schedule_pair_raw = Mock(return_value=fake._env)
+    _run(monkeypatch, fake)
+    assert fake.schedule_pair_raw.call_count == 2
+    assert _get_json(aws, "data/pairs/7-3/2026-07-25.json")["crossing_min"] is None

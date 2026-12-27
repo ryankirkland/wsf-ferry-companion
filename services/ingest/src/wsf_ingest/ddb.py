@@ -4,7 +4,7 @@ nothing else.
 The per-vessel FLEET#/VESSEL# rows were retired on 2026-08-24 (ADR-0005,
 amended). They were ~93,000 write units/day maintaining 21 items that no
 production code read: the map is served from the S3 snapshot via
-CloudFront, alert evaluation reads ALERTS#/PAIR#/USER#, and there is no
+CloudFront, alert evaluation reads alert and subscription state, and there is no
 server-side trip query at all because the site is a static export. The
 raw NDJSON archive - not these rows - is the position history, and it
 keeps every field of every poll rather than the latest overwrite.

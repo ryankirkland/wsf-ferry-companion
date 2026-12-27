@@ -110,3 +110,9 @@ def test_rerun_is_idempotent_single_file(aws):
     ]
     assert files == ["analytics/history/year=2015/part-0.parquet"]  # never a second file
     assert len(read_year(aws, 2015)) == 1
+
+
+def test_missing_route_index_logs_degraded_annotation(aws, capsys):
+    assert transform._pair_routes() == {}
+    output = capsys.readouterr().out
+    assert "NoSuchKey" in output and "CloudWatchMetrics" in output

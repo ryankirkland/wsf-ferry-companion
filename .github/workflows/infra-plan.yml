@@ -113,8 +113,7 @@ jobs:
       - name: build analytics lambda artifact
         run: |
           uv build --wheel --package wsf-analytics --out-dir .build/wheels
-          uv build --wheel --package wsf-ingest --out-dir .build/wheels || true
-          uv pip install .build/wheels/wsf_core-*.whl .build/wheels/wsf_ingest-*.whl .build/wheels/wsf_analytics-*.whl \
+          uv pip install .build/wheels/wsf_core-*.whl .build/wheels/wsf_analytics-*.whl \
             --target .build/analytics-src \
             --python-platform aarch64-manylinux2014 --python-version 3.12 \
             --only-binary :all: --no-cache

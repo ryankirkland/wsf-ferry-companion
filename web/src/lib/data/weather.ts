@@ -51,7 +51,7 @@ async function load(): Promise<WeatherDoc | null> {
       if (!res.ok) return null;
       return JSON.parse(resolveTripTemplate(await res.text(), Date.now())) as WeatherDoc;
     }
-    const res = await fetch(`${DATA_BASE}${WEATHER_PATH}`, { cache: "no-store" });
+    const res = await fetch(`${DATA_BASE}${WEATHER_PATH}`);
     if (!res.ok) return null;
     const doc = (await res.json()) as WeatherDoc;
     return doc.v === 1 && doc.terminals ? doc : null;

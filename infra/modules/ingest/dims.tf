@@ -74,7 +74,7 @@ resource "aws_lambda_function" "dims" {
   depends_on = [aws_cloudwatch_log_group.dims]
 }
 
-# cacheflushdate moves ~daily; 15-minute detection is generous.
+# Check every 15 minutes. Content hashes absorb terminal token churn.
 resource "aws_scheduler_schedule" "dims" {
   name                = "wsf-prod-ingest-dims-15min"
   schedule_expression = "rate(15 minutes)"

@@ -27,8 +27,8 @@ export interface StatsFetchers {
   capacity(): Promise<CapacityDoc | null>;
 }
 
-async function getJson(url: string): Promise<unknown> {
-  const res = await fetch(url, { cache: "no-store" });
+async function getJson(url: string, cache: RequestCache = "default"): Promise<unknown> {
+  const res = await fetch(url, { cache });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   return res.json();
 }
@@ -40,7 +40,7 @@ function guarded<T>(value: unknown, guard: (v: unknown) => v is T): T | null {
 const live: StatsFetchers = {
   summary: async () => guarded(await getJson(DATA_BASE + STATS_SUMMARY_PATH), isStatsSummary),
   pair: async (dep, arr) => guarded(await getJson(DATA_BASE + pairStatsPath(dep, arr)), isPairStats),
-  capacity: async () => guarded(await getJson(DATA_BASE + CAPACITY_PATH), isCapacityDoc),
+  capacity: async () => guarded(await getJson(DATA_BASE + CAPACITY_PATH, "no-cache"), isCapacityDoc),
 };
 
 // Fixture capacity is re-timed around "now" so the gauge always has

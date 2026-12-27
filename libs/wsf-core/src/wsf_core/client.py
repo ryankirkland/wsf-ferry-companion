@@ -96,13 +96,14 @@ class WsfClient:
             ssl_context=_tls_context(),
         )
 
-    def _get(self, path: str) -> Any:
+    def _get(self, path: str, *, timeout_s: float | None = None) -> Any:
         url = f"{self._base_url}{path}?apiaccesscode={self._access_code}"
         resp = None
         for attempt in range(self._transport_retries + 1):
             last = attempt >= self._transport_retries
             try:
-                resp = self._http.request("GET", url)
+                options = {} if timeout_s is None else {"timeout": urllib3.Timeout(total=timeout_s)}
+                resp = self._http.request("GET", url, **options)
             except Exception as exc:  # urllib3 raises a small zoo; one taxonomy bucket
                 if last:
                     raise WsfApiError(f"transport failure for {path}: {exc}") from exc
@@ -130,9 +131,9 @@ class WsfClient:
         except ValueError as exc:
             raise WsfApiError(f"{path}: non-JSON 200 response") from exc
 
-    def vessel_locations_raw(self) -> list[dict]:
+    def vessel_locations_raw(self, *, timeout_s: float | None = None) -> list[dict]:
         """Unparsed rows - what the raw archive preserves (every field, junk included)."""
-        return self._get("/vessels/rest/vessellocations")
+        return self._get("/vessels/rest/vessellocations", timeout_s=timeout_s)
 
     def vessel_locations(self) -> list[VesselLocation]:
         return [VesselLocation.model_validate(r) for r in self.vessel_locations_raw()]
@@ -163,6 +164,9 @@ class WsfClient:
         if sub_api not in ("schedule", "fares"):
             raise ValueError(f"validdaterange not offered by: {sub_api}")
         return self._get(f"/{sub_api}/rest/validdaterange")
+
+    def schedule_route_raw(self, trip_date: str, route_id: int) -> dict:
+        return self._get(f"/schedule/rest/schedule/{trip_date}/{route_id}")
 
     def schedule_pair_raw(self, trip_date: str, dep: int, arr: int) -> dict:
         return self._get(f"/schedule/rest/schedule/{trip_date}/{dep}/{arr}")

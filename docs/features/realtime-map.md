@@ -414,3 +414,10 @@ pair) or a switch to another boat takes the open state and the mounted
 schedule down with it, instead of leaving the card "open" over an empty
 track or showing the old route's rows under the new boat's name for the
 collapse window. Reduced motion disables the transition.
+
+## Refresh behavior
+
+The poller caps each WSDOT request by the remaining Lambda time,
+reserving three seconds for the snapshot, archive and heartbeat. A slot
+with less than a second available is skipped. Fleet JSON keeps its
+five-second cache lifetime while dimensions can cache for five minutes.

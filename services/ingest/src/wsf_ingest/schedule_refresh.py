@@ -25,9 +25,7 @@ minutes since 2026-07-29 (~51k identical S3 PUTs/day, the bulk of the
 account's S3 bill). A rebuild is therefore no longer a republish: every S3
 publish passes a content gate - the payload is hashed minus its volatile
 fields (generated_at/retrieved_at/source_token) and skipped when identical
-to what is already served. DynamoDB pair items are NOT gated: the alert
-citation join reads them, and their freshness must not depend on file
-churn. force-rebuild bypasses the gate. The 532-call fetch itself still
+to what is already served. force-rebuild bypasses the gate. The 532-call fetch itself still
 ran on every token move until 2026-08-23: WSDOT flips that token on
 essentially EVERY check (96/96 runs measured), so it was 538 upstream
 calls every 15 minutes to learn nothing - ~52,000 requests/day. The full
@@ -36,18 +34,18 @@ horizon re-fetch is now rate-limited by FULL_REBUILD_MIN_INTERVAL_H
 arrives through the alerts-driven today-refresh, and the horizon roll
 still publishes the new edge date daily.
 
-Everything fetched is archived raw (fetch-time keys): upstream cannot serve
+Route schedules are archived as pair envelopes with fetch times. WSDOT cannot serve
 past dates, so this archive is the only history - load-bearing for M4.
 """
 
 import hashlib
 import json
 import os
-import time
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 
 import boto3
-from wsf_core import WsfClient
+from wsf_core import WsfBadRequestError, WsfClient
 from wsf_core.dotnet_dates import parse_dotnet_date
 from wsf_core.fares import resolve_fares_verbose
 from wsf_core.schedule import PairSchedule, TimeAdjustment
@@ -61,6 +59,7 @@ from wsf_ingest.pairs_builder import (
     build_pair_fares,
     build_pairs_index,
 )
+from wsf_ingest.schedule_fetch import fetch_day
 
 META_PK = "META"
 _client: WsfClient | None = None
@@ -69,9 +68,7 @@ _client: WsfClient | None = None
 def _wsf() -> WsfClient:
     global _client
     if _client is None:
-        # 3 transport retries: a 532-call rebuild gives WSDOT's occasional
-        # ~10 s read timeout 532 chances per run to kill the whole invocation
-        # (three schedule-refresh-errors alarms in the five days to 08-15).
+        # A transient upstream timeout should not sink a multi-day rebuild.
         _client = WsfClient(get_access_code(), transport_retries=3)
     return _client
 
@@ -119,12 +116,6 @@ def _put_json(s3, key: str, payload: dict, max_age: int = 60) -> None:
 # trip planner reads sailings, not timestamps; source_token is provenance).
 _VOLATILE_KEYS = ("generated_at", "retrieved_at", "source_token")
 _HASHES_SK = "PUBLISHHASH#v1"
-# Namespace for the DynamoDB pair-item gate. Separate from the S3 keys
-# because the two are written on different schedules (see the call site),
-# and pruned by service date because these items are only ever written for
-# today and tomorrow - an unpruned map would push the single hash item
-# toward DynamoDB's 400 KB ceiling.
-_ITEMS_PREFIX = "items/pairs/"
 
 
 def _content_hash(payload: dict) -> str:
@@ -140,13 +131,16 @@ def _load_hashes(table) -> dict[str, str]:
 
 
 def _prune_item_hashes(hashes: dict[str, str], today: date) -> int:
-    """Bound both date-keyed gates in the single 400 KB DynamoDB item."""
+    """Bound the dated schedule hashes in the single 400 KB DynamoDB item."""
     stale = []
     for key in hashes:
         name = key.rsplit("/", 1)[-1]
         if key.startswith("data/pairs/") and name.endswith(".json"):
             name = name.removesuffix(".json")
-        elif not key.startswith(_ITEMS_PREFIX):
+        elif key.startswith("items/pairs/"):
+            stale.append(key)  # Retired DynamoDB departure gate.
+            continue
+        else:
             continue
         try:
             if date.fromisoformat(name) < today:
@@ -263,14 +257,14 @@ def lambda_handler(event, context):
         )
     )
     if mode == "today-refresh":
-        counts["PairDatesPublished"], counts["PairDatesUnchanged"] = _refresh_today(
-            client, table, s3, today, hashes
+        counts["PairDatesPublished"], counts["PairDatesUnchanged"] = _publish_dates(
+            client, s3, today, [today], hashes, compare_served=True
         )
         _write_horizon(table, today, last_today_utc=datetime.now(UTC).isoformat())
     else:
         if will_rebuild:
             counts["PairDatesPublished"], counts["PairDatesUnchanged"] = _rebuild_horizon(
-                client, table, s3, today, hashes, force=force
+                client, s3, today, hashes, force=force
             )
             # Both stamps move together: the token records WHAT we last saw,
             # last_full_utc records WHEN we last looked. Storing the token on
@@ -282,7 +276,7 @@ def lambda_handler(event, context):
             # Window rolled: publish just the newest date at the edge.
             new_date = today + timedelta(days=_horizon_days() - 1)
             counts["PairDatesPublished"], counts["PairDatesUnchanged"] = _publish_dates(
-                client, table, s3, today, [new_date], hashes, write_pair_items=False
+                client, s3, today, [new_date], hashes
             )
             _write_horizon(table, today)
 
@@ -311,8 +305,7 @@ def _write_horizon(
 ) -> None:
     """Update in place, never put_item.
 
-    Four call sites write this item, one of them nested inside
-    _publish_dates, and each knows at most one of the two cadence stamps. A
+    Each caller knows at most one of the two cadence stamps. A
     put_item from any of them would silently erase the others - which reads
     as "we have never done that", sending the next run straight back to the
     ~52,000-requests/day behaviour these gates exist to stop.
@@ -422,22 +415,19 @@ def _derive_routes(envelopes: dict[tuple[int, int], dict]) -> dict[tuple[int, in
     return routes
 
 
-def _rebuild_horizon(client, table, s3, today: date, hashes: dict, *, force: bool = False):
+def _rebuild_horizon(client, s3, today: date, hashes: dict, *, force: bool = False):
     dates = [today + timedelta(days=i) for i in range(_horizon_days())]
-    return _publish_dates(
-        client, table, s3, today, dates, hashes, write_pair_items=True, full=True, force=force
-    )
+    return _publish_dates(client, s3, today, dates, hashes, full=True, force=force)
 
 
 def _publish_dates(
     client,
-    table,
     s3,
     today,
     dates,
     hashes: dict,
     *,
-    write_pair_items: bool,
+    compare_served: bool = False,
     full: bool = False,
     force: bool = False,
 ) -> tuple[int, int]:
@@ -454,39 +444,35 @@ def _publish_dates(
     pairs = [(m["DepartingTerminalID"], m["ArrivingTerminalID"]) for m in mates]
     dates = sorted(dates)
 
-    # Fetch phase: every pair-date envelope (archived as fetched).
-    envelopes: dict[tuple[tuple[int, int], date], dict] = {}
+    # Fetch every service day before publishing. Route assignments and
+    # crossing times can change at a season boundary inside the horizon.
+    schedules = {}
+    details = {today: route_details}
     for service_date in dates:
         d = service_date.isoformat()
-        for pair in pairs:
-            envelope = client.schedule_pair_raw(d, pair[0], pair[1])
-            time.sleep(_spacing())
-            archive.add(
-                fetched_at=datetime.now(UTC),
-                status=200,
-                body={"pair": list(pair), "date": d, "schedule": envelope},
-            )
-            envelopes[(pair, service_date)] = envelope
-
-    # Route derivation needs the earliest fetched date's envelopes complete
-    # BEFORE any building (crossing_min/adjustment matching depend on it).
-    first_date = dates[0]
-    pair_routes = _derive_routes({p: envelopes[(p, first_date)] for p in pairs})
-    route_counts: dict[int, int] = {}
-    for r in pair_routes.values():
-        if r is not None:
-            route_counts[r] = route_counts.get(r, 0) + 1
-    routes_by_id = {rd["RouteID"]: rd for rd in route_details}
+        if service_date != today:
+            try:
+                details[service_date] = client.route_details_raw(d)
+            except WsfBadRequestError:
+                print(f"ScheduleRouteRejected: {d} route list")
+                details[service_date] = []  # Pair fallback, unknown crossing times.
+        schedules[service_date] = fetch_day(
+            client, d, pairs, details[service_date], archive, _spacing()
+        )
 
     # Build phase, in date order for the post-midnight tail dedup.
     now = datetime.now(UTC)
     published = 0
     skipped = 0
     prev_keys: dict[tuple[int, int], set] = {p: set() for p in pairs}
-    for date_i, service_date in enumerate(dates):
+    for service_date in dates:
+        envelopes = schedules[service_date]
+        pair_routes = _derive_routes(envelopes)
+        route_counts = Counter(r for r in pair_routes.values() if r is not None)
+        routes_by_id = {rd["RouteID"]: rd for rd in details[service_date]}
         for pair in pairs:
             dep, arr = pair
-            pair_sched = PairSchedule.from_envelope(envelopes[(pair, service_date)], dep, arr)
+            pair_sched = PairSchedule.from_envelope(envelopes[pair], dep, arr)
             route_id = pair_routes.get(pair)
             crossing_raw = routes_by_id.get(route_id, {}).get("CrossingTime") if route_id else None
             day, keys = build_pair_day(
@@ -500,42 +486,26 @@ def _publish_dates(
                 now=now,
             )
             prev_keys[pair] = keys
+            key = f"data/pairs/{dep}-{arr}/{service_date.isoformat()}.json"
+            if compare_served:
+                _compare_served(s3, key, day, hashes)
             if _put_json_gated(
                 s3,
                 hashes,
-                f"data/pairs/{dep}-{arr}/{service_date.isoformat()}.json",
+                key,
                 day,
                 force=force,
             ):
                 published += 1
             else:
                 skipped += 1
-            # Gated on the item content, NOT on whether the S3 file moved.
-            #
-            # The two cannot share a gate: a date's S3 file is published the
-            # moment it enters the 14-day horizon, so by the time that date
-            # reaches date_i <= 1 - the only window where items are written -
-            # its S3 hash is usually already recorded. Gating on that would
-            # mean the items were never written at all, and the
-            # alert-citation join reads them. Hence a separate namespace,
-            # pruned below so it cannot grow without bound.
-            #
-            # Before this gate the refresher rewrote today+tomorrow for all
-            # 38 pairs on every one of ~188 daily runs: ~134,000 write units
-            # a day, 99.85% of them byte-identical (audit 2026-08-23).
-            if write_pair_items and date_i <= 1:
-                items_key = f"{_ITEMS_PREFIX}{dep}-{arr}/{service_date.isoformat()}"
-                items_digest = _content_hash(day)
-                if force or hashes.get(items_key) != items_digest:
-                    _write_pair_items(day)
-                    hashes[items_key] = items_digest
 
     if full:
-        schedule_meta = envelopes[(pairs[0], first_date)] if pairs else {}
+        schedule_meta = schedules[today][pairs[0]] if pairs else {}
         index = build_pairs_index(
             mates=mates,
             route_details=route_details,
-            pair_routes=pair_routes,
+            pair_routes=_derive_routes(schedules[today]),
             terminals=_terminals_from_mates(mates),
             schedule_meta=schedule_meta,
             horizon_from=today,
@@ -554,7 +524,6 @@ def _publish_dates(
         _put_json_gated(
             s3, hashes, "data/adjustments.json", adjustments_doc, max_age=300, force=force
         )
-        _write_horizon(table, today)
 
     archive.flush(dataset="schedule_refresh")
     return published, skipped
@@ -568,73 +537,31 @@ def _terminals_from_mates(mates: list[dict]) -> list[dict]:
     return [{"TerminalID": tid, "Description": name} for tid, name in seen.items()]
 
 
-def _write_pair_items(day: dict) -> None:
-    table = _table()
-    dep, arr = day["pair"]["dep"], day["pair"]["arr"]
-    with table.batch_writer() as batch:
-        for s in day["sailings"]:
-            batch.put_item(
-                Item={
-                    "PK": f"PAIR#{dep:04d}#{arr:04d}",
-                    "SK": f"DEP#{s['depart']}",
-                    "vessel_id": s["vessel_id"],
-                    "vessel_name": s["vessel"],
-                    "depart_ms": s["depart_ms"],
-                    "service_date": day["service_date"],
-                    "loading_rule": s["loading_rule"],
-                    "added": s["added"],
-                    "expires_at": s["depart_ms"] // 1000 + 6 * 3600,
+def _compare_served(s3, key: str, day: dict, hashes: dict) -> None:
+    """Compare today's rebuild with the actual file and repair a stale gate."""
+    try:
+        body = json.loads(s3.get_object(Bucket=os.environ["DATA_BUCKET"], Key=key)["Body"].read())
+        served = {(x["vessel_id"], x["depart_ms"]) for x in body["sailings"]}
+        hashes[key] = _content_hash(body)
+    except Exception as exc:
+        print(f"ScheduleReadFailed: {key} {type(exc).__name__}")
+        served = set()
+        hashes.pop(key, None)
+
+    fresh = {(x["vessel_id"], x["depart_ms"]) for x in day["sailings"]}
+    if served != fresh:
+        print(
+            json.dumps(
+                {
+                    "ScheduleDivergence": {
+                        "pair": [day["pair"]["dep"], day["pair"]["arr"]],
+                        "date": day["service_date"],
+                        "removed": sorted(served - fresh),
+                        "appeared": sorted(fresh - served),
+                    }
                 }
             )
-
-
-def _refresh_today(client, table, s3, today: date, hashes: dict) -> tuple[int, int]:
-    """Re-pull today's pairs, diff against what's being served, log divergence."""
-    bucket = os.environ["DATA_BUCKET"]
-    d = today.isoformat()
-    mates, _route_details, _timeadj = _fetch_system(client, today)
-    # Reuse the standard publish path for correctness; but first capture the
-    # currently-served sailing sets for the divergence diff.
-    served: dict[str, set] = {}
-    for m in mates:
-        dep, arr = m["DepartingTerminalID"], m["ArrivingTerminalID"]
-        key = f"data/pairs/{dep}-{arr}/{d}.json"
-        try:
-            body = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
-            served[key] = {(x["vessel_id"], x["depart_ms"]) for x in body["sailings"]}
-            # Reconcile the gate with reality: today-refresh gates against the
-            # bytes actually served, not the hash of what was last written - a
-            # tampered or corrupted file must be repaired, not protected by
-            # its own stale hash.
-            hashes[key] = _content_hash(body)
-        except Exception:
-            served[key] = set()
-            hashes.pop(key, None)
-
-    published, skipped = _publish_dates(
-        client, table, s3, today, [today], hashes, write_pair_items=True
-    )
-
-    for m in mates:
-        dep, arr = m["DepartingTerminalID"], m["ArrivingTerminalID"]
-        key = f"data/pairs/{dep}-{arr}/{d}.json"
-        body = json.loads(s3.get_object(Bucket=bucket, Key=key)["Body"].read())
-        fresh = {(x["vessel_id"], x["depart_ms"]) for x in body["sailings"]}
-        removed, appeared = served[key] - fresh, fresh - served[key]
-        if removed or appeared:
-            print(
-                json.dumps(
-                    {
-                        "ScheduleDivergence": {
-                            "pair": [dep, arr],
-                            "date": d,
-                            "removed": sorted(removed),
-                            "appeared": sorted(appeared),
-                        }
-                    }
-                )
-            )
-    return published, skipped
+        )
 
 
 def _publish_fares(
