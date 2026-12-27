@@ -49,12 +49,23 @@ void main(){
  // solar frustum has half-extents 128,128,460 m, so every caster
  // lies within 500 m of the ship plus its own bounding radius.
  // Keep the roof atlas, moving traffic and offset Needle legs intact.
+ bool pod=shape.y==12.||shape.y==13.;
+ bool rim=shape.y== -7.;
+ // The wheel turns on the ambient clock. During accelerated
+ // crossings its speed stays independent of the vessel speed.
+ float spin=overhead?0.:time*.02618;
+ vec3 origin=center;
+ if(pod){
+   vec2 before=vec2(cos(shape.x),sin(shape.x));
+   vec2 after=vec2(cos(shape.x+spin),sin(shape.x+spin));
+   origin.zy+=25.*(after-before);
+ }
  if(!overhead&&shape.y>=0.){
    float radius=.5*length(size)+1.;
-   vec2 delta=center.xz-eye.xz;
-   float farDepth=dot(delta,forward.xz)+(center.y-eye.y)*forward.y+
+   vec2 delta=origin.xz-eye.xz;
+   float farDepth=dot(delta,forward.xz)+(origin.y-eye.y)*forward.y+
                   max(0.,forward.y)*500.+radius;
-   bool hidden=lightCamera?length(center.xz-boat.xy)>500.+radius:
+   bool hidden=lightCamera?length(origin.xz-boat.xy)>500.+radius:
       (farDepth<0.||abs(dot(delta,right.xz))>lens.x*farDepth+radius);
    if(hidden){gl_Position=vec4(2.,2.,2.,1.);return;}
  }
@@ -73,9 +84,16 @@ void main(){
    else if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
    else p.xz*=1.-shape.z*max(0.,corner.y);
  }
- detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
- float c=cos(shape.x),s=sin(shape.x);
- if(shape.y< -4.5){
+ detail=vec3(face>=4?p.z:p.x,p.y,(shape.y==13.||traffic||(face>=2&&face<4))?0.:shape.y);
+ float heading=pod?0.:shape.x;
+ float c=cos(heading),s=sin(heading);
+ if(rim){
+   // Rotate the strut and its centre about the common axle.
+   mat2 turn=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
+   vec2 axle=vec2(-4910.,31.15);
+   origin.zy=axle+turn*(origin.zy-axle);
+   p.zy=turn*mat2(c,s,-s,c)*p.zy;
+ }else if(shape.y< -4.5){
    // Incline the member first, then align the entire frame in plan.
    float ct=cos(shape.z),st=sin(shape.z);
    if(shape.y< -5.5)p.xy=mat2(ct,st,-st,ct)*p.xy;
@@ -96,7 +114,7 @@ void main(){
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
- world=p+center+vec3(0.,y,0.);
+ world=p+origin+vec3(0.,y,0.);
  // Traffic reuses foundation for signed speed and initial distance.
  // Clip the two ends below the pavement and omit moving objects
  // from the static roof occlusion map.
@@ -255,6 +273,19 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
+ // Sun reaches the outboard faces of the timber piles. Separate
+ // bleached grain, galvanized bands and the dark tidal zone.
+ if(world.y<4.15&&world.x>21241.&&world.x<21405.&&
+    (abs(abs(world.z+4902.)-22.88)<.32||
+     (abs(world.x-21242.)<.41&&abs(world.z+4902.)<22.5))){
+    float variation=n(vec2(floor((world.x+world.z)/3.),57.5));
+    float grain=n(vec2(world.x*23.+world.z*9.,world.y*.86));
+    float dry=smoothstep(.78,1.68,world.y+.52*variation+.25*grain);
+    vec3 timber=mix(vec3(.058,.087,.064),vec3(.474,.372,.274),dry);
+    float band=1.-smoothstep(.069,.12,abs(world.y-2.78));
+    c=mix(timber,vec3(.52,.56,.52),band)*(.68+.34*variation+.29*grain);
+    bounce=max(.71+.15*variation,bounce);
+ }
  // Daylight reaches the exposed perimeter of the passenger pier.
  // Avoid applying the timber undercroft shadow to its pale caps.
  if(world.y<3.15&&world.x>21471.&&world.x<21596.&&abs(world.z+4382.)<23.){
@@ -263,7 +294,16 @@ void main(){
    c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
    bounce=max(bounce,.84*daylightEdge);
  }
- if(detail.z==9.){
+ if(detail.z==12.){
+   // Smoked glass wraps around the corners of each suspended pod.
+   float bend=tangentSign*clamp(detail.x*.51,-.53,.53);
+   vec3 normal=normalize(vec3(wall.x+bend*wall.y,detail.y*.53,wall.y-bend*wall.x));
+   vec3 ray=reflect(normalize(world-eye),normal);
+   float sky=smoothstep(.01,.34,ray.y);
+   float glare=pow(max(0.,dot(ray,sun)),18.);
+   c=mix(pigment*.8,vec3(.47,.59,.66),.06+.42*sky)+.26*glare;
+   bounce=max(.82,bounce);
+ }else if(detail.z==9.){
    // Route diagram and two columns of printed timetable rows.
    vec2 uv=detail.xy/vec2(2.18,1.34)+.5;
    float inset=min(.5-abs(uv.x-.5),.5-abs(uv.y-.5));

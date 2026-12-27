@@ -6,10 +6,69 @@ const red = 0x994330,
   wood = 0x805338,
   roof = 0x65463e;
 
+// Keep the walking surface at 3.35 m. Open water shows between
+// the pile bents below it, with an outer row of taller fenders.
+export function timberDeck(add: Add) {
+  add(21323, 3.03, -4902, 162, 0.64, 45, 0x79634f);
+  for (let i = 0; i < 27; i++) {
+    const x = 21245 + i * 6;
+    add(x, 2.48, -4902, 0.66, 0.5, 44.7, 0x483a30);
+    for (const v of [-21, -12, -4, 4, 12, 21])
+      add(x, 0.63, -4902 + v, 0.65, 3.4, 0.65, 0x312d27);
+  }
+  for (const sign of [-1, 1]) {
+    const z = -4902 + sign * 22.5;
+    add(21323, 2.43, z, 162, 0.66, 0.34, 0x614631);
+    add(21323, 3.18, z, 162, 0.19, 0.44, 0x906446);
+    // Leave a three metre break on the south face for serviceFloat.
+    for (const y of [3.68, 4.38]) {
+      if (sign < 0) add(21323, y, z, 162, 0.16, 0.18, wood);
+      else {
+        add(21273.5, y, z, 63, 0.16, 0.18, wood);
+        add(21356, y, z, 96, 0.16, 0.18, wood);
+      }
+    }
+    for (let j = 0; j <= 54; j++) {
+      const x = 21242 + j * 3;
+      const cap = 3.74 + 0.24 * Math.sin(3.7 * j + sign);
+      add(x, 3.85, z, 0.15, 1.14, 0.17, wood);
+      if ((j % 2 && sign < 0) || (sign > 0 && (x === 21305 || x === 21308)))
+        continue;
+      add(x, cap / 2 - 0.52, z + sign * 0.38, 0.49, cap + 1.04, 0.52, 0x564538);
+      add(x, cap, z + sign * 0.38, 0.52, 0.084, 0.54, 0x99866b);
+      add(x, 2.78, z + sign * 0.38, 0.55, 0.19, 0.57, 0x647070);
+    }
+  }
+  for (let i = 0; i < 15; i++) {
+    const z = -4923 + 3 * i;
+    // Overlapping diagonal braces are visible through the west bents.
+    if (i < 14)
+      add(
+        21242.48,
+        1.35,
+        z + 1.5,
+        0.35,
+        0.32,
+        3.68,
+        0x3a3027,
+        i % 2 ? 0.61 : -0.61,
+        -1,
+      );
+    add(21242, 0.85, z, 0.76, 4.51, 0.76, 0x44382d);
+    add(21242, 3.9, z, 0.18, 1.13, 0.18, wood);
+  }
+  for (const y of [2.47, 3.68, 4.38])
+    add(21242, y, -4902, 0.24, y < 3 ? 0.63 : 0.16, 45, wood);
+}
+
 // Miners Landing seen from south of the Wheel. The long glazed monitor
 // follows the ridge, above an open deck on the restaurant side.
 export function minersLanding(add: Add) {
-  add(21340, 7.25, -4900, 113, 7.9, 27, red);
+  timberDeck(add);
+  // Set the ground floor back a metre behind the glass. At the
+  // Colman approach a coplanar backing can bleed through the windows.
+  add(21340, 5.5, -4900.5, 113, 4.4, 26, iron);
+  add(21340, 9.45, -4900, 113, 3.5, 27, red);
   add(21340, 13.29, -4900, 114, 4.3, 28, roof, 0, 0, -0.98);
   add(21337, 15.02, -4900, 104, 2.72, 4.8, iron);
   add(21337, 16.73, -4900, 105, 0.81, 5.7, roof, 0, 0, -0.96);
@@ -32,7 +91,7 @@ export function minersLanding(add: Add) {
   }
   sign(add);
   // Taller squared parapet at the shore end.
-  add(21386, 9.16, -4887.11, 21.3, 11.7, 2.31, red);
+  add(21386, 11.34, -4887.11, 21.3, 7.34, 2.31, red);
   add(21386, 14.98, -4887.11, 21.67, 0.42, 2.57, 0x722f22);
   for (let j = 0; j < 5; j++)
     add(21378 + 4 * j, 11.16, -4885.88, 2.44, 2.48, 0.27, 0x364149);
@@ -40,30 +99,35 @@ export function minersLanding(add: Add) {
     const x = 21286.5 + 5.1 * i;
     const front = i < 18 ? -4886.5 : -4885.95;
     add(x, 5.52, front, 4.7, 4.27, 0.19, i % 3 ? 0x242525 : 0x383938);
+    add(x, 5.52, front + 0.16, 0.095, 4.32, 0.22, iron);
+    add(x, 6.84, front + 0.18, 4.79, 0.14, 0.22, wood);
     add(x - 2.49, 5.63, front + 0.33, 0.46, 4.68, 0.75, wood);
     add(x, 7.88, front + 1.14, 5.16, 0.47, 3.21, 0x47595d);
     add(x, 7.65, front + 2.68, 5.14, 0.27, 0.2, 0xbea78a);
     if (i < 18) {
       add(x, 10.94, front + 0.13, 5.12, 0.36, 0.46, iron);
-      if (i < 7 || i > 13) add(x, 9.51, front, 4.33, 1.78, 0.24, 0x353f43);
+      if (i < 7 || i > 13)
+        add(x, 9.51, front + 0.29, 4.33, 1.78, 0.64, 0x353f43);
     }
   }
   for (let i = 0; i < 12; i++) {
-    const x = 21320 + i * 4.24;
-    add(x, 4.88, -4882.44, 0.13, 3.11, 0.13, cream);
-    add(
-      x,
-      6.7,
-      -4882.44,
-      3.94,
-      0.72,
-      3.57,
-      i % 3 ? 0x1173b6 : 0x238ac5,
-      0,
-      0,
-      0.87,
-    );
+    const x = 21320 + i * 4.24 + 0.14 * Math.sin(i * 2.21);
+    const h = 6.14 + 0.15 * Math.sin(i * 7.74);
+    const blue = i % 3 ? 0x0878c7 : 0x2596d7;
+    add(x, (3.35 + h) / 2, -4882.44, 0.104, h - 3.35, 0.104, cream);
+    // Two crossed tapered panels per course leave a small gap
+    // between the octagonal valances, even from water level.
+    for (const a of [0, Math.PI / 4]) {
+      add(x, h, -4882.44, 2.58, 0.21, 2.58, blue, a);
+      add(x, h + 0.28, -4882.44, 2.58, 0.39, 2.58, blue, a, 0, 0.35);
+      add(x, h + 0.62, -4882.44, 1.68, 0.34, 1.68, blue, a, 0, 0.91);
+    }
+    add(x, h + 0.84, -4882.44, 0.14, 0.15, 0.14, cream);
     add(x, 4.13, -4882.44, 1.66, 0.15, 1.34, wood);
+    for (const side of [-1, 1]) {
+      add(x + side * 1.17, 3.74, -4882.44, 0.49, 0.78, 0.53, 0x593b2b);
+      add(x + side * 1.38, 4.29, -4882.44, 0.09, 0.61, 0.53, wood);
+    }
   }
   // Deep-set west windows and the ticket pavilion under a separate roof.
   for (let j = 0; j < 6; j++) {
@@ -96,18 +160,6 @@ export function minersLanding(add: Add) {
       );
       add(x, 5.03, v, 0.28, 0.33, 0.31, 0x865946);
     }
-  }
-  for (const h of [3.86, 4.38]) {
-    add(21275.5, h, -4879.61, 59, 0.12, 0.19, wood);
-    add(21353, h, -4879.61, 90, 0.12, 0.19, wood);
-  }
-  for (const x of [21305, 21308])
-    add(x, 3.91, -4879.61, 0.18, 1.19, 0.19, wood);
-  for (let j = 0; j < 20; j++) {
-    const x = 21246 + 8 * j;
-    add(x, 1.81, -4879.47, 0.87, 0.26, 0.91, 0x70604c);
-    add(x, 3.76, -4879.47, 0.89, 0.31, 0.9, 0x856f56);
-    add(x, 4.02, -4879.47, 0.82, 0.11, 0.83, 0x474743);
   }
 }
 

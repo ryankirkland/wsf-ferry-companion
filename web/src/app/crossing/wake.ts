@@ -12,7 +12,9 @@ float shaftBias(vec2 flow){
  float station=flow.y+1.72*(n(flow*.29)-.5);
  float longRoll=n(vec2(station*.037,19.7))-.5;
  float surge=n(vec2(station*.135,17.3))-.5;
- return clamp(1.24*longRoll+.66*surge,-.62,.62);
+ // Propeller rotation gives the outflow a preferred side even
+ // while the next pressure pulse is building on the other flank.
+ return clamp(.17+1.31*longRoll+.69*surge,-.67,.69);
 }
 vec4 jetOrigin(float side,float aft,float station,float age,float speedRatio,out float lateral){
  float load=clamp(speedRatio,0.,1.);
@@ -71,8 +73,8 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // the whole width would pull both shoulders into one straight ridge.
  float exchange=shaftBias(source.xy);
  float offset=2.17*exchange+swirl.x;
- float flank=smoothstep(-2.,2.,x-offset)*2.-1.;
- float shear=abs(x-offset)-(3.25+.61*age+.54*flank*curl);
+ float flank=smoothstep(-2.,2.,lateral-offset)*2.-1.;
+ float shear=abs(lateral-offset)-(3.25+.61*age+.54*flank*curl);
  // Steep outside face and a longer back on each diverging breaker.
  // Secondary crests rise inside the jet where the eddies converge.
  float face=shear+3.8*(boil-.5)+swirl.y*1.63;
@@ -249,11 +251,17 @@ void main(){
  float exchange=shaftBias(flow);
  float pulse=.5+exchange*.8;
  float shift=handed*2.17*exchange*(1.-old);
- float arm=abs(crossWake-shift-width*(.93+.19*pulse+.06*handed));
+ // Vortex pairs shed from the shear layer at unequal intervals.
+ // Keep the energetic margin broad as the weaker one folds inwards.
+ float surge=froth(flow*vec2(.085,.072)+curl*.46);
+ float turn=handed*exchange;
+ float reach=width*(.98+.28*(surge-.5)+.21*turn);
+ float arm=abs(crossWake-shift-reach);
  // The two margins of the jet roll up at different strengths.
  // Follow the released foam so the dominant side changes downstream.
  float bias=handed*(.11+1.12*exchange);
- float prop=exp(-arm/(1.19+age*.17))*(.72+.56*tuft)*(.92-bias);
+ float spread=1.37+.17*age+1.12*max(0.,-turn);
+ float prop=exp(-arm/spread)*(.72+.56*tuft)*max(.08,1.07-bias);
  prop*=mix(1.,.11+.79*smoothstep(.28,.68,transport+roll.x*.42),old);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
@@ -343,11 +351,12 @@ void main(){
  // Older foam accumulates in the convergent margins of the
  // outward-moving vortices. Follow the released parcel through turns.
  float spreadAge=sqrt(max(0.,age));
- float border=6.2+spreadAge*(2.83+1.36*pulse)+2.7*roll.x;
+ float border=6.2+spreadAge*(2.68+1.27*pulse+1.68*(surge-.5))+3.47*roll.x;
  float bank=exp(-abs(crossWake-border)/(1.51+.54*spreadAge));
  float fork=smoothstep(.39,.58,envelope+.13*curl.y);
  float folding=bank*stern*smoothstep(.4,3.7,travel)*exp(-age*.033);
- folding*=mix(1.,.14+1.07*smoothstep(.32,.64,transport+curl.y*.56),old);
+ folding*=mix(1.,.064+1.13*smoothstep(.38,.69,transport+curl.y*.68),old);
+ folding*=clamp(.91-turn+.72*(surge-.5),.09,1.38);
  foam+=folding*(.31*fork+.68*filament+.52*threads)*(.46+.86*tuft);
  // Burst bubbles expose deep troughs between breaking lips.
  float hole=smoothstep(.47,.72,air-.26*roll.x+.2*gradient.y);
@@ -378,7 +387,20 @@ void main(){
  foam=foam*(1.-.43*jetZone*core*(1.-shoulderAir))+
       entrain*(.61+.56*threads+.36*breaks+.41*micro);
  foam+=jetZone*core*smoothstep(.57,.83,overturn+.18*curl.x)*(.29*lace+.61*lip+.21*micro);
- float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
+ // Entrained air rolls across the axial trough in broken sheets.
+ // Fade each tongue before the slow outer wake takes over.
+ float tongue=stern*exp(-travel*.104)*core*
+    smoothstep(.34,.72,surge+.32*curl.y+.22*roll.x);
+ // As the fast jet slows, its margins roll inwards and overlap.
+ // Accumulate torn foam on the upstream face of these eddies.
+ float convergence=old*stern*exp(-age*.048)*core*
+    smoothstep(.32,.68,transport+.46*curl.x-.26*gradient.y);
+ float bend=froth(bubbles*vec2(.16,.11)+2.3*curl+.43*roll);
+ float eddyEdge=1.-smoothstep(.011,.144,abs(bend-.53));
+ foam+=convergence*(.22+.6*eddyEdge)*(.33+.81*threads+.6*lace+.77*tuft);
+ float frothy=clamp(.19+.54*threads+.36*lace+.81*vein+.32*seam,0.,1.);
+ foam+=tongue*frothy*(.37+.82*tuft);
+ float suspended=.16*convergence+.23*tongue+.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
@@ -445,6 +467,9 @@ void main(){
  c=mix(c,deep,foamGap*(.81-.49*threads));
  alpha=mix(alpha,max(alpha,.59+.36*broken),nearJet);
  alpha=mix(alpha,.97,tipping);
+ float scatterLight=nearJet*(.37*tongue+.56*split)*frothy;
+ scatterLight+=(1.-scatterLight)*roller*(.39+.61*vein)*(.32+.68*tuft);
+ c=mix(c,spindrift,scatterLight);
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;
