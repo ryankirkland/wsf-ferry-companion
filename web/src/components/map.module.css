@@ -95,6 +95,9 @@
    * lengths); this is the fallback before dims resolve. Keep in step with
    * VESSEL_ANCHOR_PX. */
   width: 68px;
+  min-height: 24px;
+  display: grid;
+  align-items: center;
   z-index: 5;
   pointer-events: none;
   text-align: center;

@@ -6,12 +6,18 @@ import styles from "./trip.module.css";
 /** The whole product in one card: "Next boat: 5:30 PM - leaves in 42 min ·
  * Wenatchee is at the dock". Shown only for today (a future date has no
  * run-or-relax question to answer). */
-export function AnswerLine({ next }: { next: { sailing: Sailing; signal: Signal } | null }) {
+export function AnswerLine({
+  next,
+  incomplete,
+}: {
+  incomplete: boolean;
+  next: { sailing: Sailing; signal: Signal } | null;
+}) {
   if (!next) return null;
   const { sailing, signal } = next;
   return (
     <section className={styles.answer} data-testid="answer-line">
-      <div className={styles.answerKicker}>Next boat</div>
+      <div className={styles.answerKicker}>{incomplete ? "Next known boat" : "Next boat"}</div>
       <div className={styles.answerMain}>
         {soundTimeShort(sailing.depart_ms)} - {lowerFirst(signal.headline)}
       </div>

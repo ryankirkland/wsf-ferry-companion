@@ -227,9 +227,9 @@ test("empty days and out-of-range dates degrade honestly", async ({ page }) => {
   const baseMs = Date.now();
   await interceptTripData(page, baseMs);
 
-  // In-horizon date whose file 404s: a plain no-sailings state.
+  // A missing file cannot confirm a day with no service.
   await page.goto(`/trip/${SLUG}/?date=${shiftYmd(soundToday(), 5)}`);
-  await expect(page.getByTestId("empty-day")).toContainText("No sailings this day");
+  await expect(page.getByTestId("schedule-warning")).toBeVisible();
 
   // Out of range either way clamps to today with an honest note.
   await page.goto(`/trip/${SLUG}/?date=2099-01-01`);
@@ -253,8 +253,10 @@ test("an exhausted day previews tomorrow's first sailings", async ({ page }) => 
     const url = r.request().url();
     const body = url.endsWith(`/${today}.json`)
       ? pastOnly
+      : url.endsWith(`/${shiftYmd(today, -1)}.json`)
+        ? { ...day, service_date: shiftYmd(today, -1), sailings: [], adjustments: [] }
       : url.endsWith(`/${tomorrow}.json`)
-        ? day
+        ? { ...buildDay(baseMs + 24 * 60 * MIN), service_date: tomorrow, adjustments: [] }
         : null;
     return body
       ? r.fulfill({ body: JSON.stringify(body), contentType: "application/json" })
@@ -359,4 +361,78 @@ test("a cancel WSF already dropped from the schedule holds its slot in the list"
   await expect(banner).toHaveAttribute("open", "");
   await expect(page).toHaveURL(/#alert-7$/);
   await expect(banner.locator("#alert-7")).toBeInViewport();
+});
+
+test("failed schedule can retry and only a verified empty day reports no trips", async ({ page }) => {
+  await interceptTripData(page, Date.now());
+  const day = { ...buildDay(Date.now()), sailings: [], adjustments: [] };
+  const yesterday = shiftYmd(soundToday(), -1);
+  await page.route(`**/data/pairs/7-3/${yesterday}.json`, r => r.fulfill({json: {...day, service_date:yesterday}}));
+  let fail = true;
+  await page.route(`**/data/pairs/7-3/${soundToday()}.json`, (route) =>
+    fail ? route.fulfill({ status: 503 }) : route.fulfill({ json: day }),
+  );
+  await page.goto(`/trip/${SLUG}/`);
+  await expect(page.getByTestId("schedule-warning")).toContainText("couldn’t load");
+  await expect(page.getByTestId("empty-day")).toHaveCount(0);
+  fail = false;
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(page.getByTestId("empty-day")).toContainText("No sailings this day");
+  await expect(page.getByTestId("schedule-warning")).toHaveCount(0);
+});
+
+test("tomorrow survives direction changes and reloads on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await interceptTripData(page, Date.now());
+  const tomorrow = shiftYmd(soundToday(), 1);
+  await page.goto(`/trip/${SLUG}/`);
+  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await page.getByRole("link", { name: /⇄ Bainbridge/ }).click();
+  await expect(page).toHaveURL(new RegExp(`bainbridge-island-seattle/?[?]date=${tomorrow}`));
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected","true");
+});
+
+test("overnight requests flag missing coverage and retain the last verified tail", async ({ page }) => {
+  const time = new Date("2026-12-10T09:00:00Z");
+  await page.clock.setFixedTime(time);
+  await interceptTripData(page, time.getTime());
+  const day = { ...buildDay(time.getTime()), service_date: "2026-12-10", adjustments: [] };
+  const prior = { ...day, service_date: "2026-12-09",
+    sailings: [{...day.sailings[0], depart_ms: time.getTime()+2*MIN, vessel:"Overnight", after_midnight:true}] };
+  let available = false;
+  await page.route("**/data/pairs/7-3/2026-12-10.json", r => r.fulfill({json: day}));
+  await page.route("**/data/pairs/7-3/2026-12-09.json", r =>
+    available ? r.fulfill({json: prior}) : r.fulfill({status:503}));
+  await page.goto(`/trip/${SLUG}/`);
+  const warning = page.getByTestId("schedule-warning");
+  await expect(warning).toContainText(/overnight/i);
+  available = true;
+  await warning.getByRole("button", {name:"Retry"}).click();
+  await expect(warning).not.toBeVisible();
+  await expect(page.getByTestId("departures")).toContainText("Overnight");
+  available = false;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(warning).toContainText(/overnight/i);
+  await expect(page.getByTestId("departures")).toContainText("Overnight");
+});
+
+test("a cancelled sailing ahead of the next operating boat stays visible", async ({page}) => {
+  const time = new Date("2026-12-10T21:00:00Z");
+  await page.clock.setFixedTime(time);
+  await interceptTripData(page, time.getTime());
+  const day = { ...buildDay(time.getTime()), service_date:"2026-12-10",
+    adjustments:[{type:"cancel", time_local:"13:06", terminal_id:DEP, matched:true, tidal:true}] };
+  await page.route("**/data/pairs/7-3/2026-12-10.json", r => r.fulfill({json:day}));
+  await page.goto(`/trip/${SLUG}/`);
+  await expect(page.getByTestId("departures").locator("li").first()).toHaveAttribute("data-state","cancelled");
+});
+
+test("malformed sailing notes lead to an unavailable schedule with retry", async ({page}) => {
+  await interceptTripData(page,Date.now());
+  const day = buildDay(Date.now());
+  await page.route(`**/data/pairs/7-3/${soundToday()}.json`, r =>
+    r.fulfill({json:{...day, sailings:day.sailings.map(row => ({...row,notes:null}))}}));
+  await page.goto(`/trip/${SLUG}/`);
+  await expect(page.getByTestId("schedule-warning").getByRole("button",{name:"Retry"})).toBeVisible();
 });

@@ -178,3 +178,9 @@ documented option if ParseCoverage proves the regex weak.
   web rule); parser reads text + body; notification key unchanged and
   pinned (see step 2) so the deploy re-emails nobody.
 - M3 exit remaining: PRD acceptance walk + ADR-0003 tile revisit.
+
+## First visit
+
+A valid dep and arr deep link names the crossing before sign-in.
+The signed-out view explains how to read All active alerts without an
+account. The account return URL retains the original terminal pair.

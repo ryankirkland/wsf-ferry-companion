@@ -128,16 +128,27 @@ a vitest drift test compares it against the checked-in index fixture - WSF
 adding/dropping a pair fails CI and the regeneration script is the fix.
 
 Page anatomy: pair header (h1 with each terminal's weather chip under
-its own name - see weather.md; a one-line meta row: swap link, "Reserve a
+its own name - see weather.md; a wrapping action row: swap link, "Reserve a
 vehicle spot" linking WSF's Save A Spot on reservable routes, "Get
-alerts") -> route-matched alert banner (the same-day-truth surface) ->
+alerts") -> Pacific date and 14-day picker -> route-matched alert banner (the same-day-truth surface) ->
 answer line ("Next boat:
 5:30 PM - leaves in 42 min · Wenatchee is at the dock") -> departures with
 signal pills and today's live drive-up space on the card itself (earlier
 sailings collapsed; the F5 join and its honesty rules live in
-docs/features/stats.md) -> 14-chip date strip (`?date=` bounded today..+13,
-out-of-range clamps with an honest note) -> collapsible fares panel
+docs/features/stats.md) -> collapsible fares panel
 (basic 13 default, honest effective label).
+
+The [terminal directory](first-visit.md) links every direction. The selected
+date survives reversal. Out-of-range dates fall back to today with a note.
+Current bulletins on future dates are labeled. Both the full page and vessel
+card distinguish unavailable data from confirmed empty days. Failed loads
+offer Retry and WSF schedules. A failed refresh can show a timestamped last
+good copy for the same route and date. Late-night carryover from a prior
+day may survive independently while the new day is missing. Before 3 AM
+Pacific time, failure to load yesterday's file also marks the schedule
+incomplete. The answer becomes “Next known boat” and previously fetched
+overnight departures remain available. A cancellation-only day retains its
+cancelled slots in the vessel card.
 
 Navigation (reworked at the owner's 2026-08-19 walk): the boat-button
 drawer (live map, sailing schedule, "your run", on-time record, Ferry

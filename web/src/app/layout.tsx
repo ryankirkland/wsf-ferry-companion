@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { ConstructionNotice } from "@/components/chrome/ConstructionNotice";
-import { DataNotice } from "@/components/chrome/DataNotice";
 import { DevToolbar } from "@/components/chrome/DevToolbar";
 import { PageviewTracker } from "@/components/analytics/PageviewTracker";
 import noticeStyles from "@/components/chrome/notices.module.css";
@@ -52,12 +51,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: modeScript }} />
       </head>
       <body>
+        <div className={noticeStyles.stack}><ConsentBanner /></div>
         {children}
         <PageviewTracker />
-        <div className={noticeStyles.stack}>
-          <DataNotice />
-          <ConsentBanner />
-        </div>
         <ConstructionNotice />
         <DevToolbar />
       </body>

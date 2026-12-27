@@ -192,6 +192,12 @@ how old the data was. `lastGoodAt` now derives from the snapshot's own
 not a claim about the terminal (#47); weather beyond the forecast
 horizon renders as honestly absent; every stat carries window + n.
 
+**Empty service requires positive evidence.** A simulated 503 used to
+produce "No sailings this day" on a busy route. Test failed, empty and
+populated responses separately, with fixtures matching the requested
+direction and service date. A completed fetch alone cannot establish
+the absence of service.
+
 ## 4. Third-party API realities
 
 **Politeness is also strategy.** Every WSDOT request carries a

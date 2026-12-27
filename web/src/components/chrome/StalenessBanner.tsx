@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { FeedState } from "@/lib/data/types";
 import { asOf } from "@/lib/time/sound-time";
 import styles from "./chrome.module.css";
@@ -17,7 +18,8 @@ export function StalenessBanner({
   const asOfText = lastGoodAt ? `Positions ${asOf(new Date(lastGoodAt))}` : "No positions yet";
   return (
     <p className={styles.staleBanner} role="status">
-      {asOfText} - we&apos;re experiencing an outage.
+      {asOfText} - we&apos;re experiencing an outage.{" "}
+      <Link href="/trip">Schedules</Link>
     </p>
   );
 }

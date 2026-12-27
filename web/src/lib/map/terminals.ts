@@ -120,6 +120,8 @@ export function addTerminalMarkers(
     const dot = document.createElement("i");
     el.replaceChildren(name, dot);
     el.dataset.terminal = String(term.id);
+    el.setAttribute("role", "img");
+    el.setAttribute("aria-label", term.name + " terminal");
 
     const below = hint.below === true;
     return new maplibregl.Marker({

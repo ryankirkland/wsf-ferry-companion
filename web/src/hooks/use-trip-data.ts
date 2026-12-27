@@ -8,21 +8,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ALERTS_POLL_MS } from "@/config";
-import { usePairDay } from "@/hooks/use-pair-day";
+import { usePairDay, type PairDayData } from "@/hooks/use-pair-day";
 import { makeTripFetchers } from "@/lib/data/trip-data";
 import type { PairEntry } from "@/lib/trip/pairs";
-import type { AlertsDoc, PairDay, PairFares, PairsIndex } from "@/lib/trip/types";
+import type { AlertsDoc, PairFares, PairsIndex } from "@/lib/trip/types";
 
-export interface TripData {
+export interface TripData extends PairDayData {
   index: PairsIndex | null;
-  day: PairDay | null;
-  /** Yesterday's file when viewing today before 3 AM (post-midnight tail). */
-  prevDay: PairDay | null;
   fares: PairFares | null;
   alerts: AlertsDoc | null;
-  dayLoading: boolean;
-  /** True once the day fetch settled (distinguishes "loading" from "no file"). */
-  daySettled: boolean;
 }
 
 export function useTripData(pair: PairEntry, date: string): TripData {
@@ -30,7 +24,7 @@ export function useTripData(pair: PairEntry, date: string): TripData {
   const [index, setIndex] = useState<PairsIndex | null>(null);
   const [fares, setFares] = useState<PairFares | null>(null);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
-  const { day, prevDay, dayLoading, daySettled } = usePairDay(pair, date, fetchers);
+  const schedule = usePairDay(pair, date, fetchers);
 
   // Index + fares: once per pair.
   useEffect(() => {
@@ -60,5 +54,5 @@ export function useTripData(pair: PairEntry, date: string): TripData {
     };
   }, [fetchers]);
 
-  return { index, day, prevDay, fares, alerts, dayLoading, daySettled };
+  return { index, fares, alerts, ...schedule };
 }

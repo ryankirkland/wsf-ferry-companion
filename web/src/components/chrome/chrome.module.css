@@ -107,7 +107,7 @@
 
 .staleBanner {
   position: absolute;
-  top: 4.5rem;
+  top: 6.25rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 25;
@@ -117,28 +117,16 @@
   padding: 0.35rem 1.1rem;
   font-size: 0.85rem;
   font-weight: 600;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 95%;
+  text-align: center;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
 }
 
-/* The beta / data-attribution notice: quiet, permanent, everywhere - bottom
- * center where nothing interactive lives. pointer-events: none so it can
- * never intercept a tap (the consent banner sits above it on first
- * visit, which is fine - consent dismisses once). */
-.construction {
-  position: fixed;
-  bottom: max(0.4rem, env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 22;
-  margin: 0;
-  padding: 0.15rem 0.8rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 85%, transparent);
-  border: 1px solid var(--card-line);
-  color: var(--ink-soft);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  pointer-events: none;
+
+@media (max-width: 400px) {
+  .topbar { padding: .65rem .8rem; }
+  .controls { gap: .5rem; }
+  .clock { font-size: .91rem; }
+  .modeBtn { padding-inline: .48rem; }
 }

@@ -198,11 +198,11 @@ test("switching days inside the expanded schedule shows that day's sailings", as
   const schedule = page.getByTestId("vessel-schedule");
   await expect(schedule.getByTestId("departures").locator("li")).toHaveCount(5);
 
-  // Tomorrow's file 404s in this fixture - an honest empty state, not a crash.
+  // Tomorrow's file 404s in this fixture - an unavailable schedule, not a crash.
   const tomorrow = shiftYmd(soundToday(), 1);
   await schedule.getByTestId("date-strip").getByRole("tab", { name: "Tomorrow" }).click();
   await expect(page.getByText(tomorrow)).toHaveCount(0); // no stray raw date leaks into copy
-  await expect(schedule.getByTestId("schedule-empty")).toContainText("No sailings this day");
+  await expect(schedule.getByTestId("schedule-warning")).toBeVisible();
 });
 
 test("a boat with no current route/pair shows no Next sailings control", async ({ page }) => {
@@ -249,4 +249,15 @@ test("the boat FAB never covers the vessel card's Next sailings control", async 
   });
   expect(clash).toBe(false);
   await expect(fab).toBeVisible(); // still present underneath, not removed
+});
+
+test("a cancelled-only vessel day shows the cancellation", async ({page}) => {
+  const day = buildDay(Date.now());
+  day.sailings = [];
+  day.adjustments = [{ type:"cancel", time_local:"13:45", terminal_id:DEP, matched:true, tidal:true }];
+  await interceptData(page,day);
+  await page.goto("/?vessel=74");
+  await page.getByTestId("vessel-card").getByRole("button", {name:/Next sailings/}).click();
+  await expect(page.getByTestId("vessel-schedule").getByTestId("departures")).toContainText(/cancel/i);
+  await expect(page.getByTestId("schedule-empty")).toHaveCount(0);
 });

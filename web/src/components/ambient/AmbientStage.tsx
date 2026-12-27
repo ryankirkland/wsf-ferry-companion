@@ -30,7 +30,7 @@ export function AmbientStage() {
   }, []);
 
   return (
-    <main className={styles.stage}>
+    <main data-ambient="" className={styles.stage}>
       <MapView mode={mode} fleet={fleet} ambient />
       <div className={styles.clockCorner}>
         <Clock />

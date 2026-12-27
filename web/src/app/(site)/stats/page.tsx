@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { publicPage } from "@/lib/site-metadata";
 import Link from "next/link";
 import { StatsOverview } from "@/components/stats/StatsOverview";
 import overview from "@/components/stats/overview.module.css";
 import styles from "@/components/trip/trip.module.css";
 
-export const metadata: Metadata = {
-  title: "On-time record · Sound Ferries",
-  description:
-    "How often Washington State Ferries leave on time: 24 years of departures, by year, by month, by route and by boat.",
-};
+export const metadata = publicPage(
+  "/stats/",
+  "Washington State Ferries on-time records | Sound Ferries",
+  "Compare departure reliability by route, time of day and vessel using ferry history since 2002.",
+);
 
 export default function StatsPage() {
   return (

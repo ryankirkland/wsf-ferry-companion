@@ -1,0 +1,10 @@
+import type { MetadataRoute } from "next";
+import { PAIRS } from "@/lib/trip/pairs";
+import { origin } from "@/lib/site-metadata";
+
+export const dynamic = "force-static";
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return ["/", "/trip/", "/alerts/", "/stats/", "/crossing/", ...Object.keys(PAIRS).map((slug) => `/trip/${slug}/`)]
+    .map((path) => ({ url: origin + path }));
+}

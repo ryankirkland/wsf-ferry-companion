@@ -4,8 +4,10 @@
 // else; on every (site) page it is the narrow-screen navigation (wide
 // screens get the SideNav rail). /ambient stays chromeless.
 
+import { usePathname } from "next/navigation";
+import type { VesselFix } from "@/lib/data/types";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
@@ -41,92 +43,154 @@ const boatGlyph = (
   </svg>
 );
 
-export function BoatFab() {
+export function BoatFab({
+  vessels,
+  selectVessel,
+}: {
+  vessels?: readonly VesselFix[];
+  selectVessel?: (id: number) => void;
+}) {
   const [open, setOpen] = useState(false);
   const authUser = useSyncExternalStore(subscribeStorage, readAuthUser, () => null);
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
   const yourRun = yourRunSlug && PAIRS[yourRunSlug] ? PAIRS[yourRunSlug] : null;
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const path = usePathname();
+  const close = () => dialog.current?.close();
 
   return (
     <>
-      <button
-        className={styles.fab}
-        aria-label="Sailings and more"
-        aria-expanded={open}
-        data-testid="boat-fab"
-        onClick={() => setOpen(true)}
+      <div className={styles.dock}>
+        <nav aria-label="Quick links" className={styles.quick}>
+          <Link href="/" aria-current={path === "/" ? "page" : undefined} data-analytics-label="nav-map">
+            Map
+          </Link>
+          <Link
+            href="/trip"
+            aria-current={path.startsWith("/trip") ? "page" : undefined}
+            data-analytics-label="nav-trip"
+          >
+            Schedule
+          </Link>
+          <Link
+            href="/alerts"
+            aria-current={path.startsWith("/alerts") ? "page" : undefined}
+            data-analytics-label="nav-alerts"
+          >
+            Alerts
+          </Link>
+        </nav>
+        <button
+          className={styles.fab}
+          aria-label="Sailings and more"
+          aria-expanded={open}
+          data-testid="boat-fab"
+          onClick={() => {
+            dialog.current?.showModal();
+            setOpen(true);
+          }}
+        >
+          {boatGlyph}
+        </button>
+      </div>
+
+      <dialog
+        ref={dialog}
+        aria-label="All destinations"
+        className={styles.drawer}
+        data-testid="nav-drawer"
+        onClose={() => setOpen(false)}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && e.clientX > e.currentTarget.getBoundingClientRect().right)
+            close();
+        }}
       >
-        {boatGlyph}
-      </button>
-
-      {open && <div className={styles.backdrop} onClick={() => setOpen(false)} />}
-
-      <aside className={`${styles.drawer} ${open ? styles.drawerOpen : ""}`} aria-hidden={!open} data-testid="nav-drawer">
         <div className={styles.drawerHead}>
           <span className={`display ${styles.drawerTitle}`}>
             Sound <span>Ferries</span>
           </span>
-          <button className={styles.close} aria-label="Close" onClick={() => setOpen(false)}>
+          <button className={styles.close} aria-label="Close" onClick={close}>
             ×
           </button>
         </div>
+        {open && vessels?.length && selectVessel ? (
+          <details className={styles.fleet}>
+            <summary>Find a ferry by name</summary>
+            {[...vessels]
+              .sort((a, b) => a.name.localeCompare(b.name))
+              .map((boat) => (
+                <button
+                  key={boat.id}
+                  onClick={() => {
+                    close();
+                    selectVessel(boat.id);
+                  }}
+                >
+                  {boat.name}
+                  {boat.insvc ? "" : " (out of service)"}
+                </button>
+              ))}
+          </details>
+        ) : null}
         <nav className={styles.links}>
-          <Link href="/" data-analytics-label="nav-map" onClick={() => setOpen(false)}>
+          <Link href="/" data-analytics-label="nav-map" onClick={close}>
             Live map
             <span>The Sound, right now</span>
           </Link>
-          <Link href="/trip" data-analytics-label="nav-trip" onClick={() => setOpen(false)}>
+          <Link href="/trip" data-analytics-label="nav-trip" onClick={close}>
             Sailing schedule
             <span>Next sailings, live status, fares</span>
           </Link>
           {yourRun && yourRunSlug && (
-            <Link href={`/trip/${yourRunSlug}`} onClick={() => setOpen(false)}>
+            <Link href={`/trip/${yourRunSlug}`} onClick={close}>
               Your run: {yourRun.depName} → {yourRun.arrName}
               <span>Straight to your crossing</span>
             </Link>
           )}
-          <Link href="/stats" data-analytics-label="nav-stats" onClick={() => setOpen(false)}>
+          <Link href="/stats" data-analytics-label="nav-stats" onClick={close}>
             On-time record
             <span>24 years of departures, by route and boat</span>
           </Link>
-          <Link href="/alerts" data-analytics-label="nav-alerts" onClick={() => setOpen(false)}>
+          <Link href="/alerts" data-analytics-label="nav-alerts" onClick={close}>
             Ferry Alerts
             <span>Your crossing, your window, one email</span>
           </Link>
-          <Link href="/ambient" data-analytics-label="ambient-toggle" onClick={() => setOpen(false)}>
+          <Link href="/ambient" data-analytics-label="ambient-toggle" onClick={close}>
             Ambient mode
             <span>The Sound on a wall, all day</span>
           </Link>
-          <Link href="/crossing" prefetch={false} onClick={() => setOpen(false)}>
+          <Link href="/crossing" prefetch={false} onClick={close}>
             Scenic crossing
             <span>Bremerton to Seattle, simulated in 3D</span>
           </Link>
           {authUser ? (
-            <Link href="/account" data-analytics-label="nav-account" onClick={() => setOpen(false)}>
+            <Link href="/account" data-analytics-label="nav-account" onClick={close}>
               Account
               <span>{authUser.includes("@") ? authUser : "Email and password"}</span>
             </Link>
           ) : (
-            <Link
-              href="/account?next=/alerts"
-              data-analytics-label="nav-account"
-              onClick={() => setOpen(false)}
-            >
+            <Link href="/account?next=/alerts" data-analytics-label="nav-account" onClick={close}>
               Sign in
               <span>Create an account for ferry alerts</span>
             </Link>
           )}
         </nav>
-      </aside>
+        {!yourRun && (
+          <nav className={styles.links} aria-label="Popular schedules">
+            <strong>Popular schedules</strong>
+            <Link href="/trip/seattle-bainbridge-island" prefetch={false} onClick={close}>
+              Seattle → Bainbridge Island
+            </Link>
+            <Link href="/trip/edmonds-kingston" prefetch={false} onClick={close}>
+              Edmonds → Kingston
+            </Link>
+            <Link href="/trip/mukilteo-clinton" prefetch={false} onClick={close}>
+              Mukilteo → Clinton
+            </Link>
+          </nav>
+        )}
+      </dialog>
     </>
   );
 }

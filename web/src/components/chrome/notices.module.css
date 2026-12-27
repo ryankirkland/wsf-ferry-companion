@@ -1,46 +1,17 @@
-/* The single fixed bottom-center slot every first-visit notice shares
- * (data-source disclaimer, analytics consent). One home for the
- * positioning and the FAB-clearance rule - two cards fighting over
- * `bottom` was how notices used to overlap. Cards stack in a column;
- * a dismissed card simply leaves the flow. */
-
-.stack {
+/* Reserve real space for privacy controls, even with larger text. */
+.stack { position: relative; z-index: 21; }
+body:has([data-live-map]) {
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+body > main[data-live-map] { height: 100%; }
+body:has([data-crossing]) .stack, body:has([data-ambient]) .stack {
   position: fixed;
-  left: 1rem;
-  right: 1rem;
-  bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
   z-index: 50;
-  margin: 0 auto;
-  max-width: 34rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  pointer-events: none;
 }
-
-.stack > * {
-  pointer-events: auto;
-}
-
-@media (max-width: 30rem) {
-  .stack {
-    left: 0.6rem;
-    right: 0.6rem;
-  }
-}
-
-/* Clear the bottom-left control column on narrow screens: the stack sat
- * directly on top of the map page's ONLY navigation control and
- * swallowed its taps - a first visit began with an unusable menu. The
- * column is now two 3rem circles (boat FAB at 1.25rem, route filter
- * above it), so the stack floats above both. Wider than 640px the
- * centered stack clears the corner on its own. */
-@media (max-width: 640px) {
-  .stack {
-    bottom: max(8.75rem, calc(env(safe-area-inset-bottom, 0px) + 8.25rem));
-  }
-}
-
 /* Keep privacy choices accessible above the simulator controls. */
 body:has([data-crossing]) .stack {
   top: max(1rem, env(safe-area-inset-top));
@@ -57,13 +28,4 @@ body:has([data-crossing][data-idle="true"]) .stack:not(:focus-within) {
 }
 body:has([data-crossing] canvas[data-dragging]) .stack {
   visibility: hidden;
-}
-
-/* Present privacy choices first when both cards would need scrolling. */
-@media (max-height: 52rem) {
-  body:has([data-crossing])
-    .stack:has([data-testid="consent-banner"])
-    [data-testid="data-notice"] {
-    display: none;
-  }
 }

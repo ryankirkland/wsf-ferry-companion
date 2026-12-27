@@ -1,3 +1,4 @@
+import { publicPage } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -22,10 +23,11 @@ export async function generateMetadata({
   const { pair } = await params;
   const entry = PAIRS[pair];
   if (!entry) return {};
-  return {
-    title: `${entry.depName} → ${entry.arrName} · Sound Ferries`,
-    description: `Next ferry from ${entry.depName} to ${entry.arrName}: live departures, make-it-or-miss-it status, and fares.`,
-  };
+  return publicPage(
+    `/trip/${pair}/`,
+    `${entry.depName} to ${entry.arrName} ferry schedule and fares | Sound Ferries`,
+    `Check Washington State Ferries departures from ${entry.depName} to ${entry.arrName}, current service alerts, vehicle space and fares.`,
+  );
 }
 
 export default async function TripPairPage({ params }: { params: Promise<{ pair: string }> }) {
@@ -66,6 +68,10 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
           </span>
         </h1>
 
+        <noscript>
+          Check the Washington State Ferries schedule from {entry.depName} to {entry.arrName}.
+          Live departures require JavaScript. <a href="https://wsdot.com/ferries/schedule/">Open WSF schedules</a>
+        </noscript>
         {/* TripView reads useSearchParams (?date=), which in a static export
             client-renders everything up to the nearest Suspense boundary. The
             boundary sits HERE - below the masthead and h1 - so every pair

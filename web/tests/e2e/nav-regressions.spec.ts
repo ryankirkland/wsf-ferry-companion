@@ -11,7 +11,7 @@ test("back-button to map after drawer navigation", async ({ page }) => {
   const fab = page.getByTestId("boat-fab");
   await expect(fab).toBeVisible({ timeout: 5000 });
   const drawer = page.getByTestId("nav-drawer");
-  await expect(drawer).toHaveAttribute("aria-hidden", "true"); // drawer should not be stuck open
+  await expect(drawer).not.toBeVisible(); // drawer should not be stuck open
   const backdropCount = await page.locator("[class*='backdrop']").count();
   expect(backdropCount).toBe(0);
 });

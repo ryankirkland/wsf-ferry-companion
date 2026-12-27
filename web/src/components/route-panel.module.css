@@ -7,7 +7,7 @@
 .root {
   position: fixed;
   left: max(1rem, env(safe-area-inset-left, 0px));
-  bottom: max(5rem, calc(env(safe-area-inset-bottom, 0px) + 4.5rem));
+  bottom: calc(5.8rem + env(safe-area-inset-bottom));
   /* The CLOSED circle is chrome, on the boat FAB's own plane (30) - so the
    * vessel card (31) covers it the way it covers the FAB, and the nav
    * drawer (39/40) covers it too. It sat at 60 for two days and floated
@@ -82,6 +82,8 @@
   padding: 0.6rem 0.8rem;
   box-shadow: 0 4px 18px color-mix(in srgb, var(--ink) 20%, transparent);
   min-width: 15.5rem;
+  max-height: calc(100dvh - 10rem);
+  overflow-y: auto;
 }
 
 .row {
@@ -127,4 +129,7 @@
 .all:disabled {
   opacity: 0.45;
   cursor: default;
+}
+@media (max-height: 480px) {
+  .card { max-height: 55dvh; }
 }

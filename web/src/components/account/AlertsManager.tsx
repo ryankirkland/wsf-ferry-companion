@@ -31,6 +31,9 @@ export function AlertsManager() {
   const { state, signOut } = useAuth();
   const params = useSearchParams();
   const pathname = usePathname();
+  const crossing = Object.values(PAIRS).find(
+    (p) => String(p.dep) === params.get("dep") && String(p.arr) === params.get("arr"),
+  );
   // Send sign-in back to EXACTLY here - a "Get alerts for this run" deep
   // link must keep its ?dep&arr through the account flow.
   const nextHere = encodeURIComponent(
@@ -47,10 +50,12 @@ export function AlertsManager() {
       {state.status === "out" && (
         <div className={styles.card} data-testid="signed-out">
           <p style={{ margin: 0 }}>
-            Pick a crossing and a time window; when WSF cancels or delays sailings that touch
-            it, you get one plain-language email - usually within two minutes of WSF publishing.
+            {crossing && <strong>{crossing.depName} → {crossing.arrName}<br /></strong>}
+            {crossing ? "Choose a time window after signing in." : "Pick a crossing and a time window."}
+            {" "}When WSF cancels or delays sailings in your window, you get one plain-language email - usually within two minutes of WSF publishing.
             No spam: capped, deduplicated, one-click unsubscribe.
           </p>
+          <p>Read All active alerts without an account.</p>
           <Link className={tripStyles.go} style={{ textAlign: "center", textDecoration: "none" }} href={`/account?next=${nextHere}`}>
             Sign in or create an account
           </Link>

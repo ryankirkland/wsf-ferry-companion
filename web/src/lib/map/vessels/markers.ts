@@ -230,6 +230,15 @@ export class VesselMarkerPool {
     nameEl.textContent = fix.name;
 
     if (this.opts.onClick) {
+      el.setAttribute("aria-label", "View ferry " + fix.name);
+      el.tabIndex = 0;
+      el.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          event.stopPropagation();
+          el.click();
+        }
+      });
       el.style.pointerEvents = "auto";
       el.style.cursor = "pointer";
       el.addEventListener("click", (e) => {

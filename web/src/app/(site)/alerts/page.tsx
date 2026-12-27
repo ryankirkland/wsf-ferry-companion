@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+import { publicPage } from "@/lib/site-metadata";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AlertsTabs } from "@/components/account/AlertsTabs";
 import tripStyles from "@/components/trip/trip.module.css";
 
-export const metadata: Metadata = {
-  title: "Ferry Alerts · Sound Ferries",
-  description:
-    "One plain-language email when WSF cancels or delays sailings on your crossing, in your window.",
-};
+export const metadata = publicPage(
+  "/alerts/",
+  "Washington State Ferries alerts | Sound Ferries",
+  "Read current service changes or get email alerts for delays and cancellations on your crossing.",
+);
 
 // The shell is server-rendered so the static export carries a real body;
 // AlertsTabs (subscriptions + all-active bulletins) renders inside the boundary.

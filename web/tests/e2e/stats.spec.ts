@@ -221,7 +221,10 @@ async function interceptSchedule(page: Page, baseMs: number) {
   await page.route("**/data/pairs/index.json", (r) =>
     r.fulfill({ body: fixture("pairs-index.json"), contentType: "application/json" }),
   );
-  await page.route("**/data/pairs/*/*.json", (r) => r.fulfill(json(day)));
+  await page.route("**/data/pairs/*/*.json", (r) => {
+    const [dep, arr] = new URL(r.request().url()).pathname.split("/").at(-2)!.split("-").map(Number);
+    return r.fulfill(json({ ...day, pair: { dep, arr } }));
+  });
   await page.route("**/data/fares/*.json", (r) =>
     r.fulfill({ body: fixture("fares-14-5.json"), contentType: "application/json" }),
   );

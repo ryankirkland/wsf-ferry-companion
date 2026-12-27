@@ -1,40 +1,25 @@
-/* Unobtrusive bottom banner, Paper Sound tokens - a notice, not a modal.
- * Fixed positioning (and the FAB-clearance rule) lives on the shared
- * notice stack (chrome/notices.module.css); this is just the card. */
-
 .banner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.7rem;
+  justify-content: center;
+  gap: .65rem;
   background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 0.8rem;
-  padding: 0.85rem 1rem;
-  box-shadow: 0 4px 18px color-mix(in srgb, var(--ink) 20%, transparent);
+  border-bottom: 1px solid var(--card-line);
+  padding: .4rem .6rem;
 }
-
 .copy {
-  flex: 1 1 16rem;
-  margin: 0;
-  color: var(--ink);
-  font-size: 0.82rem;
-  line-height: 1.45;
+  max-width: 26rem;
+  font-size: .8rem;
+  line-height: 1.3;
 }
-
-.actions {
-  display: flex;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
+.actions { display: flex; gap: .35rem; }
 .optOut,
 .gotIt {
   border-radius: 0.6rem;
   font: inherit;
   font-weight: 650;
   font-size: 0.82rem;
-  padding: 0.45rem 0.8rem;
+  padding: 0.5rem 0.62rem;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -54,20 +39,4 @@
   border: none;
   background: var(--accent);
   color: var(--card);
-}
-
-@media (max-width: 30rem) {
-  .banner {
-    padding: 0.75rem 0.85rem;
-  }
-
-  .actions {
-    margin-left: 0;
-    width: 100%;
-  }
-
-  .optOut,
-  .gotIt {
-    flex: 1;
-  }
 }
