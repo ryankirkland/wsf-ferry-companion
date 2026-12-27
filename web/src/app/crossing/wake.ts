@@ -14,6 +14,10 @@ out vec3 slope;
 out float relief;
 float displacement(float x,float d,float distanceAtRelease,float age,float load){
  float energy=smoothstep(92.,100.,d)*exp(-age*.245-x*x/115.);
+ // Outside the jet, retain the bow term without evaluating six
+ // turbulence samples for each of the five normal taps.
+ float bowLift=.32*load*exp(-d*.035);
+ if(energy<.001)return bowLift;
  float jet=exp(-x*x/44.)*load;
  // Backtrack crest locations by the short-lived excess screw velocity.
  float advection=min(max(0.,d-96.),7.5*jet*(1.-exp(-age*.6)));
@@ -35,9 +39,9 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float crest=exp(-sqrt(face*face+.0625)*(.68+.54*smoothstep(-.28,.28,face)));
  float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
  float convergence=1.-smoothstep(.015,.18,abs(boil+.33*swirl.x-.54));
- return load*(.32*exp(-d*.035)+energy*(
+ return bowLift+load*energy*(
     .025+crest*(.23+.77*overturn)*(.81+.69*curl)+.37*convergence*overturn+
-    .56*smoothstep(.35,.81,boil)*(.21+.79*overturn)));
+    .56*smoothstep(.35,.81,boil)*(.21+.79*overturn));
 }
 void main(){
  // The last hull interval spans eight metres, while the next row
@@ -59,7 +63,7 @@ void main(){
  vec2 dir=normalize(release.xy);
  released=release.zw;
  float w=34.+max(0.,a.z)*.32;
- float u=float(gl_InstanceID+gl_VertexID%2)/96.-1.;
+ float u=float(gl_InstanceID+gl_VertexID%2)/80.-1.;
  // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
  float x=u*w*(.152+.848*u*u*u*u);
@@ -349,7 +353,7 @@ export function wake(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 192);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 160);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };
