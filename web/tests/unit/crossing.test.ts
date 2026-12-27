@@ -380,3 +380,21 @@ test("all Great Wheel cabins clear the Pier 57 deck", () => {
   }
   expect(count).toBe(42);
 });
+
+test("the raked salon panes face outboard and clear the gallery rails", () => {
+  const mesh = kitsap();
+  const sides = new Set<number>();
+  for (let i = 0; i < mesh.length; i += 10) {
+    const x = mesh[i]!,
+      y = mesh[i + 1]!,
+      z = mesh[i + 2]!;
+    if (mesh[i + 9] !== surface.glass || y < 10 || y > 11.6 || Math.abs(z) > 27)
+      continue;
+    sides.add(Math.sign(x));
+    expect(mesh[i + 3]! * x).toBeGreaterThan(0);
+    expect(mesh[i + 4]!).toBeLessThan(0);
+    expect(Math.abs(x)).toBeGreaterThan(9.9);
+    expect(Math.abs(x)).toBeLessThan(10.5);
+  }
+  expect(sides.size).toBe(2);
+});

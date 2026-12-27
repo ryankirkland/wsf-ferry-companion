@@ -72,6 +72,23 @@ export function harbor(
         x,
       );
     }
+    // Guest berths on the inside of the southern float. Keep the
+    // outside face free and leave the first two fingers open.
+    if (x === 154 && z === -70) {
+      for (let j = 0; j < 8; j++) {
+        const u = 10 + j * 8.3;
+        place(u - 3.8, 0.61, -6.26, 1.07, 0.52, 11.8, 0xaea18b);
+        place(u - 3.8, 1.37, -11.37, 0.46, 4.5, 0.46, timber);
+        if (j < 2 || j === 5) continue;
+        mooring(
+          add,
+          x + c * u + 8.1 * s,
+          z + s * u - 8.1 * c,
+          a - Math.PI / 2,
+          j * 9 + 8,
+        );
+      }
+    }
     // Lay out the inner rows parallel to each other, perpendicular to
     // the long floats. Leave the gangway and outer turning basin clear.
     if ((x === 238 && z === -160) || (x === 243 && z === -261)) {

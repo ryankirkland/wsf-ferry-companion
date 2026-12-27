@@ -40,6 +40,10 @@ float elevation(vec2 p,float d){
    float coastBlend=smoothstep(0.,18.,d);
    height=mix(height,cityHeight,coastBlend*smoothstep(0.,360.,min(border.x,border.y)));
  }
+ // Keep the fountain park plaza level up to the shipyard retaining
+ // wall, then spread the grade change over the next two blocks.
+ float plaza=max(abs(p.x+84.)-53.,abs(p.y-54.)-57.);
+ height=mix(min(height,2.92),height,smoothstep(0.,88.,plaza));
  // Carry the grade under adjacent foundations as well as terrain.
  vec2 parking=overflowPier(p);
  float pier=max(parking.x-134.,parking.y-79.);
