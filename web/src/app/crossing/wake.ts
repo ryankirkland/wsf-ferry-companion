@@ -6,12 +6,15 @@ const vertex =
   common +
   `
 uniform vec4 trail[100];
+uniform vec2 heading[100];
 out vec4 wave;
 out vec2 point;
 void main(){
  int i=gl_VertexID/2;
  vec4 a=trail[i];
- vec2 dir=normalize(trail[max(0,i-1)].xy-trail[min(99,i+1)].xy+vec2(.00001));
+ // Use the historical heading at the stern. Differencing its positions
+ // across a turn folds the foam where the hull meets the denser trail.
+ vec2 dir=heading[i];
  float w=34.+max(0.,a.z)*.32;
  float u=float(gl_InstanceID+gl_VertexID%2)/48.-1.;
  float x=u*w*(.38+.62*abs(u));
@@ -112,7 +115,8 @@ export function wake(
   track: ReturnType<typeof course>,
 ) {
   const use = device.program(vertex, fragment),
-    samples = new Float32Array(400);
+    samples = new Float32Array(400),
+    headings = new Float32Array(200);
   return (apply: Apply, seconds: number) => {
     const u = apply(use),
       b = track.at(seconds);
@@ -121,6 +125,8 @@ export function wake(
           seconds - (i < 12 ? 0 : 0.12 * (i - 12) + 0.0147 * (i - 12) ** 2),
         ),
         ahead = 48 - Math.min(i, 12) * 8;
+      headings[2 * i] = p.dx;
+      headings[2 * i + 1] = p.dz;
       samples.set(
         [
           p.x + ahead * p.dx,
@@ -132,6 +138,7 @@ export function wake(
       );
     }
     gl.uniform4fv(u["trail[0]"]!, samples);
+    gl.uniform2fv(u["heading[0]"]!, headings);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

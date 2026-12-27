@@ -313,13 +313,19 @@ export function kitsap() {
         rail,
         4,
       );
+    for (const end of [-1, 1]) {
+      const x = side * 10.61,
+        z = end * 33.76;
+      plate(x, 9.221, z, 0.19, 0.032, 0.19, 0x9fa8a6);
+      rod([x, 9.229, z], [x, 10.24, z], 0.043, rail, 10);
+    }
     for (let j = 0; j < 4; j++)
       rod(
-        [side * 10.61, 9.46 + j * 0.26, -32],
-        [side * 10.61, 9.46 + j * 0.26, 32],
-        0.039,
+        [side * 10.61, 9.46 + j * 0.26, -33.76],
+        [side * 10.61, 9.46 + j * 0.26, 33.76],
+        j === 3 ? 0.046 : 0.027,
         j === 3 ? green : rail,
-        4,
+        10,
       );
     for (let j = -12; j <= 12; j++)
       rod(
