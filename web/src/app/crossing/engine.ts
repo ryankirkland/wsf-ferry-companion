@@ -2,7 +2,7 @@ import { jointFloats, solveGait } from "./gait";
 import { apronFloats, apronPose, bowStep, patrolFloats } from "./patrol";
 import { clouds } from "./clouds";
 import { ripples } from "./ripples";
-import type { Sections } from "./sections";
+import type { geography } from "./geography";
 import { spray } from "./spray";
 import { lens } from "./lens";
 import { breaker } from "./breaker";
@@ -13,52 +13,31 @@ import { camera, nearPlane } from "./camera";
 import { wake } from "./wake";
 import { ferry } from "./hull";
 import { forest, type Apply } from "./forest";
-import { course, type Point } from "./course";
+import { course } from "./course";
 import { gpu, random } from "./gpu";
 import { plane, ocean } from "./ocean";
 
-export async function geography(signal: AbortSignal) {
-  const get = async (file: string) => {
-    const res = await fetch("/crossing/" + file, { signal });
-    if (!res.ok) throw Error(file);
-    return res;
-  };
-  const unpack = async (file: string) =>
-    new Response(
-      (await get(file)).body!.pipeThrough(new DecompressionStream("gzip")),
-    ).arrayBuffer();
-  const [data, field, streets] = await Promise.all([
-    get("course.json").then(
-      (res) =>
-        res.json() as Promise<{
-          points: Point[];
-          sections?: Sections;
-          blocks: [number, number, number, number, number, number, number][];
-        }>,
-    ),
-    unpack("sound.gz"),
-    unpack("streets.gz"),
-  ]);
-  return {
-    ...data,
-    land: new Uint8Array(field),
-    streets: new Uint8Array(streets),
-  };
-}
 export function engine(
   canvas: HTMLCanvasElement,
   data: Awaited<ReturnType<typeof geography>>,
+  gl: WebGL2RenderingContext,
   watchStart = 0,
 ) {
-  const context = canvas.getContext("webgl2", {
-    alpha: false,
-    antialias: true,
-  });
-  if (!context) throw Error("WebGL 2 unavailable");
-  const gl = context;
-  if (gl.getParameter(gl.MAX_TEXTURE_SIZE) < 6400)
-    throw Error("Insufficient WebGL texture size");
   const device = gpu(gl);
+  try {
+    return createScene(canvas, gl, device, data, watchStart);
+  } catch (error) {
+    device.dispose();
+    throw error;
+  }
+}
+function createScene(
+  canvas: HTMLCanvasElement,
+  gl: WebGL2RenderingContext,
+  device: ReturnType<typeof gpu>,
+  data: Awaited<ReturnType<typeof geography>>,
+  watchStart: number,
+) {
   const track = course(data.points);
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
@@ -86,7 +65,7 @@ export function engine(
     gl.TEXTURE_MIN_FILTER,
     gl.LINEAR_MIPMAP_LINEAR,
   );
-  device.texture(1, 6400, 4800, data.land);
+  device.coast(data.land);
   const overflow = data.blocks.find(
     ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
   );
@@ -177,7 +156,7 @@ export function engine(
       lensX: (fov * w) / h,
       lensY: fov,
     };
-    waves(time);
+    if (time !== previousTime) waves(time);
     // Deep links start at different points in the patrol. Keep its
     // cadence independent of playback speed after the scene loads.
     inboard = bowStep(

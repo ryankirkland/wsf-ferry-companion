@@ -8,6 +8,14 @@ Drag horizontally to rotate and vertically to tilt, including while paused. A dr
 
 Aerial uses a 68 m eye height at a 262 m horizontal distance. A three-quarter side angle and a shallow pitch leave the horizon visible. Portrait framing widens to fit the full hull. On dense displays the renderer raises backing resolution up to 2.5 times CSS resolution within a 1080p pixel budget, with at least one initial pixel per CSS pixel before adaptive scaling. The display canvas keeps that size while the scene viewport shrinks under load. The final lens pass scales the image to fit. At the lowest tier a bilinear copy replaces grading. Recovery requires three consecutive 90-frame windows with an average interval below 17.4 ms.
 
+## Phone startup and recovery
+
+The export opens with an inline illustration of Kitsap. Preflight on the actual canvas requires WebGL 2, texture dimensions of at least 4096 and gzip decompression. Only then do the renderer import and geography fetches start together. The build snapshots the three files under a content-derived path in `/_next/static/crossing/` for the existing immutable deployment pass. Development uses `/crossing/`.
+
+If preflight fails, a download fails or stalls for 30 seconds, or graphics initialization fails, illustrated playback keeps the same clock, pause, seek and speed controls. Retry 3D leaves the trip intact. Context loss also switches to the illustration and restoration rebuilds automatically. Camera controls return after the first successful draw. A browser killing the tab for memory pressure cannot trigger this recovery.
+
+GPUs below 6400 use four overlapping layers of the original field. Each layer includes a neighboring row and column for interpolated samples at the split. The indexed vessel, parked vehicles and pier meshes reuse bit-identical vertices across the color and shadow passes. Under sustained load, playback targets 30 fps before reducing internal resolution. Severe stalls still trigger the existing emergency reduction. Pausing restores full resolution. The browser Performance timeline records `crossing:first-frame` from the start of a 3D attempt through the first draw submission, mode changes and the latest `crossing:pacing` sample. These diagnostics stay local.
+
 ## Geography and reuse
 
 Run `uv run tools/crossing/extract.py`, then `uv run tools/crossing/sections.py` and `uv run tools/crossing/streets.py` at the project root with the local Washington extract from the PMTiles build in place. No runtime tile server or external assets are used. The derived database in `web/public/crossing/` is © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). The three files are distributed directly with the export.

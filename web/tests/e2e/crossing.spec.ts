@@ -22,7 +22,7 @@ test("scenic simulation can seek, change view and loop without the live feed", a
       () => !!document.createElement("canvas").getContext("webgl2"),
     ))
   ) {
-    await expect(page.getByText(/Could not start/)).toBeVisible();
+    await expect(page.getByText(/Illustrated view/)).toBeVisible();
     return;
   }
   await expect(position).toHaveValue("830", { timeout: 30000 });
@@ -101,9 +101,17 @@ test.describe("retina presentation", () => {
           callback(stamp);
         });
       const gl = WebGL2RenderingContext.prototype;
+      const getParameter = gl.getParameter;
+      gl.getParameter = function (p) {
+        return p === this.MAX_TEXTURE_SIZE ? 4096 : getParameter.call(this, p);
+      };
       const viewport = gl.viewport;
       gl.viewport = function (x, y, w, h) {
-        if (this.canvas instanceof HTMLCanvasElement && w === 541 && h === 395) {
+        if (
+          this.canvas instanceof HTMLCanvasElement &&
+          w === 541 &&
+          h === 395
+        ) {
           reduced = true;
           this.canvas.dataset.reduced = "true";
         }
@@ -119,7 +127,7 @@ test.describe("retina presentation", () => {
         () => !!document.createElement("canvas").getContext("webgl2"),
       ))
     ) {
-      await expect(page.getByText(/Could not start/)).toBeVisible();
+      await expect(page.getByText(/Illustrated view/)).toBeVisible();
       return;
     }
     const canvas = page.locator("canvas");
@@ -141,4 +149,57 @@ test.describe("retina presentation", () => {
       }),
     ).toEqual([0, 0, 0, 832, 608, false]);
   });
+});
+
+test("illustrated playback works without downloading terrain when WebGL is disabled", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      name: string,
+      ...args: unknown[]
+    ) {
+      return name === "webgl2"
+        ? null
+        : Reflect.apply(get, this, [name, ...args]);
+    } as typeof get;
+  });
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (/(course.json|sound.gz|streets.gz)$/.test(r.url()))
+      requests.push(r.url());
+  });
+  await page.goto("/crossing/?t=720&pause=1");
+  await expect(
+    page.getByRole("img", { name: /Illustrated sailing/ }),
+  ).toBeVisible();
+  await expect(page.getByRole("slider")).toHaveValue("720");
+  await expect(page.getByLabel("Camera")).toHaveCount(0);
+  await page.getByRole("slider").fill("2200");
+  await page.getByRole("button", { name: "Retry 3D" }).click();
+  await expect(page.getByRole("slider")).toHaveValue("2200");
+  await page.getByLabel("Playback speed").selectOption("6");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("slider")).not.toHaveValue("2200");
+  expect(requests).toEqual([]);
+});
+test("terrain failure can be retried without resetting the trip", async ({
+  page,
+}) => {
+  await page.route("**/sound.gz", (r) => r.fulfill({ status: 503 }));
+  await page.goto("/crossing/?pause=1&t=124");
+  if (
+    !(await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    ))
+  )
+    return;
+  await expect(page.getByText(/3D could not load/)).toBeVisible();
+  await page.getByRole("slider").fill("2900");
+  await page.unroute("**/sound.gz");
+  await page.getByRole("button", { name: "Retry 3D" }).click();
+  await expect(page.getByLabel("Camera")).toBeVisible({ timeout: 30000 });
+  await expect(page.getByRole("slider")).toHaveValue("2900");
 });

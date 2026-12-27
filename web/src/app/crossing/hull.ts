@@ -1,3 +1,4 @@
+import { indexMesh } from "./indexed";
 import { attention, idleMotion, maxPeople } from "./idle";
 import { galleryCut } from "./gallery";
 import { parking } from "./pier48";
@@ -770,11 +771,15 @@ export function ferry(
   mesh.set(vessel);
   mesh.set(cars, vessel.length);
   mesh.set(passengers.vertices, visitorStart);
+  const { vertices, indices } = indexMesh(mesh);
   const vao = gl.createVertexArray(),
+    elements = gl.createBuffer(),
     buffer = gl.createBuffer();
   gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, elements);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
   for (let i = 0; i < 4; i++) {
     gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
     gl.enableVertexAttribArray(i);
@@ -785,7 +790,13 @@ export function ferry(
   device.cleanup.push(() => {
     gl.deleteVertexArray(vao);
     gl.deleteBuffer(buffer);
+    gl.deleteBuffer(elements);
   });
+  // Retain offsets only. The source arrays can be collected after upload.
+  const vesselCount = vessel.length / 10,
+    carCount = cars.length / 10,
+    netCount = net.length / 10;
+  const eastCount = mesh.length - visitorStart - westCount;
   function draw(apply: Apply, heave: number, shadow = false, east = 10000) {
     const u = apply(shadow ? depth : use);
     gl.uniform1f(u.heave ?? null, heave);
@@ -793,13 +804,14 @@ export function ferry(
     gl.uniform1i(u.lettering ?? null, 4);
     gl.bindVertexArray(vao);
     gl.uniform1i(u.parked ?? null, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, solid / 10);
+    gl.drawElements(gl.TRIANGLES, solid / 10, gl.UNSIGNED_INT, 0);
     if (east > 20000 || east < 1000) {
       gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
-      gl.drawArraysInstanced(
+      gl.drawElementsInstanced(
         gl.TRIANGLES,
-        vessel.length / 10,
-        cars.length / 10,
+        carCount,
+        gl.UNSIGNED_INT,
+        4 * vesselCount,
         east > 20000 ? holdingLanes.length : 4,
       );
       // Pier 48 lies outside the 128 m half-width of the ship shadow
@@ -819,19 +831,24 @@ export function ferry(
             ((paint >> 8) & 255) / 255,
             (paint & 255) / 255,
           );
-          gl.drawArraysInstanced(
+          gl.drawElementsInstanced(
             gl.TRIANGLES,
-            vessel.length / 10 + model.start,
             model.count,
+            gl.UNSIGNED_INT,
+            4 * (vesselCount + model.start),
             bays.length / 4,
           );
         }
       }
       const first = east > 20000 ? westCount : 0;
-      const count =
-        east > 20000 ? mesh.length - visitorStart - westCount : westCount;
+      const count = east > 20000 ? eastCount : westCount;
       gl.uniform1i(u.parked ?? null, 3);
-      gl.drawArrays(gl.TRIANGLES, (visitorStart + first) / 10, count / 10);
+      gl.drawElements(
+        gl.TRIANGLES,
+        count / 10,
+        gl.UNSIGNED_INT,
+        4 * ((visitorStart + first) / 10),
+      );
     }
     gl.bindVertexArray(null);
   }
@@ -843,7 +860,7 @@ export function ferry(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArrays(gl.TRIANGLES, solid / 10, net.length / 10);
+    gl.drawElements(gl.TRIANGLES, netCount, gl.UNSIGNED_INT, 4 * (solid / 10));
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);

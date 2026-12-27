@@ -1,5 +1,6 @@
 export function gpu(gl: WebGL2RenderingContext) {
   const cleanup: Array<() => void> = [];
+  const tiled = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 6400;
   function program(vertex: string, fragment: string) {
     const program = gl.createProgram()!;
     cleanup.push(() => gl.deleteProgram(program));
@@ -8,26 +9,42 @@ export function gpu(gl: WebGL2RenderingContext) {
       [gl.FRAGMENT_SHADER, fragment],
     ] as const) {
       const s = gl.createShader(type)!;
-      gl.shaderSource(s, source);
+      gl.shaderSource(
+        s,
+        tiled
+          ? source.replace(
+              "#version 300 es",
+              "#version 300 es\n#define TILED_COAST",
+            )
+          : source,
+      );
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS))
-        throw Error(gl.getShaderInfoLog(s) ?? "shader");
       gl.attachShader(program, s);
       gl.deleteShader(s);
     }
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-      throw Error(gl.getProgramInfoLog(program) ?? "link");
-    const uniforms: Record<string, WebGLUniformLocation> = {};
-    for (
-      let i = 0;
-      i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
-      i++
-    ) {
-      const name = gl.getActiveUniform(program, i)!.name;
-      uniforms[name] = gl.getUniformLocation(program, name)!;
-    }
+    // Submit both shaders together. Defer the synchronizing link check
+    // until first use so other programs and mesh generation can overlap.
+    let uniforms: Record<string, WebGLUniformLocation> | undefined;
     return () => {
+      if (!uniforms) {
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+          throw Error(
+            [
+              gl.getProgramInfoLog(program),
+              ...(gl.getAttachedShaders(program) ?? []).map((shader) =>
+                gl.getShaderInfoLog(shader),
+              ),
+            ].join(" "),
+          );
+        uniforms = {};
+        const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS);
+
+        for (let i = 0; i < count; i++) {
+          const name = gl.getActiveUniform(program, i)!.name;
+          uniforms[name] = gl.getUniformLocation(program, name)!;
+        }
+      }
       gl.useProgram(program);
       return uniforms;
     };
@@ -62,7 +79,45 @@ export function gpu(gl: WebGL2RenderingContext) {
       );
     return tex;
   }
+  function coast(data: Uint8Array) {
+    if (!tiled) {
+      texture(1, 6400, 4800, data);
+      return;
+    }
+    // One neighbor on either side of each split for linear sampling.
+    // Upload strided slices directly, without a second terrain allocation.
+    const target = gl.TEXTURE_2D_ARRAY,
+      tex = gl.createTexture();
+    cleanup.push(() => gl.deleteTexture(tex));
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(target, tex);
+    gl.texStorage3D(target, 1, gl.R8, 3201, 2401, 4);
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    for (const axis of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(target, axis, gl.CLAMP_TO_EDGE);
+    gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 6400);
+    try {
+      for (let layer = 0; layer < 4; layer++)
+        gl.texSubImage3D(
+          target,
+          0,
+          0,
+          0,
+          layer,
+          3201,
+          2401,
+          1,
+          gl.RED,
+          gl.UNSIGNED_BYTE,
+          data,
+          (layer % 2) * 3199 + Math.floor(layer / 2) * 2399 * 6400,
+        );
+    } finally {
+      gl.pixelStorei(gl.UNPACK_ROW_LENGTH, 0);
+    }
+  }
   return {
+    coast,
     program,
     texture,
     cleanup,

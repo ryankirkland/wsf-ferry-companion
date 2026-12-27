@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { playback } from "./playback";
+import { Sound } from "./Sound";
+import { playback, type Mode } from "./playback";
 import { views } from "./camera";
 import styles from "./stage.module.css";
 
@@ -9,16 +10,28 @@ export function Stage() {
   const canvas = useRef<HTMLCanvasElement>(null),
     progress = useRef<HTMLInputElement>(null);
   const controls = useRef<ReturnType<typeof playback>["control"] | null>(null);
-  const [failed, fail] = useState(false);
+  const illustration = useRef<SVGSVGElement>(null);
+  const [mode, report] = useState<Mode>("loading");
+  const ready = mode === "ready";
   const [paused, pause] = useState(false);
   const [choice, choose] = useState(-1);
   const [rate, speed] = useState(1);
   const [hidden, hide] = useState(false);
   useEffect(() => {
+    let timeout = 0;
+    function reveal() {
+      hide(false);
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => hide(true), 4000);
+    }
     const scene = playback(
       canvas.current!,
       progress.current!,
-      () => fail(true),
+      illustration.current!,
+      (next) => {
+        report(next);
+        reveal();
+      },
       choose,
     );
     controls.current = scene.control;
@@ -27,12 +40,6 @@ export function Stage() {
       pause(!scene.control.speed);
     };
     sync();
-    let timeout = 0;
-    function reveal() {
-      hide(false);
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => hide(true), 4000);
-    }
     reveal();
     window.addEventListener("pointermove", reveal);
     window.addEventListener("pointerdown", reveal);
@@ -46,7 +53,7 @@ export function Stage() {
     };
   }, []);
   useEffect(() => {
-    if (paused || failed) return;
+    if (paused) return;
     let stopped = false;
     let lock: WakeLockSentinel | undefined;
     async function acquire() {
@@ -66,29 +73,44 @@ export function Stage() {
       document.removeEventListener("visibilitychange", acquire);
       void lock?.release().catch(() => {});
     };
-  }, [paused, failed]);
+  }, [paused]);
   return (
     <main
       data-crossing=""
       className={styles.stage}
-      data-idle={hidden && !failed && !paused}
+      data-idle={hidden && !paused && mode !== "loading"}
     >
       <canvas
         ref={canvas}
-        tabIndex={0}
+        hidden={!ready}
+        aria-hidden={!ready}
+        tabIndex={ready ? 0 : -1}
         aria-describedby="orbit-help"
         aria-label="Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
       />
+      <div hidden={ready}>
+        <Sound scene={illustration} />
+      </div>
       <section aria-label="Crossing controls" className={styles.bar}>
         <header>
           <strong>Bremerton → Seattle</strong>
           <span>Simulation · MV Kitsap</span>
           <Link href="/">Live map</Link>
         </header>
-        {failed && (
-          <p>
-            Could not start the crossing. Check WebGL 2 and your connection,
-            then <button onClick={() => location.reload()}>reload</button>.
+        {!ready && (
+          <p role="status">
+            {mode === "loading"
+              ? "Preparing 3D…"
+              : mode === "lost"
+                ? "Illustrated view · Restoring 3D…"
+                : mode === "unavailable"
+                  ? "Illustrated view · 3D unavailable"
+                  : "Illustrated view · 3D could not load"}{" "}
+            {mode !== "loading" && (
+              <button onClick={() => controls.current?.retry()}>
+                Retry 3D
+              </button>
+            )}
           </p>
         )}
         <input
@@ -110,22 +132,24 @@ export function Stage() {
           >
             {paused ? "Play" : "Pause"}
           </button>
-          <select
-            aria-label="Camera"
-            value={choice}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              choose(v);
-              controls.current!.view = v;
-            }}
-          >
-            <option value={-1}>Director</option>
-            {views.map((v, i) => (
-              <option key={v} value={i}>
-                {v}
-              </option>
-            ))}
-          </select>
+          {ready && (
+            <select
+              aria-label="Camera"
+              value={choice}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                choose(v);
+                controls.current!.view = v;
+              }}
+            >
+              <option value={-1}>Director</option>
+              {views.map((v, i) => (
+                <option key={v} value={i}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          )}
           <select
             aria-label="Playback speed"
             value={rate}
@@ -147,12 +171,17 @@ export function Stage() {
             Full screen
           </button>
         </div>
-        <footer>
-          <span id="orbit-help">
-            Drag or use arrows to rotate. Pinch, scroll or press + / - to zoom.
-          </span>
-          <button onClick={() => controls.current?.reset()}>Reset view</button>
-        </footer>
+        {ready && (
+          <footer>
+            <span id="orbit-help">
+              Drag or use arrows to rotate. Pinch, scroll or press + / - to
+              zoom.
+            </span>
+            <button onClick={() => controls.current?.reset()}>
+              Reset view
+            </button>
+          </footer>
+        )}
         <small>
           Geography ©{" "}
           <a href="https://www.openstreetmap.org/copyright">
