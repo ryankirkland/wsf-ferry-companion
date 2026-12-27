@@ -66,12 +66,15 @@ void main(){
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
  c*=.69+.31*sunshine(world);
- color=vec4(fog(c,length(world-eye)),1.);
+ float distanceToEye=length(world-eye);
+ c=mix(c,mist,.22*smoothstep(2800.,6600.,distanceToEye));
+ color=vec4(fog(c,distanceToEye),1.);
 }`;
 const conifer =
   relief +
   `
 uniform int side;
+flat out float exposure;
 void main(){
  vec2 tile=origin+vec2(gl_InstanceID%side,gl_InstanceID/side)*stepSize;
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
@@ -81,45 +84,76 @@ void main(){
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
- if(pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.71||d<13.+seed*12.||dist>4400.||seed<city*.61||density<.13||
- (stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
+ bool distant=stepSize>30.*qualityStep;
+ bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
+ if(pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
+ (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
  vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
  float h=(6.+seed*23.+density*14.)*(.76+.53*n(p*.006))*smoothstep(6.,28.,d)*(1.-smoothstep(3650.,4400.,dist));
  bool urban=city>.72;
- bool broad=urban||n(p*.127)+.66*n(p*.013)>1.04;
+ bool broad=shrubs||urban||n(p*.127)+.74*n(p*.013)>.99;
  h*=1.-parcel;
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
  if(urban)h=max(h*.51,8.)*(1.-smoothstep(3650.,4400.,dist));
+ // Mix younger shoreline growth with isolated emergent crowns.
+ float stand=n(p*.037);
+ float vigor=n(p*.481+16.);
+ if(!urban)h*=.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor);
+ if(shrubs)h=(4.3+13.2*seed)*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
+ if(distant&&!urban&&!shrubs){
+   h=(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
+ }
+ vec2 toward=p+sun.xz*29.;
+ float rise=elevation(toward,shore(toward))-elevation(p,d);
+ exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
  float width=h*(broad?1.36:(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
- world=vec3(p.x,elevation(p,d)-(urban?.55:2.)+h*uv.y,p.y)+right*(uv.x-.5)*width;
+ vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
+ vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
+ vec2 center=p+lean*.145*h*uv.y*uv.y;
+ world=vec3(center.x,elevation(p,d)-(urban?.55:2.)+h*uv.y,center.y)+axis*(uv.x-.5)*width;
  detail=vec3(uv,broad?-seed:seed);
  gl_Position=project(world);
 }`;
-const needles =
-  common +
-  `
+const crown = `
 in vec3 world;
 centroid in vec3 detail;
 uniform sampler2D foliage;
+vec4 foliageSample(){
+ float seed=abs(detail.z);
+ bool broad=detail.z<0.;
+ float variant=floor(fract(seed*37.4)*(broad?3.:5.))+(broad?5.:0.);
+ float u=fract(seed*21.2)<.5?detail.x:1.-detail.x;
+ vec2 uv=vec2((variant+u)/8.,1.-detail.y);
+ vec4 leaf=texture(foliage,uv,-.45);
+ if(leaf.a<.38)discard;
+ return leaf;
+}`;
+const needles =
+  common +
+  crown +
+  `
+flat in float exposure;
 out vec4 color;
 void main(){
  float x=detail.x*2.-1.,y=detail.y,seed=abs(detail.z);
  float dist=length(world-eye);
  bool broad=detail.z<0.;
- float variant=floor(fract(seed*37.4)*(broad?3.:5.))+(broad?5.:0.);
- vec2 uv=vec2((variant+detail.x)/8.,1.-y);
- vec4 leaf=texture(foliage,uv,-.45);
- if(leaf.a<.41)discard;
+ vec4 leaf=foliageSample();
  float grove=n(world.xz*.009);
  vec3 pine=mix(vec3(.039,.087,.082),vec3(.164,.201,.124),.52*seed+.48*grove);
  if(broad)pine=mix(vec3(.105,.156,.082),vec3(.28,.31,.15),grove);
- float shadow=.44+.88*n(world.xz*.003+time*.01);
+ float shadow=(.57+.72*n(world.xz*.003+time*.01))*exposure;
+ float variety=n(vec2(seed*155.,31.));
+ pine*=mix(vec3(.79,.99,1.11),vec3(1.36,1.15,.82),variety);
+ float slash=n(world.xz*.17+world.y*.16);
+ shadow*=.8+.41*slash;
+ shadow*=.71+.29*sunshine(world+sun*2.);
  float light=max(0.,dot(sun.xz,right.xz)*x+.22);
  vec3 c=pine*shadow*(.45+.87*y)*(.44+1.46*leaf.r);
- c+=vec3(.19,.155,.081)*light*y*leaf.r;
+ c+=vec3(.234,.191,.088)*light*y*leaf.r*exposure;
  color=vec4(fog(c,dist),1.);
 }`;
 
@@ -134,7 +168,14 @@ export function forest(
   clearings(device, blocks);
   canopy(gl, device);
   const land = device.program(bank, ground),
-    trees = device.program(conifer, needles);
+    trees = device.program(conifer, needles),
+    silhouettes = device.program(
+      conifer,
+      common +
+        crown +
+        `
+      void main(){foliageSample();}`,
+    );
   // Primitive restart joins strips without diagonal seams.
   function grid(resolution: number) {
     const index = gl.createBuffer();
@@ -151,7 +192,7 @@ export function forest(
   }
   const full = grid(256),
     light = grid(64);
-  return (apply: Apply, x: number, z: number, reduced: boolean) => {
+  function draw(apply: Apply, x: number, z: number, reduced: boolean) {
     const u = apply(land);
     gl.uniform1i(u.lots ?? null, 6);
     const scale = reduced ? 4 : 1;
@@ -168,16 +209,27 @@ export function forest(
       gl.uniform1f(u.stepSize ?? null, step);
       gl.drawElements(gl.TRIANGLE_STRIP, mesh.count, gl.UNSIGNED_INT, 0);
     }
-    const v = apply(trees);
+    populate(apply, x, z, scale, false);
+  }
+  function populate(
+    apply: Apply,
+    x: number,
+    z: number,
+    scale: number,
+    shadow: boolean,
+  ) {
+    const v = apply(shadow ? silhouettes : trees);
     gl.uniform1i(v.lots ?? null, 6);
     gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);
     for (const [spacing, width] of [
       [8, 380],
       [19, 466],
+      [45, 336],
     ] as const) {
+      if ((shadow && spacing > 8) || (scale > 1 && spacing > 19)) break;
       const step = spacing * scale,
-        side = 2 * Math.ceil(width / (2 * scale));
+        side = 2 * Math.ceil((shadow ? 80 : width) / (2 * scale));
       gl.uniform2f(
         v.origin ?? null,
         (Math.floor(x / step) - side / 2) * step,
@@ -187,5 +239,10 @@ export function forest(
       gl.uniform1i(v.side ?? null, side);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, side * side);
     }
+  }
+  return {
+    draw,
+    shadow: (apply: Apply, x: number, z: number, reduced: boolean) =>
+      populate(apply, x, z, reduced ? 4 : 1, true),
   };
 }

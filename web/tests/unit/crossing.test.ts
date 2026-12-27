@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
+import { boxes } from "@/app/crossing/boxes";
+import { wakeTrail } from "@/app/crossing/wake";
 import { shipyard } from "@/app/crossing/shipyard";
 import { rescueLaunch } from "@/app/crossing/fittings";
 import { camera, shot, views } from "@/app/crossing/camera";
@@ -127,4 +129,48 @@ test("each rescue launch stays with its davits", () => {
     expect(extent).toBeGreaterThan(2);
     expect(extent).toBeLessThan(3);
   }
+});
+
+test("foam retains its release station during turns, seeks and slow departures", () => {
+  const sample = wakeTrail(track);
+  for (const t of [830, 139, 2, 0, 3599, 830]) {
+    const { samples, history } = sample(t);
+    const boat = track.at(t);
+    for (let i = 12; i < 100; i++) {
+      const j = 4 * i;
+      const age = history[j + 3]!;
+      const source = track.at(t - age);
+      if (age < 0 || age > t || age < history[j - 1]!)
+        throw Error("Invalid wake age");
+      expect(history[j + 2]).toBeCloseTo(source.s, 2);
+      expect(samples[j]).toBeCloseTo(source.x - 48 * source.dx, 2);
+      expect(samples[j + 1]).toBeCloseTo(source.z - 48 * source.dz, 2);
+      expect(samples[j + 2]).toBeCloseTo(96 + boat.s - source.s, 2);
+      expect(samples[j + 3]).toBeCloseTo(source.speed / 7.5, 4);
+    }
+  }
+});
+
+test("a released patch advances into the next row without moving with the ferry", () => {
+  const sample = wakeTrail(track);
+  const first = sample(830);
+  const j = 4 * 27;
+  const dt = first.history[j + 7]! - first.history[j + 3]!;
+  const position = first.samples.slice(j, j + 2);
+  const station = first.history[j + 2]!;
+  const second = sample(830 + dt);
+  expect(second.samples[j + 4]).toBeCloseTo(position[0]!, 2);
+  expect(second.samples[j + 5]).toBeCloseTo(position[1]!, 2);
+  expect(second.history[j + 6]).toBeCloseTo(station, 2);
+});
+
+test("a hillside porch samples the house elevation at every post", () => {
+  const { add, anchored, data } = boxes();
+  add(5666, 4, -1369, 15, 8, 10, 0xffffff);
+  const attach = anchored(5666, -1369);
+  for (const dx of [-6, 0, 6])
+    attach(5666 + dx, -8, -1362, 0.18, 24, 0.18, 0x765432);
+  expect(data).toHaveLength(4 * 14);
+  for (let i = 0; i < data.length; i += 14)
+    expect(data.slice(i + 12, i + 14)).toEqual([5666, -1369]);
 });

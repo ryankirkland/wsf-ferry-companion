@@ -124,6 +124,7 @@ export function engine(
       az = Math.sin(yaw),
       c = Math.cos(pitch),
       s = Math.sin(pitch);
+    const reduced = scale < 0.75 || w * h < 210000;
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {
@@ -148,11 +149,12 @@ export function engine(
         return u;
       };
       if (!sign) {
+        terrain.shadow(apply, x, z, reduced);
         towns(apply, true);
         ship(apply, heave, true, x > 20000);
         continue;
       }
-      terrain(apply, ex, ez, scale < 0.75 || w * h < 210000);
+      terrain.draw(apply, ex, ez, reduced);
       towns(apply);
       ship(apply, heave, false, x > 20000);
       if (sign > 0) {

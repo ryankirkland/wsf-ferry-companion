@@ -376,3 +376,11 @@ On the live site an immediate second tap sometimes forced a document load,
 discarding in-memory trip state. Delaying the static route response and
 removing the test's wait reproduced it locally. For a client-only parameter,
 update history directly and test the second tap without an artificial pause.
+
+## Compare motion across a wake
+
+A still frame hid the fact that foam across the wake was moving together.
+Track several patches at the same screen height over the same frames to
+control for perspective. Compare the center jet against the edges, then
+repeat farther aft. Keep the simulated release time and position with
+each sample so a camera change or seek preserves the flow.

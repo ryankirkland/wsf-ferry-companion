@@ -6,7 +6,8 @@ const vertex =
   common +
   `
 uniform vec4 trail[100];
-uniform vec2 heading[100];
+uniform vec4 history[100];
+out vec2 released;
 out vec4 wave;
 out vec2 point;
 void main(){
@@ -14,15 +15,17 @@ void main(){
  vec4 a=trail[i];
  // Use the historical heading at the stern. Differencing its positions
  // across a turn folds the foam where the hull meets the denser trail.
- vec2 dir=heading[i];
+ vec2 dir=history[i].xy;
+ released=history[i].zw;
  float w=34.+max(0.,a.z)*.32;
  float u=float(gl_InstanceID+gl_VertexID%2)/48.-1.;
  float x=u*w*(.38+.62*abs(u));
  point=a.xy+vec2(-dir.y,dir.x)*x;
- float age=max(0.,a.z-96.);
- float energy=smoothstep(92.,100.,a.z)*exp(-age*.026-abs(x)*.12);
- float billow=n(point*.89-time*.52)*.66+n(point*2.04+time*.69)*.34;
- float lift=.14+a.w*(.39*exp(-a.z*.034)+energy*(.035+.88*billow));
+ float age=released.y;
+ float energy=smoothstep(91.,100.,a.z)*exp(-age*.31-abs(x)*.114);
+ vec2 parcel=vec2(x,released.x);
+ float boil=n(parcel*.54)*.61+n(parcel*1.24+age*.33)*.39;
+ float lift=.142+a.w*(.32*exp(-a.z*.035)+energy*(.05+.94*boil));
  wave=vec4(x,a.z,a.w,lift);
  gl_Position=project(vec3(point.x,lift,point.y));
 }`;
@@ -30,6 +33,7 @@ const fragment =
   common +
   `
 in vec4 wave;
+in vec2 released;
 in vec2 point;
 out vec4 color;
 // Use the full-resolution field for large eddies and filter fine bubbles
@@ -39,68 +43,85 @@ float froth(vec2 p){
 }
 void main(){
  float d=wave.y, aft=max(0.,d-96.), side=wave.x;
- float age=aft/8.;
-
+ float age=released.y;
  float load=clamp(wave.z,0.,1.);
-
- // Water carries freshly entrained air aft. Its forward velocity decays
- // with distance from the screw. Anchor older foam in world coordinates.
- vec2 flow=point+boat.zw*(3.7*exp(-aft*.028));
-
- vec2 curl=vec2(froth(flow*.113+time*.078),froth(flow*.157-time*.096+63.))-.5;
- // Counter-rotating eddies trail the transom. Shear the bubble
- // texture around local cores in the accelerated flow.
- vec2 q=flow+curl*1.71+vec2(.87,-1.19)*smoothstep(-6.,6.,side);
- vec2 core=mod(q+vec2(2.35,3.65),vec2(4.7,7.3))-vec2(2.35,3.65);
- float handed=2.*smoothstep(-2.,2.,side)-1.;
- float angle=handed*exp(-dot(core,core)*(.55+.84*n((q-core)*.87)))*2.23*smoothstep(.24,.72,n((q-core)*.73))*(1.-smoothstep(1.67,2.35,length(core)));
- vec2 spin=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*core-core;
- vec2 p=flow+curl*(3.6+min(age*.24,5.))+spin*smoothstep(93.,102.,d)*exp(-aft*.022);
- vec2 roll=vec2(froth(p*.42-time*.24),froth(p*.57+time*.16+23.))-.5;
- p+=roll*.92;
- // Compress along the track in texture space to pull long, torn streaks.
- vec2 along=boat.zw;
- p-=along*dot(p-boat.xy,along)*.36*exp(-aft*.014)*smoothstep(92.,103.,d);
- float field=froth(p*.41-time*.19)*.42+froth(p*1.23+time*.18)*.29+
-             froth(p*3.36-time*.27)*.19+froth(p*8.5)*.1;
+ float stern=smoothstep(91.,99.,d);
+ // Backtrack from the observed distance to the point of release.
+ // The screw accelerates the core aft. Its excess speed decays with age.
+ float radius=5.7+min(age*.63,12.);
+ float meander=(froth(vec2(released.x*.072,4.7))-.5)*min(3.4,age*.96);
+ float lateral=side-meander;
+ float core=exp(-lateral*lateral/(radius*radius));
+ float accel=.68*core*load;
+ float travel=age/(1.+accel);
+ for(int j=0;j<2;j++){
+   float decay=exp(-travel/1.48);
+   travel-=(travel+1.48*accel*(1.-decay)-age)/(1.+accel*decay);
+ }
+ float carried=min(aft,7.5*wave.z*(age-travel));
+ float spread=1.+(1.-exp(-travel*.21))*(.41+.1*core);
+ vec2 flow=vec2(lateral/spread,released.x+carried);
+ vec2 bubbles=vec2(side,released.x+min(aft,2.8*(1.-exp(-age*.72))));
+ float breaking=smoothstep(1.4,7.,travel);
+ // A pair of shearing mixing layers grows from the single jet. Sources
+ // vary by release station, so they keep their identity around bends.
+ vec2 curl=vec2(froth(flow*vec2(.22,.109)),froth(flow*.143+63.))-.5;
+ float handed=2.*smoothstep(-1.6,1.6,side)-1.;
+ // Irregular, short-lived swirls from a stream function. Rotate
+ // its gradient by 90 degrees to stir the foam without radial sinks.
+ vec2 q=flow+curl*1.64;
+ vec2 eddy=q*vec2(.46,.32)+vec2(handed*.7,.23)*travel*.34;
+ vec2 gradient=vec2(froth(eddy+vec2(.29,0))-froth(eddy-vec2(.29,0)),
+                    froth(eddy+vec2(0,.29))-froth(eddy-vec2(0,.29)));
+ float spin=(1.-exp(-travel*1.4))*exp(-travel*.23)*3.15;
+ vec2 p=q+spin*vec2(-gradient.y,gradient.x);
+ vec2 roll=vec2(froth(p*.49+vec2(.23,-.12)*travel),froth(p*.58+vec2(.07,.21)*travel+23.))-.5;
+ p+=roll*.85+curl*min(travel*.49,1.61);
+ p=mix(p,bubbles+curl*2.1+roll*.6,.68*breaking);
+ float field=froth(p*.41-travel*.19)*.42+froth(p*1.23+travel*.18)*.29+
+             froth(p*3.36-travel*.27)*.19+froth(p*8.5)*.1;
  // Warp narrow filaments over the underlying billows. Nested ridges
  // leave pockets of undisturbed water even inside the propeller jet.
- vec2 fibre=p+roll*.24+vec2(froth(p*2.19+time*.37),froth(p*2.74-time*.51))*.22;
- float cells=froth(fibre*2.16-time*.33)*.6+froth(fibre*6.04+time*.46)*.27+froth(fibre*16.)*.13;
+ vec2 fibre=mix(p,bubbles,.33)+roll*.24+vec2(froth(p*2.19+travel*.37),froth(p*2.74-travel*.51))*.22;
+ float cells=froth(fibre*2.16-travel*.33)*.6+froth(fibre*6.04+travel*.46)*.27+froth(fibre*16.)*.13;
  float lace=1.-smoothstep(.008,.069,abs(field-.51));
  float threads=1.-smoothstep(.006,.061,abs(cells-.49));
- float speck=froth(p*11.37+time*.37);
+ float speck=froth(p*11.37+travel*.37);
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
- float distorted=side+curl.x*(3.4+min(age*.65,11.))+roll.y;
+ float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
  float crossWake=abs(distorted);
- float width=5.6+.084*aft;
- float pulse=sin(aft*.36+curl.y*2.6+side*.22);
- float arm=abs(crossWake-(3.44+1.17*pulse+aft*.052+.54*handed));
- float prop=exp(-arm/(1.85+aft*.027));
+ float width=3.35+min(10.,travel*.67);
+ float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
+ float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
+ float prop=exp(-arm/(1.36+age*.18));
  float jet=exp(-pow(crossWake/width,2.));
- float stern=smoothstep(92.,100.,d);
- float wash=stern*(.17*jet+1.07*prop)*exp(-aft*.009);
- float vortices=exp(-abs(crossWake-10.5-aft*.073)/(1.53+aft*.019));
- // The two shoulders of the hull shed aerated streaks. They sweep
- // outward through secondary wave trains after passing the transom.
+ float wash=stern*(.19*jet+1.58*prop)*exp(-travel*.123);
+ float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
- float bow=crossWake-7.-min(4.,d*.36)-d*.19;
- float crest=exp(-abs(bow)/(2.67+d*.022))*(.43+.87*tuft);
- float ridge=cos(bow*.97+.047*d+roll.x+curl.y);
- float kelvin=pow(max(0.,ridge),5.)*exp(-abs(bow)*.094);
- float edge=(crest*.62+kelvin*.47+shoulder*.76)*exp(-d*.0047);
- float white=wash+edge+stern*vortices*.56*exp(-aft*.008);
- float drift=exp(-crossWake/(9.+aft*.095))*stern*exp(-aft*.005);
+ float bow=crossWake-7.-min(4.,d*.36)-d*.24;
+ float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
+ float edge=(crest*.69+shoulder*.76)*exp(-d*.007);
+ float white=wash+edge+stern*vortices*.52*exp(-age*.09);
+ float boil=froth(bubbles*.54+roll*.62);
+ white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
+ float drift=exp(-crossWake/(9.+age*.75))*stern*exp(-age*.041);
  float density=smoothstep(.035,.68,white+.21*drift);
- vec2 fizz=flow+.32*curl+.087*roll;
- float micro=froth(fizz*24.+.61*time)*.53+froth(fizz*43.-time)*.47;
+ vec2 fizz=bubbles+.32*curl+.087*roll;
+ float micro=froth(fizz*24.+.61*travel)*.53+froth(fizz*43.-travel)*.47;
  float spray=smoothstep(.65,.88,micro)*density;
  float filaments=(lace*.67+threads*.65)*(.34+speck*.75+.38*micro);
  float mass=clamp(white*(.38+tuft*.51)+.21*(cells-.5),0.,.91);
  float breaks=smoothstep(.31,.74,cells*.6+field*.4);
  float foam=clamp(mass*(.21+.84*breaks)+density*filaments*.81,0.,1.);
  foam=foam*(.46+.89*micro+.13*speck)+.55*spray;
- float suspended=(drift*.46+white*.39)*(.39+tuft*.68);
+ foam*=1.-.38*breaking;
+ foam+=density*.48*smoothstep(.47,.73,boil*.43+micro*.57);
+ // Clear-water pockets rise through the freshly aerated core. Keep
+ // the bubbles below visible where the opaque surface film ruptures.
+ float pockets=stern*exp(-age*.33)*smoothstep(.22,.71,core)*
+     smoothstep(.32,.69,.6*froth(bubbles*.83+roll)+.4*speck);
+ foam*=1.-.74*pockets;
+ float suspended=(drift*.59+white*.39)*(.39+tuft*.68)*(1.-.27*pockets);
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*load;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
  vec3 oxygen=mix(vec3(.048,.182,.192),vec3(.264,.509,.475),tuft);
@@ -109,24 +130,23 @@ void main(){
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;
-export function wake(
-  gl: WebGL2RenderingContext,
-  device: Gpu,
-  track: ReturnType<typeof course>,
-) {
-  const use = device.program(vertex, fragment),
-    samples = new Float32Array(400),
-    headings = new Float32Array(200);
-  return (apply: Apply, seconds: number) => {
-    const u = apply(use),
-      b = track.at(seconds);
+// Rows 0..12 span the hull. Successive rows store the historical
+// stern position, heading, release distance and age in simulated seconds.
+// Reuse both buffers and reconstruct from the route on every seek.
+export function wakeTrail(track: ReturnType<typeof course>) {
+  const samples = new Float32Array(400),
+    history = new Float32Array(400);
+  return (seconds: number) => {
+    const b = track.at(seconds);
     for (let i = 0; i < 100; i++) {
-      const p = track.at(
-          seconds - (i < 12 ? 0 : 0.12 * (i - 12) + 0.0147 * (i - 12) ** 2),
+      const age = Math.min(
+          seconds,
+          i <= 12 ? 0 : 0.12 * (i - 12) + 0.0147 * (i - 12) ** 2,
         ),
+        p = age ? track.at(seconds - age) : b,
         ahead = 48 - Math.min(i, 12) * 8;
-      headings[2 * i] = p.dx;
-      headings[2 * i + 1] = p.dz;
+      // Continue the distance coordinate under the hull without a seam.
+      history.set([p.dx, p.dz, p.s + ahead + 48, age], 4 * i);
       samples.set(
         [
           p.x + ahead * p.dx,
@@ -137,8 +157,22 @@ export function wake(
         i * 4,
       );
     }
+    return { samples, history };
+  };
+}
+
+export function wake(
+  gl: WebGL2RenderingContext,
+  device: Gpu,
+  track: ReturnType<typeof course>,
+) {
+  const use = device.program(vertex, fragment),
+    sample = wakeTrail(track);
+  return (apply: Apply, seconds: number) => {
+    const u = apply(use),
+      { samples, history } = sample(seconds);
     gl.uniform4fv(u["trail[0]"]!, samples);
-    gl.uniform2fv(u["heading[0]"]!, headings);
+    gl.uniform4fv(u["history[0]"]!, history);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

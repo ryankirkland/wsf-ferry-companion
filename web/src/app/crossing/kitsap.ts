@@ -11,7 +11,21 @@ const white = 0xf7f5ed,
 type Yard = ReturnType<typeof shipyard>;
 function pilothouse({ plate, rod, quad }: Yard, end: number) {
   const z = 30 * end;
-  plate(0, 13.15, z, 8, 1.9, 6.9, white, 0, 7.5, 6.2);
+  plate(0, 13.15, z, 8, 1.9, 6.9, white, 0, 7.5, 6.9);
+  // The bridge projects beyond the salon. Give its deck an exposed
+  // underside and perimeter coaming above the forward windows.
+  plate(0, 12.105, z, 8.35, 0.19, 7.15, 0x959e99);
+  plate(0, 12.204, z, 8.43, 0.14, 7.22, green);
+  for (const side of [-1, 1]) {
+    rod(
+      [side * 3.94, 12.21, z + end * 3.46],
+      [side * 3.72, 14.1, z + end * 3.46],
+      0.058,
+      rail,
+      10,
+    );
+    plate(side * 4.08, 12.11, z + end * 1.8, 0.14, 0.15, 3.52, rail);
+  }
   plate(0, 14.24, z, 10.3, 0.33, 7.7, green);
   plate(0, 14.69, z, 8.1, 0.63, 5.7, white);
   plate(0, 15.66, z, 8.1, 1.34, 5.7, glass, m.glass, 9.1, 6.48);
@@ -70,7 +84,7 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
   }
   plate(0, 16.49, z, 10.44, 0.36, 7.8, green, 0, 9.86, 7.41);
   plate(0, 16.73, z, 9.86, 0.13, 7.4, white);
-  plate(0, 13.39, z + end * 3.46, 5, 1.06, 0.09, white, m.name);
+  plate(0, 13.39, z + end * 3.46, 5, 1.06, 0.04, white, m.name);
   const mast = 24 * end;
   rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
   rod([0, 16.74, z], [0, 20, mast + end], 0.091, dark);
@@ -271,21 +285,25 @@ export function kitsap() {
         0.113,
         rail,
       );
-      rod(
-        [side * 9.2, 8, end * 33.3],
-        [side * 9.2, 11.5, end * 39.2],
-        0.117,
-        rail,
-      );
-      rod(
-        [side * 9.2, 8, end * 33.3],
-        [side * 9.2, 11.19, end * 39.2],
-        0.045,
-        dark,
-      );
     }
     for (const end of [-1, 1]) {
-      plate(side * 11.84, 6.57, end * 32, 0.115, 1.16, 5.66, white, m.name);
+      // Short scuppers at the ends of the vehicle deck.
+      for (const station of [31.2, 34.6]) {
+        const x = side * 11.84;
+        plate(
+          x,
+          3.08,
+          end * station,
+          0.087,
+          0.194,
+          0.55,
+          0x465253,
+          0,
+          0.088,
+          0.48,
+        );
+        plate(x, 2.985, end * station, 0.136, 0.061, 0.62, rail);
+      }
       for (let j = 0; j < 7; j++)
         rod(
           [side * 11.43, 8, end * (35 + j)],

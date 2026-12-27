@@ -1,0 +1,56 @@
+// Vessel space fixes the seals and interior fittings to each aperture.
+// Reflect the outside in world space so orbiting changes the view through
+// the glass without moving the cabin behind it.
+export const glazing = `
+vec3 cabin(vec3 p, vec3 view, vec3 normal){
+ bool bridge=p.y>14.;
+ vec2 beam=vec2(-boat.w,boat.z);
+ bool side=abs(dot(normal.xz,beam))>.7;
+ vec2 tangent=side?boat.zw:beam;
+ float v=bridge?(p.y-14.99)/1.34:(p.y-10.125)/1.37;
+ float u=side?p.z/1.83:p.x/1.73;
+ if(bridge)u=side?p.z-sign(p.z)*30.:p.x/(.98+.14*v);
+ float pane=n(vec2(floor(u+.5)*13.+.5,side?1.5:6.5));
+ vec2 edge=abs(vec2(fract(u+.5)-.5,v-.5));
+ vec2 corner=edge-vec2(side?.336:.32,.355);
+ float seal=.111-length(max(corner,0.));
+ float aa=clamp(fwidth(seal)*.63,.003,.035);
+ float incidence=clamp(abs(dot(view,normal)),.07,1.);
+ vec2 look=vec2(dot(view.xz,tangent),view.y)/incidence;
+ // Parallax between the window recess, seat backs, uprights and far
+ // windows. The pilot house has a shorter sightline and a deeper brow.
+ vec2 nearPlane=vec2(u,v)-look*.43;
+ vec2 farPlane=vec2(u,v)-look*(bridge?3.8:6.1);
+ float daylight=1.-smoothstep(.34,.47,abs(fract(farPlane.x+.5)-.5));
+ daylight*=1.-smoothstep(.26,.42,abs(farPlane.y-.53));
+ float upright=smoothstep(.025,.068,abs(fract(nearPlane.x*.52)-.5));
+ float seating=1.-smoothstep(.16,.31,nearPlane.y+.096*abs(fract(nearPlane.x*2.)-.5));
+ float strip=1.-smoothstep(.009,.038,abs(nearPlane.y-.874));
+ vec3 interior=vec3(.026,.058,.063)+vec3(.19,.26,.273)*daylight;
+ interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
+ interior*=mix(.31,1.,upright)*(1.-.63*seating);
+ vec3 r=reflect(-view,normal);
+ r.y+=.032*(pane-.5)+.006*sin(u*6.283);
+ float coast=.051+.083*n(r.xz*9.)+.017*n(r.xz*136.);
+ float clouds=n(r.xz*3./(.19+abs(r.y))+time*.006);
+ vec3 horizon=mix(vec3(.25,.36,.42),vec3(.059,.131,.111),smoothstep(-.06,.01,r.y));
+ vec3 env=mix(horizon,mix(vec3(.39,.56,.68),mist,clouds),smoothstep(coast-.014,coast+.014,r.y));
+ float fresnel=.09+.79*pow(1.-incidence,4.);
+ float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
+ env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);
+ interior+=vec3(.038,.063,.07)*pane+vec3(.174,.124,.066)*strip;
+ float brow=1.-smoothstep(.68,1.1,v+max(0.,r.y)*.65);
+ vec3 c=mix(interior,env,sqrt(fresnel)*(.53+.47*brow));
+ c+=vec3(.95,.76,.55)*pow(max(0.,dot(sun,normalize(r))),138.)*brow;
+ if(!bridge){
+   float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
+   c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));
+   c*=.72+.28*smoothstep(.0,.064,seal);
+   c=mix(vec3(.022,.031,.029),c,smoothstep(.017-aa,.017+aa,seal));
+   vec3 trim=vec3(.73,.76,.75)*(.78+.22*max(0.,dot(normal,sun)));
+   c=mix(trim,c,smoothstep(-.016-aa,-.016+aa,seal));
+   c+=vec3(.16)*(1.-smoothstep(.0,.019+aa,abs(seal+.026)))*step(v,.5);
+ }
+ return c;
+}
+`;

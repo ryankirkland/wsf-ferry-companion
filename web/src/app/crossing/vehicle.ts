@@ -5,20 +5,39 @@ const glass = 0x294551,
   dark = 0x192427,
   rail = 0xdde3df;
 export function car(
-  { plate, rod, skin }: Yard,
+  { plate, rod, skin, vertices }: Yard,
   x: number,
   z: number,
   body: number,
   suv: boolean,
 ) {
+  const first = vertices.length;
   // Both ends unload in the same direction.
   const y = (suv ? 3.735 : 3.57) + 0.014 * (body % 6);
   // Rounded horizontal sections from rocker panel to roof crown.
   // Keep the long axis in vessel coordinates even for the stern row.
   function ring(h: number, w: number, l: number, r: number, shift = 0) {
-    return Array.from({ length: 16 }, (_, i): [number, number, number] => {
-      const quadrant = Math.floor(i / 4);
-      const theta = (quadrant + (i % 4) / 3) * Math.PI * 0.5;
+    return Array.from({ length: 20 }, (_, i): [number, number, number] => {
+      const quadrant = Math.floor(i / 5);
+      // Bow the previously straight spans between corner arcs. The
+      // center samples give the windscreen and roof a curved highlight.
+      if (i % 5 === 4) {
+        const rise = h > 0.32 && h < 0.97 ? 0.034 : 0;
+        if (quadrant % 2 === 0)
+          return [
+            x,
+            y + h + rise,
+            z +
+              shift +
+              (quadrant === 0 ? -1 : 1) * (l + Math.min(0.049, l * 0.086)),
+          ];
+        return [
+          x + (quadrant === 1 ? -1 : 1) * (w + Math.min(0.022, w * 0.046)),
+          y + h,
+          z + shift,
+        ];
+      }
+      const theta = (quadrant + (i % 5) / 3) * Math.PI * 0.5;
       return [
         x +
           (quadrant === 0 || quadrant === 3 ? w - r : r - w) +
@@ -43,8 +62,13 @@ export function car(
   );
   const top = ring(suv ? 0.97 : 0.875, 0.735, suv ? 1.57 : 1.06, 0.294, -0.198);
   skin(
-    [waist, ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.256, -0.038), top],
-    glass,
+    [
+      waist,
+      ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.295, -0.038),
+      ring(suv ? 0.716 : 0.642, 0.815, suv ? 1.793 : 1.36, 0.334, -0.124),
+      top,
+    ],
+    0x182936 + (body % 5) * 0x09100c,
     m.windshield,
   );
   const crown = suv ? 1.086 : 0.988;
@@ -60,7 +84,7 @@ export function car(
     m.clearcoat,
   );
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
-  plate(x, 2.927, z, 1.91, 0.011, 4.44, 0x27292a);
+
   if (suv && body % 3 !== 0)
     plate(
       x,
@@ -74,17 +98,9 @@ export function car(
     );
   plate(x, y - 0.017, z + 2.321, 1.42, 0.25, 0.09, black);
   for (let i = 0; i < 3; i++)
-    plate(
-      x,
-      y - 0.116 + i * 0.061,
-      z + 2.37,
-      1.14,
-      0.018,
-      0.012,
-      0x878c89,
-    );
+    plate(x, y - 0.116 + i * 0.061, z + 2.37, 1.14, 0.018, 0.012, 0x878c89);
   for (const side of [-1, 1]) {
-    if (suv) {
+    if (suv && body % 4 !== 0) {
       for (const j of [-1, 1])
         plate(
           x + side * 0.559,
@@ -114,15 +130,7 @@ export function car(
       0.31,
       0.086,
     );
-    plate(
-      x + side * 0.656,
-      y + 0.104,
-      z - 2.371,
-      0.255,
-      0.023,
-      0.01,
-      0xead4ac,
-    );
+    plate(x + side * 0.656, y + 0.104, z - 2.371, 0.255, 0.023, 0.01, 0xead4ac);
     const sx = side * 0.84;
     const pillar = suv ? 1.52 : 1.04;
     rod(
@@ -201,6 +209,10 @@ export function car(
   }
   plate(x, y + 0.052, z - 2.357, 0.363, 0.147, 0.028, rail);
   plate(x, y - 0.176, z - 2.289, 1.53, 0.114, 0.102, dark);
+  if (!suv) {
+    plate(x, y + 0.27, z - 2.08, 1.04, 0.053, 0.094, body, m.clearcoat);
+    plate(x, y + 0.359, z - 1.66, 0.42, 0.042, 0.048, 0xab392b);
+  }
   if (suv) {
     plate(x, y + crown - 0.082, z - 1.785, 1.4, 0.065, 0.17, body, m.clearcoat);
     plate(x, y + crown - 0.102, z - 1.876, 0.51, 0.032, 0.023, 0x81221e);
@@ -213,6 +225,20 @@ export function car(
   }
   plate(x, y - 0.21, z + 2.33, 1.79, 0.13, 0.08, dark);
   plate(x, y + 0.029, z + 2.39, 0.48, 0.22, 0.052, rail);
+  // Fit compact cars into the same lane. Scale the entire assembly
+  // around the pavement so that mirrors, tires and lights stay attached.
+  const size = Math.abs(Math.sin(x * 19 + z * 3.47));
+  const length = suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
+  const width = 0.91 + 0.09 * size;
+  const height = 0.9 + 0.115 * size;
+  for (let i = first; i < vertices.length; i += 10) {
+    vertices[i] = x + (vertices[i]! - x) * width;
+    vertices[i + 1] = 2.92 + (vertices[i + 1]! - 2.92) * height;
+    vertices[i + 2] = z + (vertices[i + 2]! - z) * length;
+    vertices[i + 3] = vertices[i + 3]! / width;
+    vertices[i + 4] = vertices[i + 4]! / height;
+    vertices[i + 5] = vertices[i + 5]! / length;
+  }
 }
 
 // One queue is repeated at selected holding lanes with an instance offset.

@@ -15,6 +15,7 @@ layout(location=0) in vec3 center;
 layout(location=1) in vec3 size;
 layout(location=2) in vec3 paint;
 layout(location=3) in vec3 shape;
+layout(location=4) in vec2 foundation;
 out vec3 pigment;
 flat out vec3 facade;
 flat out vec2 wall;
@@ -42,7 +43,7 @@ void main(){
    p.xz=mat2(c,s,-s,c)*(p.xz+vec2(radius,shape.z));
  }else if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
  else p.xz=mat2(c,s,-s,c)*p.xz;
- float y=max(0.,elevation(center.xz,shore(center.xz)));
+ float y=max(0.,elevation(foundation,shore(foundation)));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
@@ -104,6 +105,8 @@ void main(){
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  vec2 grid=detail.xy/vec2(2.+facade.x*1.8,3.35+facade.x*.42);
+ bool cottage=world.x>800.&&world.x<12500.;
+ if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
  bool concourse=detail.z>1.5;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  vec2 cell=fract(grid);
@@ -113,6 +116,10 @@ void main(){
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
  float variation=n(floor(grid)+facade.x*87.);
+ if(cottage){
+   pane*=smoothstep(.19,.38,variation);
+   c*=.77+.23*smoothstep(.0,.15,fract(detail.y*3.));
+ }
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
  vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
  float exposure=smoothstep(.01,.27,ray.y+.07*facade.x);
@@ -162,7 +169,7 @@ export function city(
 ) {
   const use = device.program(vertex, fragment);
   const depth = device.program(vertex, depthOnly);
-  const { add, data } = boxes(),
+  const { add, anchored, data } = boxes(),
     rand = random(417);
   for (const [x, z, w, d, h, pier, angle] of blocks) {
     if (pier && x < 300 && z < 120 && x > 0) {
@@ -193,8 +200,9 @@ export function city(
     if (x === 20746 && z === -6505) continue;
     if (x === 21335 && z === -4899) continue;
     const home = x > 800 && x < 12500;
-    const height =
-      h || (home ? 4 + rand() * 5.8 : 6 + rand() * Math.min(27, w * 0.55));
+    const height = home
+      ? Math.min(8.9, h || 3.3 + rand() * 4.72)
+      : h || 6 + rand() * Math.min(27, w * 0.55);
     const palette = home
       ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
       : [0xa4afb3, 0x8f9598, 0xc2b29c, 0x8a7470, 0xb7b9b3];
@@ -217,10 +225,107 @@ export function city(
       home ? (x % 3 ? -0.99 : 0.78) : 0,
     );
     if (home) {
+      const attach = anchored(x, z);
+      // A varied projecting bay beneath the eaves on wider homes.
+      if (width > 9 && depthSize > 6 && x % 3) {
+        const radius = width * 0.21 * Math.sign(Math.sin(z));
+        const a = x + Math.cos(angle) * radius,
+          b = z + Math.sin(angle) * radius;
+        attach(
+          a,
+          height * 0.34 - 1,
+          b,
+          width * 0.42,
+          height * 0.68 + 2,
+          depthSize + 3.1,
+          shade,
+          angle,
+          1,
+        );
+        attach(
+          a,
+          height * 0.68 + 0.66,
+          b,
+          width * 0.45,
+          1.42,
+          depthSize + 3.6,
+          0x494844,
+          angle,
+          0,
+          0.74,
+        );
+      } else if (width > 7 && Math.cos(x) > -0.35) {
+        const shift = width * 0.21;
+        attach(
+          x + shift * Math.cos(angle),
+          height * 0.49,
+          z + shift * Math.sin(angle),
+          width * 0.32,
+          height + 1,
+          depthSize * 1.19,
+          shade,
+          angle,
+          1,
+        );
+        attach(
+          x + shift * Math.cos(angle),
+          height + 1.56,
+          z + shift * Math.sin(angle),
+          depthSize * 1.23,
+          3.4,
+          width * 0.36,
+          0x484745,
+          angle + Math.PI / 2,
+          0,
+          -0.99,
+        );
+      }
+      if (width > 6 && depthSize > 5 && z % 3) {
+        const extent = depthSize * 0.5 + 0.84;
+        const level = height > 6 ? 2.87 : 1.14;
+        for (const edge of [-1, 1]) {
+          const dx = -Math.sin(angle) * edge,
+            dz = Math.cos(angle) * edge;
+          attach(
+            x + dx * extent,
+            level,
+            z + dz * extent,
+            width * 0.84,
+            0.33,
+            2.18,
+            0x706355,
+            angle,
+          );
+          attach(
+            x + dx * (extent + 1),
+            level + 0.94,
+            z + dz * (extent + 1),
+            width * 0.84,
+            0.14,
+            0.14,
+            0x978f80,
+            angle,
+          );
+          for (const post of [-0.39, 0, 0.39]) {
+            const u = x + dx * (extent + 1) + Math.cos(angle) * post * width;
+            const v = z + dz * (extent + 1) + Math.sin(angle) * post * width;
+            attach(
+              u,
+              level * 0.5 - 10,
+              v,
+              0.18,
+              level + 22,
+              0.18,
+              0x5f5547,
+              angle,
+            );
+          }
+        }
+      }
       const tx = x + Math.cos(angle) * w * 0.27,
         tz = z + Math.sin(angle) * w * 0.27;
-      add(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
-      add(
+      attach(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
+      attach(
         x,
         height - 0.38,
         z,
@@ -244,32 +349,6 @@ export function city(
           angle,
         );
       }
-    }
-    if (home) {
-      const shift = width * 0.21;
-      add(
-        x + shift * Math.cos(angle),
-        height * 0.49,
-        z + shift * Math.sin(angle),
-        width * 0.32,
-        height + 1,
-        depthSize * 1.19,
-        shade,
-        angle,
-        1,
-      );
-      add(
-        x + shift * Math.cos(angle),
-        height + 1.56,
-        z + shift * Math.sin(angle),
-        depthSize * 1.23,
-        3.4,
-        width * 0.36,
-        0x484745,
-        angle + Math.PI / 2,
-        0,
-        -0.99,
-      );
     }
     if (height > 48) {
       for (let j = 1; j * 14 < height; j++)
