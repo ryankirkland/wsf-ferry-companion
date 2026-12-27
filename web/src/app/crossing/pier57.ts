@@ -215,6 +215,15 @@ export function serviceFloat(add: Add) {
   }
   for (const x of [21305.3, 21307.7])
     add(x, 1.11, -4876.8, 0.42, 4.38, 0.42, wood);
+  add(21294.5, 0.66, -4876.36, 1.65, 0.52, 1.02, iron);
+  // A dark lifting frame straddles the lower end of the gangway.
+  // Both posts sit on the float, outside the rails.
+  for (const z of [-4876.63, -4874.53]) {
+    add(21294.5, 3.25, z, 0.19, 4.78, 0.19, 0x2e3534);
+    add(21294.5, 1.12, z, 0.33, 0.5, 0.33, 0x50544e);
+  }
+  add(21294.5, 5.65, -4875.58, 0.27, 0.23, 2.42, 0x272c2d);
+  add(21294.5, 5.43, -4875.58, 0.43, 0.34, 0.49, 0x434d4e);
   const span = 11,
     rise = 2.43,
     a = Math.atan2(rise, span);

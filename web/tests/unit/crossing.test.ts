@@ -1029,6 +1029,10 @@ test("mapped Pier 56 walks have a shared datum and submerged supports", () => {
     for (let j = 0; j < data.length; j += 14) {
       expect(data.slice(j + 12, j + 14)).toEqual([20700, -4500]);
       if (j === 0) continue;
+      const dx = data[j]! - x,
+        dz = data[j + 2]! - z;
+      const offset = dz * Math.cos(a) - dx * Math.sin(a);
+      if (x === 21391 && offset > 1.9) continue;
       expect(data[j + 1]! - data[j + 4]! / 2).toBeLessThan(0);
       expect(data[j + 1]! + data[j + 4]! / 2).toBeGreaterThanOrEqual(
         data[1]! - data[4]! / 2,
@@ -1039,6 +1043,32 @@ test("mapped Pier 56 walks have a shared datum and submerged supports", () => {
     }
   }
   expect(count).toBe(3);
+});
+
+test("Pier 56 keeps the south promenade clear inside its angled railing", () => {
+  const yard = boxes();
+  seattle(yard);
+  const [x, z, w, d, , , a] = geography.blocks.find(
+    (b) => b[0] === 21391 && b[1] === -4812,
+  )! as [number, number, number, number, number, number, number];
+  pier56Walk(yard, x, z, w, d, a);
+  const { data } = yard;
+  let posts = 0;
+  for (let j = 0; j < data.length; j += 14) {
+    const dx = data[j]! - x,
+      dz = data[j + 2]! - z;
+    const u = dx * Math.cos(a) + dz * Math.sin(a);
+    const v = dz * Math.cos(a) - dx * Math.sin(a);
+    const y = data[j + 1]!,
+      h = data[j + 4]!;
+    if (y + h / 2 < 3.3 || y - h / 2 > 5.32 || Math.abs(u) > w / 2 - 0.45)
+      continue;
+    if (v > 0 && v < d / 2 + 0.65) {
+      expect(v - data[j + 5]! * 0.5).toBeGreaterThan(d / 2 - 0.24);
+      posts++;
+    }
+  }
+  expect(posts).toBeGreaterThan(30);
 });
 
 test("Kitsap carries both nameboards against the bridge fascia below the wipers", () => {

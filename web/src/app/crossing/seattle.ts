@@ -1,3 +1,4 @@
+import { pier56, southRail } from "./pier56";
 import { fireStation } from "./fireStation";
 import { dockFrontage } from "./dockFrontage";
 import { lumenField } from "./lumen";
@@ -43,36 +44,18 @@ export function seattle(district: District) {
   }
   // Pilings, decks, bays and gabled sheds south of the Great Wheel.
   const add = anchored(20700, -4500);
+  pier56(add);
   for (const [x, z, w, d, paint] of [
-    [21378, -4831, 125, 32, 0xb1815f],
     [21449, -4758, 70, 27, 0x905141],
     [21475, -4685, 121, 48, 0xd4c4a5],
     [21218, -5049, 147, 22, 0x38464b],
   ] as const) {
-    const trim =
-      z === -4831
-        ? 0xe3b452
-        : z === -4758
-          ? 0xf3e1bd
-          : z === -4685
-            ? 0xc6d2c7
-            : 0xadccc5;
-    const awning =
-      z === -4831
-        ? 0xb1442a
-        : z === -4758
-          ? 0x225869
-          : z === -4685
-            ? 0x316044
-            : 0x577785;
+    const trim = z === -4758 ? 0xf3e1bd : z === -4685 ? 0xc6d2c7 : 0xadccc5;
+    const awning = z === -4758 ? 0x225869 : z === -4685 ? 0x316044 : 0x577785;
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
     // Pier 54's north wall steps down into the low glazed annex.
     const setback = z === -4685 ? 6 : 0;
-    // Recess the solid backing behind the glazed bays. At a long
-    // distance the depth buffer can otherwise resolve both surfaces
-    // to the same value, especially along the side of Pier 56.
-    const recess = z === -4831 ? 0.86 : 0;
-    add(x, 7.36, z + setback * 0.5, w, 8.36, d - setback - 2 * recess, paint);
+    add(x, 7.36, z + setback * 0.5, w, 8.36, d - setback, paint);
     // Recessed timber bays and projecting canopies on the overwater sheds.
     const count = Math.floor(w / (d > 40 ? 9.3 : 6.9)),
       bay = w / count;
@@ -83,38 +66,13 @@ export function seattle(district: District) {
         if (setback && sign < 0) continue;
         const door = (i + count) % 5 === 0;
         const size = bay * (door ? 0.76 : 0.84);
-        if (recess) {
-          const back = face - sign * recess * 0.5;
-          const jamb = 0.5 * (bay - size);
-          for (const side of [-1, 1])
-            add(
-              u + side * (bay - jamb) * 0.5,
-              7.36,
-              back,
-              jamb,
-              8.36,
-              recess + 0.015,
-              paint,
-            );
-          if (!door) add(u, 3.86, back, size, 1.33, recess + 0.015, paint);
-          const head = door ? 8.61 : 8.155;
-          add(
-            u,
-            (head + 11.54) / 2,
-            back,
-            size,
-            11.54 - head,
-            recess + 0.015,
-            paint,
-          );
-        }
         add(
           u,
           door ? 5.93 : 6.34,
-          face + sign * (0.06 - recess * 0.5),
+          face + sign * 0.06,
           size,
           door ? 5.36 : 3.63,
-          0.17 + recess,
+          0.17,
           door ? 0x473f36 : 0x26383d,
         );
         add(u, 9.71, face + sign * 0.13, bay * 0.85, 1.29, 0.32, 0x435054);
@@ -161,17 +119,6 @@ export function seattle(district: District) {
             0.13,
             trim,
           );
-          if (z === -4831)
-            for (let stripe = -2; stripe <= 2; stripe++)
-              add(
-                u + stripe * bay * 0.2,
-                8.756,
-                face + sign * 1.25,
-                bay * 0.069,
-                0.041,
-                2.55,
-                0xffefcf,
-              );
         }
       }
     }
@@ -207,7 +154,7 @@ export function seattle(district: District) {
         if (j % 2 === 1) add(rim, 1, at, 0.96, 4.34, 0.96, 0x423931);
       }
       // Each remaining shed has one continuous ridge.
-      const pitch = d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
+      const pitch = d < 26 ? 2.7 : 4.4;
       const roof = z === -5049 ? 0x3a444c : d < 28 ? 0x645047 : 0x3f5055;
       const mid = z;
       add(x, 11.5 + pitch / 2, mid, w + 3, pitch, d + 1.1, roof, 0, 0, -0.98);
@@ -252,29 +199,7 @@ export function seattle(district: District) {
             );
           }
       }
-      if (z === -4831) {
-        // End the terrain cut under the landward end of Pier 56.
-        add(21412, 1.07, mid, 1.26, 4.19, 58.5, 0x47403b);
-        for (let j = -6; j <= 6; j++) {
-          add(21411.24, 1.05, mid + 4.6 * j, 0.66, 4.27, 0.72, 0x34302c);
-        }
-        for (let j = 0; j < 12; j++) {
-          const station = x - w / 2 + 1 + j * 8.16;
-          add(station, 1.92, mid, 1.14, 0.65, d + 7.6, 0x574e42);
-          for (const v of [-12, -4, 4, 12])
-            add(station, 0.42, mid + v, 0.87, 3.25, 0.87, 0x39342f);
-        }
-        // Raised clerestory with recessed lights and roof cap.
-        add(x, 17.81, mid, w * 0.7, 2.43, 4.91, 0x33434a);
-        add(x, 19.12, mid, w * 0.72, 0.42, 5.72, 0xc0c2b8);
-        for (let j = -10; j <= 10; j++)
-          add(x + j * 4.23, 18.22, mid, 0.22, 1.47, 5.06, trim);
-      }
-      for (
-        let j = 0;
-        z !== -5049 && z !== -4831 && j < Math.floor(w / 19);
-        j++
-      ) {
+      for (let j = 0; z !== -5049 && j < Math.floor(w / 19); j++) {
         const u = x - w / 2 + 9.5 + j * 19;
         add(u, 11.5 + pitch, mid, 5.7, 0.68, 1.25, 0x767d7d);
         add(u, 11.9 + pitch, mid, 6, 0.27, 1.53, 0xa6aba9);
@@ -652,6 +577,7 @@ export function pier56Walk(
     return false;
   const add = anchored(20700, -4500);
   add(x, 2.83, z, w, 0.78, d, 0x796958, angle);
+  if (x === 21391) southRail(add, x, z, w, d, angle);
   const spans = Math.ceil(w / 8);
   for (let i = 0; i <= spans; i++) {
     const u = (i / spans - 0.5) * (w - 1.5);
