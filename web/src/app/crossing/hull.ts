@@ -127,6 +127,13 @@ ${skyAccess}
 ${glazing}
 ${watch}
 out vec4 color;
+float ferryMark(vec2 uv,float row){
+ // Fade the unused atlas margin before coarse mip levels can
+ // sample the adjacent row. Use continuous UVs for derivatives.
+ vec2 pos=vec2(.5+uv.x,(9.5+row-uv.y)/12.);
+ float ink=1.-texture(lettering,pos).r;
+ return ink*(1.-smoothstep(.36,.49,max(abs(uv.x),abs(uv.y))));
+}
 void main(){
  if(world.y<-.2||opening())discard;
  vec3 p=localPoint;
@@ -162,7 +169,7 @@ void main(){
  }else if(material==${surface.port}){
     float u=.5+(z-44.5)*sign(p.x*p.z)/4.6;
     float v=(2.71-y)/.65;
-    float ink=texture(lettering,vec2(u,(v+2.)/3.)).r;
+    float ink=texture(lettering,vec2(u,(v+2.)/4.)).r;
     c=mix(vec3(.94,.928,.87),c,ink);
  }else if(material==${surface.apron}){
    float track=abs(mod(x+1.32,2.64)-1.32);
@@ -210,7 +217,7 @@ void main(){
    bool side=material==${surface.operator};
    float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/2.74);
    float v=side?(y-8.37)/.78:(y-14.31)/.47;
-   float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
+   float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/4.)).r;
    if(!side){
      float grain=n(vec2(p.x*2.2,y*71.));
      c*=.89+.22*grain;
@@ -530,6 +537,33 @@ if(z>48.62&&z<49.2&&y>2.94){
    c+=vec3(.153,.142,.109)*pow(halfAngle,15.)*lit;
    halfAngle*=.88;
  }
+ // The passenger catamaran has a fixed berth. Undo its local-to-quay
+ // transform for deck cover, painted lettering and reflected light.
+ if(parked==3&&world.x<300.){
+   vec2 axis=vec2(cos(-2.159),sin(-2.159));
+   vec2 delta=world.xz-vec2(145.,37.);
+   float u=dot(delta,vec2(-axis.y,axis.x))+28.;
+   float v=-dot(delta,axis)-24.;
+   if(abs(u)<4.31&&abs(v)<11.1){
+     if(y<2.23){
+       float tunnel=1.-smoothstep(2.28,3.32,abs(u));
+       c*=1.-tunnel*(.67-.32*smoothstep(7.,10.4,v));
+     }
+     if(material==${surface.tinted}){
+       vec3 ray=reflect(-view,normal);
+       float light=smoothstep(-.34,.18,ray.y);
+       float bay=n(vec2(u*.27+v*.48,y*.18));
+       c=mix(c,vec3(.39,.48,.53),light*(.14+.31*bay));
+       c*=.54+.36*bay+.28*smoothstep(-.14,.06,ray.y);
+     }
+     if(v>2.7&&v<3.76&&abs(u)<2.1)
+       c=mix(c,vec3(.94,.92,.84),ferryMark(vec2(u/5.32,(y-4.91)/.43),0.));
+     if(v>5.4&&abs(u)>3.42)
+       c=mix(c,vec3(.83,.86,.83),ferryMark(vec2((8.57-v)*sign(u)/4.48,(y-2.03)/.28),1.));
+     if(abs(u)>3.77&&v<4.3)
+       c=mix(c,(1.4-v)*sign(u)<-.48?vec3(.075,.22,.33):vec3(.73,.253,.106),ferryMark(vec2((1.4-v)*sign(u)/6.4,(y-2.64)/.46),2.));
+   }
+ }
  float spec=pow(halfAngle,44.)*(material==${surface.commuter}?.07:1.);
  c+=vec3(.32,.27,.2)*spec*lit;
  // Preserve plating contrast on sunlit white paint above the display knee.
@@ -542,11 +576,11 @@ if(z>48.62&&z<49.2&&y>2.94){
 function markings(gl: WebGL2RenderingContext, device: Gpu) {
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
-  canvas.height = 1152;
+  canvas.height = 1536;
   const ctx = canvas.getContext("2d")!;
   ctx.scale(2, 2);
   ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, 1024, 576);
+  ctx.fillRect(0, 0, 1024, 768);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "black";
@@ -561,6 +595,10 @@ function markings(gl: WebGL2RenderingContext, device: Gpu) {
   ctx.fillText("K I T S A P", 512, 442, 784);
   ctx.font = "bold 61px sans-serif";
   ctx.fillText("SEATTLE WA", 512, 537);
+  ctx.font = "bold 54px sans-serif";
+  ctx.fillText("Kitsap Transit", 512, 609);
+  ctx.fillText("RICH PASSAGE 1", 512, 673);
+  ctx.fillText("Kitsap Fast Ferries", 512, 737);
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, texture);

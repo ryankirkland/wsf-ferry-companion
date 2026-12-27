@@ -8,12 +8,19 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  vec2 slope=vec2(dot(sight.xz,tangent),sight.y)/cosine;
  vec2 entry=vec2(dot(pos.xz,tangent),y+.5*height);
  bool east=pos.x>20000.;
+ bool floatHall=!east&&height<4.2;
  float span=east?5.77:5.8;
  vec2 rear=entry+slope*(east?14.:5.9);
  float gap=abs(fract(rear.x/1.45)-.5);
  float daylight=(1.-smoothstep(.435,.49,gap))*smoothstep(.36,.68,rear.y)*
    (1.-smoothstep(height-.65,height-.38,rear.y));
  vec3 room=mix(vec3(.31,.285,.231),vec3(1.07,1.12,1.08),daylight);
+ if(floatHall){
+   float outside=n(vec2(rear.x*.24,rear.y*.42));
+   vec3 shore=mix(vec3(.225,.309,.322),vec3(.78,.86,.88),
+      smoothstep(1.34,2.4,rear.y+.59*outside));
+   room=mix(vec3(.187,.19,.174),shore*(.72+.38*outside),daylight);
+ }
  // Warm overhead baffles and recessed linear lights.
  if(slope.y>.01){
    float depth=(height-entry.y)/slope.y;
@@ -36,6 +43,10 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  // Rows of benches with breaks at the adjoining passenger gates.
  vec2 seat=entry+2.71*slope;
  float bench=step(.18,fract(seat.x/7.))*step(0.,seat.y)*(1.-smoothstep(.81,.93,seat.y));
+ if(floatHall){
+   float gap=smoothstep(.023,.07,abs(fract(seat.x*1.54)-.5));
+   bench*=gap*smoothstep(.32,.44,seat.y);
+ }
  room=mix(room,vec3(.074,.121,.14),bench);
  for(int i=0;i<2;i++){
    vec2 person=entry+(i==0?3.62:1.56)*slope;
@@ -48,7 +59,31 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float d=min(length(vec2(x+lean,person.y-head))-.124,
      length(vec2(x*.76,max(0.,abs(person.y-head+.56)-.26)))-.18);
    float figure=(1.-smoothstep(-.025,.047,d))*step(i==0?.48:.73,seed)*step(.16,fract(id*.071));
-   room=mix(room,mix(vec3(.053,.078,.087),vec3(.53,.24,.11),step(.92,seed)),figure);
+   if(floatHall){
+     // A seated row behind the bench and a few standing travelers
+     // between the bench and glass. Split legs below the coat hem.
+     float h=(i==0?1.04:1.49)+.24*pose;
+     float dy=h-person.y;
+     x+=lean*clamp(1.-dy,0.,1.);
+     float face=length(vec2(x*1.16,dy))-.119;
+     float coat=length(vec2(x,max(0.,abs(dy-.47)-.194)))-.18;
+     float heel=h-.074;
+     float leg=length(vec2(abs(x)-.099,dy-clamp(dy,.72,heel)))-.074;
+     float sleeve=length(vec2(abs(x)-.19-.047*pose,max(0.,abs(dy-.48)-.16)))-.061;
+     float outline=min(min(face,coat),min(leg,sleeve));
+     float alpha=(1.-smoothstep(-.017,.034,outline))*step(i==0?.57:.84,seed);
+     vec3 jacket=mix(vec3(.081,.12,.14),vec3(.48,.31,.2),smoothstep(.73,.93,pose));
+     vec3 personColor=mix(jacket,vec3(.46,.325,.235),1.-smoothstep(-.045,.018,face));
+     room=mix(room,personColor,alpha*(i==0?.64:.81));
+   }else room=mix(room,mix(vec3(.053,.078,.087),vec3(.53,.24,.11),step(.92,seed)),figure);
+ }
+ if(floatHall){
+   vec3 ray=reflect(sight,vec3(wall.x,0.,wall.y));
+   float level=smoothstep(-.16,.12,ray.y+.11*n(ray.xz*16.));
+   float bay=n(vec2(floor(entry.x/1.4425)+.5,41.5));
+   vec3 reflected=mix(vec3(.12,.24,.29),sky+.14,level);
+   float cover=smoothstep(.0,.83,height-entry.y);
+   return mix(room*(.85+.22*shade),reflected,.23+.16*bay+.33*(1.-cosine))*(.62+.38*cover);
  }
  if(!east)room+=vec3(.14,.113,.07)*(.46+.54*daylight);
  float fresnel=.15+.68*pow(1.-cosine,3.);

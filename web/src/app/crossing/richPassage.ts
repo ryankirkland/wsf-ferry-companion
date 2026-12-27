@@ -1,3 +1,4 @@
+import { fastBow } from "./fastBow";
 import { surface, type shipyard } from "./shipyard";
 type Yard = ReturnType<typeof shipyard>;
 type Point = [number, number, number];
@@ -17,21 +18,34 @@ export function richPassage(yard: Yard) {
   loft(
     [
       [-10.82, 4.13, 1.57, 2.27],
-      [6.8, 4.13, 1.57, 2.27],
-      [9.55, 4.08, 1.61, 2.39],
-      [10.37, 4.01, 1.91, 2.47],
+      [4.4, 4.12, 1.76, 2.27],
+      [6.8, 3.98, 1.96, 2.27],
+      [9.55, 3.86, 2.16, 2.39],
+      [10.37, 3.59, 2.24, 2.47],
     ],
     white,
     0.19,
   );
+  fastBow(yard);
   passengerCabin(yard);
+  const railX = (z: number) => (z < 0 ? 4 : 3.96 - 0.089 * (z - 5.35));
   for (const sign of [-1, 1]) {
     rod([sign * 3.74, 2.27, -9.03], [sign * 3.74, 4.43, -9.03], 0.077, white);
 
     // Rail returns stop short of the boarding gate on the float side.
     for (const h of [2.76, 3.28]) {
-      rod([sign * 4, h, 5.35], [sign * 4, h + 0.13, 10.12], 0.035, white);
-      rod([sign * 4, h + 0.13, 10.12], [0, h + 0.13, 10.12], 0.035, white);
+      rod(
+        [sign * railX(5.35), h, 5.35],
+        [sign * railX(10.12), h + 0.13, 10.12],
+        0.035,
+        white,
+      );
+      rod(
+        [sign * railX(10.12), h + 0.13, 10.12],
+        [0, h + 0.13, 10.12],
+        0.035,
+        white,
+      );
       rod([sign * 4, h, -10.61], [0, h, -10.61], 0.035, white);
       rod(
         [sign * 4, h, -10.61],
@@ -42,8 +56,8 @@ export function richPassage(yard: Yard) {
     }
     for (const z of [-10.61, -10.06, -7.31, 5.35, 6.6, 7.84, 8.98, 10.12])
       rod(
-        [sign * 4, z > 8 ? 2.36 : 2.27, z],
-        [sign * 4, 3.28 + Math.max(0, z - 5.35) * 0.028, z],
+        [sign * railX(z), z > 8 ? 2.33 : 2.27, z],
+        [sign * railX(z), 3.28 + Math.max(0, z - 5.35) * 0.028, z],
         0.04,
         white,
       );
@@ -93,8 +107,18 @@ export function richPassage(yard: Yard) {
     -0.41,
   );
   plate(0, 6.2, -0.25, 4.62, 0.17, 4.67, orange);
+  const gasket = 0x1c2528;
+  // The visor and thick gaskets surround four raked wheelhouse panes.
+  plate(0, 6.126, 1.835, 4.15, 0.109, 0.42, gasket);
+  plate(0, 5.28, 2.764, 4.19, 0.096, 0.15, gasket);
   for (let i = -2; i <= 2; i++)
-    rod([i * 0.83, 5.26, 2.78], [i * 0.8, 6.15, 1.76], 0.047, orange);
+    rod([i * 1.035, 5.26, 2.78], [i * 0.99, 6.15, 1.76], 0.055, gasket);
+  for (const k of [-1.5, -0.5, 0.5, 1.5]) {
+    const x = k * 1.02;
+    rod([x - 0.14, 5.305, 2.78], [x + 0.151, 5.87, 2.116], 0.022, gasket);
+    rod([x + 0.15, 5.426, 2.63], [x + 0.15, 6.046, 1.916], 0.026, gasket);
+    rod([x - 0.14, 5.305, 2.735], [x - 0.14, 5.305, 2.79], 0.057, gasket);
+  }
   for (const sign of [-1, 1]) {
     for (let j = 0; j <= 4; j++)
       rod(
@@ -171,13 +195,18 @@ function demiHull({ loft, quad, vertices }: Yard, side: number) {
     function edge(t: number, k: number): Point {
       const z = z0 + (z1 - z0) * t;
       const band = Math.sin(0.351 * z - 0.76);
+      const bow = Math.max(0, Math.min(1, (z - 4.15) / 3.7));
+      const sweep = bow * bow * (3 - 2 * bow);
       const heights = [
         -0.64,
         0.59 + 0.33 * band,
         0.73 + 0.31 * band,
         1.09 + 0.34 * band,
         1.27 + 0.38 * band,
-        1.62 + 0.33 * band,
+        Math.min(
+          h0 + (h1 - h0) * t - 0.046,
+          1.62 + 0.33 * band + sweep * (0.71 - 0.27 * band),
+        ),
         h0 + (h1 - h0) * t,
       ];
       return [side * (3.24 + w0 + (w1 - w0) * t + 0.016), heights[k]!, z];

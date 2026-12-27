@@ -647,7 +647,7 @@ test("the Edgewater roof covers both outer ways and the diagonal frontage", () =
   expect(area).toBeCloseTo(4173);
 });
 
-test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", () => {
+test("Bremerton fast ferry has raked twin bows, suspended center bow and two open tunnels", () => {
   const yard = shipyard();
   richPassage(yard);
   const v = yard.vertices;
@@ -656,7 +656,8 @@ test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", ()
     s = Math.sin(-2.159);
   let top = -Infinity,
     water = -Infinity,
-    stern = Infinity;
+    stern = Infinity,
+    center = Infinity;
   for (let i = 0; i < v.length; i += 10) {
     const x = v[i]! - 145,
       z = v[i + 2]! - 37,
@@ -666,11 +667,15 @@ test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", ()
     stern = Math.min(stern, along);
     top = Math.max(top, along);
     if (y < 0.1) water = Math.max(water, along);
-    if (y < 1.5 && Math.abs(across) < 2)
-      throw Error("Blocked catamaran tunnel");
+    if (y < 1.5 && Math.abs(across) < 2) {
+      if (Math.abs(across) > 0.74 || along < 4.3 || along > 10.36)
+        throw Error("Blocked catamaran tunnel");
+      center = Math.min(center, y);
+    }
     if (y > 2.32 && y < 4.27 && across > 3.88 && Math.abs(along + 8.65) < 1.1)
       throw Error("Blocked gate");
   }
+  expect(center).toBeCloseTo(0.48);
   expect(top - stern).toBeCloseTo(21.95, 1);
   expect(top - water).toBeGreaterThan(1.25);
 });
@@ -898,7 +903,7 @@ test("Harborside trees clear all five fountain basins and stand on raised beds",
     mesh: number[] = [],
     plants: number[] = [];
   fountainPark(district, mesh, plants);
-  expect(plants.length).toBe(27 * 4 * 4);
+  expect(plants.length).toBe((27 * 4 + 5 * 3) * 4);
   const sculptures = new Set<number>();
   for (let j = 0; j < mesh.length; j += 14)
     if (mesh[j + 9] === 8) sculptures.add(mesh[j + 8]!);
