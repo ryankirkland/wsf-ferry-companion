@@ -418,6 +418,17 @@ void main(){
    vec2 shift=vec2(tangentSign*dot(view.xz,vec2(wall.y,-wall.x)),view.y)*depth;
    vec2 back=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5-shift));
    float head=1.-smoothstep(.0,.21,1.-frame.y-cell.y);
+   if(historic&&world.y>=8.1){
+     vec2 inset=cell-shift;
+     float suite=n(floor(office/vec2(2.,1.))+.5);
+     float blind=smoothstep(.63,.74,suite)*smoothstep(.24,.44,inset.y+.42*(variation-.5));
+     glass=mix(glass,vec3(.59,.56,.49),blind*.71);
+     float rail=1.-smoothstep(.01,.038+aa.y,abs(inset.y-.54));
+     float bar=1.-smoothstep(.01,.033+aa.x,abs(inset.x-.5));
+     float sash=max(rail,bar*step(.47,suite));
+     glass=mix(glass,vec3(.105,.095,.084)+.28*floorLight,
+               sash*.77*(1.-smoothstep(.07,.21,max(aa.x,aa.y))));
+   }
    glass=mix(c*.39,glass*(.93-.41*head),back.x*back.y);
  }
  if(cottage){
@@ -820,6 +831,16 @@ export function city(
   aquarium(district, plantings);
   overlook(district, plantings);
   unionStreet(district, plantings);
+  // Street trees on the east sidewalk. Leave the bridge and marked
+  // crossings clear, and vary the crown sizes along each block.
+  for (const z of [
+    -4580, -4569, -4558, -4548, -4533, -4521, -4512, -4479, -4458, -4445, -4434,
+    -4420, -4409,
+  ]) {
+    const x = 21619.6 + 0.52 * Math.sin(z);
+    district.anchored(20700, -4500)(x, 3.53, z, 3.4, 0.32, 4.82, 0x554d40);
+    plantings.push(x, z, 3.69, 7.29 + 2.28 * Math.sin(z * 0.83));
+  }
   // Subpixel trunks vanish under alpha-tested canopy mipmaps. Keep the
   // connection to each elevated planter in the opaque geometry pass.
   const trunk = district.anchored(20700, -4500);

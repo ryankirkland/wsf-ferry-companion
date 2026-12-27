@@ -1,3 +1,4 @@
+import { dockFrontage } from "./dockFrontage";
 import { lumenField } from "./lumen";
 import { passengerPier } from "./pier50";
 import { waterfrontCourts } from "./western";
@@ -364,25 +365,7 @@ export function alaskanWay({ anchored }: District) {
     add(x, 11.72, -4495, 0.28, 4, 8.4, frame);
   }
   passengerPier(add);
-  // Frontage facing the dock. Vary setbacks, roof equipment and parapets.
-  for (const [x, z, h, w, d, paint] of [
-    [21646, -4457, 23, 32, 40, 0x916657],
-    [21649, -4419, 19, 38, 31, 0x996d55],
-    [21662, -4492, 36, 38, 27, 0xc4afa0],
-    [21657, -4531, 27, 31, 37, 0x677c87],
-    [21639, -4569, 18, 25, 25, 0x9a7161],
-    [21689, -4395, 16, 29, 44, 0x905a45],
-  ] as const) {
-    const block = anchored(x, z);
-    block(x, h * 0.5 - 1, z, w, h + 2, d, paint, 0, 1);
-    block(x, h + 0.45, z, w + 1, 0.89, d + 1, concrete);
-    block(x, h + 1.73, z, w * 0.44, 2.3, d * 0.55, 0x68696a);
-    block(x - w * 0.5, 3, z, 0.85, 5, d - 0.5, glass, 0, 2);
-    for (const y of [5.6, h - 1.6])
-      block(x - w * 0.5, y, z, 1.3, 0.54, d + 0.5, frame);
-    for (let j = -2; j <= 2; j++)
-      block(x - w * 0.5, h * 0.5, z + j * d * 0.232, 0.73, h, 0.63, paint);
-  }
+  dockFrontage(anchored);
   waterfrontTraffic(anchored);
   for (let i = 0; i < 22; i += 2) {
     const z = -4610 + i * 10.3;
