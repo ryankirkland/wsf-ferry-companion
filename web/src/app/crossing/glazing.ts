@@ -1,7 +1,9 @@
+import { salon } from "./salon";
 // Vessel space fixes the seals and interior fittings to each aperture.
 // Reflect the outside in world space so orbiting changes the view through
 // the glass without moving the cabin behind it.
 export const glazing = `
+${salon}
 vec3 cabin(vec3 p, vec3 view, vec3 normal){
  // The four sloping lights look into the dark launch recess. Their
  // normals face the sky, outside the vertical salon seal coordinates.
@@ -85,6 +87,7 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  vec4 sky=skyBank(r);
  env=mix(env,sky.rgb+(1.-sky.a)*vec3(.24,.428,.619),.79*smoothstep(.042,.25,r.y));
  float fresnel=.123+.79*pow(1.-incidence,4.);
+ float proximity=1.-smoothstep(7.,19.,length(world-eye));
  float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
  env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);
  // A mix of open blinds and occupied seats changes transmission
@@ -124,7 +127,20 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    c*=.65+.35*smoothstep(.0,.078,post);
    c+=vec3(.114,.154,.128)*smoothstep(.38,.91,pane)*(.48+.52*daylight);
  }
- if(!bridge){
+ if(bridge)c*=vec3(.83,.88,.91);
+ else{
+   float highSky=smoothstep(.09,.4,r.y);
+   c=mix(c,c*.84+vec3(.106,.121,.13)+.12*highSky,.64*(1.-proximity));
+   if(proximity>0.&&abs(p.z)>27.5){
+     vec3 room=throughSalon(p,view);
+     vec3 sheen=env+.08*residue;
+     vec3 close=mix(room,sheen,.17+.66*fresnel);
+     vec2 uv=vec2(u,v);
+     float dust=n(uv*384.)*.58+n(uv*719.)*.42;
+     float spots=smoothstep(.38,.78,n(uv*13.)*.6+n(uv*vec2(71.,9.))*.4);
+     close+=vec3(.069,.071,.06)*spots*smoothstep(.71,.89,dust);
+     c=mix(c,close,proximity);
+   }
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
    c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));
    // The lower lip catches the sky while the upper reveal casts
