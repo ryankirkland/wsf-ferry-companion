@@ -4,6 +4,7 @@
 // mates of the chosen departure - impossible trips are unselectable, not
 // an error state. Remembers your last-viewed run.
 
+import { googleEvent } from "@/lib/analytics/google";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTripMemory } from "@/components/nav/TripMemory";
@@ -49,7 +50,10 @@ export function PairPicker() {
   }, [from]);
 
   const go = () => {
-    if (to !== "") router.push(`/trip/${to}`);
+    if (Object.hasOwn(PAIRS, to)) {
+      googleEvent("search", { search_term: to });
+      router.push(`/trip/${to}`);
+    }
   };
 
   return (

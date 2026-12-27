@@ -394,3 +394,6 @@ the previous control. The list makes no extra feed request.
 ## Phone vessel details
 
 The vessel card scrolls within the space between the notice and bottom navigation. The name and close button stay pinned. Expanding Next sailings hides the drawing and capacity facts until collapse so the schedule has room even on short screens.
+
+After [GA4 permission](google-analytics.md), selecting a vessel reports its
+public fleet ID. Opening a vessel deep link does not count as a selection.

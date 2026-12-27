@@ -1,5 +1,6 @@
 "use client";
 
+import { googleEvent } from "@/lib/analytics/google";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
@@ -77,7 +78,10 @@ export default function Home() {
     return () => window.clearTimeout(t);
   }, []);
 
-  const onVesselClick = useCallback((id: number) => setSelectedId(id), []);
+  const onVesselClick = useCallback((id: number) => {
+    setSelectedId(id);
+    googleEvent("select_content", { content_type: "vessel", content_id: String(id) });
+  }, []);
   const selected = useMemo(
     () => fleet.snapshot?.vessels.find((v) => v.id === selectedId) ?? null,
     [fleet.snapshot, selectedId],

@@ -5,6 +5,7 @@
 // subscriptions against the JWT API. ?dep=&arr= prefills the picker
 // (pair pages link here with their own crossing).
 
+import { googleEvent } from "@/lib/analytics/google";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -114,7 +115,8 @@ function Manager({
 
   const add = async () => {
     const entry = PAIRS[slug];
-    if (!entry) return;
+    if (!entry || !Object.hasOwn(PAIRS, slug)) return;
+    googleEvent("alert_attempt", { ferry_route: slug });
     setBusy(true);
     setError(null);
     try {
@@ -124,6 +126,7 @@ function Manager({
         window_start: start,
         window_end: end,
       });
+      googleEvent("alert_subscribe", { ferry_route: slug });
       load();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not save - try again");
