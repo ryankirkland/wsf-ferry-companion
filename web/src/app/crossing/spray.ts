@@ -14,6 +14,29 @@ float randomValue(float seed){
  return n(vec2(mod(seed,256.),floor(seed/256.))+.5);
 }
 void main(){
+ // Park jets use IDs above the hull spray. Sample pressure at
+ // release so falling droplets continue when the pump slows down.
+ if(gl_VertexID>=10240){
+   int index=gl_VertexID-10240;
+   float i=float(index);
+   float head=float(index/1536);
+   float seed=randomValue(i);
+   float age=2.55*fract(time/2.55+randomValue(i+8192.));
+   float pressure=.5+.5*sin((time-age)*.89+head*1.38);
+   float speedUp=3.1+5.87*smoothstep(.06,.91,pressure);
+   float velocity=speedUp*(.72+.36*seed);
+   float dy=age*(velocity-4.905*age);
+   float a=randomValue(i+16384.)*6.2831853;
+   float radius=randomValue(i+24576.);
+   vec2 offset=vec2(cos(a),sin(a))*(.47*sqrt(radius)+age*(.24+radius*.51));
+   vec2 p=vec2(-52.-12.*head,42.+14.*head)+offset;
+   gl_Position=project(vec3(p.x,7.17+dy,p.y));
+   float size=(.21+.33*radius)*projectionScale/max(1.,gl_Position.w);
+   gl_PointSize=clamp(size,1.,25.);
+   streak=normalize(vec2(.33,9.81*age-velocity));
+   opacity=smoothstep(-3.78,-2.92,dy)*min(1.,size)*(.105+.23*seed);
+   return;
+ }
  float i=float(gl_VertexID);
  float seed=randomValue(i);
  float cycle=time*(1.32+seed*.91)+randomValue(i+10240.);
@@ -54,13 +77,14 @@ void main(){
 }`;
 export function spray(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(vertex, fragment);
-  return (apply: Apply, scale: number) => {
+  return (apply: Apply, scale: number, hull: boolean, park: boolean) => {
     const u = apply(use);
     gl.uniform1f(u.projectionScale!, scale);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArrays(gl.POINTS, 0, 10240);
+    if (hull) gl.drawArrays(gl.POINTS, 0, 10240);
+    if (park) gl.drawArrays(gl.POINTS, 10240, 5 * 1536);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };

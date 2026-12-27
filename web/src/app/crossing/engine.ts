@@ -214,7 +214,10 @@ export function engine(
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);
-        if (speed > 1 && scale >= 0.75) droplets(apply, h / (2 * fov));
+        const hullSpray = speed > 1 && scale >= 0.75;
+        const parkSpray = x < 1100;
+        if (hullSpray || parkSpray)
+          droplets(apply, h / (2 * fov), hullSpray, parkSpray);
         const grade = scale / density >= 0.75 && w * h >= 210000;
         if (grade || w !== outputWidth || h !== outputHeight)
           expose(w, h, grade);

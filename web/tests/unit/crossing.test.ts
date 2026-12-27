@@ -1,3 +1,4 @@
+import { fountainPark } from "@/app/crossing/fountainPark";
 import { lumenField } from "@/app/crossing/lumen";
 import { pier56Walk, seattle } from "@/app/crossing/seattle";
 import { pier58 } from "@/app/crossing/pier58";
@@ -851,5 +852,42 @@ test("Lumen Field arches sit on both bearings across the 720 foot span", () => {
     );
     for (let i = 2; i < points.length; i += 2)
       expect(points[i]).toBeLessThanOrEqual(points[i - 1]!);
+  }
+});
+
+test("Harborside trees clear all five fountain basins and stand on raised beds", () => {
+  const district = boxes(),
+    mesh: number[] = [],
+    plants: number[] = [];
+  fountainPark(district, mesh, plants);
+  expect(plants.length).toBe(27 * 4);
+  const sculptures = new Set<number>();
+  for (let j = 0; j < mesh.length; j += 14)
+    if (mesh[j + 9] === 8) sculptures.add(mesh[j + 8]!);
+  expect(sculptures).toEqual(new Set([0, 1, 2, 3, 4]));
+  const a = district.data;
+  for (let i = 0; i < plants.length; i += 4) {
+    const x = plants[i]!,
+      z = plants[i + 1]!,
+      root = plants[i + 2]!;
+    for (let k = 0; k < 5; k++)
+      expect(Math.hypot(x + 52 + 12 * k, z - 42 - 14 * k)).toBeGreaterThan(9);
+    const across = (14 * (x + 76) + 12 * (z - 70)) / Math.sqrt(340);
+    const along = (-12 * (x + 76) + 14 * (z - 70)) / Math.sqrt(340);
+    if (across > 0)
+      for (const station of [-2, 0, 2])
+        expect(Math.abs(along - station * Math.sqrt(340))).toBeGreaterThan(
+          1.91 + 5.58 / 2,
+        );
+    let supported = false;
+    for (let j = 0; j < a.length; j += 14) {
+      if (
+        a[j] === x &&
+        a[j + 2] === z &&
+        Math.abs(a[j + 1]! + 0.5 * a[j + 4]! - root) < 0.1
+      )
+        supported = true;
+    }
+    expect(supported).toBe(true);
   }
 });
