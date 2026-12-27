@@ -207,13 +207,14 @@ nothing and `DriveUpNote` says so (below).
 
 What the move preserved, changed, and dropped:
 
-- The three absence states above still print, in `DriveUpNote` under the list, along with the
-  as-of stamp, the staleness label, and what the number counts.
+- DriveUpNote explains missing readings and what the counts include.
+  The first available count carries the shared snapshot time. Every stale,
+  undated or terminal-cancelled reading keeps its own warning. Adjacent
+  departure rows share visual column headings while retaining accessible
+  labels per sailing.
 - It added a **fourth**: the terminal is reporting, and yet no visible card carries a count -
   every matching sailing struck, or nothing in the feed lining up with the day's departures.
-  `DriveUpNote` takes the count of cards that actually printed a number and says "none of the
-  sailings above are showing drive-up space" rather than stamping a reading time over a list
-  with no numbers on it. The section could not reach this state; the cards can.
+  `DriveUpNote` takes the count of cards that actually printed a number and says no counts are available yet. The section could not reach this state; the cards can.
 - A card already struck as cancelled carries no space count. The capacity feed's own
   `IsCancelled` can move before the schedule's adjustments do, so when it disagrees the card
   says **"Cancelled at the terminal"** - attributed, because it is a claim from a different
@@ -240,15 +241,21 @@ The vessel card's inline schedule (`VesselSchedule`) reuses `DepartureList` with
 it shows no drive-up numbers - deliberate: it answers "where is this boat going", not "can I get
 my car on".
 
-Reliability picks the rider's own departure out of the slot table by Sound-local `HH:MM` - the
-same key the contract uses - and leads with it. A degraded slot shows the hour bucket, marks
-itself `hour`, and a legend under the table explains the marker; the slot's own thin count stays
-visible so the reader can judge the evidence. Cancellations print a count rather than a rate
-until a week of tracking exists.
+The route page shows one on-time share with its sample, window and departure definition.
+If the recent window is empty, it labels the all-time fallback. Opening the native disclosure
+reveals delays and all departure times in one step. The rider's sailing appears once, highlighted
+first by Sound-local `HH:MM`. The `hour` marker explains pooled rates and sample sizes. For a
+highlighted pooled row, the caveat also gives the exact slot count. Seasonal figures cover all
+years. Cancellations show counts alone until a week of tracking exists and always explain the
+floor when reporting a count.
 
-**`/stats`** carries the system view: a bar per year since 2002 (every fifth year labeled, since
-25 labels do not fit a phone), a month grid, the most and least dependable routes, a per-boat
-table, and the coverage and cancellation caveats in full.
+**`/stats`** leads with recent system performance, a schedule directory link and the highest
+and lowest on-time routes with at least 100 departures. Only routes with a published slug
+link directly to a schedule. Native disclosures keep year history, seasonal patterns by month,
+vessels (200 or more recent sailings) and methodology below those actions. The annual chart
+labels every fifth year for narrow screens and explains its 50% baseline. If any rate reaches
+or falls below that baseline, the scale starts at zero. A table gives exact annual samples
+without requiring hover. Possible reporting gaps are flagged up front with dates in methodology.
 
 Vessel names are repaired for display by `wsf_core.vessel_names`: the history feed answers
 "WallaWalla", riders know the boat as "Walla Walla". The map comes from the live fleet dim, plus

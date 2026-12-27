@@ -1,16 +1,10 @@
 "use client";
 
-// The system view: 24 years of Puget Sound ferry departures, and what they
-// say. The job here is proportion - the headline number is the least
-// interesting thing on the page, because a single percentage over 3.5
-// million sailings hides the two stories that matter: this summer is worse
-// than the average, and time of year moves reliability more than anything
-// a rider controls.
-
+import { OnTimeSummary } from "./OnTimeSummary";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { makeStatsFetchers } from "@/lib/data/stats-data";
-import type { StatsSummary } from "@/lib/stats/types";
+import type { PairSuperlative, StatsSummary } from "@/lib/stats/types";
 import {
   formatDelay,
   formatPct,
@@ -46,199 +40,181 @@ export function StatsOverview() {
   }, [fetchers]);
 
   if (!settled) {
-    return <p className={styles.lede}>Loading the record…</p>;
+    return <p className={styles.lede}>Loading departures…</p>;
   }
   if (!doc) {
     return (
       <p className={styles.absent}>
-        The statistics could not be loaded right now. Nothing is being estimated in their place.
+        Departure statistics are unavailable right now.
       </p>
     );
   }
 
-  const sup = doc.superlatives;
-  const worstMonth = sup.roughest_month;
-  const years = doc.by_year.filter((y) => y.ontime_pct !== null);
-  const maxYearN = Math.max(...doc.by_year.map((y) => y.n), 1);
-  const vessels = [...doc.vessels]
+  const { most_punctual_pair: best, toughest_pair: worst } = doc.superlatives;
+  const vessels = doc.vessels
     .filter((v) => v.primary.n >= 200 && v.primary.ontime_pct !== null)
     .sort((a, b) => (b.primary.ontime_pct ?? 0) - (a.primary.ontime_pct ?? 0));
 
   return (
     <>
       <div className={overview.hero}>
-        <div>
-          <div
-            className={`${overview.heroPct} ${styles[onTimeBand(doc.system.primary.ontime_pct)]}`}
-          >
-            {formatPct(doc.system.primary.ontime_pct)}
-          </div>
-          <div className={overview.heroLabel}>
-            on time over the {doc.window.label}
-            <br />
-            <span className={overview.heroSub}>
-              {formatSampleSize(doc.system.primary.n)} · typical delay{" "}
-              {formatDelay(doc.system.primary.p50)}
-            </span>
-          </div>
-        </div>
-        <div className={overview.heroCompare}>
-          <div className={overview.heroComparePct}>
-            {formatPct(doc.system.all_time.ontime_pct)}
-          </div>
-          <div className={overview.heroSub}>
-            across all {formatSampleSize(doc.system.all_time.n)}
-            <br />
-            since {doc.coverage.since}
-          </div>
-        </div>
+        <OnTimeSummary
+          totals={doc.system}
+          label={doc.window.label}
+          minutes={doc.ontime_definition_min}
+        />
+        <p className={styles.foot}>
+          {doc.system.primary.p50 != null && (
+            <>Median delay {doc.system.primary.p50 < 1 ? "under 1 min" : formatDelay(doc.system.primary.p50)} · </>
+          )}
+          Through {doc.data_through}
+          {doc.coverage.thin_days.length > 0 && " · Possible gaps (see methodology)"}
+        </p>
       </div>
 
-      <p className={styles.lede}>
-        On time means leaving within {doc.ontime_definition_min} minutes of schedule. Every figure
-        below shows the sailings behind it; where there are too few to mean anything, it says so
-        instead of guessing.
-      </p>
-
-      <section className={styles.section}>
-        <h2 className={`display ${styles.sectionTitle}`}>Every year since {doc.coverage.since.slice(0, 4)}</h2>
-        {/* 25 labels do not fit a phone: every fifth year carries the
-            axis, and the caption below carries the range. */}
-        <div className={overview.yearChart} data-testid="year-chart">
-          {years.map((y) => (
-            <div key={y.year} className={overview.yearCol} title={`${y.year}: ${formatPct(y.ontime_pct)} of ${formatSampleSize(y.n)}`}>
-              <div className={overview.yearBarTrack}>
-                <div
-                  className={`${overview.yearBar} ${styles[onTimeBand(y.ontime_pct)]}`}
-                  style={{ height: `${((y.ontime_pct ?? 0) - 50) * 2}%` }}
-                />
-              </div>
-              <div className={overview.yearLabel}>
-                {y.year % 5 === 0 ? `'${String(y.year).slice(2)}` : "\u00a0"}
-              </div>
-            </div>
-          ))}
+      <section className={overview.routes}>
+        <div className={overview.routeHead}>
+          <h2 className={styles.sectionTitle}>Routes · {doc.window.label}</h2>
+          <Link href="/trip" className={overview.link}>Find your route →</Link>
         </div>
-        <p className={styles.foot}>
-          One bar per year, {doc.coverage.since.slice(0, 4)} to {doc.data_through.slice(0, 4)},
-          starting at 50%. Height is the share of departures within{" "}
-          {doc.ontime_definition_min} minutes of schedule; the thinnest year still holds{" "}
-          {Math.round(Math.min(...doc.by_year.map((y) => y.n)) / 1000)}k sailings, the fullest{" "}
-          {Math.round(maxYearN / 1000)}k.
-        </p>
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={`display ${styles.sectionTitle}`}>When the Sound runs late</h2>
-        <div className={overview.monthGrid} data-testid="month-grid">
-          {doc.by_month.map((m) => (
-            <div key={m.month} className={overview.month}>
-              <div className={styles.seasonName}>{MONTHS[m.month - 1]?.slice(0, 3)}</div>
-              <div className={`${styles.seasonPct} ${styles[onTimeBand(m.ontime_pct)]}`}>
-                {formatPct(m.ontime_pct)}
-              </div>
-            </div>
-          ))}
-        </div>
-        {worstMonth && (
-          <p className={styles.foot}>
-            {MONTHS[worstMonth.month - 1]} is the hardest month in the record at{" "}
-            {formatPct(worstMonth.ontime_pct)} across {formatSampleSize(worstMonth.n)}.
-          </p>
-        )}
-      </section>
-
-      <section className={styles.section}>
-        <h2 className={`display ${styles.sectionTitle}`}>Routes</h2>
         <div className={overview.cards}>
-          {sup.most_punctual_pair && (
-            <SuperlativeCard title="Most dependable" pair={sup.most_punctual_pair} window={doc.window.label} />
-          )}
-          {sup.toughest_pair && (
-            <SuperlativeCard title="Toughest" pair={sup.toughest_pair} window={doc.window.label} />
+          {best && <RouteCard title="Highest on-time rate" pair={best} />}
+          {worst && (worst.dep !== best?.dep || worst.arr !== best?.arr) && (
+            <RouteCard title="Lowest on-time rate" pair={worst} />
           )}
         </div>
       </section>
 
-      {vessels.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={`display ${styles.sectionTitle}`}>Boats</h2>
-          <p className={styles.lede}>
-            Over the {doc.window.label}, boats with at least 200 sailings.
-          </p>
-          <div className={styles.slots} data-testid="vessel-list">
-            {vessels.map((v) => (
-              <div key={v.vessel_name} className={styles.slotRow}>
-                <span className={styles.slotTime}>{v.vessel_name}</span>
-                <span className={`${styles.slotBar} ${styles[onTimeBand(v.primary.ontime_pct)]}`}>
-                  <span
-                    className={styles.slotBarFill}
-                    style={{ width: `${v.primary.ontime_pct ?? 0}%` }}
-                  />
-                </span>
-                <span className={`${styles.slotPct} ${styles[onTimeBand(v.primary.ontime_pct)]}`}>
-                  {formatPct(v.primary.ontime_pct)}
-                </span>
+      <div className={overview.breakdowns}>
+        <details>
+          <summary className={styles.summary}>On time by year</summary>
+          <YearHistory doc={doc} />
+        </details>
+        <details>
+          <summary className={styles.summary}>Seasonal trends by month</summary>
+          <p className={styles.lede}>All departures from {doc.coverage.since} to {doc.data_through}</p>
+          <div className={overview.monthGrid} data-testid="month-grid">
+            {doc.by_month.map((m) => (
+              <div key={m.month} className={styles.season}>
+                <div className={styles.seasonName}>{MONTHS[m.month - 1]?.slice(0, 3)}</div>
+                <div className={`${styles.seasonPct} ${styles[onTimeBand(m.ontime_pct)]}`}>
+                  {formatPct(m.ontime_pct)}
+                </div>
+                <span className={styles.sample}>{m.n.toLocaleString()} trips</span>
               </div>
             ))}
           </div>
-          <p className={styles.foot}>
-            A boat&apos;s record follows the runs it was assigned to, not only how it was driven.
+        </details>
+        {vessels.length > 0 && (
+          <details>
+            <summary className={styles.summary}>Vessel performance</summary>
+            <p className={styles.lede}>
+              At least 200 sailings in the {doc.window.label}. Route assignments affect each boat’s record.
+            </p>
+            <div className={styles.slots} data-testid="vessel-list">
+              {vessels.map((v) => (
+                <div key={v.vessel_name} className={styles.slotRow}>
+                  <span className={styles.slotTime}>
+                    {v.vessel_name}
+                    <span className={styles.sample}>{formatSampleSize(v.primary.n)}</span>
+                  </span>
+                  <span className={`${styles.slotBar} ${styles[onTimeBand(v.primary.ontime_pct)]}`}>
+                    <span className={styles.slotBarFill} style={{ width: `${v.primary.ontime_pct ?? 0}%` }} />
+                  </span>
+                  <span className={`${styles.slotPct} ${styles[onTimeBand(v.primary.ontime_pct)]}`}>
+                    {formatPct(v.primary.ontime_pct)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+        <details>
+          <summary className={styles.summary}>Methodology and coverage</summary>
+          <p className={styles.lede}>
+            Only reported departures count. Route rankings require 100 sailings from{" "}
+            {doc.window.from} to {doc.window.to}.
           </p>
-        </section>
-      )}
-
-      <section className={styles.section}>
-        <h2 className={`display ${styles.sectionTitle}`}>What this covers</h2>
-        <p className={styles.absent}>
-          {doc.coverage.note}
-          <br />
-          <br />
-          {doc.coverage.thin_days.length > 0 ? (
-            <>
-              {doc.coverage.thin_days.length} recent day
-              {doc.coverage.thin_days.length === 1 ? "" : "s"} came in far below the usual number of
-              reported sailings and are flagged rather than averaged in:{" "}
-              {doc.coverage.thin_days.map((d) => d.service_date).join(", ")}.
-            </>
-          ) : (
-            "No recent day fell short on reported sailings."
-          )}
-          <br />
-          <br />
-          Cancellations have been tracked since {doc.cancellations.tracking_since}.{" "}
-          {doc.cancellations.note}
-        </p>
-        <p className={styles.foot}>
-          Updated {doc.generated_at.slice(0, 10)} with sailings through {doc.data_through}.{" "}
-          <Link href="/trip" className={overview.link}>
-            Look up your own run →
-          </Link>
-        </p>
-      </section>
+          <p className={styles.lede}>
+            {doc.coverage.thin_days.length > 0
+              ? `Reports fell below half the recent median on ${doc.coverage.thin_days.map((d) => d.service_date).join(", ")}.`
+              : "No recent days fell below half the median departure count."}
+          </p>
+          <p className={styles.lede}>
+            Cancellation tracking began {doc.cancellations.tracking_since}. {doc.cancellations.note}
+          </p>
+          <p className={styles.foot}>Updated {doc.generated_at.slice(0, 10)}</p>
+        </details>
+      </div>
     </>
   );
 }
 
-function SuperlativeCard({
+function YearHistory({ doc }: { doc: StatsSummary }) {
+  const years = doc.by_year.filter((y) => y.ontime_pct !== null);
+  const baseline = years.some((y) => (y.ontime_pct ?? 0) <= 50) ? 0 : 50;
+  return (
+    <>
+      {doc.system.primary.n > 0 && (
+        <p className={styles.lede}>
+          {formatPct(doc.system.all_time.ontime_pct)} on time across{" "}
+          {formatSampleSize(doc.system.all_time.n)} since {doc.coverage.since}.
+        </p>
+      )}
+      <p className={styles.lede}>
+        Each bar shows one year’s on-time share. The scale starts at {baseline}% and ends at 100%.
+      </p>
+      <div className={overview.yearChart} data-testid="year-chart" aria-hidden="true">
+        {years.map((y) => (
+          <div key={y.year} className={overview.yearCol} title={`${y.year}: ${formatPct(y.ontime_pct)} of ${formatSampleSize(y.n)}`}>
+            <div className={overview.yearBarTrack}>
+              <div
+                className={`${overview.yearBar} ${styles[onTimeBand(y.ontime_pct)]}`}
+                style={{ height: `${(((y.ontime_pct ?? 0) - baseline) / (100 - baseline)) * 100}%` }}
+              />
+            </div>
+            <div className={overview.yearLabel}>
+              {y.year % 5 === 0 ? `'${String(y.year).slice(2)}` : "\u00a0"}
+            </div>
+          </div>
+        ))}
+      </div>
+      <details className={overview.values}>
+        <summary className={styles.summary}>Yearly figures</summary>
+        <table>
+          <thead><tr><th>Year</th><th>On time</th><th>Sailings</th></tr></thead>
+          <tbody>
+            {years.map((y) => (
+              <tr key={y.year}>
+                <th scope="row">{y.year}</th>
+                <td>{formatPct(y.ontime_pct)}</td>
+                <td>{y.n.toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+    </>
+  );
+}
+
+function RouteCard({
   title,
   pair,
-  window,
 }: {
   title: string;
-  pair: NonNullable<StatsSummary["superlatives"]["most_punctual_pair"]>;
-  window: string;
+  pair: PairSuperlative;
 }) {
   const body = (
     <>
-      <div className={styles.seasonName}>{title}</div>
-      <div className={`${overview.cardPct} ${styles[onTimeBand(pair.ontime_pct)]}`}>
+      <span>
+        <span className={styles.seasonName}>{title}</span>
+        <span className={overview.cardName}>{pair.name}{pair.slug && " →"}</span>
+        <span className={styles.sample}>{formatSampleSize(pair.n)}</span>
+      </span>
+      <span className={`${overview.cardPct} ${styles[onTimeBand(pair.ontime_pct)]}`}>
         {formatPct(pair.ontime_pct)}
-      </div>
-      <div className={overview.cardName}>{pair.name}</div>
-      <div className={styles.headlineMeta}>
-        {formatSampleSize(pair.n)} in the {window}
-      </div>
+      </span>
     </>
   );
   return pair.slug ? (

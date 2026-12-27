@@ -7,9 +7,8 @@
 //
 // What did NOT move: the absence states (docs/features/stats.md). A terminal
 // that publishes nothing must say so in words, and the overnight feed-quiet
-// case must not be reported as "this terminal does not report" - that false
-// claim reached production once already. DriveUpNote carries them, plus the
-// as-of stamp, the staleness label, and what the number means.
+// case must not be reported as "this terminal does not report". SailingBoard
+// owns the timestamp and stale labels. DriveUpNote explains the count.
 //
 // The move added a FOURTH absence the section could not have: the feed is
 // publishing for this run, and yet not one visible card carries a count -
@@ -25,7 +24,6 @@
 
 import { formatDriveUp, type CapacityView } from "@/lib/stats/reliability";
 import type { CapacitySailing } from "@/lib/stats/types";
-import { soundStamp } from "@/lib/time/sound-time";
 import styles from "./trip.module.css";
 
 const LEVEL_CLASS = {
@@ -102,12 +100,10 @@ export function DriveUpChip({ sailing, compact = false }: { sailing: CapacitySai
 export function DriveUpNote({
   view,
   depName,
-  nowMs,
   shown,
 }: {
   view: CapacityView;
   depName: string;
-  nowMs: number;
   shown: number;
 }) {
   // No document yet: say nothing rather than guess which absence applies.
@@ -116,8 +112,7 @@ export function DriveUpNote({
   if (view.feedQuiet) {
     return (
       <p className={styles.driveUpAbsent} data-testid="capacity-quiet">
-        WSF is not publishing drive-up space for any terminal right now. It usually returns during
-        service hours.
+        WSF is not publishing drive-up space for any terminal right now.
       </p>
     );
   }
@@ -125,8 +120,7 @@ export function DriveUpNote({
   if (!view.reporting) {
     return (
       <p className={styles.driveUpAbsent} data-testid="capacity-absent">
-        {depName} does not report drive-up space to WSF, so the cards above show none. That is a gap
-        in the published data, not a sign the lot is full.
+        {depName} does not report drive-up space. Missing counts are not a sign the lot is full.
       </p>
     );
   }
@@ -136,27 +130,16 @@ export function DriveUpNote({
   if (shown === 0) {
     return (
       <p className={styles.driveUpAbsent} data-testid="capacity-empty">
-        None of the sailings above are showing drive-up space right now. Space is usually published
-        a few hours ahead of each sailing.
+        Drive-up counts usually appear a few hours before departure. None are available yet.
       </p>
     );
   }
 
-  const stamp =
-    view.asOfMs !== null ? soundStamp(new Date(view.asOfMs).toISOString(), new Date(nowMs)) : null;
-
   return (
     <details className={styles.driveUpNote} data-testid="capacity-note">
       <summary>How drive-up space works</summary>
-      {stamp && (
-        <span className={view.stale ? styles.driveUpStale : undefined}>
-          {view.stale
-            ? `Drive-up space last updated ${stamp} - more than a few minutes old, so it may have changed. `
-            : `Drive-up space as of ${stamp}. `}
-        </span>
-      )}
-      Spaces left for vehicles without a reservation. Reserved spaces are a separate pool that WSF
-      does not publish here.
+      Counts are for vehicles without a reservation. The update time applies to all counts.
+      Reserved spaces are a separate pool and are not shown.
     </details>
   );
 }

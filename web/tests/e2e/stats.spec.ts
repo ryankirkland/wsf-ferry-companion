@@ -56,7 +56,7 @@ function buildPairStats(baseMs: number) {
     min_slot_sample: 30,
     overall: { primary: block(1929, 73), all_time: block(192489, 88) },
     slots: [
-      // The next boat (+6): healthy, so the highlighted card is the common case.
+      // The next boat (+6) has enough observations for its own row.
       { hhmm: at(6), basis: "slot", primary: block(63, 78), slot_window: block(63, 78), all_time: block(5497, 85) },
       // The one after (+18): too thin, degraded to its hour.
       { hhmm: at(18), basis: "hour", primary: block(310, 81), slot_window: block(4, 25), all_time: block(2426, 79) },
@@ -245,49 +245,64 @@ test.describe("pair reliability", () => {
     await page.goto(`/trip/${SLUG}/`);
   });
 
-  test("headline states the window and the sample behind it", async ({ page }) => {
-    const section = page.getByTestId("reliability");
-    await expect(section).toBeVisible();
-    await expect(page.getByTestId("reliability-headline")).toHaveText(/^\d+%$/);
-    await expect(section).toContainText("1,929 sailings");
-    await expect(section).toContainText("last 90 days");
-    await expect(section).toContainText("within 10 minutes of schedule");
+  test("one route summary shows the window, sample and definition", async ({ page }) => {
+    const summary = page.getByTestId("reliability").locator("summary");
+    await expect(summary).toBeVisible();
+    await expect(summary.getByTestId("reliability-headline")).toHaveText("73%");
+    await expect(summary).toContainText("1,929 sailings");
+    await expect(summary).toContainText("last 90 days");
+    await expect(summary).toContainText("within 10 minutes of schedule");
+    await expect(page.getByTestId("slot-list")).toBeHidden();
+    await expect(page.getByTestId("seasons")).toBeHidden();
+    await expect(page.getByTestId("cancellations")).toBeHidden();
   });
 
-  test("the rider's own sailing is called out and highlighted in the table", async ({ page }) => {
-    const your = page.getByTestId("your-sailing");
+  test("the rider's sailing appears once, first in the expanded list", async ({ page }) => {
+    await page.getByTestId("reliability").locator("summary").click();
+    const first = page.getByTestId("slot-row").first();
+    const your = first.getByTestId("your-sailing");
     await expect(your).toBeVisible();
-    const time = (await your.innerText()).match(/(\d{1,2}:\d{2}\s?[AP]M)/)?.[1];
+    const time = (await your.textContent())?.match(/(\d{1,2}:\d{2}\s?[AP]M)/)?.[1];
     expect(time).toBeTruthy();
-    // The same clock time appears in the departure list as the next boat.
     await expect(page.getByTestId("answer-line")).toContainText(time!);
-    await expect(page.getByTestId("slot-row").filter({ hasText: time! })).toHaveCount(1);
+    await expect(first).toContainText("63 sailings");
+    await expect(first).toContainText("78%");
+    await expect(page.getByTestId("reliability").getByText("78%", { exact: true })).toHaveCount(1);
   });
 
-  test("a thin slot shows the hour instead and explains the marker", async ({ page }) => {
-    await expect(page.locator('[data-testid="slot-row"][data-basis="hour"]').first()).toBeVisible();
+  test("a thin slot shows the hour sample and rate instead", async ({ page }) => {
+    await page.getByTestId("reliability").locator("summary").click();
+    const hour = page.locator('[data-testid="slot-row"][data-basis="hour"]').first();
+    await expect(hour).toBeVisible();
+    await expect(hour).toContainText("310 sailings");
+    await expect(hour).toContainText("81%");
+    await expect(hour).not.toContainText("25%");
     const legend = page.getByTestId("hour-legend");
     await expect(legend).toContainText("fewer than 30 departures");
     await expect(legend).toContainText("surrounding hour");
   });
 
-  test("cancellation copy carries its floor caveat and its tracking start", async ({ page }) => {
+  test("one day of cancellation tracking shows a count and floor caveat", async ({ page }) => {
+    await page.getByTestId("reliability").locator("summary").click();
     const cancellations = page.getByTestId("cancellations");
+    await expect(cancellations).toBeVisible();
     await expect(cancellations).toContainText("2026-07-29");
+    await expect(cancellations).toContainText("2 of 22");
     await expect(cancellations).toContainText("floor");
-    // One day of tracking is too little for a rate, and it says so.
     await expect(cancellations).toContainText("too early for a meaningful rate");
+    await expect(cancellations).not.toContainText("%");
   });
 
-  test("expanding reveals the rest of the sailings", async ({ page }) => {
-    // Anchor on the toggle first: it renders with the slot rows, so the
-    // "before" count is taken from a settled list, and the "after" count
-    // polls rather than racing the expansion re-render.
-    const showAll = page.getByRole("button", { name: /Show all \d+ sailings/ });
-    await expect(showAll).toBeVisible();
-    const before = await page.getByTestId("slot-row").count();
-    await showAll.click();
-    await expect.poll(() => page.getByTestId("slot-row").count()).toBeGreaterThan(before);
+  test("keyboard toggle reveals all departures and seasons at phone width", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    const summary = page.getByTestId("reliability").locator("summary");
+    await summary.press("Enter");
+    await expect(page.getByTestId("slot-row")).toHaveCount(7);
+    await expect(page.getByTestId("slot-row").last()).toBeVisible();
+    await expect(page.getByTestId("seasons")).toContainText("48,698 sailings");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    await summary.press("Space");
+    await expect(page.getByTestId("slot-list")).toBeHidden();
   });
 });
 
@@ -315,7 +330,7 @@ test.describe("drive-up capacity", () => {
     // The meaning and the reading's age stay on the page, once.
     const note = page.getByTestId("capacity-note");
     await expect(note).toContainText("Reserved spaces are a separate pool");
-    await expect(note).toContainText(/Drive-up space as of \d{1,2}:\d{2} (AM|PM)/);
+    await expect(page.getByTestId("departures").getByText(/^As of /)).toHaveCount(1);
   });
 
   test("a future date shows no space at all - the feed only knows now", async ({ page }) => {
@@ -355,7 +370,7 @@ test.describe("drive-up capacity", () => {
     await expect(chip).toHaveText("Cancelled at the terminal");
     await expect(rows.first()).toContainText(/Stale · .* [AP]M/);
     await page.getByRole("button", { name: "Fares", exact: true }).click({timeout: 3000});
-    await expect(page.getByTestId("fares-panel").locator("summary")).toBeFocused();
+    await expect(page.getByRole("dialog", { name: "Fares" })).toBeVisible();
   });
 
   test("nothing on a card means the note says so, not an as-of stamp", async ({ page }) => {
@@ -376,7 +391,7 @@ test.describe("drive-up capacity", () => {
     await expect(page.getByTestId("drive-up")).toHaveCount(0);
     await expect(page.getByTestId("capacity-note")).toHaveCount(0);
     await expect(page.getByTestId("capacity-empty")).toContainText(
-      "None of the sailings above are showing drive-up space",
+      "None are available yet",
     );
   });
 
@@ -426,31 +441,69 @@ test.describe("/stats overview", () => {
     await page.goto("/stats/");
   });
 
-  test("leads with both windows and never hides the sample size", async ({ page }) => {
+  test("recent performance and route links precede collapsed breakdowns", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "The on-time record" })).toBeVisible();
-    await expect(page.locator("main")).toContainText("on time over the last 90 days");
-    await expect(page.locator("main")).toContainText("38,177 sailings");
-    await expect(page.locator("main")).toContainText("3,493,725 sailings");
+    await expect(page.getByTestId("reliability-headline")).toHaveText("79%");
+    await expect(page.getByText("38,177 sailings · last 90 days")).toBeVisible();
+    await expect(page.getByText(/within 10 minutes of schedule/)).toBeVisible();
+    await expect(page.getByRole("link", { name: /Find your route/ })).toHaveAttribute("href", /\/trip\/?$/);
+    await expect(page.getByRole("link", { name: /Orcas Island to Anacortes/ })).toContainText("175 sailings");
+    await expect(page.locator("main details[open]")).toHaveCount(0);
+    await expect(page.getByText(/3,493,725 sailings/)).toBeHidden();
   });
 
-  test("renders the year history and the month grid", async ({ page }) => {
-    // toHaveCount auto-waits; a bare count() races the client stats fetch
-    // and lost on CI runners once the chunk layout shifted load timing.
+  test("yearly chart explains its baseline and exposes exact samples on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByText("On time by year", { exact: true }).click();
+    await expect(page.getByText(/3,493,725 sailings/)).toBeVisible();
+    await expect(page.getByText(/scale starts at 50% and ends at 100%/)).toBeVisible();
     const bars = page.getByTestId("year-chart").locator("> div");
     await expect(bars).toHaveCount(25);
+    await expect(bars.last()).toBeVisible();
+    await page.getByText("Yearly figures", { exact: true }).click();
+    await expect(page.getByRole("row", { name: /2002 92% 140,000/ })).toBeVisible();
+    await page.getByText("Seasonal trends by month").click();
+    await expect(page.getByTestId("month-grid").locator("> div")).toHaveCount(12);
     await expect(page.getByTestId("month-grid")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   });
 
-  test("vessel names read as riders know them, not as the feed reports them", async ({ page }) => {
+  test("vessel records give sample sizes and explain route assignments", async ({ page }) => {
+    await page.getByText("Vessel performance").click();
     const vessels = page.getByTestId("vessel-list");
+    await expect(vessels).toBeVisible();
     await expect(vessels).toContainText("Walla Walla");
-    await expect(vessels).not.toContainText("WallaWalla");
+    await expect(vessels).toContainText("900 sailings");
+    await expect(page.getByText(/Route assignments affect/)).toBeVisible();
+  });
+
+  test("methodology keeps cancellation limits and coverage visible on request", async ({ page }) => {
+    await page.getByText("Methodology and coverage").click();
+    await expect(page.getByText(/Only reported departures count/)).toBeVisible();
+    await expect(page.getByText(/2026-07-29.*floor/)).toBeVisible();
   });
 
   test("superlative cards link through to the pair page", async ({ page }) => {
     await page.getByRole("link", { name: /Port Townsend to Coupeville/ }).click();
     await expect(page).toHaveURL(/port-townsend-coupeville/);
   });
+});
+
+test("low annual rates stay on the chart and reporting gaps are flagged", async ({ page }) => {
+  await page.route("**/data/stats/summary.json", (route) => route.fulfill(json({
+    ...SUMMARY,
+    by_year: [{ year: 2026, n: 800, ontime_pct: 42, p90: 33 }],
+    coverage: {
+      ...SUMMARY.coverage,
+      thin_days: [{ service_date: "2026-07-24", n: 20, vessels: 2 }],
+    },
+  })));
+  await page.goto("/stats/");
+  await expect(page.getByText(/Possible gaps/)).toBeVisible();
+  await page.getByText("On time by year", { exact: true }).click();
+  await expect(page.getByText(/scale starts at 0%/)).toBeVisible();
+  await page.getByText("Methodology and coverage").click();
+  await expect(page.getByText(/below half the recent median on 2026-07-24/)).toBeVisible();
 });
 
 test("one illustrated ticket, compact later boats and persistent walk-on fares", async ({ page }) => {
@@ -480,7 +533,8 @@ test("one illustrated ticket, compact later boats and persistent walk-on fares",
   await page.reload();
   await expect(walk).toHaveAttribute("aria-pressed", "true");
   await ticket.getByRole("button", { name: /Passenger fares/ }).click();
-  await expect(page.getByTestId("fares-panel").locator("summary")).toBeFocused();
+  await expect(page.getByRole("dialog", { name: "Fares" })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
   await page.getByRole("button", { name: "Driving" }).click();
   await expect(ticket.getByTestId("drive-up")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

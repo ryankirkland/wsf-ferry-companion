@@ -54,6 +54,12 @@ export function PairPicker() {
 
   return (
     <div>
+      {yourRun && (
+        <Link href={`/trip/${yourRun.slug}`} className={styles.yourRun}>
+          <span>Your run: {yourRun.entry.depName} → {yourRun.entry.arrName}</span>
+          <strong>View sailings ›</strong>
+        </Link>
+      )}
       <div className={styles.picker} data-testid="pair-picker">
         <label>
           From
@@ -99,11 +105,6 @@ export function PairPicker() {
         </button>
       </div>
 
-      {yourRun && (
-        <Link href={`/trip/${yourRun.slug}`} className={styles.yourRun}>
-          Your run: {yourRun.entry.depName} → {yourRun.entry.arrName}
-        </Link>
-      )}
     </div>
   );
 }

@@ -37,11 +37,6 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
   return (
     <main className={styles.page}>
       <div className={styles.column}>
-        <div className={styles.masthead}>
-          <Link href="/" className={styles.swap}>
-            ← Back to map
-          </Link>
-        </div>
         <h1 className={`display ${styles.pairTitle}`}>
           <Link href="/trip" title="Change route">
             <span>{entry.depName} <span className={styles.pairArrow}>→</span> {entry.arrName}</span>
@@ -55,7 +50,7 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         </noscript>
         {/* TripView reads useSearchParams (?date=), which in a static export
             client-renders everything up to the nearest Suspense boundary. The
-            boundary sits HERE - below the masthead and h1 - so every pair
+            boundary sits HERE - below the h1 - so every pair
             page ships a real document body instead of the empty <body> the
             whole-page boundary produced (use-search-params.md). */}
         <Suspense fallback={<p className={styles.rangeNote}>Loading sailings…</p>}>

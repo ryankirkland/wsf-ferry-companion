@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CAPACITY_STALE_MS, TRIP_HORIZON_DAYS } from "@/config";
 import { useFleet } from "@/hooks/use-fleet";
 import { useNow } from "@/hooks/use-now";
@@ -34,6 +34,7 @@ import { useTripMemory } from "@/components/nav/TripMemory";
 import { TravelDate } from "./TravelDate";
 import { DepartureList, type DepartureItem } from "./DepartureList";
 import { DriveUpNote, hasDriveUpCount } from "./DriveUp";
+import { ticketFare } from "@/lib/trip/fare-options";
 import { FaresPanel } from "./FaresPanel";
 import styles from "./trip.module.css";
 
@@ -130,7 +131,7 @@ export function TripView({ slug }: { slug: string }) {
   // How many cards will actually print a number. The note says "none of the
   // sailings above are showing space" instead of stamping a reading time over
   // a page with no numbers on it - see DriveUp.tsx.
-  const driveUpShown = useMemo(
+  const driveUpRows = useMemo(
     () =>
       items.filter(
         (i) =>
@@ -139,7 +140,7 @@ export function TripView({ slug }: { slug: string }) {
           i.signal.state !== "gone" &&
           i.sailing.loading_rule !== 1 &&
           hasDriveUpCount(capacityBySailing.get(i.sailing.depart_ms)),
-      ).length,
+      ),
     [items, capacityBySailing],
   );
 
@@ -174,7 +175,7 @@ export function TripView({ slug }: { slug: string }) {
     [matchedAlerts],
   );
 
-  const fareSection = useRef<HTMLDivElement>(null);
+  const [faresOpen, setFaresOpen] = useState(false);
   const setDate = (day: string) => {
     // Only the client reads the day. Starting a route transition here can
     // race an immediate tap on Alerts and cause a full document reload.
@@ -183,16 +184,14 @@ export function TripView({ slug }: { slug: string }) {
     window.history.replaceState(null, "", href);
   };
 
-  const openFares = () => {
-    const panel = fareSection.current?.querySelector("details");
-    if (!panel) return;
-    panel.open = true;
-    panel.querySelector("summary")?.focus({ preventScroll: true });
-    panel.scrollIntoView({ block: "start" });
+  const openFares = (event: React.MouseEvent<HTMLButtonElement>) => {
+    // Safari does not focus a button on tap. Give the native dialog a
+    // stable return target without moving the rider's current departure.
+    event.currentTarget.focus({ preventScroll: true });
+    setFaresOpen(true);
   };
-  // Only offer passenger fares on the ticket if this sailing accepts
-  // walk-ons. Otherwise keep the route-level Fares action below the board.
-  const showTicketFares = !driving && !!trip.fares && !!next && next.sailing.loading_rule !== 2 &&
+  const showTicketFares = !!trip.fares && !!next &&
+    (driving ? next.sailing.loading_rule !== 1 && !indexPair?.passenger_only : next.sailing.loading_rule !== 2) &&
     !(isToday && capacityBySailing.get(next.sailing.depart_ms)?.cancelled);
   const scene = (
     <TerminalWeather data={ticketData} dep={entry.dep} arr={entry.arr}
@@ -238,7 +237,9 @@ export function TripView({ slug }: { slug: string }) {
               board={{
                 featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
                 incomplete: !complete, stamp, stale: capacityView.stale, today: isToday,
-                hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpShown > 0,
+                hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpRows.length > 0,
+                firstCount: driveUpRows[0]?.sailing.depart_ms,
+                fareHint: trip.fares && date === trip.fares.trip_date ? ticketFare(trip.fares.one_way, driving) : null,
                 onFares: showTicketFares ? openFares : undefined,
               }}
               crossingMin={crossingMin}
@@ -253,7 +254,7 @@ export function TripView({ slug }: { slug: string }) {
 
         <div className={styles.routeActions}>
           {trip.fares && !showTicketFares && (
-            <button className={styles.swap} onClick={openFares}>Fares</button>
+            <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>Fares</button>
           )}
           {driving && !indexPair?.passenger_only && indexPair?.reservable && (
             <a
@@ -279,14 +280,17 @@ export function TripView({ slug }: { slug: string }) {
           <DriveUpNote
             view={capacityView}
             depName={entry.depName}
-            nowMs={now}
-            shown={driveUpShown}
+            shown={driveUpRows.length}
           />
         )}
 
         <Reliability stats={stats.stats} yourSlot={yourSlot} settled={stats.settled} />
 
-        {trip.fares && <div ref={fareSection}><FaresPanel fares={trip.fares} viewDate={date} /></div>}
+        {trip.fares && faresOpen && (
+          <FaresPanel fares={trip.fares} viewDate={date}
+            driving={driving && !indexPair?.passenger_only}
+            route={`${entry.depName} → ${entry.arrName}`} onClose={() => setFaresOpen(false)} />
+        )}
 
         <p className={styles.footNote}>
           Times are Puget Sound local. Live positions update every few seconds; schedule data

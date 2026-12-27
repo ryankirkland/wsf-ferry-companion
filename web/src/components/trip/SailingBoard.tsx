@@ -16,8 +16,10 @@ export interface BoardOptions {
   stamp: string | null;
   stale: boolean;
   hasCounts: boolean;
+  firstCount?: number;
   today: boolean;
-  onFares?: () => void;
+  fareHint?: string | null;
+  onFares?: React.MouseEventHandler<HTMLButtonElement>;
 }
 
 // Arrival is schedule time plus crossing duration. It is not a live ETA.
@@ -37,7 +39,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
     ? <DriveUpChip sailing={capacity} compact={!ticket} /> : null;
   const showFares = ticket && options.onFares;
   const tomorrow = arrival !== null && soundDate(new Date(arrival)) !== soundDate(new Date(sailing.depart_ms));
-  const stamp = space && (
+  const stamp = space && (options.stale || !options.stamp || capacity?.cancelled || sailing.depart_ms === options.firstCount) && (
     <span className={options.stale || !options.stamp ? styles.driveUpStale : board.caption}>
       {options.stamp ? (options.stale ? "Stale · " : "As of ") : "Update time unknown"}{options.stamp}
     </span>
@@ -62,7 +64,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
           </div>
           {!ticket && (space || options.hasCounts) && (
             <div className={board.space}>
-              {space && !capacity?.cancelled && <span className={board.label}>Drive-up</span>}
+              {options.hasCounts && <span className={board.label}>Drive-up</span>}
               {space}
               {stamp}
             </div>
@@ -70,7 +72,13 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
         </div>
         {notes.length > 0 && <div className={board.notes}>{notes}</div>}
         {ticket && space && <div className={board.foot}>{space}{stamp}</div>}
-        {showFares && <button className={board.fares} onClick={options.onFares}>Passenger fares <span aria-hidden>›</span></button>}
+        {showFares && (
+          <button className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
+            <span>{walking ? "Passenger fares" : "Fares"}</span>
+            <span className={board.caption}>{options.fareHint && `${options.fareHint} one-way`}</span>
+            <span aria-hidden>›</span>
+          </button>
+        )}
       </div>
     </li>
   );

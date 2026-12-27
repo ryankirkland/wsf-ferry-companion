@@ -16,11 +16,6 @@ export default function TripIndexPage() {
   return (
     <main className={styles.page}>
       <div className={styles.column}>
-        <div className={styles.masthead}>
-          <Link href="/" className={styles.swap}>
-            ← Back to map
-          </Link>
-        </div>
         <h1 className={`display ${styles.pairTitle}`}>Where are you sailing?</h1>
         <PairPicker />
         <nav className={styles.directory} aria-labelledby="browse">

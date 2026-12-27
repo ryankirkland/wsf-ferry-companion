@@ -237,7 +237,24 @@ grammar (`%%MS±n%%`), so every signal band renders at once in dev and in
 
 ## Returning to a crossing
 
-The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or tapping the route heading opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens and focuses the fare disclosure.
+The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or tapping the route heading opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens a native dialog over the current trip. It sits at the bottom
+on phones and in the center on desktop. Done, Escape or a backdrop tap
+returns to the same departure without a page jump.
+
+### Fare lookup and estimates
+
+For the selected rider mode, show common line items first and keep every
+published price under All fares. Display zero as Free. Use the published
+one-way or round-trip table directly. Never infer a fare by position or
+double a one-way price. The optional estimate sums standard adult fares
+(item 1) in cents, with one vehicle and driver (178 or 168) in driving
+mode. The driver is included once. Reduced fares, other vehicles, passes
+and surcharges remain in the full list. A missing required price disables
+the estimate. No rider counts are persisted or sent.
+
+Keep the route and price dates in the dialog. Only show a one-way hint on
+the ticket when the published date matches the travel day and the mode is
+allowed. Retain route-level fare access for unavailable or cancelled trips.
 
 Date selection updates the in-memory link immediately and uses the native
 History API integrated with Next's useSearchParams. The static page does

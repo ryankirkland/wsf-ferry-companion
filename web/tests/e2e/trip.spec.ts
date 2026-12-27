@@ -212,11 +212,14 @@ test("trip page answers run-or-relax with live signals", async ({ page }) => {
   await expect(cancelled).toContainText("Cancelled");
 
   // Fares: the LineItemLookup regression pair renders $7.10, honestly labeled.
-  await expect(page.getByText("adult $7.10 one-way")).toBeVisible();
-  await page.getByTestId("fares-panel").locator("summary").click();
+  await page.getByRole("button", { name: /^Fares/ }).click();
+  const panel = page.getByRole("dialog", { name: "Fares" });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("row").filter({ hasText: "Adult (age" })).toContainText("$7.10");
   await expect(page.getByText("Senior (age 65 & over) / Disability")).toBeVisible();
   await expect(page.getByText(/Fares for travel \d{4}-\d{2}-\d{2}, retrieved/)).toBeVisible();
 
+  await panel.getByRole("button", { name: "Done" }).click();
   // Date strip: exactly the published 14-day horizon.
   await page.getByTestId("travel-date").click();
   const chips = page.getByTestId("date-strip").getByRole("tab");
@@ -448,10 +451,27 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   const schedule = tabs.getByText("Schedule");
   const position = await schedule.boundingBox();
   expect(position?.y).toBeGreaterThan(480);
-  await page.getByRole("button", { name: "Fares", exact: true }).click();
-  const fares = page.getByTestId("fares-panel").locator("summary");
-  await expect(fares).toBeFocused();
+  const trigger = page.getByRole("button", { name: /^Fares/ });
+  await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const scroll = await page.evaluate(() => scrollY);
+  await trigger.click();
+  const fares = page.getByRole("dialog", { name: "Fares" });
+  await expect(fares.getByRole("button", { name: "Done" })).toBeFocused();
   await expect(fares).toBeInViewport();
+  await fares.getByRole("button", { name: "Round trip" }).click();
+  await expect(fares.getByRole("row").filter({ hasText: "standard veh" }).first()).toContainText("$32.60");
+  await fares.getByRole("button", { name: "Estimate my total" }).click();
+  await fares.getByLabel(/Additional adults/).selectOption("1");
+  await expect(fares.locator("output")).toContainText("$39.70");
+  await fares.getByRole("button", { name: "One-way" }).click();
+  await expect(fares.locator("output")).toContainText("$23.40");
+  await fares.getByRole("button", { name: "Back to fares" }).click();
+  await fares.getByRole("button", { name: /All fares/ }).click();
+  await expect(fares.getByText(/Monthly Pass/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(fares).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
   const tomorrow = shiftYmd(soundToday(), 1);
   // Switch immediately, without waiting for a URL change. Slow static
   // route requests used to let the second tap interrupt the date change.
