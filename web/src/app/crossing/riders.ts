@@ -1,3 +1,4 @@
+import { avenuePoint } from "./alaskan";
 import { deckEdge } from "./ends";
 import { surface, type shipyard } from "./shipyard";
 type V = [number, number, number];
@@ -279,6 +280,24 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
   ];
   const tones = [0xd5a37a, 0x825a44, 0xd7ac8d, 0xb47854];
   if (seattle) {
+    // Groups waiting on the east sidewalk, behind the curb furniture.
+    for (const at of [-131, -42, 43, 139]) {
+      for (let k = 0; k < 4; k++) {
+        const [x, z] = avenuePoint(
+          10.16 + 0.19 * Math.sin(k + at),
+          at - 1.48 + k * 0.94,
+        );
+        figure(
+          yard,
+          [x, 3.675, z],
+          1.03 + 0.36 * Math.cos(at + k),
+          0.96 + 0.08 * Math.cos(k * 4 + at),
+          coats[(Math.abs(at) + k) % 7]!,
+          navy,
+          tones[k]!,
+        );
+      }
+    }
     for (const [x, z, count] of [
       [21296, -4882, 3],
       [21319, -4884, 2],

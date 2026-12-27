@@ -175,7 +175,16 @@ void main(){
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
   // Refract the short wave field through slower, crossing wind streaks.
   vec2 breeze=p*.021+vec2(.03,-.014)*time;
-  float gust=.46+.83*n(breeze)+.28*n(p*.006);
+  float coastDistance=shore(p);
+  // Estimate open fetch against the incoming wind. A headland
+  // shelters short chop in its lee, while longer swell passes through.
+  vec2 upwind=vec2(.66,-.75);
+  float fetch=.56*smoothstep(-12.,9.,shore(p+upwind*82.))+
+              .31*smoothstep(-28.,14.,shore(p+upwind*216.))+
+              .13*smoothstep(-42.,21.,shore(p+upwind*426.));
+  float sheltered=fetch*(1.-smoothstep(65.,440.,-coastDistance));
+  float gust=(.42+.91*n(breeze)+.25*n(p*.006))*(1.-.53*sheltered);
+  gust*=.81+.34*smoothstep(.28,.69,n(p*vec2(.017,.029)+.034*time));
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
   // Filter by the projected footprint. Short waves travel independently
   // across the larger swells, with a little refraction from each crest.
@@ -195,7 +204,7 @@ void main(){
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
   // Longer wind rows remain readable from the aerial camera.
-  vec2 wind=vec2(.66,-.75);
+  vec2 wind=upwind;
   float phase=dot(p,wind)*.68+time*2.6+7.8*n(p*.129)+2.1*warp.y;
   g+=wind*(.009*sin(phase)+.006*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
   // Diverging hull waves. Superpose stationary deep-water modes with
@@ -238,7 +247,6 @@ void main(){
   // across a wide band of open water far from its reflection.
   float grazing=smoothstep(.0,.17,-r.y);
   vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.31,.84),reach);
-  float coastDistance=shore(p);
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
   scatter+=waterfront*vec2(.013,.034)*crossBand;
@@ -261,6 +269,7 @@ void main(){
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
+  body=mix(body,vec3(.088,.224,.215),.31*sheltered);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+waterfront*.16*land.a));
   float glint=max(0.,dot(refl,sun));
@@ -308,7 +317,7 @@ void main(){
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
-  float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
+  float surf=coastDistance+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   c=mix(c,vec3(.76,.8,.78),beach*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
   // Foam wraps the shoulders and trails off in aerated streaks.

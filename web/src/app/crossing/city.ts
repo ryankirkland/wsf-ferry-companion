@@ -43,7 +43,8 @@ void main(){
  }
  detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- if(shape.y< -2.5){
+ if(traffic)p.xz=mat2(c,s,-s,c)*p.xz;
+ else if(shape.y< -2.5){
    p.xy=mat2(c,s,-s,c)*p.xy;
  }else if(shape.y< -1.5){
    // Bend paired columns around the Needle's elevator core. Anchoring
@@ -62,9 +63,10 @@ void main(){
  // Clip the two ends below the pavement and omit moving objects
  // from the static roof occlusion map.
  if(traffic){
-   float travel=mod(foundation.y+time*foundation.x,198.);
-   world.z+=travel-4598.;
-   world.y-=y+4.*(1.-smoothstep(0.,7.,min(travel,198.-travel)));
+   float span=shape.x==0.?198.:322.;
+   float travel=mod(foundation.y+time*foundation.x,span);
+   world.xz+=vec2(-s,c)*(travel-.5*span);
+   world.y-=y+4.*(1.-smoothstep(0.,7.,min(travel,span-travel)));
    if(overhead)world.y=-50.;
  }
  float facing=face<2?-s*side:c*side;
@@ -173,12 +175,30 @@ void main(){
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
  bool concourse=detail.z==2.;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
+ // Brick buildings along the lower waterfront alternate paired bays,
+ // broad storefronts and rows of individual punched openings.
+ bool shops=downtown&&!curtain&&!concourse&&facade.y>11.&&facade.y<47.;
+ if(shops){
+   float pitch=2.16+.49*mod(module,4.);
+   grid.x=detail.x/pitch;
+   grid.y=world.y/(3.08+.18*mod(module,5.));
+   if(world.y<8.1)grid=vec2(detail.x/1.52,(world.y-3.47)/4.64);
+ }
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
  if(ribbon)frame=vec2(.018,.164);
  else if(facade.x>.71&&facade.y<30.)frame=vec2(.215,.105);
  if(concourse)frame=vec2(.038,.051);
+ if(shops){
+   float jamb=mod(module,3.)==0.?.21:.11;
+   frame=world.y<8.1?vec2(.043,.117):vec2(jamb,.126+.034*mod(module,3.));
+   if(module==2.||module==5.)frame.x+=.12*mod(floor(grid.x),2.);
+   float lintel=1.-smoothstep(.034,.11,abs(cell.y-.91));
+   float bay=1.-smoothstep(.036,.086,abs(fract(grid.x/(2.+mod(module,4.)))-.5));
+   c*=1.-.26*bay+.21*lintel;
+   if(world.y<8.1)c=mix(c,vec3(.214,.183,.141),.53);
+ }
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
  float variation=n(floor(grid)+facade.x*87.);

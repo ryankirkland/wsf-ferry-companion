@@ -313,6 +313,8 @@ if(z>48.62&&z<49.2&&y>2.94){
     float entry=smoothstep(29.,38.2,z);
     float occlusion=.59+.22*smoothstep(6.,9.74,x);
     ao*=mix(1.-occlusion,1.,entry);
+    // Cool indirect light enters the open vehicle deck from both ends.
+    c+=vec3(.078,.101,.12)*(1.-entry)*smoothstep(14.,29.,z)*smoothstep(3.,4.2,y);
  }
  c*=ao*(.994+.006*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
