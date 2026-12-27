@@ -1,3 +1,4 @@
+import { galleryLevels, galleryShell } from "./gallery";
 import { rigging } from "./rigging";
 import { riders } from "./riders";
 import {
@@ -9,7 +10,7 @@ import {
   endHardware,
 } from "./ends";
 import { fittings, lifeRing, rescueLaunch } from "./fittings";
-import { apronQueue } from "./vehicle";
+import { apronQueue, galleryVehicle } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
 const white = 0xf7f5ed,
   green = 0x006141,
@@ -214,40 +215,11 @@ export function kitsap() {
   for (const side of [-1, 1]) {
     plate(side * 8.81, 5.34, 0, 5.03, 0.27, 62, 0x4c5453);
     plate(side * 6.16, 6.59, 0, 0.22, 2.54, 61, 0x364248);
-    for (const level of [2.92, 5.49]) {
+    for (const level of galleryLevels) {
       for (let i = -5; i <= 5; i++) {
+        const seed = i + 6 + (level > 4 ? 13 : 0) + (side > 0 ? 23 : 0);
         const at = i * 5.39 + (level > 4 ? 0.65 : 0);
-        const paint = [0x8a9ca5, 0xe8e3d6, 0x534b47, 0x884a3a, 0x384658][
-          (i + 7 + (level > 4 ? 2 : 0)) % 5
-        ]!;
-        plate(
-          side * 9.67,
-          level + 0.58,
-          at,
-          1.83,
-          0.73,
-          4.56,
-          paint,
-          0,
-          1.76,
-          4.28,
-        );
-        plate(
-          side * 9.67,
-          level + 1.22,
-          at,
-          1.69,
-          0.56,
-          3.31,
-          glass,
-          m.glass,
-          1.42,
-          2.45,
-          -0.19,
-        );
-        plate(side * 9.67, level + 1.53, at - 0.19, 1.47, 0.09, 2.55, paint);
-        plate(side * 10.46, level + 1.21, at, 0.11, 0.61, 0.14, dark);
-        plate(side * 11.22, level + 0.78, at, 0.082, 0.068, 5.42, rail);
+        galleryVehicle(yard, side, level, at, seed);
       }
     }
     for (let j = -6; j <= 6; j++)
@@ -311,10 +283,10 @@ export function kitsap() {
     plate(i * 2.64, 2.939, 0, 0.085, 0.03, 92, 0xc7b782);
   for (const side of [-1, 1]) {
     // Continuous white gallery with two rows of vehicle openings.
+    galleryShell(yard, side);
     observationBay(yard, side);
     mezzanine(yard, side);
     endHardware(yard, side);
-    plate(side * 11.51, 5.36, 0, 0.61, 5.24, 72, white, m.shell);
     for (const end of [-1, 1]) {
       // Follow the narrowing sheer instead of cantilevering beyond it.
       const edge = (t: number, y: number): [number, number, number] => [

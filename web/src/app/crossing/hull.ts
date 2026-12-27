@@ -1,3 +1,4 @@
+import { galleryCut } from "./gallery";
 import { parking } from "./pier48";
 import { richPassage } from "./richPassage";
 import { bakeSkylight, skyAccess } from "./skylight";
@@ -105,14 +106,11 @@ void main(){
 const shell = `
 in vec3 localPoint;
 flat in int material;
-float reveal(float station,float y){
- vec2 q=abs(vec2(mod(station+1.09,2.18)-1.09,abs(y-5.37)-1.16))-vec2(.726,.473);
- return length(max(q,0.))-.213;
-}
+${galleryCut}
 bool opening(){
  float station=abs(localPoint.z);
  float y=localPoint.y;
- if(material!=${surface.shell}||station>28.33|| (y>5.4&&abs(station-6.54)<1.03))return false;
+ if(material!=${surface.shell}||!galleryBay(station,y))return false;
  return reveal(station,y)<0.;
 }
 `;
@@ -407,7 +405,7 @@ if(z>48.62&&z<49.2&&y>2.94){
    c*=.76+.24*railLine;
    float seam=abs(fract((p.z+.3)/4.36)-.5);
    c*=.94+.06*smoothstep(.002,.023,seam);
-   if(z<28.33&&!(y>5.4&&abs(z-6.54)<1.03)){
+   if(galleryBay(z,y)){
       float frame=reveal(z,y);
       c*=.61+.39*smoothstep(.0,.058,frame);
       c+=.056*(1.-smoothstep(.0,.026,abs(frame-.064)));
@@ -476,7 +474,7 @@ if(z>48.62&&z<49.2&&y>2.94){
     c-=vec3(.068,.102,.123)*runoff*(salt+.36*exp(-abs(y-7.8)));
     // Concentrate oxidized runs under scuppers and the rub rail,
     // with finer chalk trails at the vertical plate joints.
-    float scupper=min(abs(z-37.2),abs(z-39.63));
+    float scupper=min(min(abs(z-31.2),abs(z-34.6)),min(abs(z-37.2),abs(z-39.63)));
     float bleed=exp(-scupper*6.9)*smoothstep(2.73,2.87,y)*(1.-smoothstep(3.08,3.3,y));
     float joint=abs(fract(z/2.18+.5)-.5);
     float streak=exp(-joint*22.)*smoothstep(.31,.81,stain);
