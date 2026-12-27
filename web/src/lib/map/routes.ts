@@ -20,8 +20,8 @@ export interface RouteDef {
 }
 
 export const ROUTES: RouteDef[] = [
-  { abbrev: "sea-br", label: "Seattle - Bremerton", terminals: [7, 4] },
   { abbrev: "sea-bi", label: "Seattle - Bainbridge", terminals: [7, 3] },
+  { abbrev: "sea-br", label: "Seattle - Bremerton", terminals: [7, 4] },
   { abbrev: "ed-king", label: "Edmonds - Kingston", terminals: [8, 12] },
   { abbrev: "muk-cl", label: "Mukilteo - Clinton", terminals: [14, 5] },
   { abbrev: "f-v-s", label: "Fauntleroy - Vashon - Southworth", terminals: [9, 22, 20] },
