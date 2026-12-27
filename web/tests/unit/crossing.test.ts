@@ -1,3 +1,4 @@
+import { shoreHome } from "@/app/crossing/shoreHomes";
 import { fireStation } from "@/app/crossing/fireStation";
 import { centerDolphin } from "@/app/crossing/dolphin";
 import { uphillBlocks, uphillPoint, junctions } from "@/app/crossing/uphill";
@@ -1470,10 +1471,19 @@ test("Kitsap has full-depth rounded vehicle openings including the last bay", ()
       const x = yard.vertices[i]! * side,
         y = yard.vertices[i + 1]!,
         z = yard.vertices[i + 2]!;
-      const level = y < 5.37 ? 4.21 : 6.53;
+      const level = y < 5.37 ? 3.96 : 6.53;
       const bay = Math.round(z / 2.18);
       const id = level + "/" + bay;
-      const edges = bays.get(id) ?? [Infinity, -Infinity, Infinity, -Infinity];
+      const edges = bays.get(id) ?? [
+        Infinity,
+        -Infinity,
+        Infinity,
+        -Infinity,
+        Infinity,
+        -Infinity,
+      ];
+      edges[4] = Math.min(edges[4]!, y);
+      edges[5] = Math.max(edges[5]!, y);
       edges[0] = Math.min(edges[0]!, x);
       edges[1] = Math.max(edges[1]!, x);
       edges[2] = Math.min(edges[2]!, z - bay * 2.18);
@@ -1491,6 +1501,9 @@ test("Kitsap has full-depth rounded vehicle openings including the last bay", ()
       expect(edges[1]).toBeCloseTo(11.815, 4);
       expect(edges[2]).toBeCloseTo(-0.939, 4);
       expect(edges[3]).toBeCloseTo(0.939, 4);
+      const lower = key.startsWith("3.96/");
+      expect(edges[4]).toBeCloseTo(lower ? 3.024 : 5.844, 4);
+      expect(edges[5]).toBeCloseTo(lower ? 4.896 : 7.216, 4);
     }
   }
 });
@@ -1559,4 +1572,22 @@ test("the Pier 53 gangway meets both decks through the rail opening", () => {
     }
   }
   expect(slope).toBe(true);
+});
+
+test("shoreline profiles preserve surveyed wall heights and share one terrain datum", () => {
+  for (const [x, z] of [
+    [4377, -3241],
+    [4446, -3293],
+  ] as const) {
+    for (const estimated of [true, false]) {
+      const { anchored, data } = boxes();
+      shoreHome(anchored(x, z), x, z, 19, 12, 8, 0x796351, 0.37, estimated);
+      expect(data.every(Number.isFinite)).toBe(true);
+      const top = data[1]! + data[4]! * 0.5;
+      if (estimated) expect(top).toBeLessThan(5);
+      else expect(top).toBeCloseTo(8);
+      for (let i = 0; i < data.length; i += 14)
+        expect(data.slice(i + 12, i + 14)).toEqual([x, z]);
+    }
+  }
 });

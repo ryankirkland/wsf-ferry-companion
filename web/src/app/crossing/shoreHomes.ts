@@ -19,11 +19,32 @@ export function shoreHome(
   z: number,
   w: number,
   d: number,
-  height: number,
-  shade: number,
+  mappedHeight: number,
+  finish: number,
   angle: number,
+  estimated = false,
 ) {
   const { width, depthSize } = houseSize(x, z, w, d);
+  // Preserve known heights. Among unmeasured parcels mix lower cedar
+  // cabins with taller houses that step back behind a one-storey wing.
+  const profile = Math.abs(17 * x + 31 * z) % 7;
+  const cabin = estimated && profile === 1;
+  const stepped = estimated && profile === 6 && width > 8 && depthSize > 5;
+  const lodge = cabin && depthSize > 8;
+  const height = cabin
+    ? Math.min(mappedHeight, 4.7)
+    : stepped
+      ? 4.94
+      : mappedHeight;
+  const shade = lodge
+    ? 0x435647
+    : cabin
+      ? 0x83563d
+      : stepped
+        ? 0x616f6e
+        : profile === 5
+          ? 0x52656c
+          : finish;
   add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
   const style = Math.sin(x * 0.36 + z * 0.13);
   const crossGable = width < 1.48 * depthSize && style > -0.24;
@@ -31,22 +52,102 @@ export function shoreHome(
     4.6,
     Math.min(width, depthSize) * (0.19 + 0.19 * Math.abs(Math.sin(x))),
   );
-  add(
-    x,
-    height + rise * 0.5 - 0.12,
-    z,
-    (crossGable ? depthSize : width) + 1,
-    rise,
-    (crossGable ? width : depthSize) + 1,
-    [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!,
-    crossGable ? angle + Math.PI / 2 : angle,
-    0,
-    crossGable || style < -0.61 ? -0.99 : 0.58,
-  );
+  if (stepped) {
+    const offset = 0.164 * width;
+    const east = x + offset * Math.cos(angle),
+      south = z + offset * Math.sin(angle);
+    add(
+      x,
+      height + 0.09,
+      z,
+      width + 0.76,
+      0.32,
+      depthSize + 0.85,
+      0x343b3e,
+      angle,
+    );
+    add(
+      east,
+      height + 1.51,
+      south,
+      width * 0.56,
+      3.1,
+      depthSize * 0.81,
+      0x73634e,
+      angle,
+    );
+    add(
+      east,
+      height + 3.67,
+      south,
+      width * 0.56 + 1.55,
+      1.53,
+      depthSize * 0.81 + 1.64,
+      0x333e44,
+      angle,
+      0,
+      -0.98,
+    );
+    for (const side of [-1, 1]) {
+      const end = side * width * 0.28;
+      const ex = east + end * Math.cos(angle),
+        ez = south + end * Math.sin(angle);
+      add(
+        ex,
+        height + 1.64,
+        ez,
+        0.31,
+        1.73,
+        depthSize * 0.61,
+        0x4a6066,
+        angle,
+        14,
+      );
+      for (const offset of [-0.14, 0.14])
+        add(
+          ex - offset * depthSize * Math.sin(angle),
+          height + 1.64,
+          ez + offset * depthSize * Math.cos(angle),
+          0.38,
+          1.81,
+          0.122,
+          0x332b29,
+          angle,
+        );
+      add(ex, height + 2.75, ez, 0.79, 0.17, depthSize * 0.85, 0x45413a, angle);
+      const reach = side * depthSize * 0.41;
+      const px = east - reach * Math.sin(angle),
+        pz = south + reach * Math.cos(angle);
+      add(px, height + 1.69, pz, width * 0.49, 1.94, 0.21, 0x44606a, angle, 14);
+      for (const k of [-1, 0, 1])
+        add(
+          px + k * width * 0.128 * Math.cos(angle),
+          height + 1.69,
+          pz + k * width * 0.128 * Math.sin(angle),
+          0.112,
+          2.05,
+          0.36,
+          0x383932,
+          angle,
+        );
+    }
+  } else
+    add(
+      x,
+      height + rise * 0.5 - 0.12,
+      z,
+      (crossGable ? depthSize : width) + 1,
+      rise,
+      (crossGable ? width : depthSize) + 1,
+      [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!,
+      crossGable ? angle + Math.PI / 2 : angle,
+      0,
+      lodge || crossGable || style < -0.61 ? -0.99 : 0.58,
+    );
 
   let projection = 0;
   // A varied projecting bay beneath the eaves on wider homes.
-  if (width > 9 && depthSize > 6 && style > 0.21) {
+  if (!stepped && !lodge && width > 9 && depthSize > 6 && style > 0.21) {
     projection = 1.55;
     const radius = width * 0.21 * Math.sign(Math.sin(z));
     const a = x + Math.cos(angle) * radius,
@@ -74,7 +175,7 @@ export function shoreHome(
       0,
       0.74,
     );
-  } else if (width > 7 && Math.cos(x) > -0.35) {
+  } else if (!stepped && width > 7 && Math.cos(x) > -0.35) {
     projection = 0.095 * depthSize;
     const shift = width * 0.21;
     add(
@@ -104,10 +205,12 @@ export function shoreHome(
   if (
     width > 6 &&
     depthSize > 5 &&
-    (projection > 0 || Math.cos(z * 0.78 + x * 0.87) > 0.25)
+    (cabin || stepped || projection > 0 || Math.cos(z * 0.78 + x * 0.87) > 0.25)
   ) {
     const level = floorRise + (height > 6.55 ? (height - floorRise) * 0.5 : 0);
-    const span = width * (0.57 + 0.31 * Math.abs(Math.sin(x * 0.67)));
+    const span = lodge
+      ? width * 0.99
+      : width * (0.57 + 0.31 * Math.abs(Math.sin(x * 0.67)));
     const reach = Math.max(
       projection + 1.32,
       1.82 + 0.88 * Math.abs(Math.cos(z * 0.31)),
@@ -156,7 +259,7 @@ export function shoreHome(
   }
   const tx = x + Math.cos(angle) * width * 0.27,
     tz = z + Math.sin(angle) * width * 0.27;
-  if (style < 0.67)
+  if (!stepped && style < 0.67)
     add(tx, height + 0.5 * rise, tz, 0.92, rise + 1.54, 0.91, 0x84594a, angle);
   add(
     x,
@@ -165,7 +268,7 @@ export function shoreHome(
     width + 0.85,
     0.32,
     depthSize + 0.85,
-    0xece7de,
+    lodge ? 0x6d5942 : 0xece7de,
     angle,
   );
 }

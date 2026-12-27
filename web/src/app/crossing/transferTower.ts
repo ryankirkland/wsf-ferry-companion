@@ -96,6 +96,14 @@ export function transferTower(
       add(x, 14.78, v, 1.35, 0.61, 4.35, edge);
       add(21472, 14.59, v + dir * 2.01, 1.21, 0.94, 0.32, steel);
     }
+    // Mounts and exposed fixings below the sheave shafts.
+    for (const offset of [-1.82, 1.82]) {
+      add(21470.15, 13.96, v + offset, 0.24, 0.91, 0.62, iron);
+      for (const row of [13.69, 14.18])
+        for (const col of [-0.19, 0.19])
+          add(21470.01, row, v + offset + col, 0.082, 0.085, 0.085, zinc);
+    }
+    add(21470.73, 14.98, v, 1.18, 0.32, 4.28, steel);
     // Transom carries the traffic signal on the inside of each tower.
     add(21472, 9.17, v - side * 1.82, 3.41, 0.26, 0.33, steel);
     add(21472, 9.17, v + side * 1.82, 3.41, 0.26, 0.33, steel);
@@ -141,9 +149,9 @@ export function transferTower(
   add(21472, 15.02, z, 3.23, 0.13, 14.82, edge);
   for (const x of [21470.46, 21473.54]) {
     for (let j = -9; j <= 9; j++)
-      add(x, 15.69, z + j * 1.29, 0.085, 1.34, 0.085, zinc);
+      add(x, 15.69, z + j * 1.29, 0.066, 1.34, 0.066, edge);
     for (const y of [15.43, 15.87, 16.35])
-      add(x, y, z, 0.084, 0.089, 23.4, zinc);
+      add(x, y, z, 0.065, y === 16.35 ? 0.069 : 0.042, 23.4, edge);
   }
   add(21470.35, 15.69, z - 3.7, 0.16, 2.02, 1.75, 0xe6e4d8);
   const mark = (v: number, y: number, d: number, h: number, a = 0) =>
@@ -167,8 +175,8 @@ export function transferTower(
 }
 
 function signal(add: Add, x: number, y: number, z: number, color: number) {
-  for (let j = 0; j < 4; j++)
-    add(x - 0.05, y, z, 0.135, 0.17, 0.403, color, (j * Math.PI) / 4, -1);
+  for (let j = 0; j < 10; j++)
+    add(x - 0.05, y, z, 0.135, 0.065, 0.408, color, (j * Math.PI) / 10, -1);
   add(x - 0.19, y + 0.26, z, 0.42, 0.056, 0.55, iron);
   for (const side of [-1, 1])
     add(
