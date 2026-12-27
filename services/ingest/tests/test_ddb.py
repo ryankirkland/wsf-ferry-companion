@@ -41,7 +41,7 @@ def test_the_poller_no_longer_writes_vessel_rows(aws, vessellocations_rows, monk
     monkeypatch.setenv("POLL_SPACING_S", "0")
 
     class _FakeClient:
-        def vessel_locations_raw(self):
+        def vessel_locations_raw(self, *, timeout_s=None):
             return vessellocations_rows
 
     poller._client = _FakeClient()

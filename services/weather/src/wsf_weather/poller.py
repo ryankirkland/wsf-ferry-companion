@@ -36,6 +36,7 @@ NWS_RETRY_WAIT_S = 3
 HOURS_PUBLISHED = 156  # NWS's full hourly horizon (~6.5 days)
 # Publishing beats completeness: leave this much budget for the S3 put.
 PUBLISH_RESERVE_MS = 20_000
+REQUEST_TIMEOUT_S = 15
 
 # AirNow retired /aq/observation/latLong/current/ on 2026-10-01 (HTTP 410,
 # announced June 2026); this is its named replacement. It ignores
@@ -79,7 +80,7 @@ _airnow_key: str | None = None
 _client = httpx.Client(
     transport=httpx.HTTPTransport(local_address="0.0.0.0"),
     headers=UA,
-    timeout=15,
+    timeout=REQUEST_TIMEOUT_S,
 )
 
 
@@ -281,8 +282,20 @@ def lambda_handler(event, context):
         cell = (t["grid"]["office"], t["grid"]["x"], t["grid"]["y"])
         if cell in forecasts:
             continue
+        # Budget both tries plus the retry delay before starting a cell.
+        remaining = context.get_remaining_time_in_millis() if context else None
+        if remaining is not None and remaining < PUBLISH_RESERVE_MS + REQUEST_TIMEOUT_S * 1000:
+            forecasts[cell] = None
+            counts["NwsCellErrors"] += 1
+            print(json.dumps({"NwsSkipped": {"cell": list(cell), "remaining_ms": remaining}}))
+            continue
+        retry = (
+            remaining is None
+            or remaining >= PUBLISH_RESERVE_MS + (2 * REQUEST_TIMEOUT_S + NWS_RETRY_WAIT_S) * 1000
+        )
         fc = _get_json(
-            f"https://api.weather.gov/gridpoints/{cell[0]}/{cell[1]},{cell[2]}/forecast/hourly"
+            f"https://api.weather.gov/gridpoints/{cell[0]}/{cell[1]},{cell[2]}/forecast/hourly",
+            retry=retry,
         )
         if fc:
             forecasts[cell] = _hours_from_forecast(fc)
@@ -299,7 +312,7 @@ def lambda_handler(event, context):
     area_aqi: dict[str, dict | None] = {}
     for area, rep_id in dim["airnow_area_representatives"].items():
         remaining = context.get_remaining_time_in_millis() if context else None
-        if remaining is not None and remaining < PUBLISH_RESERVE_MS:
+        if remaining is not None and remaining < PUBLISH_RESERVE_MS + REQUEST_TIMEOUT_S * 1000:
             counts["AirNowAreaErrors"] += 1
             print(json.dumps({"AirNowSkipped": {"area": area, "remaining_ms": remaining}}))
             area_aqi[area] = None

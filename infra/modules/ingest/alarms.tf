@@ -117,7 +117,7 @@ resource "aws_cloudwatch_metric_alarm" "dims_errors" {
   }
 }
 
-# M2 additions (total 8 of the 10 free).
+# M2 schedule and alert alarms.
 
 resource "aws_cloudwatch_metric_alarm" "schedule_refresh_errors" {
   alarm_name          = "wsf-prod-schedule-refresh-errors"

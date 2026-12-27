@@ -244,3 +244,15 @@ class TestTlsChainSupplement:
         # The supplement actually loaded: exactly one extra CA over default.
         subjects = [dict(x[0] for x in cert.get("subject", ())) for cert in ctx.get_ca_certs()]
         assert any(s.get("commonName") == "DigiCert EV RSA CA G2" for s in subjects)
+
+
+def test_fleet_timeout_is_local_to_one_request():
+    from unittest.mock import Mock
+
+    http = Mock()
+    http.request.return_value = FakeResponse(200, [])
+    client = WsfClient("test-code", http=http)
+    client.vessel_locations_raw(timeout_s=4.5)
+    assert http.request.call_args.kwargs["timeout"].total == 4.5
+    client.vessel_locations_raw()
+    assert "timeout" not in http.request.call_args.kwargs

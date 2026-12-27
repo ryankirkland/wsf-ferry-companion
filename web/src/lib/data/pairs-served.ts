@@ -13,7 +13,7 @@ export async function servedTerminalIds(): Promise<Set<number>> {
   const url =
     process.env.NODE_ENV === "development" && DATA_MODE === "fixture" ? "/dev-fixtures/pairs-index.json" : DATA_BASE + PAIRS_INDEX_PATH;
   try {
-    const doc: unknown = await (await fetch(url, { cache: "no-store" })).json();
+    const doc: unknown = await (await fetch(url)).json();
     if (!isPairsIndex(doc)) return new Set();
     cache = new Set(doc.pairs.flatMap((p) => [p.dep, p.arr]));
     return cache;

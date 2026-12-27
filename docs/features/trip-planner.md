@@ -31,10 +31,10 @@ cannot; materialization keeps one serving pattern, edge latency inside the
 Times.DepartingTime` to the epoch millisecond; key (VesselID, ms), 6/6
 across 5 routes.**
 
-The refresher keeps content hashes in one DynamoDB item. It prunes
-dated S3 and item hashes before the upstream service date and persists
-that cleanup even on an idle run. This leaves the published files and
-the historical archive intact.
+The refresher keeps content hashes in one DynamoDB item. It drops
+expired service dates and legacy item hashes even on a quiet run.
+Published S3 objects and historical archives are unaffected. Browsers
+honor the 60 s schedule and 300 s fare TTLs and revalidate alerts.
 
 ## Public contracts (all `"v": 1`)
 
@@ -94,16 +94,22 @@ canary.
 
 ## Ingest (M2)
 
-`wsf-prod-ingest-schedule` (15 min; token+horizon gated; 14-day rebuild
-~3-4 min at 300 ms spacing, all-or-nothing, so the client retries
-transient failures - transport errors and 502/503/504, never 500/4xx -
-up to 3 times with 0.5 s stepped backoff before the run aborts; archives everything raw - the API cannot serve
-the past, so the raw archive is the only history, load-bearing for M4;
-`today-refresh` mode re-pulls today's 38 pairs on alert change and logs
-`ScheduleDivergence` - the standing instrument for whether `/schedule/{date}`
-drops same-day-cancelled sailings). `wsf-prod-ingest-alerts` (1 min,
-watermark-gated, triggers today-refresh). PAIR# DynamoDB items for
-today+tomorrow (M3's evaluator substrate; expires_at = depart+6h).
+The refresher checks tokens every 15 minutes, limits ordinary full
+rebuilds to once per three hours and rolls the 14-day horizon daily.
+Alert changes can request a same-day refresh once per hour. That path
+compares the served file with the new build and logs ScheduleDivergence.
+
+For each date, use that day's route details, then fetch one schedule per
+route. With ten routes this takes 154 route-list and schedule calls for
+14 days, down from 533. On 2026-12-27, 2027-01-01 and 2027-01-08 all 114
+projected pair envelopes matched the individual pair endpoint, including
+annotations. Missing or ambiguous combinations fall back to pair calls.
+A rejected route uses pair calls for the whole date. General outages
+and auth errors abort the fetch phase before publication.
+
+Each archive record still carries one pair and its source fetch time.
+The notifier uses the pairs index, bulletin text and subscriptions.
+The redundant PAIR# departure rows expire through their existing TTL.
 
 ## Frontend (M2)
 

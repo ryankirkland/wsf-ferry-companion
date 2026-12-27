@@ -1,22 +1,24 @@
 # Observability: logs, cost, user activity
 
 What exists in account 654654574183 today, how to read it, and - stated
-plainly - what it cannot tell you. All commands assume:
+plainly - what it cannot tell you. For CloudWatch diagnostics use
 
 ```bash
-eval "$(aws configure export-credentials --profile ryan --format env)"
+export AWS_PROFILE=wsf-read-only
 export AWS_DEFAULT_REGION=us-west-2
 ```
 
-Sessions expire after a while; re-run `aws login` when a command reports
-expired credentials.
+The diagnostic account can read CloudWatch. Do not assume it can list
+S3 buckets, inspect DynamoDB items or query billing. An access denial is
+a permissions issue. See `infra/bootstrap/ops-user.tf` for the scope of
+the separate operations role. Write operations use the owner's SSO session.
 
 ---
 
 ## 1. Application logs
 
 Every Lambda writes to its own CloudWatch log group, **30-day retention**
-on all thirteen `wsf-prod-*` groups (set in Terraform, so it survives a
+on all `wsf-prod-*` groups (set in Terraform, so it survives a
 redeploy).
 
 | Group | What it tells you |
@@ -25,14 +27,28 @@ redeploy).
 | `wsf-prod-ingest-schedule` | schedule refresh, token gating, horizon rolls |
 | `wsf-prod-ingest-alerts` | alert watermark + change detection |
 | `wsf-prod-ingest-dims` | dim republishes (and the `force-rebuild` lever) |
-| `wsf-prod-notify-fanout` | alert matching and SES sends |
+| `wsf-prod-notify-fanout` | alert matching and queueing |
 | `wsf-prod-notify-api` | subscription CRUD |
 | `wsf-prod-notify-suppress` | bounces and complaints |
 | `wsf-prod-analytics-sync` | nightly vesselhistory sweep + backfills |
 | `wsf-prod-analytics-transform` | raw -> Parquet |
 | `wsf-prod-analytics-stats` | the nightly stats publish |
 | `wsf-prod-analytics-capacity` | the 1-minute capacity poller |
+| `wsf-prod-notify-delivery` | delivery attempts, caps and SES sends |
+| `wsf-prod-weather-poller` | NWS and AirNow errors, skips and last-good fallback |
+| `wsf-prod-analytics-events` | site analytics ingestion |
+| `wsf-prod-analytics-events-stats` | nightly site aggregates |
+| `wsf-prod-analytics-events-admin` | authorized dashboard requests |
 | `wsf-prod-tiles-fallback`, `wsf-prod-api-hello` | rarely interesting |
+
+Search schedule logs for `SchedulePairFallback` or `ScheduleRouteRejected`
+if rebuild duration rises. `NwsSkipped` and `AirNowSkipped` indicate that
+the weather poller protected its publish budget. `PairRoutesUnavailable`
+in transform logs and WSF/Analytics means route annotation failed.
+
+Ingest suppresses zero-valued dimension and occasional error counters.
+PollSuccess and EmptyFleet retain explicit zeros for consecutive-period
+alarms. A missing sparse counter alone cannot establish poller health.
 
 **Tail one live:**
 
@@ -184,6 +200,10 @@ Baseline before M4 was **$0.04/day**. The 07-30 and 07-31 spikes ($1.03,
 $0.53) were the 24-year backfill, ten full transform runs and repeated
 Athena suites - one-time build cost, not run-rate.
 
+**November 2026 baseline** was $5.00 for the account, including $2.24
+CloudWatch and $1.83 S3. Check monthly spend after deployment before
+claiming savings. The following August figures are historical.
+
 **Expect August around $2.50-3.00** was this section's original estimate,
 and August proved it wrong - actuals through Aug 14 ran ~$0.47/day, then
 ~$0.90/day, forecasting ~$21 for the month. Three findings (2026-08-15):
@@ -198,7 +218,7 @@ and August proved it wrong - actuals through Aug 14 ran ~$0.47/day, then
    content changes. Expected steady state: ~0.
 2. **S3 Tier-1 requests, ~$0.33/day** (~66k PUT-class requests/day from
    the pollers) - roughly 23x this section's "$0.43/mo" estimate.
-   Structural; candidate fix is batching raw archive writes.
+   The schedule content gate and batched fleet archive have since reduced writes.
 3. **DynamoDB writes** were ~$0.145/day (~21 vessels x 5,760 polls) and were
    described here as "the realtime map's design cost, not a defect". That was
    wrong: the map never read them. The FLEET#/VESSEL# partition was retired

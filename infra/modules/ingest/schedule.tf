@@ -1,15 +1,6 @@
-# M2: the schedule/fares refresher. rate(15 min) with an 840 s timeout -
-# still well inside the 900 s spacing, so overlap with the NEXT scheduled
-# run stays structurally impossible. Bumped from 600 s on 2026-08-04: the
-# token-gate that's meant to make most runs cheap token checks isn't
-# skipping rebuilds (see wsf-prod-schedule-refresh-errors postmortem, task
-# 40) - every run does a full 532-call horizon rebuild, which in practice
-# takes 470-520 s, leaving too little margin under 600 s. 840 s buys real
-# headroom while the token-gate bug itself is tracked separately. No async
-# retry (see event_invoke_config below): a timed-out run should surface as
-# ONE alarm-worthy error, not be silently re-run by Lambda's default retry
-# and double-count against the alarm (that doubling is what turned a
-# single slow run into the "1 error/hour" trip on 2026-08-03).
+# Every 15 minutes, with 840 s for the full horizon including pair
+# fallbacks. Token churn is rate-limited to one full rebuild per 3 h.
+# Async retries are off so one timeout produces one alarm event.
 
 data "aws_iam_policy_document" "schedule_refresh" {
   statement {
@@ -20,7 +11,6 @@ data "aws_iam_policy_document" "schedule_refresh" {
     # after the switch to update_item shipped without it - the rebuild ran,
     # the stamp write threw AccessDenied, and every run rebuilt again.
     actions = [
-      "dynamodb:BatchWriteItem",
       "dynamodb:PutItem",
       "dynamodb:GetItem",
       "dynamodb:UpdateItem",

@@ -28,6 +28,15 @@ from wsf_ingest.snapshot import build_snapshot
 
 LATE_SKIP_S = 5.0
 RETRY_MIN_HEADROOM_S = 8.0
+# Leave time for snapshot, archive, heartbeat and metrics.
+WRITE_RESERVE_S = 3.0
+
+
+def _request_budget(context) -> float:
+    if context is None:
+        return 10.0
+    return min(10.0, context.get_remaining_time_in_millis() / 1000 - WRITE_RESERVE_S)
+
 
 _client: WsfClient | None = None
 _writer: PollerState | None = None
@@ -78,26 +87,34 @@ def lambda_handler(event, context):
         if behind < 0:
             time.sleep(-behind)
 
+        budget = _request_budget(context)
+        if budget < 1:
+            counts["SkippedPoll"] += poll_iterations - i
+            break
+
         try:
-            fleet = _poll_once(client, archive)
+            fleet = _poll_once(client, archive, budget)
         except WsfAuthError as exc:
             counts["AuthFailure"] += 1
             last_error = str(exc)
-            break  # hammering an auth failure helps nobody
+            break
         except WsfApiError as exc:
-            # One retry if the slot still has headroom.
             slot_end = t0 + (i + 1) * poll_spacing_s
-            if slot_end - time.monotonic() >= RETRY_MIN_HEADROOM_S:
-                time.sleep(2)
-                try:
-                    fleet = _poll_once(client, archive)
-                except WsfApiError as exc2:
-                    counts["PollFailure"] += 1
-                    last_error = str(exc2)
-                    continue
-            else:
+            headroom = min(slot_end - time.monotonic(), _request_budget(context))
+            if headroom < RETRY_MIN_HEADROOM_S:
                 counts["PollFailure"] += 1
                 last_error = str(exc)
+                continue
+            time.sleep(2)
+            try:
+                fleet = _poll_once(client, archive, headroom - 2)
+            except WsfAuthError as exc2:
+                counts["AuthFailure"] += 1
+                last_error = str(exc2)
+                break
+            except WsfApiError as exc2:
+                counts["PollFailure"] += 1
+                last_error = str(exc2)
                 continue
 
         if not fleet:
@@ -129,13 +146,14 @@ def lambda_handler(event, context):
         polls_failed=counts["PollFailure"] + counts["AuthFailure"] + counts["EmptyFleet"],
         last_error=last_error,
     )
-    emit(**counts)
+    # Preserve explicit zeros for the consecutive-period alarms.
+    emit(**{k: v for k, v in counts.items() if v or k in ("PollSuccess", "EmptyFleet")})
     return counts
 
 
-def _poll_once(client: WsfClient, archive: ArchiveBatch) -> list[VesselLocation]:
+def _poll_once(client: WsfClient, archive: ArchiveBatch, timeout_s: float) -> list[VesselLocation]:
     fetched_at = datetime.now(UTC)
-    rows = client.vessel_locations_raw()
+    rows = client.vessel_locations_raw(timeout_s=timeout_s)
     # Raw rows archived verbatim - parsing drops fields (extra="ignore") and
     # the archive's whole job is preserving what upstream actually said.
     archive.add(fetched_at=fetched_at, status=200, body=rows)

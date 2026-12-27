@@ -264,3 +264,10 @@ The Parquet keeps the feed's spelling, because it is ground truth and must stay 
   `/data/capacity.json` publisher, vessel display-name repair.
 - 2026-07-31: F4 backend complete (D3) - stats + reconciliation + alarms.
 - 2026-07-30: 24-year backfill transformed to Parquet and verified against Athena (D2).
+
+## Refresh behavior
+
+The transform logs and emits PairRoutesUnavailable if the pairs index
+cannot be loaded. Historical departures remain available with null route
+annotations. Browsers revalidate live capacity and can reuse stats for
+five minutes.

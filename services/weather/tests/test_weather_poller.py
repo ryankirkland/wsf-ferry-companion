@@ -436,3 +436,30 @@ def test_pre_migration_entry_is_withdrawn(aws, monkeypatch):
     assert published()["terminals"]["7"]["aqi"] is None
     # Seattle's legacy entry and Bainbridge's absent one both count.
     assert result["AqiUnavailable"] == 2
+
+
+def test_low_budget_publishes_last_good_without_starting_more_requests(aws, monkeypatch):
+    from unittest.mock import Mock
+
+    run(monkeypatch, {"gridpoints": forecast(), "airnowapi.org": airnow()})
+    context = Mock()
+    context.get_remaining_time_in_millis.return_value = 19000
+    result = poller.lambda_handler({}, context)
+    assert result["NwsCellErrors"] == 2
+    assert result["LastGoodFallbacks"] == 4
+    assert published()["terminals"]["7"]["as_of"] == "2026-08-19T20:00:00+00:00"
+
+
+def test_tight_budget_drops_retry_before_dropping_forecast(aws, monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setattr(poller, "_gridcells", DIM)
+    get = Mock(return_value=forecast())
+    monkeypatch.setattr(poller, "_get_json", get)
+    context = Mock()
+    context.get_remaining_time_in_millis.side_effect = [40_000, 30_000, 25_000, 22_000]
+    result = poller.lambda_handler({}, context)
+    get.assert_called_once()
+    assert get.call_args.kwargs["retry"] is False
+    assert result["NwsCellErrors"] == 1
+    assert result["covered"] == 1

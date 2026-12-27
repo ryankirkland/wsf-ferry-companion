@@ -156,12 +156,10 @@ the real number ~44/minute. It was repeated to the owner and went into an
 email to WSDOT before anyone measured it. Re-derive published figures from
 production before quoting them to an outside party.
 
-**Still open, known and priced:** S3 Tier-1 request volume (~66k
-PUT-class/day, ~23x the original estimate - candidate fix is batching
-raw archive writes) and the timestamp-nondeterministic Lambda zips that
-make every infra apply show ~19 spurious changes, which trains reviewers
-to skim diffs. Both are documented in the observability runbook; noise
-that masks signal is a cost too.
+**Recheck cost estimates after a fix.** The 66k S3 PUT-class requests
+per day estimate predated schedule content gating. By November 2026
+the entire S3 bill was $1.83 for the month. Keep per-service costs
+separate from account-wide usage types that combine different services.
 
 ## 3. Honesty in metrics, logs, and user-facing state
 
