@@ -42,7 +42,7 @@ flowchart LR
         EP[Scheduler every 10 min] --> PROBE[Lambda events-probe]
         PROBE -- "POST /v1/events via CloudFront" --> EVL
         EVL -- "probe only" --> MARK[Private S3 health marker]
-        PROBE -- "204 or failure" --> CW[CloudWatch]
+        PROBE -- "204 or failure" --> CW[CloudWatch<br/>4 missed checks trigger SNS]
         EB3[EventBridge Scheduler<br/>04:10 PT nightly] --> EVS[Lambda events-stats<br/>Athena over raw JSON]
         EVS -- "private daily + monthly JSON" --> RAW
         ADMIN([Ryan, signed in]) -- "GET /v1/admin/analytics<br/>JWT + Admins group" --> EVA[Lambda events-admin]

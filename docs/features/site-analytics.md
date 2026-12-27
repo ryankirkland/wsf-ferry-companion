@@ -139,3 +139,8 @@ The check adds one Lambda, schedule, log group and custom metric, and
 about 4,320 requests in a 30-day month. It cannot detect a broken browser
 tracker, a blocked beacon, or a failed nightly aggregation. The nightly
 job retains its own error alarm.
+
+The collection alarm watches the sender's maximum success value in
+each of four consecutive ten-minute periods. Missing checks count as
+failures. Traffic volume has no effect. The first subsequent successful
+check clears the alarm. Both failure and recovery notify operations.

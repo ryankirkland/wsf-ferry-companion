@@ -222,36 +222,42 @@ resource "aws_cloudwatch_metric_alarm" "events_stats_errors" {
   alarm_actions       = [var.alarms_topic_arn]
 }
 
-# The beacon path is fire-and-forget end to end: the browser swallows
-# failed sends by design, and a broken CloudFront->API Gateway hop 502s
-# without ever invoking the collector - which is exactly how zero events
-# were collected from launch (2026-08-03) until 2026-08-15 with no alarm
-# saying so. This alarm is the missing detector: EventsCollected absent
-# or zero across all 24 hourly buckets of a day. Same shape as
-# wsf-prod-pairs-stale (hourly buckets, datapoints_to_alarm = 24) so one
-# quiet hour - or alarm creation itself - cannot fire it spuriously. A
-# genuinely zero-visitor day can fire it; on this site's traffic that is
-# itself worth a look, and the ambient wall display makes it unlikely.
+# Keep the alarm identity and SNS subscriptions. The scheduled sender
+# measures the public path even when the site has no visitors.
 resource "aws_cloudwatch_metric_alarm" "events_collection_silent" {
   alarm_name          = "wsf-prod-analytics-events-collection-silent"
   alarm_description   = <<-EOT
-    Why: zero analytics events collected across a full day. The beacon path is fire-and-forget end to end (browser swallows failed sends, a broken CloudFront hop 502s without invoking the collector), so breakage is silent by construction - it hid a 12-day outage in Aug 2026. A genuinely zero-visitor day can fire this; on this site's traffic that is itself worth a look.
-    Source: browser beacon -> CloudFront /v1/events -> collector Lambda.
-    Feature: site analytics (owner-facing).
-    Severity: LOW - no rider impact; data is being lost, not served wrong.
-    First stop: /aws/lambda/wsf-prod-analytics-events, then the CloudFront behavior for /v1/events.
+    No successful public analytics probe for four consecutive ten-minute periods.
+    Check /aws/lambda/wsf-prod-analytics-events-probe for transport or HTTP errors.
+    Missing sender logs suggest a schedule or Lambda failure. For HTTP failures check
+    CloudFront /v1/events, API Gateway and /aws/lambda/wsf-prod-analytics-events.
+    Site analytics may be incomplete. This alarm is independent of visitor volume.
   EOT
-  namespace           = "WSF/Analytics"
-  metric_name         = "EventsCollected"
-  statistic           = "Sum"
-  period              = 3600
-  evaluation_periods  = 24
-  datapoints_to_alarm = 24
+  evaluation_periods  = 4
+  datapoints_to_alarm = 4
   threshold           = 1
   comparison_operator = "LessThanThreshold"
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarms_topic_arn]
   ok_actions          = [var.alarms_topic_arn]
+
+  # Fill gaps explicitly so an older success cannot mask a stopped scheduler.
+  metric_query {
+    id          = "healthy"
+    expression  = "FILL(probe, 0)"
+    label       = "Public analytics write acknowledged"
+    return_data = true
+  }
+
+  metric_query {
+    id = "probe"
+    metric {
+      namespace   = "WSF/Analytics"
+      metric_name = "EventsProbeSucceeded"
+      stat        = "Maximum"
+      period      = 600
+    }
+  }
 }
 
 # --- admin read API: serves the private summaries to /admin/analytics ---
