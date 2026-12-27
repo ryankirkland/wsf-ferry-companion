@@ -46,6 +46,10 @@ function event(name: string, params: Params) {
     ...params,
   };
   // A blocked or broken third-party script must never interrupt a rider action.
+  send(name, values);
+}
+
+function send(name: string, values: Params) {
   if (tag) {
     try { tag("event", name, values); } catch { /* Drop the event. */ }
   } else if (pending.length < 50) pending.push([name, values]);
@@ -87,11 +91,21 @@ export function googlePageview(pathname: string) {
     if (view.location.pathname !== "/measurement.html" || !view.gtag) return;
     view.history.replaceState(null, "", landing);
     view.document.title = title;
-    tag = view.gtag;
-    tag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
-    for (const [name, params] of pending) tag("event", name, params);
-    pending = [];
+    view.gtag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
     const script = view.document.createElement("script");
+    // Until load, gtag is only a stub that pushes into an unbounded array.
+    script.onerror = () => {
+      if (doc !== frame) return;
+      pending = [];
+      tag = () => {};
+    };
+    script.onload = () => {
+      if (doc !== frame || !allowed() || !view.gtag) return;
+      tag = view.gtag;
+      const queued = pending;
+      pending = [];
+      for (const [name, params] of queued) send(name, params);
+    };
     script.referrerPolicy = "no-referrer";
     script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
     view.document.head.append(script);

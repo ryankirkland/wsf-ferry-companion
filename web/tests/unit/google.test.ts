@@ -11,6 +11,7 @@ it("only loads the tag in a clean document with permission on a public route", a
   vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-TEST123456");
   const storage = new Map([["wsf_analytics_consent_seen", "1"]]);
   const append = vi.fn();
+  const script = { onload: () => {}, onerror: () => {} };
   const load = vi.fn();
   const replaceState = vi.fn();
   const remove = vi.fn();
@@ -19,7 +20,7 @@ it("only loads the tag in a clean document with permission on a public route", a
     contentWindow: {
       location: { pathname: "/measurement.html" },
       history: { replaceState },
-      document: { head: { append: load }, createElement: () => ({}) },
+      document: { head: { append: load }, createElement: () => script },
       gtag: vi.fn(),
     },
   };
@@ -42,6 +43,8 @@ it("only loads the tag in a clean document with permission on a public route", a
   googlePageview("/trip/seattle-bremerton/");
   frame.onload();
   const calls = frame.contentWindow.gtag;
+  expect(calls).toHaveBeenCalledOnce();
+  script.onload();
   expect(calls).toHaveBeenCalledWith("event", "search", expect.objectContaining({
     search_term: "seattle-bremerton", page_location: "https://soundferries.com/trip/",
   }));
@@ -58,9 +61,13 @@ it("only loads the tag in a clean document with permission on a public route", a
   expect(calls).toHaveBeenCalledTimes(4);
   googlePageview("/trip/seattle-bremerton/");
   expect(append).toHaveBeenCalledTimes(2);
+  frame.onload();
+  script.onerror();
+  for (let i = 0; i < 100; i++) googleEvent("view_fares", { rider_mode: "walk" });
+  expect(calls).toHaveBeenCalledTimes(5);
   storage.set("wsf_analytics_optout", "1");
   frame.onload();
-  expect(load).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledTimes(2);
   googlePageview("/");
   expect(remove).toHaveBeenCalledTimes(2);
   expect(append).toHaveBeenCalledTimes(2);
