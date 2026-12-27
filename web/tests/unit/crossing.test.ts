@@ -207,3 +207,16 @@ test("the Bremerton vehicle span stops just behind the stern at departure", () =
   expect(gap).toBeGreaterThan(0);
   expect(gap).toBeLessThan(4);
 });
+
+test("the waterfront street atlas contains two distinct mapped districts", () => {
+  const roads = gunzipSync(readFileSync("public/crossing/streets.gz"));
+  expect(roads.length).toBe(4096 * 4096);
+  for (const start of [0, 2048]) {
+    let paved = 0;
+    for (let j = 0; j < 4096; j += 8)
+      for (let i = start; i < start + 2048; i += 8)
+        if (roads[j * 4096 + i]! > 200) paved++;
+    expect(paved).toBeGreaterThan(1000);
+    expect(paved).toBeLessThan(60000);
+  }
+});

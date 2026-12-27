@@ -90,22 +90,22 @@ void main(){
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
  float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
  float crossWake=abs(distorted);
- float width=3.35+min(10.,travel*.67);
+ float width=4.17+min(11.,travel*.72);
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
  float prop=exp(-arm/(1.36+age*.18));
  float jet=exp(-pow(crossWake/width,2.));
- float thrust=1.45*exp(-travel*.31);
- float wash=stern*((.28+thrust)*jet+1.45*prop)*exp(-travel*.123);
+ float thrust=.57*exp(-travel*.29);
+ float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.086);
  float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
- float bow=crossWake-7.-min(4.,d*.36)-d*.24;
+ float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
- float edge=(crest*.69+shoulder*.76)*exp(-d*.007);
+ float edge=(crest*.34*smoothstep(.38,.91,load)+shoulder*.8)*exp(-d*.009);
  float white=wash+edge+stern*vortices*.52*exp(-age*.09);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
- float drift=exp(-crossWake/(9.+age*.75))*stern*exp(-age*.041);
+ float drift=exp(-crossWake/(10.+age*.63))*stern*exp(-age*.022);
  float density=smoothstep(.035,.68,white+.21*drift);
  vec2 fizz=bubbles+.32*curl+.087*roll;
  float micro=froth(fizz*24.+.61*travel)*.53+froth(fizz*43.-travel)*.47;
@@ -121,15 +121,23 @@ void main(){
  // the bubbles below visible where the opaque surface film ruptures.
  float pockets=stern*exp(-age*.33)*smoothstep(.22,.71,core)*
      smoothstep(.32,.69,.6*froth(bubbles*.83+roll)+.4*speck);
- foam*=1.-.47*pockets;
- float suspended=(drift*.59+white*.39)*(.39+tuft*.68)*(1.-.27*pockets);
+ // Light scattered below the surface survives longer than the
+ // torn film. Eddy depth and curl modulate the self-shadowed troughs.
+ float depth=stern*exp(-pow(crossWake/(width+3.2),2.))*exp(-travel*.066);
+ float laceEdge=smoothstep(.23,.7,prop);
+ foam*=1.-.56*pockets;
+ foam*=1.-depth*(.5-.45*laceEdge);
+ foam+=.23*drift*threads*(.35+.65*tuft);
+ float suspended=(.83*depth+drift*.48+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
- vec3 oxygen=mix(vec3(.048,.182,.192),vec3(.264,.509,.475),tuft);
+ vec3 oxygen=mix(vec3(.119,.249,.254),vec3(.39,.593,.524),tuft);
  vec3 caps=vec3(.681,.772,.796)+.155*speck+.119*micro+.074*tuft;
- vec3 c=mix(oxygen,caps,smoothstep(.084,.79,foam+.16*breaks));
+ oxygen+=vec3(.139,.165,.133)*depth;
+ caps*=.8+.22*boil+.12*roll.y;
+ vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks));
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;

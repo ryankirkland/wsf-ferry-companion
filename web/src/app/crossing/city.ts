@@ -1,3 +1,4 @@
+import { portBlock } from "./waterfront";
 import { seattle } from "./seattle";
 import { bremerton, departure } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
@@ -108,7 +109,10 @@ void main(){
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
- vec2 grid=detail.xy/vec2(2.+facade.x*1.8,3.35+facade.x*.42);
+ bool ribbon=facade.x<.27&&facade.y>18.;
+ bool curtain=glassTower>.5||ribbon;
+ vec2 grid=vec2(detail.x,world.y)/vec2(curtain?1.41:2.36+facade.x*2.1,3.31+facade.x*.51);
+ if(curtain)grid.x+=.1*fract(world.y*.23);
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
  bool concourse=detail.z>1.5;
@@ -116,6 +120,8 @@ void main(){
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
+ if(ribbon)frame=vec2(.018,.164);
+ else if(facade.x>.71&&facade.y<30.)frame=vec2(.215,.105);
  if(concourse)frame=vec2(.038,.051);
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
@@ -149,6 +155,21 @@ void main(){
    else if(facade.x<.58)c*=.58+.57*mullion;
    else c*=.59+.61*band;
  }
+ if(curtain){
+   float streak=n(vec2(floor(grid.x*.45),world.y*.026));
+   float reflected=clamp(.14+reflectedSky*(.48+.36*streak),0.,1.);
+   vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
+   glass=mix(glass,azure,.35+.51*facade.x);
+   glass*=.76+.32*floorLight+.096*variation;
+   glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
+   if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
+ }else if(!cottage){
+   float inset=smoothstep(.01,.11,cell.x)*smoothstep(.01,.14,1.-cell.y);
+   glass*=.54+.46*inset;
+   float sill=1.-smoothstep(.016,.056,abs(cell.y-frame.y));
+   c+=sill*vec3(.13,.12,.097);
+   if(facade.x<.46)c*=vec3(1.05,.86,.75)*(.89+.16*n(floor(world.xy*vec2(2.,7.))));
+ }
  if(concourse){
    // A second row of mullions and ceiling strips behind the curtain wall.
    float inner=fract(grid.x+ray.z*4.9);
@@ -160,7 +181,7 @@ void main(){
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
- c=mix(c,glass,mix(pane,.38+.25*glassTower,far));
+ c=mix(c,glass,mix(pane,curtain?.76:.37,far));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.15,.105,.04)*facade.z;
@@ -214,6 +235,11 @@ export function city(
       (x === 21218 && z === -5049)
     )
       continue;
+    if (x < 500 && z > -1500 && z < 1200) {
+      if (w < d) portBlock(district, x, z, d, w, h, angle + Math.PI / 2);
+      else portBlock(district, x, z, w, d, h, angle);
+      continue;
+    }
     const home = x > 800 && x < 12500;
     const height = home
       ? Math.min(8.9, h || 3.3 + rand() * 4.72)

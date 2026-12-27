@@ -116,11 +116,11 @@ void main(){
   vec2 ab=hit.xz-boat.xy;
   float station=dot(ab,boat.zw);
   float beam=abs(dot(ab,vec2(-boat.w,boat.z)));
-  float ridgeDistance=beam-8.+.38*(station-50.);
+  float ridgeDistance=beam-7.6+.36*(station-48.);
   float pressure=smoothstep(27.,46.,station)*(1.-smoothstep(50.,54.,station))*smoothstep(1.,7.,speed);
   float bow=pressure*exp(-abs(ridgeDistance)*.58);
   float foamNoise=n(hit.xz*1.5-time*.91);
-  d+=bow*(.45+.39*foamNoise)/r.y;
+  d+=bow*(.28+.34*foamNoise)/r.y;
   hit=eye+d*r;
   vec2 p=hit.xz;
   vec4 clip=project(hit);
@@ -202,8 +202,8 @@ void main(){
   c*=.57+.43*smoothstep(-2.,13.,clearance);
   // Foam wraps the shoulders and trails off in aerated streaks.
   float front=max(station-49.,0.);
-  float edge=length(vec2(front,max(beam-7.,0.)))-1.4;
-  edge-=clamp((49.-station)*.37,0.,4.9);
+  float edge=length(vec2(front,max(beam-6.6,0.)))-1.18;
+  edge-=clamp((49.-station)*.36,0.,4.28);
   float bubbles=n(p*3.1-time)*.37+foamNoise*.38+n(p*.63+time)*.25;
   float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
   c=mix(c,vec3(.25,.56,.53),breaker*.82);

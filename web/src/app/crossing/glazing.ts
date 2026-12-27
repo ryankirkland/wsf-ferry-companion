@@ -48,12 +48,13 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  float clouds=n(r.xz*3./(.19+abs(r.y))+time*.006);
  vec3 horizon=mix(vec3(.25,.36,.42),vec3(.059,.131,.111),smoothstep(-.06,.01,r.y));
  vec3 env=mix(horizon,mix(vec3(.39,.56,.68),mist,clouds),smoothstep(coast-.014,coast+.014,r.y));
- float fresnel=.09+.79*pow(1.-incidence,4.);
+ float fresnel=.163+.7*pow(1.-incidence,4.);
  float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
  env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);
  interior+=vec3(.038,.063,.07)*pane+vec3(.174,.124,.066)*strip;
  float brow=1.-smoothstep(.68,1.1,v+max(0.,r.y)*.65);
- vec3 c=mix(interior,env,sqrt(fresnel)*(.53+.47*brow));
+ vec3 c=mix(interior,env,sqrt(fresnel)*(.69+.31*brow));
+ if(!bridge)c+=vec3(.097,.111,.114)*smoothstep(.44,.77,pane)*daylight;
  c+=vec3(.95,.76,.55)*pow(max(0.,dot(sun,normalize(r))),138.)*brow;
  if(!bridge){
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));

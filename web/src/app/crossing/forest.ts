@@ -4,6 +4,14 @@ import type { Gpu } from "./gpu";
 
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
+uniform sampler2D streets;
+vec2 roadUV(vec2 p){
+ return (p.x>10000.?p-vec2(18432.,-6800.):p+vec2(1380.,2048.))/4096.;
+}
+bool inTown(vec2 p){
+ return (p.x>20482.&&p.x<22525.&&p.y> -6795.&&p.y< -2706.)||
+        (p.x> -1376.&&p.x<665.&&abs(p.y)<2043.);
+}
 bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
 `;
 export const relief =
@@ -18,7 +26,16 @@ float elevation(vec2 p,float d){
  float rise=.11+.23*n(p*.002)+.085*n(p*.018);
  float city=smoothstep(20200.,21400.,p.x)+1.-smoothstep(200.,1200.,length(p));
  float hills=(1.-exp(-max(0.,d-10.)*.003))*rise*360.;
- return min(d*.14,1.4)+hills*mix(1.,.39,city);
+ float height=min(d*.14,1.4)+hills*mix(1.,.39,city);
+ // Suppress random lumps under the city. Downtown climbs east
+ // from the waterfront, with a flatter apron south of Pioneer Square.
+ if(inTown(p)){
+   float streetRise=max(0.,p.x-21610.-min(0.,p.y+4500.)*.45);
+   float cityHeight=3.51+min(66.,streetRise*.086)*(1.-smoothstep(-4400.,-3650.,p.y));
+   if(p.x<1000.)cityHeight=2.9+min(31.,max(0.,d-30.)*.091);
+   height=mix(height,cityHeight,smoothstep(.0,18.,d));
+ }
+ return height;
 }
 out vec3 world;
 centroid out vec3 detail;
@@ -32,7 +49,7 @@ void main(){
  vec2 grid=vec2(i%span,i/span+gl_VertexID%2);
  vec2 p=origin+grid*stepSize;
  float d=shore(p);
- float height=elevation(p,d)+max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ float height=elevation(p,d)+(inTown(p)?0.:1.)*max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
  // Meet the fixed decks at their landward seams. Fade out the
  // procedural relief across the surrounding blocks.
  // Include both neighboring vertices on the coarsest 40 m grid.
@@ -71,14 +88,15 @@ void main(){
   float paving=1.-smoothstep(1.5,2.,min(abs(path.x+64.),abs(path.y-5.)));
   vec3 turf=trees*vec3(2.16,1.66,1.06)*(.88+.56*n(p*.083)+.24*n(p*4.3));
   c=mix(beach*.64,mix(turf,quay,paving),smoothstep(0.,6.,d+rocky*4.));
-  if(p.x>21200.&&p.y> -5800.&&p.y< -2250.){
-   vec2 blocks=mat2(.85,.526,-.526,.85)*(p-vec2(21634.,-4450.));
-   vec2 curb=abs(mod(blocks+51.,102.)-51.);
-   float street=min(min(curb.x,curb.y),abs(p.x-21605.));
-   vec3 asphalt=vec3(.195,.202,.21)*(.76+.37*rocky);
-   float dash=(1.-smoothstep(.1,.26,street))*step(.47,fract((p.x+p.y)*.13));
-   c=mix(asphalt+dash*.4,quay,smoothstep(7.,7.4,street));
-  }
+ }
+ if(inTown(p)&&d>1.){
+   float road=texture(streets,roadUV(p)).r;
+   float joint=min(abs(fract(p.x*.32)-.5),abs(fract(p.y*.32)-.5));
+   vec3 paving=vec3(.44,.454,.45)*(.84+.31*rocky)*(.84+.16*smoothstep(.0,.033,joint));
+   if(p.x>20000.||p.x< -210.)c=mix(paving*.84,trees,.56*smoothstep(.55,.77,n(p*.044)));
+   c=mix(c,paving,smoothstep(.03,.31,road));
+   c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
+   c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
  }
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
@@ -101,9 +119,10 @@ void main(){
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
+ if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
  bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -2300.&&seed<.91)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
+ if((p.x>20050.&&p.x<21750.&&p.y> -6900.&&p.y< -2300.&&seed<.82)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }

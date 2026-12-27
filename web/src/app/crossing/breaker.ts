@@ -14,12 +14,15 @@ void main(){
  vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*across;
  float lateral=max(0.,abs(across)-6.3);
  float radius=length(vec2(lateral,max(station-48.,0.)));
- float edge=radius-2.6-min(6.3,max(0.,48.-station)*.47);
+ float edge=radius-1.6-min(4.47,max(0.,48.-station)*.386);
  float chop=n(p*1.14-time*.6)*.64+n(p*3.9+time)*.36;
  float force=smoothstep(.45,5.6,speed)*smoothstep(28.,45.,station);
  float surge=n(p*.42+time*.12);
- float lift=exp(-abs(edge+.83-chop-surge)*.77)*force*(.66+.89*surge);
- float height=(.41+chop*.61)*lift-.055;
+ // Compress the leading face of the sheet, let it collapse
+ // progressively on the outboard side into broken streaks.
+ float lip=edge+.46-.42*chop-.54*surge;
+ float lift=exp(-abs(lip)*(lip<0.?1.32:.67))*force*(.51+.52*surge);
+ float height=(.53+chop*.43)*lift-.043;
  surface=vec3(p.x,height,p.y);
  gl_Position=project(surface);
 }`;
@@ -33,11 +36,11 @@ void main(){
  if(height<.01)discard;
  vec2 p=surface.xz;
  float bubble=n(p*1.93-time)*.44+n(p*6.8+time)*.35+n(p*13.7)*.21;
- float air=smoothstep(.36,.85,bubble+height*.72);
+ float air=smoothstep(.38,.8,bubble+height*.54);
  vec3 foam=mix(vec3(.125,.34,.372),vec3(.96,.996,.97),air);
  foam*=.78+.37*bubble;
  foam*=mix(vec3(.74,.82,.89),vec3(1.),sunshine(surface));
- color=vec4(fog(foam,length(surface-eye)),smoothstep(.01,.29,height)*(.36+.64*bubble));
+ color=vec4(fog(foam,length(surface-eye)),smoothstep(.01,.29,height)*(.24+.74*bubble));
 }`;
 export function breaker(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(vertex, fragment);

@@ -1,0 +1,145 @@
+import type { shipyard } from "./shipyard";
+type V = [number, number, number];
+type Yard = ReturnType<typeof shipyard>;
+const navy = 0x182436,
+  boot = 0x262526,
+  tape = 0xdde5c4;
+
+// Local axes follow each person's stance. Arms terminate on a rail or
+// at a jacket pocket. Keep figures out of the two fixed camera positions.
+function figure(
+  { rod, skin }: Yard,
+  base: V,
+  angle: number,
+  scale: number,
+  coat: number,
+  hair: number,
+  skinTone: number,
+  watch = false,
+) {
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  function at(x: number, y: number, z: number): V {
+    return [
+      base[0] + scale * (c * x - s * z),
+      base[1] + y * scale,
+      base[2] + scale * (s * x + c * z),
+    ];
+  }
+  function body(sections: [number, number, number, number][], paint: number) {
+    skin(
+      sections.map(([y, w, d, z]) =>
+        Array.from({ length: 10 }, (_, j) => {
+          const a = (-j * Math.PI) / 5;
+          return at(w * Math.cos(a), y, z + d * Math.sin(a));
+        }),
+      ),
+      paint,
+      0,
+    );
+  }
+  const shift = 0.026 * Math.sin(angle * 7);
+  for (const k of [-1, 1]) {
+    const x = k * 0.124 + shift,
+      z = k * 0.065;
+    rod(
+      at(x, 0.073, z - 0.04),
+      at(x + 0.024 * k, 0.058, z + 0.16),
+      scale * 0.072,
+      boot,
+    );
+    rod(at(x, 0.1, z), at(k * 0.1, 0.5, z + 0.036), scale * 0.087, navy, 8);
+    rod(
+      at(k * 0.1, 0.5, z + 0.036),
+      at(k * 0.094, 0.92, 0),
+      scale * 0.106,
+      navy,
+      8,
+    );
+    const elbow = at(0.247 * k, 1.146, 0.092);
+    rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
+    const hand = at(k * 0.16, watch ? 1.09 : 1.04, watch ? 0.359 : 0.207);
+    rod(elbow, hand, 0.067 * scale, coat, 8);
+    rod(
+      hand,
+      at(k * 0.144, watch ? 1.085 : 1.041, watch ? 0.414 : 0.24),
+      scale * 0.048,
+      skinTone,
+    );
+  }
+  body(
+    [
+      [0.816, 0.159, 0.119, 0],
+      [0.87, 0.213, 0.15, 0],
+      [1.12, 0.187, 0.14, 0.015],
+      [1.38, 0.236, 0.153, 0.05],
+      [1.46, 0.18, 0.118, 0.06],
+      [1.49, 0.084, 0.1, 0.066],
+    ],
+    coat,
+  );
+  rod(at(0, 1.454, 0.066), at(0, 1.568, 0.09), scale * 0.074, skinTone, 9);
+  body(
+    [
+      [1.526, 0.055, 0.074, 0.121],
+      [1.58, 0.094, 0.107, 0.104],
+      [1.661, 0.102, 0.12, 0.1],
+      [1.71, 0.088, 0.09, 0.087],
+      [1.746, 0.01, 0.01, 0.083],
+    ],
+    skinTone,
+  );
+  body(
+    [
+      [1.618, 0.099, 0.076, 0.044],
+      [1.679, 0.11, 0.129, 0.086],
+      [1.737, 0.089, 0.103, 0.084],
+      [1.766, 0.003, 0.002, 0.085],
+    ],
+    hair,
+  );
+  if (watch) {
+    body(
+      [
+        [0.88, 0.22, 0.158, 0.0],
+        [1.22, 0.22, 0.165, 0.044],
+        [1.4, 0.239, 0.162, 0.056],
+        [1.45, 0.153, 0.136, 0.06],
+      ],
+      0xe88820,
+    );
+    for (const y of [0.99, 1.098])
+      body(
+        [
+          [y, 0.223, 0.169, 0.026],
+          [y + 0.041, 0.223, 0.169, 0.028],
+        ],
+        tape,
+      );
+    for (const k of [-1, 1])
+      rod(
+        at(k * 0.122, 1.12, -0.102),
+        at(k * 0.14, 1.42, -0.072),
+        0.027 * scale,
+        tape,
+      );
+    rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
+  }
+}
+export function riders(yard: Yard) {
+  figure(yard, [-7.98, 2.93, 40.56], -0.21, 1.021, navy, navy, 0xab795c, true);
+  figure(yard, [7.94, 2.93, -41.04], 3.41, 0.986, navy, navy, 0xe0b090, true);
+  figure(yard, [-6.11, 9.21, 33.57], 0.22, 0.965, 0x843a2a, 0x53321d, 0xd9a078);
+  figure(
+    yard,
+    [-6.96, 9.21, 33.47],
+    -0.53,
+    1.024,
+    0x273642,
+    0x2b2420,
+    0xbb805d,
+  );
+  figure(yard, [7.68, 9.21, -33.47], 3.48, 0.958, 0x33434a, 0x544128, 0xbb8859);
+  figure(yard, [10.34, 9.21, -17.45], -1.46, 1, 0x4b6354, 0x392923, 0xe5b986);
+  figure(yard, [-10.34, 9.21, 14.3], 1.44, 0.93, 0x956640, 0x352521, 0xb67754);
+}

@@ -1,3 +1,4 @@
+import { riders } from "./riders";
 import { observationBay, mezzanine } from "./ends";
 import { fittings, rescueLaunch } from "./fittings";
 import { car } from "./vehicle";
@@ -515,5 +516,6 @@ export function kitsap() {
     pilothouse(yard, side);
   }
   fittings(yard);
+  riders(yard);
   return new Float32Array(vertices);
 }

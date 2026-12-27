@@ -14,7 +14,7 @@ flowchart LR
     U --> TOUR[Local tour dismissal flag]
     PAIRS[Generated terminal pairs] --> DIRECTORY[Static route links and sitemap] --> WEB
     OSM[Local Washington OSM extract] --> EXTRACT[Offline crossing extractor]
-    EXTRACT --> CROSS[Static course.json and sound.gz]
+    EXTRACT --> CROSS[Static course.json, sound.gz and streets.gz]
     CROSS --> SCENE[Browser WebGL 2 simulation] --> U
 
     subgraph ingest [Ingestion - live]

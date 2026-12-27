@@ -1,3 +1,4 @@
+import { shipyardCranes } from "./waterfront";
 import type { boxes } from "./boxes";
 type Yard = ReturnType<typeof boxes>;
 const steel = 0x929da1,
@@ -82,11 +83,34 @@ export function bremerton({ anchored }: Yard) {
   for (let i = -6; i <= 6; i++) add(-401 + i * 7.6, 36, 436, 1, 8, 14, steel);
   add(-431, 38, 436, 19, 12, 17, 0x777b77);
   add(-365, 26, 436, 0.55, 18, 0.56, dark);
-  for (const x of [-872, -603, -316]) {
-    add(x, 26, 163, 6, 52, 6, steel, 0, 0, 0.4);
-    add(x, 49, 163, 11, 7, 8, dark);
-    add(x, 65, 185, 2.5, 3, 69, steel, 0.59, -1);
-  }
+  shipyardCranes(add);
+  // Diagonal ties articulate the open truss of the hammerhead.
+  for (let i = -6; i < 6; i++)
+    for (const side of [-1, 1])
+      add(
+        -401 + (i + 0.5) * 7.6,
+        36,
+        436 + side * 7,
+        11,
+        0.83,
+        0.85,
+        dark,
+        i % 2 ? 0.82 : -0.82,
+        -3,
+      );
+  for (let i = 0; i < 4; i++)
+    for (const side of [-1, 1])
+      add(
+        -401,
+        6 + i * 7,
+        436 + side * 7,
+        17.5,
+        1,
+        1,
+        steel,
+        i % 2 ? 0.41 : -0.41,
+        -3,
+      );
   // Five sculpted fountain heads along Harborside Fountain Park.
   for (let i = 0; i < 5; i++) {
     const x = -52 - i * 12,

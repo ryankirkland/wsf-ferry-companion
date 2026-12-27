@@ -257,7 +257,10 @@ if(z>48.62&&z<49.2&&y>2.94){
  if(material==${surface.shell}||(material==${surface.steel}&&pigment.r>.88&&y>3.&&abs(normal.y)<.26)){
     float stain=n(vec2((p.z+p.x)*2.04,y*.31));
     float ripple=n(vec2((p.z+p.x)*.65,y*1.2));
-    c*=.953+.022*stain+.028*ripple;
+    float runoff=smoothstep(.35,.87,n(vec2((p.z+p.x)*6.,y*.19)));
+    float salt=exp(-abs(y-2.89)*.87);
+    c*=.917+.052*stain+.05*ripple;
+    c-=vec3(.068,.102,.123)*runoff*(salt+.36*exp(-abs(y-7.8)));
     float ridge=abs(fract(y/1.73)-.5);
     c*=.956+.044*smoothstep(.0,.022,ridge);
     normal=normalize(normal+vec3(.039*(stain-.5),.055*(ripple-.5),.029*(wear-.5)));

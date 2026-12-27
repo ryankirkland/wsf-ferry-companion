@@ -18,7 +18,11 @@ export async function geography(signal: AbortSignal) {
     if (!res.ok) throw Error(file);
     return res;
   };
-  const [data, field] = await Promise.all([
+  const unpack = async (file: string) =>
+    new Response(
+      (await get(file)).body!.pipeThrough(new DecompressionStream("gzip")),
+    ).arrayBuffer();
+  const [data, field, streets] = await Promise.all([
     get("course.json").then(
       (res) =>
         res.json() as Promise<{
@@ -26,13 +30,14 @@ export async function geography(signal: AbortSignal) {
           blocks: [number, number, number, number, number, number, number][];
         }>,
     ),
-    get("sound.gz").then((res) =>
-      new Response(
-        res.body!.pipeThrough(new DecompressionStream("gzip")),
-      ).arrayBuffer(),
-    ),
+    unpack("sound.gz"),
+    unpack("streets.gz"),
   ]);
-  return { ...data, land: new Uint8Array(field) };
+  return {
+    ...data,
+    land: new Uint8Array(field),
+    streets: new Uint8Array(streets),
+  };
 }
 export function engine(
   canvas: HTMLCanvasElement,
@@ -55,6 +60,13 @@ export function engine(
     256,
     Uint8Array.from({ length: 65536 }, () => rand() * 256),
   );
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  device.texture(9, 4096, 4096, data.streets);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(
     gl.TEXTURE_2D,
@@ -142,6 +154,7 @@ export function engine(
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);
         gl.uniform1f(u.speed ?? null, speed);
+        gl.uniform1i(u.streets ?? null, 9);
         gl.uniform1i(u.coast ?? null, 1);
         gl.uniform1i(u.mirror ?? null, 2);
         gl.uniform1i(u.lightCamera ?? null, sign === 0 ? 1 : 0);
