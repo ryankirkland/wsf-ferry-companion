@@ -137,7 +137,10 @@ void main(){
  float width=3.34+min(9.8,travel*.52);
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
- float prop=exp(-arm/(1.36+age*.18))*(.72+.56*tuft);
+ // The two margins of the jet roll up at different strengths.
+ // Follow the released foam so the dominant side changes downstream.
+ float bias=handed*(.19+.81*(pulse-.5));
+ float prop=exp(-arm/(1.19+age*.17))*(.72+.56*tuft)*(.92-bias);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
  float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.057);
@@ -211,6 +214,14 @@ void main(){
  // centre at different ages, leaving open water between the sheets.
  float returning=smoothstep(.45,.76,air+.22*roll.x-.12*curl.y);
  foam+=core*depth*returning*(.51*seam+.27*threads+.39*lace)*(.42+tuft);
+ // Short oblique crests in the jet. Shear folds each ridge toward
+ // its neighbour. Break the lip into threads as it loses energy.
+ vec2 crestUV=vec2(p.x*.18,p.y*.56+.22*p.x)+.49*roll;
+ float front=froth(crestUV)+.32*(cells-.5)+.19*gradient.y;
+ float lip=1.-smoothstep(.012,.105,abs(front-.54));
+ float lobe=depth*core*exp(-travel*.26)*smoothstep(.24,.6,boil+.22*curl.y);
+ foam+=lobe*(.92*lip+.45*threads+.27*lace)*(.67+.65*micro);
+ foam+=fringe*filament*(.37+.53*speck);
  // Older foam accumulates in the convergent margins of the
  // outward-moving vortices. Follow the released parcel through turns.
  float spreadAge=sqrt(max(0.,age));

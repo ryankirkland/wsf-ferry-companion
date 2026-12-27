@@ -292,6 +292,13 @@ export function car(
   const length = pickup ? 1.094 : suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
   const width = 0.91 + 0.09 * size;
   const height = pickup ? 1.08 : suv ? 0.98 + 0.11 * size : 0.865 + 0.14 * size;
+  // Vary cabin length with the body style. Apply the same shear to
+  // pillars, trim and roof loads, leaving the wheelbase unchanged.
+  const stretch = pickup
+    ? 0
+    : suv
+      ? 0.125 * (size - 0.53)
+      : 0.39 * (size - 0.57);
   const roofScale = pickup ? 1.01 : 0.86 + 0.2 * ((body % 11) / 10);
   for (let i = first; i < vertices.length; i += 10) {
     const cab = i >= cabStart && i < cabEnd;
@@ -300,6 +307,12 @@ export function car(
       vertices[i + 5] = vertices[i + 5]! / 0.215;
     }
     if (vertices[i + 1]! > y + 0.32) {
+      const rise = vertices[i + 1]! - y - 0.32;
+      const scale = 1 + stretch * rise;
+      const along = vertices[i + 2]! - z;
+      vertices[i + 2] = z + along * scale;
+      vertices[i + 5] = vertices[i + 5]! / scale;
+      vertices[i + 4] = vertices[i + 4]! - stretch * along * vertices[i + 5]!;
       vertices[i + 1] = y + 0.32 + (vertices[i + 1]! - y - 0.32) * roofScale;
       vertices[i + 4] = vertices[i + 4]! / roofScale;
     }

@@ -302,6 +302,43 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       }
     }
   }
+  // Watch the crossing from the seaward side of each promenade.
+  // Each tuple gives a point on the railing, its heading and party size.
+  const groups = seattle
+    ? ([
+        [21408.29, -4702, -Math.PI / 2, 3],
+        [21408.29, -4679, -Math.PI / 2, 2],
+        [21408.29, -4665, -Math.PI / 2, 2],
+        [21407.8, -4760, -Math.PI / 2, 3],
+        [21309.3, -4832, -Math.PI / 2, 2],
+      ] as const)
+    : ([
+        [-42, 8, Math.atan2(41, 28), 2, 12],
+        [-42, 8, Math.atan2(41, 28), 3, 27],
+        [-42, 8, Math.atan2(41, 28), 2, 40],
+        [-14, 59, Math.atan2(74, -77), 3, 14],
+        [-14, 59, Math.atan2(74, -77), 2, 52],
+      ] as const);
+  for (const [x, z, heading, count, start = 0] of groups) {
+    for (let j = 0; j < count; j++) {
+      const id = Math.abs(Math.floor(z)) + j;
+      const u = start + j * 0.89,
+        v = 0.94 + 0.21 * Math.cos(id * 1.98);
+      figure(
+        yard,
+        [
+          x + u * Math.cos(heading) - v * Math.sin(heading),
+          seattle ? 3.23 : 3.35,
+          z + u * Math.sin(heading) + v * Math.cos(heading),
+        ],
+        heading - Math.PI + 0.47 * Math.sin(id),
+        0.96 + 0.08 * Math.cos(id),
+        coats[id % 7]!,
+        j ? navy : 0x745340,
+        tones[id % 4]!,
+      );
+    }
+  }
   const a = seattle ? 0 : -2.159,
     c = Math.cos(a),
     s = Math.sin(a);

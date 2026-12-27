@@ -213,7 +213,50 @@ export function promenade(add: Add) {
       place(j, 1.3, 6, 0.16, 5.6, 0.16, 0x313a40);
       place(j, 1.3, 8.79, 0.58, 0.7, 0.58, 0xf4e2b9);
       place(j, 1.3, 9.23, 0.74, 0.21, 0.74, 0x253841);
-      place(j + 2, 4, 3.9, 2.6, 0.61, 0.64, 0x69462f);
+      // Slatted timber seating facing the Sound, on two cast feet.
+      for (const offset of [-0.91, 0.91]) {
+        place(j + 2 + offset, 4, 3.58, 0.11, 0.49, 0.55, 0x252e30);
+        place(j + 2 + offset, 4.27, 3.89, 0.095, 0.78, 0.08, 0x303638);
+      }
+      for (let k = 0; k < 4; k++) {
+        place(j + 2, 3.76 + k * 0.14, 3.83, 2.53, 0.079, 0.116, 0x986543);
+        place(j + 2, 4.22, 3.97 + k * 0.112, 2.53, 0.092, 0.061, 0x794227);
+      }
+      if (j + 7 > length) continue;
+      // A pair of low planters flanks each seating area inland.
+      for (const end of [-1, 1]) {
+        const u = j + 2 + end * 2.1;
+        place(u, 4, 3.59, 1.21, 0.52, 1.02, 0x928778);
+        place(u, 4, 3.86, 1.28, 0.1, 1.09, 0xc6b69f);
+        for (let k = 0; k < 12; k++) {
+          const t = k * 2.4 + j;
+          const h = 0.21 + 0.31 * (0.5 + 0.5 * Math.sin(t * 4));
+          const along = u + 0.41 * Math.cos(t),
+            across = 4 + 0.36 * Math.sin(t);
+          add(
+            x + c * along - s * across,
+            3.88 + h * 0.5,
+            z + s * along + c * across,
+            0.51,
+            h,
+            0.39,
+            k % 3 === 1 ? 0x677534 : 0x3e542c,
+            t,
+            0,
+            0.84,
+          );
+          if (k % 3 === 0)
+            place(
+              along,
+              across,
+              3.88 + h,
+              0.17,
+              0.107,
+              0.14,
+              end < 0 ? 0xc98a68 : 0xb4aac7,
+            );
+        }
+      }
     }
   }
 }

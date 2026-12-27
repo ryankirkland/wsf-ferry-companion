@@ -3,6 +3,16 @@
 // the glass without moving the cabin behind it.
 export const glazing = `
 vec3 cabin(vec3 p, vec3 view, vec3 normal){
+ // The four sloping lights look into the dark launch recess. Their
+ // normals face the sky, outside the vertical salon seal coordinates.
+ if(p.y>11.9&&p.y<13.5&&normal.y>.75){
+   vec3 reflected=reflect(-view,normal);
+   float glancing=pow(1.-clamp(dot(view,normal),0.,1.),4.);
+   float sky=n(reflected.xz*6.+time*.006);
+   float salt=n(p.xz*16.);
+   return mix(vec3(.031,.063,.071),mix(vec3(.32,.46,.53),mist,sky),
+     .13+.22*glancing+.032*salt);
+ }
  bool bridge=p.y>14.;
  vec2 beam=vec2(-boat.w,boat.z);
  bool side=abs(dot(normal.xz,beam))>.7;

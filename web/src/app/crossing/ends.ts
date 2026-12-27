@@ -80,20 +80,51 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   // Return the deckhead over each recessed launch. The curved knee
   // supports the outboard lip beyond the end of the cabin.
   const x = end * 10.39;
-  // Carry the crown over the boat and roll the end into an arch.
-  // The four dark upper lights follow the same slope as the deckhead.
-  const crown = (z: number) => 12.66 - 0.034 * (z - 28) ** 2;
-  const stations: [number, number, number, number][] = [];
-  for (let i = 0; i <= 10; i++) {
-    const z = 28 + i * 0.37;
-    stations.push([z * end, 1.417, 11.82, crown(z)]);
+  // The roof runs from the wheelhouse wall down toward the rail.
+  // Its four lights face forward across the angled observation bay.
+  const roof = (u: number, t: number, offset = 0): [number, number, number] => [
+    end * u,
+    13.46 - 0.067 * (u - 4) - 0.69 * t - 0.35 * t * t + offset,
+    end * (28.53 + 3.2 * t),
+  ];
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12,
+      b = (i + 1) / 12;
+    const rim = (u: number, t: number): [number, number, number] => [
+      end * u,
+      11.82,
+      end * (28.53 + 3.2 * t),
+    ];
+    quad(roof(4, a), roof(4, b), roof(10.53, b), roof(10.53, a), white);
+    quad(rim(10.53, a), roof(10.53, a), roof(10.53, b), rim(10.53, b), white);
+    quad(rim(4, b), roof(4, b), roof(4, a), rim(4, a), white);
+    quad(rim(4, a), rim(10.53, a), rim(10.53, b), rim(4, b), 0xb6b9b3);
   }
-  loft(end > 0 ? stations : stations.reverse(), white, 0, end * 9.21);
+  for (const t of [0, 1]) {
+    const a = t ? 4 : 10.53,
+      b = t ? 10.53 : 4;
+    quad(
+      [end * a, 11.82, end * (28.53 + 3.2 * t)],
+      [end * b, 11.82, end * (28.53 + 3.2 * t)],
+      roof(b, t),
+      roof(a, t),
+      white,
+    );
+  }
   for (let j = 0; j < 4; j++) {
-    const z = 28.99 + j * 0.68;
-    const h = crown(z) - 12.08;
-    plate(end * 10.634, 11.95 + h * 0.5, end * z, 0.054, h, 0.53, 0x233840);
-    plate(end * 10.663, 11.94, end * z, 0.047, 0.046, 0.61, 0x999e99);
+    const u = 4.53 + j * 1.46;
+    const a = roof(u, 0.43, 0.037),
+      b = roof(u, 0.89, 0.037),
+      c = roof(u + 1.23, 0.89, 0.037),
+      d = roof(u + 1.23, 0.43, 0.037);
+    quad(a, b, c, d, 0x253c42, surface.glass);
+    for (const [p, q] of [
+      [a, b],
+      [b, c],
+      [c, d],
+      [d, a],
+    ] as const)
+      rod(p, q, 0.043, 0xb7bbb3, 8);
   }
   const knee = (k: number): [number, number, number] => {
     const angle = (k * Math.PI) / 18;

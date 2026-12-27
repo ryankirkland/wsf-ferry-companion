@@ -107,7 +107,17 @@ vec3 sky(vec3 r){
  spur+=vec2(.47,-.73)*n(spur*1.7+h*88.);
  float relief=n(spur)*.54+n(spur*2.87)*.29+n(spur*7.3)*.17;
  float snow=smoothstep(.052,.075,h+.043*(relief-.5))*(1.-smoothstep(.002,.016,depth));
- peak+=smoothstep(.016,.045,h)*((relief-.5)*.052+snow*vec3(.059,.049,.041));
+ // Follow gullies down the ridge. Difference the folded height field
+ // toward the sun for lit shoulders and shaded ravines within the haze.
+ vec2 bearing=normalize(r.xz);
+ vec2 tangent=vec2(-bearing.y,bearing.x);
+ vec2 flank=bearing*109.+j*31.+tangent*(h*61.+2.7*relief)+bearing*(h*77.+relief);
+ float fold=abs(n(flank)-.48);
+ float facing=abs(n(flank+tangent*.24)-.48)-fold;
+ float sunward=clamp(5.5*facing*dot(tangent,sun.xz),-.82,.82);
+ float scale=smoothstep(.003,.029,h)*(.68+.32*smoothstep(.0,.011,depth));
+ peak+=scale*(sunward*.041+(relief-.5)*.084+.067*(fold-.23));
+ peak+=snow*vec3(.079,.071,.062)*(.76+.56*sunward);
  float vaporBand=exp(-h*60.)*(.19+.39*n(spur*.29+time*.004));
  peak=mix(peak,mist,vaporBand);
  c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
@@ -185,7 +195,7 @@ void main(){
   // Longer wind rows remain readable from the aerial camera.
   vec2 wind=vec2(.66,-.75);
   float phase=dot(p,wind)*.68+time*2.6+7.8*n(p*.129)+2.1*warp.y;
-  g+=wind*(.013*sin(phase)+.008*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
+  g+=wind*(.009*sin(phase)+.006*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
   // Diverging hull waves. Superpose stationary deep-water modes with
   // k = gravity / (speed * cos(theta))^2 along their travel directions.
   float run=49.-station;
@@ -276,6 +286,13 @@ void main(){
     vec4 masks=smoothstep(vec4(.46),vec4(2.64),heights);
     float coverage=mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
     float shade=visibility(vec3(foot.x,.17,foot.y),sun);
+    // A tall neighboring quay blocks diffuse sky even outside its
+    // direct shadow. Sample in four directions at the waterline.
+    vec2 gap=vec2(3.8/6144.,3.8/4096.);
+    vec4 rim=vec4(rooftop(at+vec2(gap.x,0.)),rooftop(at-vec2(gap.x,0.)),
+                  rooftop(at+vec2(0.,gap.y)),rooftop(at-vec2(0.,gap.y)));
+    float occlusion=dot(smoothstep(vec4(.8),vec4(4.),rim),vec4(.25));
+    c*=1.-quay*min(.56,occlusion*.79);
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     c*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));

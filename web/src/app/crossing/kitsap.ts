@@ -52,14 +52,24 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
         0.056,
         white,
       );
+    // Clear the launch roof below the outboard pilothouse wall.
+    const ringZ = side === end ? end * 31.9 : z;
+    const ringY = side === end ? 13.47 : 13.22;
+    for (const dz of [-0.41, 0.41])
+      rod(
+        [side * 3.76, ringY, ringZ + dz],
+        [side * 4.17, ringY, ringZ + dz],
+        0.052,
+        rail,
+      );
     for (let j = 0; j < 12; j++) {
       const t = (j * Math.PI) / 6;
       rod(
-        [side * 4.17, 13.22 + 0.45 * Math.sin(t), z + 0.45 * Math.cos(t)],
+        [side * 4.17, ringY + 0.45 * Math.sin(t), ringZ + 0.45 * Math.cos(t)],
         [
           side * 4.17,
-          13.22 + 0.45 * Math.sin(t + 0.524),
-          z + 0.45 * Math.cos(t + 0.524),
+          ringY + 0.45 * Math.sin(t + 0.524),
+          ringZ + 0.45 * Math.cos(t + 0.524),
         ],
         0.087,
         j % 3 ? orange : white,
@@ -540,7 +550,8 @@ export function kitsap() {
       ];
       for (let j = 0; j < (side === end ? 2 : 3); j++) {
         const x = side * (3.43 + j * 2.13);
-        const offset = j + (side < 0 ? 4 : 0);
+        const offset =
+          (j + (side < 0 ? 4 : 0) + (end < 0 ? 3 : 0)) % paints.length;
         car(
           yard,
           x,
