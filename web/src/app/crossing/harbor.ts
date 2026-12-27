@@ -121,7 +121,19 @@ export function harbor(
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
     const passage = x === 68 && z === -38 && side < 0;
-    rail(-w / 2, passage ? 39 : w / 2);
+    // Rail breaks align with the four landings in marinaRows.
+    const gates =
+      x === 137 && z === -197 && side === -1
+        ? [-39.67, -5.71, 47.78]
+        : x === 133 && z === -232 && side === 1
+          ? [50.58]
+          : [];
+    let from = -w / 2;
+    for (const gate of gates) {
+      rail(from, gate - 1.78);
+      from = gate + 1.78;
+    }
+    rail(from, passage ? 39 : w / 2);
     if (passage) {
       place(43.55, 2.41, -13, 9.1, 1.16, 6.64, 0x877d6c);
       for (const u of [39.1, 47.74]) {
@@ -131,6 +143,7 @@ export function harbor(
     }
     for (let j = 2; j < w; j += 7) {
       if (passage && j - w / 2 > 38) continue;
+      if (gates.some((gate) => Math.abs(j - w / 2 - gate) < 2.54)) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);

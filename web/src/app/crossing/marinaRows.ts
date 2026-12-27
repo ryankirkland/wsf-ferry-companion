@@ -29,7 +29,23 @@ export function marinaRows({ anchored }: District) {
     const point = (u: number, v: number) =>
       [x + u * c - v * s, z + u * s + v * c] as const;
     const rand = random(9324 + i * 113);
-    add(x + dx / 2, 0.53, z + dz / 2, len, 0.71, 2.85, 0xc0b8ab, a);
+    // Stations where each centreline crosses the outside face of
+    // the promenade. Keep the first float clear of landward piles.
+    const entrance = [1.4, -0.36, 5.16, 8.89][i]!;
+    const [mx, mz] = point((len + entrance) / 2, 0);
+    add(mx, 0.53, mz, len - entrance, 0.71, 2.85, 0xc0b8ab, a);
+    // Short stepped landing down to the floating walk.
+    for (let j = 0; j < 11; j++) {
+      const [tx, tz] = point(entrance + 0.16 + j * 0.32, 0);
+      const top = 3 - ((j + 1) * (3 - 0.885)) / 12;
+      add(tx, (top + 0.83) / 2, tz, 0.325, top - 0.83, 2.51, 0xb5b2a9, a);
+      for (const v of [-1.18, 1.18]) {
+        const [px, pz] = point(entrance + 0.16 + j * 0.32, v);
+        if (j % 3 === 0 || j === 10)
+          add(px, top + 0.49, pz, 0.08, 1.06, 0.08, 0x82878a, a);
+        add(px, top + 1, pz, 0.35, 0.205, 0.089, 0x93999a, a);
+      }
+    }
     for (const side of [-1, 1]) {
       for (let j = 0; j <= count; j++) {
         const u = start + step * j;
