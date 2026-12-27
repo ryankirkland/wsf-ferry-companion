@@ -1,4 +1,5 @@
-import { fastFerry, mooring } from "./marina";
+import { passengerFloat, guestSlips } from "./landings";
+import { mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -37,7 +38,8 @@ export function harbor(
       taper,
     );
   }
-  if (x === 145 && z === 37) fastFerry(add);
+  if (x === 145 && z === 37) return passengerFloat(add);
+  if (x === 205 && z === -109) guestSlips(add, x, z, a);
   const timber = 0x554942,
     white = 0xf1eee1;
   if (w < 10 && d > 2) {
@@ -93,7 +95,7 @@ export function harbor(
   for (const side of [-1, 1]) {
     const edge = side * (d / 2 - 0.35);
     place(0, 2.6, edge, w, 0.45, 1.02, timber);
-    const boarding = x === 145 && z === 37 && side === -1;
+
     const rail = (start: number, end: number) => {
       for (let i = 0; i < 3; i++)
         place(
@@ -108,48 +110,15 @@ export function harbor(
       for (let u = start + 0.4; u < end; u += 3.1)
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
-    if (boarding) {
-      // Carry the covered route from the waiting room to the landing.
-      // Leave space for a pedestrian to pass on either side of the posts.
-      for (const u of [-17.25, -13.45]) {
-        for (let i = 0; i < 5; i++) {
-          const v = -4 - i * 3.5;
-          place(u, 4.69, v, 0.16, 3.42, 0.16, 0x637677);
-          place(u, 3.28, v, 0.29, 0.56, 0.29, 0x92938d);
-          place(u, 5.99, v, 0.18, 0.11, 3.49, 0xffebbb);
-        }
-        place(u, 6.29, -11.5, 0.24, 0.34, 17, 0xd5d6ca);
-        place(u, 3.64, -11.5, 0.11, 0.08, 16, 0x9aa3a3);
-      }
-      place(-15.35, 6.62, -11.5, 4.44, 0.45, 17.5, 0x547583, 0.13);
-      place(-15.35, 6.34, -20.04, 4.28, 0.59, 0.12, 0x284965);
-      for (let i = -10; i <= 10; i++) {
-        place(i * 5.45, 3.009, 0, 0.04, 0.016, 43, 0x574f47);
-      }
-      for (const center of [-43, -30, 1, 19, 38]) {
-        place(center, 3.47, -8, 3.92, 0.21, 0.92, 0x715242);
-        for (const k of [-1, 1])
-          place(center + k * 1.61, 3.18, -8, 0.28, 0.38, 0.82, 0x323f43);
-        place(center + 3.3, 6.52, -8, 0.16, 7.08, 0.16, 0x31474e);
-        place(center + 3.3, 10.09, -8, 1.32, 0.26, 0.57, 0xd9ddcc);
-      }
-      for (const u of [-18.7, -12.3]) {
-        place(u, 3.77, -20.08, 0.87, 1.52, 0.64, 0x99352b);
-        place(u, 3.98, -20.42, 0.43, 0.38, 0.05, white);
-      }
-
-      rail(-w / 2, -16.86);
-      rail(-13.84, w / 2);
-    } else rail(-w / 2, w / 2);
+    rail(-w / 2, w / 2);
     for (let j = 2; j < w; j += 7) {
-      if (boarding && Math.abs(j - w / 2 + 15.35) < 2) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);
     }
     if (d >= 16) place(0, 3.03, side * d * 0.26, w, 0.05, 0.12, 0xe0d8a8);
   }
-  if (w > 60 && d > 16) {
+  if (x === 68 && z === -38) {
     // Covered passenger walkway, fascia, framing and glazed waiting room.
     place(-w * 0.14, 5.5, 0, w * 0.64, 4.9, 6, 0x425869);
     place(-w * 0.14, 7.92, 0, w * 0.66, 0.47, 7.7, 0xcac6b9);
@@ -226,8 +195,27 @@ export function terminals(add: Add) {
     ) => {
       add(x + c * u - s * v, y, z + s * u + c * v, l, h, w, color, a);
     };
+    // A one-way sweep from the holding rows around the passenger
+    // building. The strips follow the inside and outside curb.
+    for (const radius of [5.16, 8.84, 12.52, 16.2, 19.88]) {
+      for (let j = 0; j < 17; j++) {
+        const t = ((j + 0.5) * Math.PI) / 34;
+        const u = 39 + radius * Math.sin(t),
+          v = -13 - radius * Math.cos(t);
+        add(
+          x + c * u - s * v,
+          2.937,
+          z + s * u + c * v,
+          radius * 0.093,
+          0.044,
+          0.17,
+          0xe2d8b2,
+          a + t,
+        );
+      }
+    }
     for (let i = 0; i <= 4; i++)
-      onApron(-26, -18.16 - i * 3.68, 2.933, 51, 0.14, 0.04, 0xe8dfbf);
+      onApron(-6.25, -18.16 - i * 3.68, 2.933, 90.5, 0.14, 0.04, 0xe8dfbf);
     for (let j = 0; j < 6; j++)
       onApron(-2, -19.5 - j * 2.3, 2.937, 3.7, 1.16, 0.05, 0xe4e1d4);
     for (let i = -3; i <= 3; i++) {

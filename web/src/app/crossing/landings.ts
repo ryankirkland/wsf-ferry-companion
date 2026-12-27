@@ -1,0 +1,148 @@
+import type { boxes } from "./boxes";
+import { fastFerry, mooring } from "./marina";
+type Add = ReturnType<typeof boxes>["add"];
+
+// The mapped outer rectangle includes water. Keep the -22 m face of
+// the landing fixed to the gangway, with a much narrower walk inland.
+export function passengerFloat(add: Add) {
+  const a = -2.159,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    paint: number,
+    style = 0,
+    taper = 0,
+  ) {
+    add(
+      145 + c * u - s * v,
+      y,
+      37 + s * u + c * v,
+      w,
+      h,
+      d,
+      paint,
+      a,
+      style,
+      taper,
+    );
+  }
+  fastFerry(add);
+  const ivory = 0xdad8c9,
+    beam = 0x41535a;
+  place(-16, -13, 2.43, 57, 18, 1.14, 0x857e72);
+  place(7, 0, 2.42, 106, 8, 1.16, 0x877d6c);
+  // Angled outer finger and offset landing. The landward end
+  // overlaps the apron without intruding into the fast ferry berth.
+  const turn = a - 0.73;
+  const toeX = 145 - 43 * c + 9 * s,
+    toeZ = 37 - 43 * s - 9 * c;
+  function finger(
+    distance: number,
+    lateral: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    color: number,
+  ) {
+    add(
+      toeX - distance * Math.cos(turn) - lateral * Math.sin(turn),
+      y,
+      toeZ - distance * Math.sin(turn) + lateral * Math.cos(turn),
+      w,
+      h,
+      d,
+      color,
+      turn,
+    );
+  }
+  finger(20, 0, 2.29, 42, 5.8, 1.39, 0x989489);
+  finger(44, 0, 2.31, 10, 8, 1.35, 0x848b86);
+  for (const side of [-1, 1]) {
+    finger(20, side * 2.73, 4.02, 40, 0.1, 0.12, ivory);
+    for (let i = 0; i <= 10; i++) {
+      finger(i * 4, side * 2.73, 3.48, 0.12, 0.12, 1.14, ivory);
+      if (i % 2 === 0)
+        finger(i * 4, side * 2.7, 0.69, 0.76, 0.76, 4.14, 0x453f3b);
+    }
+  }
+  for (const [u, v, w] of [
+    [-31, -21.71, 26],
+    [-0.5, -21.71, 25],
+    [35, -3.76, 46],
+    [6, 3.76, 103],
+  ] as const) {
+    for (const y of [3.37, 3.71, 4.08]) place(u, v, y, w, 0.069, 0.063, ivory);
+    for (let k = 0; k <= w; k += 2.6)
+      place(u - w / 2 + k, v, 3.52, 0.1, 0.1, 1.15, ivory);
+  }
+  for (let i = -4; i <= 5; i++) {
+    for (const v of [-3.21, 3.21]) {
+      place(i * 11, v, 1.19, 1.03, 1.03, 4.2, 0x433c35);
+      place(i * 11, v, 4.62, 0.19, 0.19, 3.71, beam);
+    }
+  }
+  for (let i = -4; i <= 1; i++) {
+    place(i * 10, -21.91, 1.6, 0.96, 1.17, 5.4, 0x403936);
+    place(i * 10, -21.91, 4.43, 1.05, 1.21, 0.27, 0xe2b25c);
+  }
+  // The waiting room is offset from the public walk. Leave a clear
+  // path along the outer apron to the gate at u=-15.35.
+  place(-17, -10, 5.02, 30, 9, 4.07, 0x81939a, 2);
+  place(-17, -10, 7.15, 32, 10, 0.36, ivory);
+  place(-17, -10, 7.96, 32, 10.3, 1.41, 0x396075, 0, -0.97);
+  for (let j = -7; j <= 7; j++)
+    place(-17 + j * 2, -14.57, 5.03, 0.14, 0.22, 4.08, ivory);
+  place(6, 0, 6.52, 104, 7.2, 0.31, ivory);
+  place(6, 0, 7.24, 104, 7.31, 1.22, 0x416374, 0, -0.98);
+  for (const u of [-17.4, -13.3]) {
+    for (const v of [-15.1, -20.39]) place(u, v, 4.62, 0.17, 0.21, 3.36, beam);
+    place(u, -20.69, 3.65, 0.65, 0.43, 1.38, 0xa94426);
+  }
+  place(-15.35, -17.69, 6.39, 4.65, 7.23, 0.33, 0x3f6173);
+}
+
+// Slips along the water side of the long marina float.
+export function guestSlips(add: Add, x: number, z: number, a: number) {
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  for (let j = -7; j < 9; j++) {
+    if (j === -3 || j === 5) continue;
+    const u = j * 8.1;
+    add(
+      x + c * (u - 3.6) - s * 9,
+      0.61,
+      z + s * (u - 3.6) + c * 9,
+      1.06,
+      0.51,
+      11.22,
+      0xa59884,
+      a,
+    );
+    // Paired piles secure the low floating finger beside the high pier.
+    for (const v of [3.8, 13.7])
+      add(
+        x + c * (u - 3.6) - s * v,
+        1.32,
+        z + s * (u - 3.6) + c * v,
+        0.49,
+        4.45,
+        0.5,
+        0x48403b,
+        a,
+      );
+    mooring(
+      add,
+      x + c * u - s * 11,
+      z + s * u + c * 11,
+      a + Math.PI / 2,
+      37 + j,
+    );
+  }
+}

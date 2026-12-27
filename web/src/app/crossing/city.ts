@@ -1,7 +1,8 @@
+import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
 import { alaskanWay, seattle, westernAvenue } from "./seattle";
-import { bremerton, departure } from "./bremerton";
+import { bremerton, departure, yardSheds } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -82,7 +83,7 @@ void main(){
  float bounce=1.;
  if(downtown){
    float shade=visibility(world+vec3(0.,1.,0.),sun);
-   bounce=.77+.23*shade;
+   bounce=.54+.46*shade;
    if(detail.z>.5){
      float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
      bounce*=1.-.24*smoothstep(0.,17.,obstruction);
@@ -152,7 +153,7 @@ void main(){
  }
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
  vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
- float exposure=smoothstep(.01,.27,ray.y+.07*facade.x);
+ float exposure=smoothstep(-.06,.22,ray.y+.07*facade.x);
  vec2 cloudPoint=ray.xz*3./(.18+abs(ray.y))+time*.006;
  float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
  float horizon=.043+.12*n(floor(ray.xz*23.));
@@ -177,7 +178,7 @@ void main(){
  }
  if(curtain){
    float streak=n(vec2(floor(grid.x*.45),world.y*.026));
-   float reflected=clamp(.14+reflectedSky*(.48+.36*streak),0.,1.);
+   float reflected=clamp(.035+reflectedSky*(.64+.38*streak),0.,1.);
    vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
    vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
    if(facade.x<.2)film=vec3(.48,.65,.69);
@@ -188,7 +189,13 @@ void main(){
    if(downtown){
      vec3 reflectedCity=mix(vec3(.058,.084,.096),skyTint,reflectedSky);
      float grazing=pow(1.-abs(dot(ray.xz,wall)),4.);
-     glass=mix(glass,film*reflectedCity,.26+.42*grazing);
+     float clear=.39+.48*grazing;
+     glass=mix(glass,film*reflectedCity,clear);
+     // Thin solar control coatings and an unlit slab behind each floor.
+     float coating=n(vec2(facade.x*73.,7.));
+     glass*=mix(vec3(.48,.76,.91),vec3(1.12,1.03,.98),coating);
+     glass+=vec3(.123,.131,.143)*reflectedSky*sunlight;
+     glass*=1.-.26*(1.-smoothstep(.06,.21,cell.y));
    }
    float bay=fract((grid.x+.1)/5.);
    if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
@@ -230,10 +237,14 @@ void main(){
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
- c=mix(c,glass,mix(pane,curtain?.76:.37,far));
+ // Keep the sky component of reflections bright on shaded faces.
+ float glare=curtain?reflectedSky:0.;
+ glass*=1.+.62*glare*(1.-bounce);
+ c=mix(c,glass,mix(pane,curtain?.82:.37,far*.78));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
- c+=vec3(.135,.093,.043)*facade.z*sunlight;
+ c+=vec3(.214,.151,.081)*facade.z*sunlight;
+ c*=.73+.41*facade.z+.17*glare;
  }
  color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
 }`;
@@ -280,7 +291,15 @@ export function city(
     // The replacement Alaskan Way corridor includes both exit aprons.
     if ((x === 21606 && z === -4534) || (x === 21616 && z === -4391)) continue;
     if (x === 20746 && z === -6505) continue;
+    if (x === 21692 && z === -4900) {
+      seneca(district);
+      continue;
+    }
     if (x === 243 && z === -308) continue;
+    if (x === -202 && z === -23) {
+      yardSheds(district);
+      continue;
+    }
     if (
       (x === 21335 && z === -4899) ||
       (x === 21841 && z === -5222) ||

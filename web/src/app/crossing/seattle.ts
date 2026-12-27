@@ -36,6 +36,9 @@ export function seattle({ anchored }: District) {
   const municipal = anchored(22228, -4782);
   municipal(22228, 95, -4782, 48, 190, 48, 0x867467, -0.545, 1);
   municipal(22228, 205, -4782, 51, 31, 51, steel, -0.545, 0, 0.49);
+  // The 1201 Third crown rises above stepped limestone shoulders.
+  third(21731, 238, -5023, 17.5, 6.7, 25, steel, -0.555, 0, 0.68);
+  third(21731, 246, -5023, 1.53, 13.9, 1.53, limestone, -0.555, 0, 0.83);
   // Rainier Square narrows above the podium.
   const rainier = anchored(21841, -5222);
   for (let i = 0; i < 11; i++) {
@@ -333,19 +336,64 @@ export function alaskanWay({ anchored }: District) {
       add(21598, 11.96, z, 2.34, 0.22, 0.35, 0xcecdc8);
     }
   }
-  // Elliott Bay pier sheds and background blocks along the north shore.
-  for (let i = 0; i < 10; i++) {
-    const z = -5520 - i * 92,
-      x = 20680 - i * 90;
-    const shore = anchored(x, z);
-    shore(x, 6, z, 81, 16, 44, colors[(i + 2) % 5]!, 0.76, 1);
-    shore(x, 14.4, z, 82, 0.8, 45, concrete, 0.76);
-    if (i % 3 === 0) {
-      add(x - 90, 2.2, z + 57, 148, 2.3, 46, 0x776c5a, -0.77);
-      add(x - 80, 8, z + 49, 114, 10, 32, 0xa5a29a, -0.77, 1);
-      add(x - 80, 15, z + 49, 115, 4, 34, 0x687477, -0.77, 0, -0.98);
+  // Work from actual mapped pier coordinates north of the Wheel.
+  // Leave open gaps between the Aquarium, Pier 62 and Bell Harbor.
+  for (const [x, z, span, depth, a] of [
+    [21083, -5173, 149, 37, 0.084],
+    [20893, -5326, 208, 50, 0.708],
+  ] as const) {
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const pier = anchored(x, z);
+    function part(
+      u: number,
+      v: number,
+      y: number,
+      w: number,
+      h: number,
+      d: number,
+      tint: number,
+      kind = 0,
+      roof = 0,
+    ) {
+      pier(
+        x + c * u - s * v,
+        y,
+        z + s * u + c * v,
+        w,
+        h,
+        d,
+        tint,
+        a,
+        kind,
+        roof,
+      );
+    }
+    for (let u = 6 - span / 2; u < span / 2; u += 7)
+      for (const side of [-1, 1]) {
+        part(u, side * (depth / 2 - 0.45), 1.62, 0.84, 4.97, 0.84, 0x534744);
+        if (u > 0)
+          part(u, side * (depth / 2 - 0.45), 6.41, 0.11, 4.88, 0.11, 0xe8e1c8);
+      }
+    if (x === 21083) {
+      for (const k of [-1, 1]) {
+        part(k * 36, 0, 4.57, 22, 2.61, 14, 0x937558);
+        part(k * 36, 0, 6.35, 23, 0.99, 15, 0xe2d7bd, 0, -0.89);
+      }
+    } else {
+      for (let j = -2; j <= 2; j++) {
+        const h = 9.7 + (2 - Math.abs(j)) * 2.8;
+        part(j * 32, 0, 3.25 + h * 0.5, 32, h, 29, 0xd6d1be, 2);
+        part(j * 32, 0, 3.32 + h, 33, 0.62, 32, 0xe1ddd1);
+        part(j * 32, 0, 5 + h, 32, 3.1, 32, 0x596d74, 0, -0.96);
+        for (let k = -2; k <= 2; k++)
+          part(j * 32 + k * 6, 14.75, 3.26 + h * 0.5, 0.57, h, 0.95, 0xe2daca);
+      }
     }
   }
+  for (const z of [-4593, -4470, -4399])
+    for (let k = -7; k <= 7; k++)
+      add(21606 + k * 1.09, 3.63, z, 0.61, 0.035, 4.61, 0xe4e2d6);
 }
 
 // Low-rise street wall behind the piers. The long sides of these

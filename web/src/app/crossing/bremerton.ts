@@ -193,3 +193,72 @@ export function departure({ anchored }: Yard) {
   place(-11, 0, 14.89, 2, 21, 1.18, 0x94b1ad);
   place(-11, 0, 15.64, 2.9, 22, 0.43, 0x3f6568);
 }
+
+// Pale production sheds along the eastern yard boundary. Keep the
+// north-south sawtooth roofs separate from the downtown storefronts.
+export function yardSheds({ anchored }: Yard) {
+  const add = anchored(-202, -23);
+  for (let i = 0; i < 3; i++) {
+    const x = -241 + i * 44,
+      w = 42,
+      d = 174 - i * 9,
+      h = 14 + i * 2;
+    add(x, h / 2 - 4, -23, w, h + 8, d, 0xd0cdc3);
+    add(x, h + 2.1, -23, d + 1, 4.21, w + 1, 0xb5b7b4, Math.PI / 2, 0, -0.98);
+    add(x, h + 4.35, -23, 3.6, 1.15, d - 9, 0x7d8d8e);
+    for (let j = -3; j <= 3; j++) {
+      add(x, h + 5.12, -23 + j * 20, 4, 0.41, 14, 0xe2e1d5);
+      if (i === 2) {
+        const door = -23 + j * 20;
+        add(
+          x + 21.23,
+          4.09,
+          door,
+          0.57,
+          10.73,
+          9.7,
+          j % 3 === 0 ? 0x243037 : 0x747e7d,
+        );
+        add(x + 22, 9.63, door, 2.75, 0.48, 11.3, 0x535958);
+        for (let k = 1; k <= 8; k++)
+          add(x + 21.57, k + 0.2, door, 0.19, 0.078, 9.57, 0x525a57);
+        for (const side of [-1, 1]) {
+          add(
+            x + 21.2,
+            h / 2 - 2,
+            door + side * 6,
+            0.62,
+            h + 4,
+            0.39,
+            0x858885,
+          );
+          add(x + 22, 0.56, door + side * 5, 0.36, 1.98, 0.36, 0xe7b450);
+        }
+      }
+      for (const sign of [-1, 1]) {
+        add(
+          x + (sign * w) / 2,
+          h - 3,
+          -23 + j * 20,
+          0.43,
+          3.07,
+          18.6,
+          0x566569,
+        );
+        add(
+          x + (sign * w) / 2,
+          h / 2 - 2,
+          -13 + j * 20,
+          0.94,
+          h + 4,
+          0.83,
+          0xb8b7af,
+        );
+      }
+    }
+    for (const sign of [-1, 1]) {
+      add(x + sign * 10, 4, -23 + d / 2, 12, 13, 0.54, 0x787f7e);
+      add(x + sign * 10, 10.81, -23 + d / 2, 14, 0.64, 3.2, 0x4f5758);
+    }
+  }
+}

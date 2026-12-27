@@ -78,21 +78,43 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
     const angle = (j * Math.PI) / 21;
     const dy = Math.sin(angle),
       dz = Math.cos(angle);
-    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 2.2, 2.2, 2.2, steel);
-    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 0.72, 4.1, 0.7, steel, angle, -1);
-    if (j % 2 === 0)
+    const y = 30 + 25 * dy,
+      z = -4910 + 25 * dz;
+    // A pair of rings connected at each suspended cabin. A single
+    // hoop disappears edge-on from the Colman Dock approach.
+    add(21258, y, z, 5.42, 0.34, 0.39, steel);
+    add(21258, y - 1.14, z, 2.26, 1.96, 2.14, 0x435664);
+    add(21258, y - 0.19, z, 2.48, 0.28, 2.34, steel);
+    add(21258, y - 2.08, z, 2.41, 0.43, 2.27, steel);
+    for (const side of [-1, 1]) {
+      const x = 21258 + side * 2.46;
+      add(x, y, z, 0.49, 3.98, 0.53, steel, angle, -1);
+      if (j % 2 === 0)
+        add(
+          x,
+          30 + 12.5 * dy,
+          -4910 + 12.5 * dz,
+          0.21,
+          0.29,
+          25,
+          steel,
+          angle,
+          -1,
+        );
+    }
+  }
+  add(21258, 30, -4910, 10.7, 2.81, 2.81, steel);
+  for (const side of [-1, 1])
+    for (const leg of [-1, 1])
       add(
-        21258,
-        30 + 12.5 * dy,
-        -4910 + 12.5 * dz,
-        0.36,
-        0.36,
-        25,
+        21258 + side * 4.69,
+        16.51,
+        -4910 + leg * 5.49,
+        1.25,
+        29.48,
+        1.28,
         steel,
-        angle,
+        leg * 0.38,
         -1,
       );
-  }
-  for (const side of [-1, 1])
-    add(21258, 15, -4910 + side * 6, 2, 32, 1.8, steel, side * 0.38, -1);
 }

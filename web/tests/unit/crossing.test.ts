@@ -346,3 +346,24 @@ test("the whole moving watchkeeper follows the step, including tubular sleeves",
       throw Error("Stationary watchkeeper vertex");
   }
 });
+
+test("the Seattle reveal keeps the northern skyline and tower crowns in frame", () => {
+  expect(shot(3400, -1).view).toBe(3);
+  const eye = camera(track, land, 3400, 0, 3);
+  for (const [x, y, z] of [
+    [20746, 184, -6505],
+    [21731, 245, -5023],
+    [21258, 55, -4910],
+  ] as const) {
+    const dx = x - eye.x,
+      dz = z - eye.z,
+      dy = y - eye.height;
+    const along = dx * Math.cos(eye.yaw) + dz * Math.sin(eye.yaw);
+    const across = dz * Math.cos(eye.yaw) - dx * Math.sin(eye.yaw);
+    const forward = along * Math.cos(eye.pitch) + dy * Math.sin(eye.pitch);
+    const vertical = dy * Math.cos(eye.pitch) - along * Math.sin(eye.pitch);
+    expect(forward).toBeGreaterThan(0);
+    expect(Math.abs(across / forward)).toBeLessThan((0.94 * eye.fov * 16) / 9);
+    expect(Math.abs(vertical / forward)).toBeLessThan(0.94 * eye.fov);
+  }
+});
