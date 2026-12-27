@@ -28,8 +28,8 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
     );
     plate(side * 4.08, 12.11, z + end * 1.8, 0.14, 0.15, 3.52, rail);
   }
-  plate(0, 14.24, z, 10.3, 0.33, 7.7, green);
-  plate(0, 14.69, z, 8.1, 0.63, 5.7, white);
+  plate(0, 14.21, z, 9.64, 0.24, 7.1, white);
+  plate(0, 14.64, z, 8.1, 0.73, 5.7, white);
   plate(0, 15.66, z, 8.1, 1.34, 5.7, glass, m.glass, 9.1, 6.48);
   for (const side of [-1, 1]) {
     for (let i = -4; i <= 4; i++)
@@ -84,8 +84,8 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
         rod([x, 9.293, z], [x, 9.305, z], 0.012, 0x5b6362);
       }
   }
-  plate(0, 16.49, z, 10.44, 0.36, 7.8, green, 0, 9.86, 7.41);
-  plate(0, 16.73, z, 9.86, 0.13, 7.4, white);
+  plate(0, 16.425, z, 10.44, 0.21, 7.8, green, 0, 9.86, 7.41);
+  plate(0, 16.64, z, 9.86, 0.23, 7.4, white);
   plate(0, 13.39, z + end * 3.46, 5, 1.06, 0.04, white, m.name);
   const mast = 24 * end;
   rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
@@ -268,9 +268,9 @@ export function kitsap() {
     for (const end of [-1, 1]) {
       // Follow the narrowing sheer instead of cantilevering beyond it.
       const edge = (t: number, y: number): [number, number, number] => [
-        side * (11.46 - 1.39 * t),
+        side * (11.79 - (y > 7 ? 0.88 : 1.8) * t),
         y,
-        end * (35.98 + (y > 7 ? 5.7 : 8.02) * t),
+        end * (35.98 + (y > 7 ? 4.94 : 9.03) * t),
       ];
       for (const offset of [0, -0.44]) {
         const corner = (t: number, y: number): [number, number, number] => {
@@ -309,12 +309,12 @@ export function kitsap() {
         [bottom[0] - 0.44 * side, bottom[1], bottom[2]],
         white,
       );
-      rod(edge(0, 8), edge(1, 8), 0.095, green);
+      rod(edge(0, 8), edge(1, 8), 0.072, white);
       rod(toe, cap, 0.085, white);
       const post = (i: number, y: number): [number, number, number] => [
-        side * (11.35 - 0.21 * i),
+        side * (11.59 - 0.145 * i),
         y,
-        end * (36 + i * 0.93),
+        end * (36 + i * 0.81),
       ];
       for (let i = 0; i <= 6; i++) rod(post(i, 8), post(i, 8.95), 0.04, rail);
       for (const y of [8.48, 8.95]) rod(post(0, y), post(6, y), 0.045, rail);

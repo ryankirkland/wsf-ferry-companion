@@ -159,7 +159,13 @@ void main(){
    float streak=n(vec2(floor(grid.x*.45),world.y*.026));
    float reflected=clamp(.14+reflectedSky*(.48+.36*streak),0.,1.);
    vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
-   glass=mix(glass,azure,.35+.51*facade.x);
+   vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
+   if(facade.x<.2)film=vec3(.48,.65,.69);
+   glass=mix(glass,azure,.35+.51*facade.x)*film;
+   float bay=fract((grid.x+.1)/5.);
+   if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
+   if(facade.x<.39)glass*=.61+.43*smoothstep(.1,.25,cell.y);
+
    glass*=.76+.32*floorLight+.096*variation;
    glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
    if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
@@ -224,6 +230,8 @@ export function city(
       continue;
     }
     if (x > 21480 && x < 21565 && z > -4585 && z < -4400) continue;
+    // The replacement Alaskan Way corridor includes both exit aprons.
+    if ((x === 21606 && z === -4534) || (x === 21616 && z === -4391)) continue;
     if (x === 20746 && z === -6505) continue;
     if (x === 243 && z === -308) continue;
     if (
@@ -392,16 +400,49 @@ export function city(
       }
     }
     if (height > 48) {
-      for (let j = 1; j * 14 < height; j++)
-        add(x, j * 14, z, w + 0.7, 0.52, d + 0.7, 0x586168, angle);
+      // Share the foundation with the core, even for fins crossing a slope.
+      const tower = anchored(x, z);
+      const style = Math.abs(x * 23 + z * 13) % 5;
+      if (style === 0 || style === 3) {
+        for (const side of [-1, 1]) {
+          const shift = side * w * 0.37;
+          tower(
+            x + Math.cos(angle) * shift,
+            height * 0.46 - 1,
+            z + Math.sin(angle) * shift,
+            w * 0.21,
+            height * 0.92 + 2,
+            d + 2.6,
+            style === 0 ? 0xc9c3ad : 0x456475,
+            angle,
+            1,
+          );
+        }
+      } else if (style === 1) {
+        tower(
+          x,
+          height * 0.19 - 2,
+          z,
+          w + 0.9,
+          height * 0.38 + 4,
+          d + 1.3,
+          0x997f6b,
+          angle,
+          1,
+        );
+      }
+      const interval = [28, 11, 7, 36, 18][style]!;
+
+      for (let j = 1; j * interval < height; j++)
+        tower(x, j * interval, z, w + 0.7, 0.52, d + 0.7, 0x586168, angle);
       for (let j = -1; j <= 1; j++)
-        add(
+        tower(
           x + Math.cos(angle) * w * 0.18 * j,
-          height + 6,
+          height + 5.89,
           z + Math.sin(angle) * w * 0.18 * j,
-          4,
+          Math.min(w * 0.14, 4),
           3,
-          6,
+          Math.min(d * 0.4, 6),
           0xa4a5a1,
           angle,
         );

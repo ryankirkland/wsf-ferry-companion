@@ -11,21 +11,35 @@ out vec2 released;
 out vec4 wave;
 out vec2 point;
 void main(){
- int i=gl_VertexID/2;
- vec4 a=trail[i];
+ // Subdivide only the first 25 intervals aft of the transom.
+ float row=float(gl_VertexID/2);
+ float station=row<12.?row:12.+(row-12.)*.2;
+ if(row>=137.) station=row-100.;
+ int i=min(98,int(station));
+ float f=station-float(i);
+ vec4 a=mix(trail[i],trail[i+1],f);
+ vec4 release=mix(history[i],history[i+1],f);
  // Use the historical heading at the stern. Differencing its positions
  // across a turn folds the foam where the hull meets the denser trail.
- vec2 dir=history[i].xy;
- released=history[i].zw;
+ vec2 dir=normalize(release.xy);
+ released=release.zw;
  float w=34.+max(0.,a.z)*.32;
- float u=float(gl_InstanceID+gl_VertexID%2)/48.-1.;
+ float u=float(gl_InstanceID+gl_VertexID%2)/72.-1.;
  float x=u*w*(.38+.62*abs(u));
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float age=released.y;
- float energy=smoothstep(91.,100.,a.z)*exp(-age*.31-abs(x)*.114);
- vec2 parcel=vec2(x,released.x);
+ float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
+ float jet=exp(-x*x/44.)*a.w;
+ // Backtrack crest locations by the short-lived excess screw velocity.
+ float advection=min(max(0.,a.z-96.),7.5*jet*(1.-exp(-age*.6)));
+ vec2 parcel=vec2(x,released.x+advection);
  float boil=n(parcel*.54)*.61+n(parcel*1.24+age*.33)*.39;
- float lift=.142+a.w*(.32*exp(-a.z*.035)+energy*(.05+.94*boil));
+ float shear=abs(x)-(3.4+.63*age);
+ float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
+ float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
+ float lift=.09+a.w*(.32*exp(-a.z*.035)+energy*(
+    .06+.83*crest*overturn+1.12*smoothstep(.32,.81,boil)*(.31+.75*overturn)));
+
  wave=vec4(x,a.z,a.w,lift);
  gl_Position=project(vec3(point.x,lift,point.y));
 }`;
@@ -142,7 +156,18 @@ void main(){
  vec3 caps=vec3(.681,.772,.796)+.155*speck+.119*micro+.074*tuft;
  oxygen+=vec3(.091,.11,.101)*depth;
  caps*=.86+.22*boil+.12*roll.y;
- vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks));
+ // Recover the actual surface slope in boat-relative coordinates,
+ // avoiding loss of precision in world-space derivatives near Seattle.
+ vec3 position=vec3(side,wave.w,d);
+ vec3 normal=normalize(cross(dFdx(position),dFdy(position)));
+ if(normal.y<0.)normal=-normal;
+ vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
+ float churn=depth*smoothstep(.1,.64,wave.w);
+ float sunward=max(0.,dot(light,normal));
+ caps*=mix(1.,.61+.57*sunward+.15*smoothstep(.19,.75,wave.w),depth);
+ oxygen*=mix(1.,.59+.71*sunward,depth);
+ vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks+churn*(.18+.33*micro)));
+
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;
@@ -192,7 +217,7 @@ export function wake(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 200, 96);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 144);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };

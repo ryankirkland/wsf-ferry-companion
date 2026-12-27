@@ -30,7 +30,7 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  float upright=smoothstep(.025,.068,abs(fract(nearPlane.x*.52)-.5));
  float seating=1.-smoothstep(.16,.31,nearPlane.y+.096*abs(fract(nearPlane.x*2.)-.5));
  float strip=1.-smoothstep(.009,.038,abs(nearPlane.y-.874));
- vec3 interior=vec3(.026,.058,.063)+vec3(.19,.26,.273)*daylight;
+ vec3 interior=vec3(.026,.058,.063)+vec3(.32,.399,.393)*daylight;
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
  interior*=mix(.31,1.,upright)*(1.-.63*seating);
  // Watchkeeper behind the forward windscreen. The eye line and
@@ -48,14 +48,22 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  float clouds=n(r.xz*3./(.19+abs(r.y))+time*.006);
  vec3 horizon=mix(vec3(.25,.36,.42),vec3(.059,.131,.111),smoothstep(-.06,.01,r.y));
  vec3 env=mix(horizon,mix(vec3(.39,.56,.68),mist,clouds),smoothstep(coast-.014,coast+.014,r.y));
- float fresnel=.163+.7*pow(1.-incidence,4.);
+ float fresnel=.236+.67*pow(1.-incidence,4.);
  float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
  env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);
  interior+=vec3(.038,.063,.07)*pane+vec3(.174,.124,.066)*strip;
+ // Uneven salt film softens the reflected sky above each lower seal.
+ float residue=n(vec2(u*43.,v*3.1))*.41+n(vec2(u*14.,v*7.))*.59;
+ env+=vec3(.21,.225,.214)*residue*exp(-3.4*abs(v-.07));
  float brow=1.-smoothstep(.68,1.1,v+max(0.,r.y)*.65);
- vec3 c=mix(interior,env,sqrt(fresnel)*(.69+.31*brow));
+ vec3 c=mix(interior,env,sqrt(fresnel)*(.69+.31*brow)*(.75+.47*pane));
  if(!bridge)c+=vec3(.097,.111,.114)*smoothstep(.44,.77,pane)*daylight;
  c+=vec3(.95,.76,.55)*pow(max(0.,dot(sun,normalize(r))),138.)*brow;
+ if(bridge){
+   float post=abs(fract(u)-.5);
+   c*=.65+.35*smoothstep(.0,.078,post);
+   c+=vec3(.114,.154,.128)*smoothstep(.38,.91,pane)*(.48+.52*daylight);
+ }
  if(!bridge){
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
    c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));

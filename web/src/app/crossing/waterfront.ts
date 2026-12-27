@@ -46,26 +46,43 @@ export function portBlock(
         );
       continue;
     }
-    add(
-      a - 2 * s,
-      height + 1.35,
-      b + 2 * c,
-      width * 0.52,
-      2.39,
-      depth * 0.44,
-      0x736e66,
-      angle,
-    );
-    add(
-      a - 2 * s,
-      height + 2.6,
-      b + 2 * c,
-      width * 0.54,
-      0.26,
-      depth * 0.47,
-      0xb4b7af,
-      angle,
-    );
+    if ((seed + i) % 5 < 2 && width > 7 && depth > 6) {
+      const rise = Math.min(depth * 0.32, 5.4);
+      add(
+        a,
+        height + 0.41 + rise / 2,
+        b,
+        width + 1,
+        rise,
+        depth + 1,
+        seed % 2 ? 0x504741 : 0x48585c,
+        angle,
+        0,
+        seed % 3 ? -0.99 : 0.81,
+      );
+      add(a, height + rise + 0.78, b, 0.86, 1.45, 1.08, 0x78564b, angle);
+    } else {
+      add(
+        a - 2 * s,
+        height + 1.35,
+        b + 2 * c,
+        width * 0.52,
+        2.39,
+        depth * 0.44,
+        0x736e66,
+        angle,
+      );
+      add(
+        a - 2 * s,
+        height + 2.6,
+        b + 2 * c,
+        width * 0.54,
+        0.26,
+        depth * 0.47,
+        0xb4b7af,
+        angle,
+      );
+    }
     for (const side of [-1, 1]) {
       const front = side * depth * 0.5;
       const place = (

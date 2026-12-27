@@ -26,12 +26,12 @@ function bridge({ rod, plate }: Yard, end: number) {
       rubber,
       4,
     );
-    plate(x, 15.027, z + end * 2.94, 0.132, 0.094, 0.085, metal);
+    plate(x, 15.027, z + end * 2.89, 0.132, 0.094, 0.12, metal);
   }
   plate(0, 16.36, z + end * 3.61, 9.65, 0.088, 0.095, white);
   for (const side of [-1, 1]) {
     const x = side * 4.32;
-    plate(x, 16.84, z + end * 2.63, 0.68, 0.095, 0.79, metal);
+    plate(x, 16.81, z + end * 2.63, 0.68, 0.135, 0.79, metal);
     rod([x, 16.87, z + end * 2.63], [x, 17.33, z + end * 2.63], 0.12, rubber);
     rod(
       [x, 17.31, z + end * 2.38],

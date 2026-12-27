@@ -101,11 +101,9 @@ export function mezzanine({ loft, rod, plate }: Yard, end: number) {
   }
 }
 
-// Unequal headroom across the vehicle opening, boxed girders, weather
-// housings and the wiper assemblies outside the raked pilothouse panes.
+// Unequal headroom across the vehicle opening, boxed girders, weather housings.
 export function endHardware({ plate, rod, quad }: Yard, end: number) {
-  const light = 0xcbd0c9,
-    rubber = 0x202726;
+  const light = 0xcbd0c9;
   for (const side of [-1, 1]) {
     const z = end * 34.06;
     const x = side * 8.37;
@@ -140,14 +138,4 @@ export function endHardware({ plate, rod, quad }: Yard, end: number) {
   );
   rod(face(1.2, 7.81), face(4.8, 7.24), 0.057, light);
   plate(end * 2.1, 8.37, end * 34.105, 1.05, 0.27, 0.067, 0xb9954a);
-  for (let i = -3; i <= 3; i++) {
-    const x = (i + 0.5) * 0.98;
-    const wiper = (offset: number, y: number): [number, number, number] => [
-      x + offset,
-      y,
-      end * (32.93 + (y - 14.99) * 0.29),
-    ];
-    rod(wiper(-0.17, 14.94), wiper(0.18, 15.56), 0.014, rubber);
-    rod(wiper(0.1, 15.12), wiper(0.26, 16.08), 0.022, rubber);
-  }
 }
