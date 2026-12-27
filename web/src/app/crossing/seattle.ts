@@ -56,7 +56,9 @@ export function seattle({ anchored }: District) {
             ? 0x316044
             : 0x577785;
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
-    add(x, 7.36, z, w, 8.36, d, paint);
+    // Pier 54's north wall steps down into the low glazed annex.
+    const setback = z === -4685 ? 6 : 0;
+    add(x, 7.36, z + setback * 0.5, w, 8.36, d - setback, paint);
     // Recessed timber bays and projecting canopies on the overwater sheds.
     const count = Math.floor(w / (d > 40 ? 9.3 : 6.9)),
       bay = w / count;
@@ -64,6 +66,7 @@ export function seattle({ anchored }: District) {
       const face = z + sign * d * 0.5;
       for (let i = 0; i < count; i++) {
         const u = x - w * 0.5 + bay * (i + 0.5);
+        if (setback && sign < 0) continue;
         const door = (i + count) % 5 === 0;
         const size = bay * (door ? 0.76 : 0.84);
         add(
