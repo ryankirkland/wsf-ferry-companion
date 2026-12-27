@@ -65,6 +65,13 @@ export function passengerFloat(add: Add) {
   finger(20, 0, 2.29, 42, 5.8, 1.39, 0x989489);
   finger(44, 0, 2.31, 10, 8, 1.35, 0x848b86);
   for (const side of [-1, 1]) {
+    for (const distance of [40.3, 44.1, 48.6]) {
+      finger(distance, side * 3.69, 1.82, 0.7, 0.66, 4.8, 0x433e39);
+      finger(distance, side * 3.69, 4.27, 0.74, 0.72, 0.15, ivory);
+      finger(distance, side * 4.03, 1.89, 0.77, 0.41, 3.24, 0x24292b);
+    }
+    finger(44.5, side * 3.71, 4.01, 8.88, 0.094, 0.089, ivory);
+    finger(48.64, side * 1.87, 4.02, 0.11, 3.78, 0.1, ivory);
     finger(20, side * 2.73, 4.02, 40, 0.1, 0.12, ivory);
     for (let i = 0; i <= 10; i++) {
       finger(i * 4, side * 2.73, 3.48, 0.12, 0.12, 1.14, ivory);
@@ -109,16 +116,23 @@ export function passengerFloat(add: Add) {
 }
 
 // Slips along the water side of the long marina float.
-export function guestSlips(add: Add, x: number, z: number, a: number) {
+export function guestSlips(
+  add: Add,
+  x: number,
+  z: number,
+  a: number,
+  setback = 3.5,
+) {
   const c = Math.cos(a),
     s = Math.sin(a);
   for (let j = -7; j < 9; j++) {
-    if (j === -3 || j === 5) continue;
+    if (j === -3 || (j >= 5 && j <= 7)) continue;
     const u = j * 8.1;
+    const reach = 5.5 + setback;
     add(
-      x + c * (u - 3.6) - s * 9,
+      x + c * (u - 3.6) - s * reach,
       0.61,
-      z + s * (u - 3.6) + c * 9,
+      z + s * (u - 3.6) + c * reach,
       1.06,
       0.51,
       11.22,
@@ -126,7 +140,7 @@ export function guestSlips(add: Add, x: number, z: number, a: number) {
       a,
     );
     // Paired piles secure the low floating finger beside the high pier.
-    for (const v of [3.8, 13.7])
+    for (const v of [reach - 5.2, reach + 4.7])
       add(
         x + c * (u - 3.6) - s * v,
         1.32,
@@ -139,8 +153,8 @@ export function guestSlips(add: Add, x: number, z: number, a: number) {
       );
     mooring(
       add,
-      x + c * u - s * 11,
-      z + s * u + c * 11,
+      x + c * u - s * (reach + 2),
+      z + s * u + c * (reach + 2),
       a + Math.PI / 2,
       37 + j,
     );

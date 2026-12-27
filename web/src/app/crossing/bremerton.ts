@@ -262,3 +262,42 @@ export function yardSheds({ anchored }: Yard) {
     }
   }
 }
+
+// The conference centre block faces the marina. Segment the barrel
+// roof across its span so the glazing and rib ends meet the same arc.
+export function conference({ anchored }: Yard) {
+  const x = 24,
+    z = -146,
+    a = 1.036,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  const add = anchored(x, z);
+  function part(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    paint: number,
+    style = 0,
+  ) {
+    add(x + c * u - s * v, y, z + s * u + c * v, w, h, d, paint, a, style);
+  }
+  const pale = 0xcfc8b5;
+  part(0, 0, 1.9, 97, 46, 9.6, pale);
+  part(0, 2, 10.66, 93, 42, 8.11, 0xb5987d, 4);
+  part(0, -20.9, 10.67, 87, 5.7, 8.18, 0x577a84, 2);
+  part(0, -22.51, 6.61, 94, 6.95, 0.56, 0xe5dfd4);
+  for (let j = -10; j <= 10; j++) {
+    const rise = 3.81 * Math.sqrt(1 - (j / 10.7) ** 2);
+    part(0, j * 2.22, 14.48 + rise / 2, 94, 2.24, rise + 0.37, 0xc3c7c1);
+    part(0, j * 2.22, 14.75 + rise, 96, 2.24, 0.31, 0xe6e4d9);
+    part(j * 4.34, -23.8, 10.62, 0.25, 0.48, 8.32, 0x435253);
+    if (j % 2 === 0) part(j * 4.34, -24.33, 1.58, 0.92, 0.98, 10.03, 0xa59c89);
+  }
+  for (const u of [-32, -18, 18, 32]) {
+    part(u, -23, 3.15, 11, 1, 6.5, 0x324a53);
+    part(u, -24, 4.77, 12, 4.2, 0.27, 0x63837d);
+  }
+}

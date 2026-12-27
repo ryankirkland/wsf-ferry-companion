@@ -73,12 +73,13 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
   // values rotate a strut in the vertical plane instead of in plan.
   add(22068, 84, -4450, 19, 45, 19, 0xe1d7c4, 0.97, 1);
   add(22068, 122, -4450, 21, 32, 21, 0xe1d7c4, 0.97, 0, 0.95);
-  const steel = 0xe3e4e0;
+  const steel = 0xe3e4e0,
+    axle = 31.15;
   for (let j = 0; j < 42; j++) {
     const angle = (j * Math.PI) / 21;
     const dy = Math.sin(angle),
       dz = Math.cos(angle);
-    const y = 30 + 25 * dy,
+    const y = axle + 25 * dy,
       z = -4910 + 25 * dz;
     // A pair of rings connected at each suspended cabin. A single
     // hoop disappears edge-on from the Colman Dock approach.
@@ -92,7 +93,7 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
       if (j % 2 === 0)
         add(
           x,
-          30 + 12.5 * dy,
+          axle + 12.5 * dy,
           -4910 + 12.5 * dz,
           0.21,
           0.29,
@@ -103,15 +104,15 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
         );
     }
   }
-  add(21258, 30, -4910, 10.7, 2.81, 2.81, steel);
+  add(21258, axle, -4910, 10.7, 2.81, 2.81, steel);
   for (const side of [-1, 1])
     for (const leg of [-1, 1])
       add(
         21258 + side * 4.69,
-        16.51,
+        17.06,
         -4910 + leg * 5.49,
         1.25,
-        29.48,
+        30.94,
         1.28,
         steel,
         leg * 0.38,

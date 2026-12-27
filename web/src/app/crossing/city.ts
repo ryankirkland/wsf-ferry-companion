@@ -2,7 +2,7 @@ import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
 import { alaskanWay, seattle, westernAvenue } from "./seattle";
-import { bremerton, departure, yardSheds } from "./bremerton";
+import { bremerton, departure, yardSheds, conference } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -296,6 +296,10 @@ export function city(
       continue;
     }
     if (x === 243 && z === -308) continue;
+    if (x === 24 && z === -146) {
+      conference(district);
+      continue;
+    }
     if (x === -202 && z === -23) {
       yardSheds(district);
       continue;

@@ -39,6 +39,7 @@ export function harbor(
     );
   }
   if (x === 145 && z === 37) return passengerFloat(add);
+  if (x === 238 && z === -160) guestSlips(add, x, z, a, 0);
   if (x === 205 && z === -109) guestSlips(add, x, z, a);
   const timber = 0x554942,
     white = 0xf1eee1;
@@ -110,8 +111,17 @@ export function harbor(
       for (let u = start + 0.4; u < end; u += 3.1)
         place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
     };
-    rail(-w / 2, w / 2);
+    const passage = x === 68 && z === -38 && side < 0;
+    rail(-w / 2, passage ? 39 : w / 2);
+    if (passage) {
+      place(43.55, 2.41, -13, 9.1, 1.16, 6.64, 0x877d6c);
+      for (const u of [39.1, 47.74]) {
+        place(u, 3.47, -11.2, 0.11, 1.18, 0.11, white);
+        place(u, 3.98, -10.4, 0.11, 0.081, 1.81, white);
+      }
+    }
     for (let j = 2; j < w; j += 7) {
+      if (passage && j - w / 2 > 38) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);
@@ -163,6 +173,25 @@ export function promenade(add: Add) {
       place(j, 0, 3.83, 0.11, 1.22, 0.11, 0x33434a);
       place(j, -0.58, 1, 0.52, 4.5, 0.48, 0x454039);
     }
+    // Riprap below the outer park path, clear of the loading span.
+    if (i >= 3)
+      for (let j = 0; j < length; j += 1.36) {
+        for (let k = 0; k < 3; k++) {
+          const r = 0.54 + 0.39 * Math.sin(j * 9.38 + k * 63.7);
+          add(
+            x + c * (j + 0.41 * k) + s * (k + 1),
+            2.09 - k * 0.94 + r * 0.36,
+            z + s * (j + 0.41 * k) - c * (k + 1),
+            1.61 + r,
+            0.98 + r,
+            1.73 + r * 0.4,
+            k === 2 ? 0x434641 : r < 0.5 ? 0x67645a : 0x89847a,
+            a + r,
+            0,
+            0.52,
+          );
+        }
+      }
     for (let j = 6; j < length; j += 15) {
       place(j, 1.3, 6, 0.16, 5.6, 0.16, 0x313a40);
       place(j, 1.3, 8.79, 0.58, 0.7, 0.58, 0xf4e2b9);
@@ -449,7 +478,7 @@ export function terminals(add: Add) {
   // Passenger concourse set behind the three vehicle transfer spans.
   add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
   add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 2);
-  add(21508, 14.61, -4498, 39, 0.85, 173, 0xebe9dc);
+  add(21508, 14.61, -4498, 39, 0.85, 173, 0x515556);
   add(21508, 15.36, -4498, 38, 0.72, 173, 0x4b5659);
   for (let j = -14; j <= 14; j++) {
     const z = -4498 + j * 5.77;

@@ -1,3 +1,4 @@
+import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
 import { museumShip } from "@/app/crossing/museum";
 import { terminals } from "@/app/crossing/harbor";
@@ -366,4 +367,16 @@ test("the Seattle reveal keeps the northern skyline and tower crowns in frame", 
     expect(Math.abs(across / forward)).toBeLessThan((0.94 * eye.fov * 16) / 9);
     expect(Math.abs(vertical / forward)).toBeLessThan(0.94 * eye.fov);
   }
+});
+
+test("all Great Wheel cabins clear the Pier 57 deck", () => {
+  const { add, data } = boxes();
+  landmarks(add);
+  let count = 0;
+  for (let i = 0; i < data.length; i += 14) {
+    if (data[i] !== 21258 || data[i + 3] !== 2.41) continue;
+    count++;
+    expect(data[i + 1]! - data[i + 4]! / 2).toBeGreaterThan(3.35);
+  }
+  expect(count).toBe(42);
 });

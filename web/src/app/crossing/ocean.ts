@@ -209,7 +209,7 @@ void main(){
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
-  reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
+  reflected+= (land.rgb-reflected*land.a)*(1.-.94*smoothstep(45.,640.,d));
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
