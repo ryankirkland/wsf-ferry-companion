@@ -16,21 +16,28 @@ vec3 lightPosition(vec3 p){
 `;
 export const lighting = `
 uniform highp sampler2DShadow sunDepth;
-float sunshine(vec3 world){
+float sunshine(vec3 world,bool horizontal){
  vec3 p=.5+.5*lightPosition(world);
  float border=max(abs(p.x-.5),abs(p.y-.5));
  if(border>.5)return 1.;
- p.z-=.00072;
+ // On a level apron the exact change in receiver depth is known.
+ // A single filtered texel covers 12.5 cm, or 25.2 cm of depth
+ // at this sun angle. Keep a small margin for interpolation.
+ p.z-=horizontal?.00032:.00072;
+ float gradient=horizontal?256./920.*length(sun.xz)/sun.y:0.;
  float visibility=0.;
  for(int i=0;i<4;i++){
   vec2 offset=vec2(i&1,i>>1)-.5;
-  visibility+=texture(sunDepth,p+vec3(offset/1120.,0.))*.25;
+  vec2 uv=offset/(horizontal?1640.:1120.);
+  visibility+=texture(sunDepth,p+vec3(uv,uv.y*gradient))*.25;
  }
  return mix(visibility,1.,smoothstep(.41,.5,border));
 }
-vec3 daylight(vec3 color,vec3 world){
- return color*mix(vec3(.58,.69,.8),vec3(1.065,1.046,1.),sunshine(world));
+float sunshine(vec3 world){return sunshine(world,false);}
+vec3 daylight(vec3 color,vec3 world,bool horizontal){
+ return color*mix(vec3(.58,.69,.8),vec3(1.065,1.046,1.),sunshine(world,horizontal));
 }
+vec3 daylight(vec3 color,vec3 world){return daylight(color,world,false);}
 `;
 export const depthOnly = `#version 300 es
 precision highp float;

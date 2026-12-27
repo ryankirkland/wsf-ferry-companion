@@ -2,8 +2,32 @@ import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
 import type { course } from "./course";
+// Invert the integrated excess jet velocity once in shared GLSL.
+// Both the displaced surface and the bubble film use these coordinates.
+const transport = `
+vec4 jetOrigin(float side,float aft,float station,float age,float speedRatio,out float lateral){
+ float load=clamp(speedRatio,0.,1.);
+ // Backtrack from the observed distance to the point of release.
+ // The screw accelerates the core aft. Its excess speed decays with age.
+ float radius=5.7+min(age*.63,12.);
+ float meander=(n(vec2(station*.072,4.7))-.5)*min(3.4,age*.96);
+ lateral=side-meander;
+ float core=exp(-lateral*lateral/(radius*radius));
+ float accel=.68*core*load;
+ float travel=age/(1.+accel);
+ for(int j=0;j<2;j++){
+   float decay=exp(-travel/1.48);
+   travel-=(travel+1.48*accel*(1.-decay)-age)/(1.+accel*decay);
+ }
+ float carried=min(aft,7.5*speedRatio*(age-travel));
+ float spread=1.+(1.-exp(-travel*.21))*(.41+.1*core);
+ vec2 flow=vec2(lateral/spread,station+carried);
+ return vec4(flow,travel,core);
+}
+`;
 const vertex =
   common +
+  transport +
   `
 uniform vec4 trail[100];
 uniform vec4 history[100];
@@ -18,17 +42,16 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // turbulence samples for each of the five normal taps.
  float bowLift=.32*load*exp(-d*.035);
  if(energy<.001)return bowLift;
- float jet=exp(-x*x/44.)*load;
- // Backtrack crest locations by the short-lived excess screw velocity.
- float advection=min(max(0.,d-96.),7.5*jet*(1.-exp(-age*.6)));
- vec2 parcel=vec2(x,distanceAtRelease+advection);
+ float lateral;
+ vec4 source=jetOrigin(x,max(0.,d-96.),distanceAtRelease,age,load,lateral);
+ vec2 parcel=source.xy;
  // Local recirculation breaks the cross-jet pressure front into
  // staggered lobes. Use the parcel coordinate so each lobe stays
  // attached to the water released by the propeller.
  vec2 swirl=vec2(n(parcel*.29),n(parcel*.43+37.))-.5;
  // Alternating short rollers advect outwards from the shaft.
  // Offset the two sides in phase without moving the entire front.
- vec2 roller=vec2(x-.74*age*clamp(x,-1.,1.),distanceAtRelease+.54*x);
+ vec2 roller=parcel+vec2(-.74*source.z*clamp(lateral,-1.,1.),.54*lateral);
  float curl=n(roller*vec2(1.07,.73)+swirl*.62)-.5;
  parcel+=swirl*.95+vec2(-.27,.47)*curl;
  float boil=n(parcel*vec2(.57,.38))*.76+n(parcel*.91+age*.33)*.24;
@@ -54,7 +77,18 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // continuously so the shoulder still changes as the plume evolves.
  float elevation=feed*(.019+crest*(.14+.44*overturn)+rollerHeight*ridge+
     .29*smoothstep(.43,.79,boil)*(.21+.79*overturn));
- return bowLift+load*energy*(1.17*elevation/(1.+elevation*.71));
+ // Pressure ridges develop on the upstream edge of a boil, then
+ // collapse as the spray spreads. Each packet starts at its own
+ // release station and cuts a trough directly behind the lip.
+ float phase=source.z-.94*swirl.x-.46*curl;
+ float burst=smoothstep(-.1,.55,phase)*(1.-smoothstep(1.2,3.9,phase));
+ float edge=front+.22*curl+.14*swirl.y;
+ float lip=1.-smoothstep(.013,.127,abs(edge));
+ float hollow=1.-smoothstep(.019,.173,abs(edge+.19));
+ float activeFoam=burst*feed*(.22+.78*source.w);
+ float lift=1.13*elevation/(1.+elevation*.77);
+ lift+=activeFoam*(.18*lip-.41*lift*hollow);
+ return bowLift+load*energy*lift;
 }
 void main(){
  // The last hull interval spans eight metres, while the next row
@@ -63,10 +97,10 @@ void main(){
  float row=float(gl_VertexID/2);
  float station=row;
  if(row>=11.) station=11.+(row-11.)/21.;
- if(row>=32.) station=12.+(row-32.)/9.;
- if(row>=86.) station=18.+(row-86.)/5.;
- if(row>=116.) station=24.+(row-116.)/3.;
- if(row>=128.) station=row-100.;
+ if(row>=32.) station=12.+(row-32.)/14.;
+ if(row>=116.) station=18.+(row-116.)/8.;
+ if(row>=164.) station=24.+(row-164.)/3.;
+ if(row>=176.) station=row-148.;
  int i=min(98,int(station));
  float f=station-float(i);
  vec4 a=mix(trail[i],trail[i+1],f);
@@ -79,7 +113,7 @@ void main(){
  float u=float(gl_InstanceID+gl_VertexID%2)/80.-1.;
  // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
- float x=u*w*(.152+.848*u*u*u*u);
+ float x=u*w*(.188+.812*pow(abs(u),10.));
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float age=released.y;
  // Interpolate smooth normals from centered differences across the
@@ -110,6 +144,7 @@ void main(){
 }`;
 const fragment =
   common +
+  transport +
   `
 in vec4 wave;
 in vec3 slope;
@@ -127,21 +162,10 @@ void main(){
  float age=released.y;
  float load=clamp(wave.z,0.,1.);
  float stern=smoothstep(91.,99.,d);
- // Backtrack from the observed distance to the point of release.
- // The screw accelerates the core aft. Its excess speed decays with age.
- float radius=5.7+min(age*.63,12.);
- float meander=(froth(vec2(released.x*.072,4.7))-.5)*min(3.4,age*.96);
- float lateral=side-meander;
- float core=exp(-lateral*lateral/(radius*radius));
- float accel=.68*core*load;
- float travel=age/(1.+accel);
- for(int j=0;j<2;j++){
-   float decay=exp(-travel/1.48);
-   travel-=(travel+1.48*accel*(1.-decay)-age)/(1.+accel*decay);
- }
- float carried=min(aft,7.5*wave.z*(age-travel));
- float spread=1.+(1.-exp(-travel*.21))*(.41+.1*core);
- vec2 flow=vec2(lateral/spread,released.x+carried);
+ float lateral;
+ vec4 parcel=jetOrigin(side,aft,released.x,age,wave.z,lateral);
+ vec2 flow=parcel.xy;
+ float travel=parcel.z,core=parcel.w;
  vec2 bubbles=vec2(side,released.x+min(aft,2.8*(1.-exp(-age*.72))));
  float breaking=smoothstep(1.4,7.,travel);
  // A pair of shearing mixing layers grows from the single jet. Sources
@@ -325,10 +349,16 @@ void main(){
  float edgeFoam=smoothstep(.38,.74,.65*threads+.47*lace+.46*vein);
  float aerated=exp(-travel*.33)*smoothstep(.6,2.8,crossWake)*(1.-smoothstep(4.,8.,crossWake));
  float capFilm=aerated*(.21+.58*edgeFoam+.41*threads+.36*tuft);
- float broken=clamp(fracture+.61*edgeFoam+.23*filament+capFilm,0.,1.);
+ float foamCover=clamp(.61*edgeFoam+.23*filament+capFilm,0.,1.);
+ // Small cap fragments survive a collapsing roller. Keep the
+ // gaps between them translucent in the low-pressure channel.
+ float flecks=smoothstep(.42,.81,.41*lace+.52*vein+.53*threads);
+ float scatter=exp(-travel*.17-lateral*lateral/32.)*flecks;
+ float broken=clamp(fracture+foamCover*(.94+.06*top)+.46*scatter,0.,1.);
  vec3 deep=vec3(.063,.174,.166)+vec3(.094,.125,.134)*tuft;
  vec3 spindrift=vec3(.81,.865,.856)*(.83+.18*sunward+.17*micro);
  vec3 turbulent=mix(deep,spindrift,broken);
+ turbulent*=.91+.16*sunward+.09*top;
  c=mix(c,turbulent,nearJet*.75);
  alpha=mix(alpha,max(alpha,.59+.36*broken),nearJet);
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
@@ -380,7 +410,8 @@ export function wake(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 400, 160);
+    // 100 physical history rows plus 148 extra rows at the stern.
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (100 + 148), 160);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
   };

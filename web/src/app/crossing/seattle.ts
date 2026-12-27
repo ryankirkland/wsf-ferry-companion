@@ -221,6 +221,17 @@ export function seattle(district: District) {
           }
       }
       if (z === -4831) {
+        // End the terrain cut under the landward end of Pier 56.
+        add(21412, 1.07, mid, 1.26, 4.19, 58.5, 0x47403b);
+        for (let j = -6; j <= 6; j++) {
+          add(21411.24, 1.05, mid + 4.6 * j, 0.66, 4.27, 0.72, 0x34302c);
+        }
+        for (let j = 0; j < 12; j++) {
+          const station = x - w / 2 + 1 + j * 8.16;
+          add(station, 1.92, mid, 1.14, 0.65, d + 7.6, 0x574e42);
+          for (const v of [-12, -4, 4, 12])
+            add(station, 0.42, mid + v, 0.87, 3.25, 0.87, 0x39342f);
+        }
         // Raised clerestory with recessed lights and roof cap.
         add(x, 17.81, mid, w * 0.7, 2.43, 4.91, 0x33434a);
         add(x, 19.12, mid, w * 0.72, 0.42, 5.72, 0xc0c2b8);
@@ -630,4 +641,42 @@ function thirdAvenue(add: District["add"]) {
   }
   part(0, 0, 237, 23, 23, 12, 0x96948a, 0, 0.85);
   part(0, 0, 247, 1.52, 1.52, 12, stone, 0, 0.79);
+}
+
+// The narrow walks are independent mapped ways around Pier 56.
+// Each piling and deck uses the same datum as the adjoining shed.
+export function pier56Walk(
+  { anchored }: District,
+  x: number,
+  z: number,
+  w: number,
+  d: number,
+  angle: number,
+) {
+  if (!(
+    (x === 21391 && z === -4812) ||
+    (x === 21371 && z === -4856) ||
+    (x === 21410 && z === -4855)
+  ))
+    return false;
+  const add = anchored(20700, -4500);
+  add(x, 2.83, z, w, 0.78, d, 0x796958, angle);
+  const spans = Math.ceil(w / 8);
+  for (let i = 0; i <= spans; i++) {
+    const u = (i / spans - 0.5) * (w - 1.5);
+    for (const side of [-1, 1]) {
+      const v = side * (d * 0.5 - 0.69);
+      add(
+        x + u * Math.cos(angle) - v * Math.sin(angle),
+        0.62,
+        z + v * Math.cos(angle) + u * Math.sin(angle),
+        0.85,
+        3.91,
+        0.85,
+        0x393635,
+        angle,
+      );
+    }
+  }
+  return true;
 }
