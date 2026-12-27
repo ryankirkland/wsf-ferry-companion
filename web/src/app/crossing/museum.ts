@@ -80,6 +80,40 @@ export function museumShip(yard: ReturnType<typeof shipyard>) {
       deck,
     );
   }
+  // Shadowed passageways, coamings and the boat deck break up
+  // the long flat stretch of grey between the funnels.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 12; j++) {
+      const z = -31 + j * 4.9;
+      plate(side * 5.45, 6.79, z, 0.16, 0.54, 1.16, black);
+      plate(side * 5.52, 7.16, z, 0.29, 0.092, 1.4, white);
+      if (j % 3 === 0) {
+        plate(side * 5.46, 5.72, z + 1.67, 0.21, 2.17, 1.17, deck);
+        plate(side * 5.58, 5.72, z + 1.67, 0.11, 1.93, 0.94, steel);
+      }
+    }
+    for (const z of [-22, -6, 12]) {
+      plate(side * 5.21, 8.56, z, 1.42, 1.13, 5.75, white, 0, 1.12, 4.71);
+      for (const dz of [-1.84, 1.84]) {
+        rod(
+          [side * 4.61, 7.72, z + dz],
+          [side * 5.25, 9.51, z + dz],
+          0.108,
+          deck,
+        );
+        plate(side * 5.24, 8.64, z + dz, 1.48, 1.29, 0.18, deck);
+      }
+    }
+    for (const z of [-14, 4]) {
+      rod([side * 2.47, 8.05, z], [side * 2.47, 15.83, z - 1.5], 0.137, deck);
+      for (const y of [12.8, 15.66])
+        plate(side * 2.31, y, z - 1, 0.42, 0.16, 3.38, black);
+    }
+    for (let j = -2; j <= 2; j++)
+      plate(side * 4.45, 11.72, 20 + j * 1.42, 0.14, 1.46, 0.14, white);
+    rod([side * 2.25, 28.9, 11], [side * 4.6, 7.73, -34], 0.044, deck);
+    rod([side * 2.25, 28.9, 11], [side * 3.65, 5.51, 45], 0.044, deck);
+  }
   const node = (x: number, z: number, j: number): Point => [
     x * (2.46 - 0.24 * j),
     7.7 + j * 2.65,

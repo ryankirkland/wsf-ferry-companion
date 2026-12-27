@@ -1,3 +1,4 @@
+import { roofProjection, canyonLight } from "./skyline";
 import { sunProjection, lighting } from "./sunlight";
 export const common = `#version 300 es
 precision highp float;
@@ -59,6 +60,8 @@ void main(){
 }`;
 export const ocean =
   common +
+  roofProjection +
+  canyonLight +
   `
 in vec2 uv;
 out vec4 color;
@@ -252,6 +255,20 @@ void main(){
     vec3 b=vec3(-a.z,0.,a.x);
     direct=.32*direct+.17*(sunshine(receiver+a)+sunshine(receiver-a)+
                            sunshine(receiver+b)+sunshine(receiver-b));
+  }
+  // A short march toward the sun catches pier decks, pilings and
+  // roofs outside the moving hull shadow. Vary the receiver within
+  // a texel with the slope of each wave to soften the tidal boundary.
+  float boundary=min(length(p-vec2(80.,-150.))-620.,
+    max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
+  if(boundary<0.){
+    float quay=1.-smoothstep(-48.,0.,boundary);
+    vec2 foot=p+g*6.+(chop-.05)*1.85;
+    float roof=rooftop(district(foot));
+    float shade=visibility(vec3(foot.x,.17,foot.y),sun);
+    float openSky=1.-smoothstep(.46,2.64,roof);
+    direct*=mix(1.,shade*openSky,quay);
+    c*=mix(vec3(.34,.41,.46),vec3(1.),mix(1.,openSky*(.56+.44*shade),quay));
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;

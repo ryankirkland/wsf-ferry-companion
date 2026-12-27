@@ -74,7 +74,7 @@ void main(){
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
 
- gl_Position=overhead?vec4(district(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
+ gl_Position=overhead?vec4(overheadUV(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
 }`;
 const fragment =
   common +
@@ -635,13 +635,14 @@ export function city(
   promenade(add);
   const draw = upload(gl, device, data);
   const drawSections = upload(gl, device, walls, "triangles");
-  skyline(gl, device, () => {
+  skyline(gl, device, (western) => {
     for (const [program, render] of [
       [depth, draw],
       [roof, drawSections],
     ] as const) {
       const u = program();
       gl.uniform1i(u.coast ?? null, 1);
+      gl.uniform1i(u.westernMap ?? null, western ? 1 : 0);
       gl.uniform1i(u.overhead ?? null, 1);
       render();
       gl.uniform1i(u.overhead ?? null, 0);
