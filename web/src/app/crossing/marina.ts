@@ -56,6 +56,8 @@ export function mooring(
     : sail
       ? 0.77 + 0.49 * family
       : 1.12 + 0.53 * next();
+  const deck = freeboard + 0.3;
+  const deckThickness = 0.31;
   // Successive sections share a chine and waterline. The taper
   // parameter below -1 selects longitudinal narrowing in city.ts.
   const section = (from: number, to: number, width: number, tip: number) => {
@@ -74,9 +76,9 @@ export function mooring(
     part(center, 0.16, span, 0.29, width * (beam + 0.056), 0x1d3036, taper);
     part(
       center,
-      freeboard + 0.13,
+      deck - deckThickness / 2,
       span,
-      0.27,
+      deckThickness,
       width * beam * 0.965,
       paint,
       taper,
@@ -88,7 +90,6 @@ export function mooring(
   // Low canvas runabouts and forward-cabin fishing boats leave
   // more open water and cockpit area between the taller cruisers.
   if (launch || fishing) {
-    const deck = freeboard + 0.3;
     const forward = length * (launch ? 0.09 : 0.15);
     const height = launch ? 0.46 : 1.25;
     part(

@@ -121,3 +121,23 @@ test("marina hulls and boot stripes meet at continuous bow sections", () => {
     expect(end).toBeLessThan(0.1 * data[offset + 5]!);
   }
 });
+
+test("cockpit floors meet the deck on launches and fishing boats", () => {
+  const cabins = new Set<number>();
+  for (let seed = 0; seed < 100; seed++) {
+    const yard = boxes();
+    mooring(yard.add, 0, 0, 0, seed);
+    const parts = yard.data;
+    const floor = 9 * 14;
+    if (parts[floor + 4] !== 0.057) continue;
+    cabins.add(parts[floor + 14 + 4]!);
+    const deckTop = parts[29]! + 0.5 * parts[32]!;
+    expect(parts[floor + 1]! - 0.5 * parts[floor + 4]!).toBeLessThanOrEqual(
+      deckTop,
+    );
+    expect(parts[floor + 1]! + 0.5 * parts[floor + 4]!).toBeGreaterThan(
+      deckTop,
+    );
+  }
+  expect(cabins).toEqual(new Set([0.46, 1.25]));
+});
