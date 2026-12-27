@@ -9,7 +9,7 @@ import {
   endHardware,
 } from "./ends";
 import { fittings, lifeRing, rescueLaunch } from "./fittings";
-import { car, panelVan } from "./vehicle";
+import { apronQueue } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
 const white = 0xf7f5ed,
   green = 0x006141,
@@ -582,48 +582,7 @@ export function kitsap() {
           rail,
           10,
         );
-      const paints = [
-        0xc9cccd,
-        0x405164,
-        0x722f2a,
-        rail,
-        0x21292d,
-        0xada38e,
-        0x6c776e,
-        0xf2eee6,
-      ];
-      for (let j = 0; j < (side === end ? 2 : 3); j++) {
-        const x = side * (3.43 + j * 2.13);
-        const offset =
-          (j + (side < 0 ? 4 : 0) + (end < 0 ? 3 : 0)) % paints.length;
-        const station = end * (35.69 + 0.65 * Math.sin(j * 3.8 + side * end));
-        if (j === 0 && side === -1 && end === -1) panelVan(yard, x, station);
-        else car(yard, x, station, paints[offset]!, offset % 3 === 0);
-        if (j < 2)
-          car(
-            yard,
-            x,
-            end * (29.85 + 0.38 * Math.sin(j * 3.8 + side * end)),
-            paints[(offset + 3) % 8]!,
-            j === 1,
-          );
-      }
-      // The lanes narrow where the side plating turns toward the apron.
-      for (let j = 0; j < (side === end ? 2 : 3); j++)
-        car(
-          yard,
-          side * (1.2 + 2.41 * j),
-          end *
-            (42.31 -
-              0.21 * j +
-              0.24 * side +
-              0.25 * Math.sin(j * 2 + side * end)),
-          j === 1 && end === 1 && side < 0
-            ? 0x426474
-            : paints[(j * 3 + (side > 0 ? 4 : 0) + (end < 0 ? 2 : 0)) % 8]!,
-          j === (side * end > 0 ? 1 : 0),
-          j === 0 && side !== end,
-        );
+      apronQueue(side, end, (draw) => draw(yard));
       for (let j = 0; j < 4; j++) {
         plate(
           side * 5.9,

@@ -264,7 +264,7 @@ void main(){
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
- float edge=(crest*.34*smoothstep(.38,.91,load)+shoulder*.8)*exp(-d*.009);
+ float edge=(crest*.18*smoothstep(.38,.91,load)+shoulder*(.12+.71*smoothstep(.31,.69,field+.31*curl.x)))*exp(-d*.009);
  float white=wash+edge+stern*vortices*.62*exp(-age*.052);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
@@ -412,7 +412,10 @@ void main(){
  // gaps between them translucent in the low-pressure channel.
  float flecks=smoothstep(.42,.81,.41*lace+.52*vein+.53*threads);
  float scatter=exp(-travel*.17-lateral*lateral/32.)*flecks;
- float broken=clamp(fracture+foamCover*(.94+.06*top)+.46*scatter,0.,1.);
+ // Foam fragments can overlap. Combine their covered areas so
+ // the downstream face retains detail even under a spilling crest.
+ float broken=1.-(1.-fracture*(.51+.49*edgeFoam))*
+    (1.-foamCover*(.79+.21*top))*(1.-.46*scatter);
  vec3 deep=vec3(.063,.174,.166)+vec3(.094,.125,.134)*tuft;
  vec3 spindrift=vec3(.81,.865,.856)*(.83+.18*sunward+.17*micro);
  vec3 turbulent=mix(deep,spindrift,broken);
@@ -423,14 +426,14 @@ void main(){
  float sheets=smoothstep(.19,.73,tuft+.34*roll.x+.23*threads);
  float brokenFace=froth(fizz*vec2(5.8,7.2)+roll)*.58+.42*micro;
  float tipping=clamp(roller*(.86+.47*sheets)+nearJet*prop*.46,0.,1.);
- tipping*=.37+.63*smoothstep(.31,.62,brokenFace+.12*threads);
+ tipping*=.14+.86*smoothstep(.34,.69,brokenFace+.12*threads+.29*roll.x);
  vec3 frothColor=spindrift*(.61+.26*sunward+.11*speck+.23*brokenFace);
  turbulent=mix(turbulent,frothColor,tipping);
  c=mix(c,turbulent,nearJet*.75);
  c=mix(c,frothColor,tipping*.69);
  // Let the geometry expose dark water immediately under a spilling
  // crest, even when the surface film would otherwise be continuous.
- float channel=nearJet*exp(-parcel.x*parcel.x*.108);
+ float channel=nearJet*exp(-parcel.x*parcel.x*.071);
  float spill=smoothstep(.21,.47,relief+.21*(brokenFace-.5)+.087*normal.z);
  float shadowed=(1.-smoothstep(.07,.24,relief))*(1.-.68*flecks);
  c=mix(c,deep,.68*channel*shadowed);

@@ -26,6 +26,10 @@ Looking back into the end of the passenger saloon from the forward deck reveals 
 
 The wake mesh raises short asymmetric rollers along the two edges of the propeller stream. Their lift is limited as the peaks overlap, and foam coordinates include vertical displacement to prevent streaks stretching across steep faces.
 
+The two short center lanes at each end hold an extra pair of cars behind the apron row. The clearance test bounds each generated vehicle including mirrors, keeping the casing entrance and cross aisle open. Contact shadows follow the stagger between lanes.
+
+Alongside Kitsap, pressure waves show mostly as changes of slope. Short bursts of aerated water follow the tapered waterline. In the propeller stream, the overlapping foam layers cover a fraction of the remaining open water so a crest keeps its fine structure as it breaks.
+
 The deck casing has illustrative vents, pipework and a service light. Window pillars follow the glass profiles of the cars, with a separate interior and reflection layer for their glazing. Pier 48 reuses the terminal queue models in six batches, with different parking offsets and vehicle headings. Its parking rows lie beyond the moving vessel shadow map and use contact shadows on the pavement.
 
 The vehicle gates and passenger railings use a separate translucent pass over the depth-tested scene. Each pixel integrates both wire directions across its footprint to keep the mesh continuous as the camera pulls back. Subpixel wire is omitted from reflections and shadow maps.

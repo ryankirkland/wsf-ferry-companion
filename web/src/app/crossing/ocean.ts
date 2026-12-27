@@ -269,8 +269,21 @@ void main(){
     g*=1.-drive*.48*jet;
     vec2 drift=p-across*time*.83;
     float packet=n(drift*.14)*.72+n(drift*.49)*.28;
+    // Broken water follows the pressure shoulder. Away from the
+    // vessel most of the wave train is visible through slope alone.
     float cap=drive*exp(-abs(flank-run*.27)/(1.4+.019*run));
-    bow+=cap*.64*smoothstep(.55,.87,packet);
+    bow+=cap*.19*smoothstep(.64,.88,packet);
+    // Air entrained at the chines clings to the curved waterline
+    // before trailing off into thin streaks along the hull.
+    float wetStation=abs(station)/.957;
+    float chine=11.98-.34*clamp((wetStation-30.)/(36.-30.),0.,1.)
+       -.78*clamp((wetStation-36.)/(42.-36.),0.,1.)-1.75*clamp((wetStation-42.)/(47.-42.),0.,1.)
+       -1.91*clamp((wetStation-47.)/(50.-47.),0.,1.);
+    float contact=beam-(chine*.974-.5);
+    float shear=n(vec2(dot(p,boat.zw)*.77,contact*3.2)+warp*.5);
+    float burst=smoothstep(.33,.72,.66*packet+.34*shear);
+    float rim=exp(-abs(contact-.24-.91*(shear-.5))/(.24+.93*burst));
+    bow+=drive*rim*burst*(.46+.63*shear)*(1.-smoothstep(86.,100.,run));
     for(int i=0;i<6;i++){
        float theta=.52+.125*float(i);
        vec2 dir=vec2(cos(theta),sin(theta));

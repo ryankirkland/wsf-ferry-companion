@@ -1,7 +1,7 @@
 import { dockFrontage } from "@/app/crossing/dockFrontage";
 import { apronPose, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
-import { queue } from "@/app/crossing/vehicle";
+import { apronQueue, queue } from "@/app/crossing/vehicle";
 import { strand } from "@/app/crossing/stones";
 import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
@@ -1108,4 +1108,55 @@ test("Alaskan Way storefronts leave the roadway clear and rooftop plant stays wi
     }
   }
   expect(buildings).toBe(6);
+});
+
+test("short center lanes clear the casing door and neighboring mirrors at both ends", () => {
+  for (const end of [-1, 1]) {
+    const bounds: {
+      left: number;
+      right: number;
+      start: number;
+      stop: number;
+      center: boolean;
+    }[] = [];
+    for (const side of [-1, 1])
+      apronQueue(side, end, (draw) => {
+        const yard = shipyard();
+        draw(yard);
+        let left = Infinity,
+          right = -Infinity,
+          start = Infinity,
+          stop = -Infinity;
+        for (let i = 0; i < yard.vertices.length; i += 10) {
+          const across = yard.vertices[i]!,
+            along = end * yard.vertices[i + 2]!;
+          left = Math.min(left, across);
+          right = Math.max(right, across);
+          start = Math.min(start, along);
+          stop = Math.max(stop, along);
+        }
+        bounds.push({
+          left,
+          right,
+          start,
+          stop,
+          center: Math.abs(left + right) < 4 && start < 39,
+        });
+      });
+    const inner = bounds.filter((b) => b.center);
+    expect(inner).toHaveLength(2);
+    for (const a of inner) {
+      expect(a.start - 28.3).toBeGreaterThan(4);
+      for (const b of bounds)
+        if (a !== b)
+          expect(
+            Math.max(
+              b.left - a.right,
+              a.left - b.right,
+              b.start - a.stop,
+              a.start - b.stop,
+            ),
+          ).toBeGreaterThan(0.05);
+    }
+  }
 });

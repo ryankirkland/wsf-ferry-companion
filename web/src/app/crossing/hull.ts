@@ -353,6 +353,9 @@ void main(){
    float outer=p.x*p.z>0.?6.25:8.38;
    float occupied=1.-smoothstep(outer,outer+.39,x);
    ao*=1.-.72*occupied*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
+   vec2 inner=abs(vec2(x-1.14,z-36.42-.18*sign(p.x*p.z)));
+   float centerGap=length(max(vec2(0.),inner-vec2(.61,1.7)));
+   ao*=.21+.79*smoothstep(.06,.68,centerGap);
    // Soft chassis contact follows the three tapering apron lanes.
    float lane=clamp(floor(x/2.41),0.,2.);
    float flank=sign(p.x);
