@@ -146,7 +146,7 @@ export function terminals(add: Add) {
     add(x, 14, z, 92, 2, 39, 0x42616a, a);
   }
   // Pile-supported marshalling apron and holding lanes.
-  add(21541, 2, -4498, 108, 2.96, 176, 0x686867);
+  add(21533, 2, -4498, 124, 2.96, 176, 0x686867);
   add(21589, 3.93, -4498, 1.21, 1.14, 175, 0xb3ac9a);
   for (let i = 0; i < 33; i++) {
     const z = -4582 + i * 5.2;
@@ -259,6 +259,8 @@ export function terminals(add: Add) {
     const z = -4498 + j * 5.77;
     if (![-4450, -4506, -4547].some((station) => Math.abs(z - station) < 8.5)) {
       add(21490, 4.43, z, 1.33, 10, 1.26, 0x373837);
+      add(21490, 3.67, z, 1.97, 0.42, 1.91, 0x938e83);
+      add(21490, 3.95, z, 1.57, 0.19, 1.49, 0x646c6c);
       add(21490, 5.5, z, 1.39, 0.65, 1.33, 0xe3dcd2);
     }
     add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);

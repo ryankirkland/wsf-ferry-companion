@@ -43,6 +43,13 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   // Manual motion holds the current director shot, even while paused.
   await expect(camera).toHaveValue("0");
   await page.keyboard.press("Home");
+  await camera.selectOption("-1");
+  await canvas.focus();
+  await page.keyboard.press("=");
+  await expect(camera).toHaveValue("0");
+  await camera.selectOption({ label: "Stern wake" });
+  await expect(camera).toHaveValue("5");
+  await expect(position).toHaveValue("830");
   await camera.selectOption("3");
   await page.getByLabel("Playback speed").selectOption("6");
   await position.fill("3599.9");

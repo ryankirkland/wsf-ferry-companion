@@ -18,6 +18,7 @@ layout(location=3) in vec3 shape;
 out vec3 pigment;
 flat out vec3 facade;
 flat out vec2 wall;
+flat out int pavement;
 const int order[6]=int[6](0,1,2,2,1,3);
 void main(){
  int face=gl_VertexID/6;
@@ -44,6 +45,7 @@ void main(){
  float y=max(0.,elevation(center.xz,shore(center.xz)));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
+ pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
  world=p+center+vec3(0.,y,0.);
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
@@ -64,6 +66,7 @@ in vec3 world;
 in vec3 pigment;
 flat in vec3 facade;
 flat in vec2 wall;
+flat in int pavement;
 out vec4 color;
 void main(){
  vec3 c=pigment;
@@ -80,6 +83,23 @@ void main(){
  }
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
+ // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
+ if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
+   float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
+   float mottling=n(world.xz*3.4+world.y*.7);
+   if(pavement==1){
+     float tracks=abs(mod(slip,1.5)-.75+.12*(wear-.5));
+     float streak=n(world.xz*vec2(.17,7.));
+     c*=1.-(.052+.16*streak)*(.37+.79*n(world.xz*vec2(.12,.6)))*(1.-smoothstep(.07,.41,tracks));
+     c*=.69+.31*smoothstep(.0,.54,abs(world.x-21457.));
+     c*=.89+.21*mottling;
+   }else if(world.x<21476.&&slip>8.){
+     float salt=smoothstep(.47,.86,mottling+.16*wear);
+     c=mix(c,vec3(.28,.235,.191),salt*.37);
+     c*=.74+.38*n(world.xz*8.+.65*world.y);
+     c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
+   }
+ }
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);

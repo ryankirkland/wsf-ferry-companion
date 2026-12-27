@@ -1,63 +1,96 @@
-export type Rotation = { yaw: number; tilt: number };
+export type Rotation = { yaw: number; tilt: number; zoom?: number };
 export function orbit(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   onManual: () => void,
 ) {
-  let pointer: number | undefined,
-    x = 0,
-    y = 0;
-  const current: Rotation = { yaw: 0, tilt: 0 };
-  let yaw = 0,
-    tilt = 0;
+  const active = new Map<number, { x: number; y: number }>();
+  const current = { yaw: 0, tilt: 0, zoom: 1 };
+  const target = { ...current };
   function reset() {
-    yaw = tilt = current.yaw = current.tilt = 0;
+    Object.assign(target, { yaw: 0, tilt: 0, zoom: 1 });
+    Object.assign(current, target);
+  }
+  function zoom(factor: number) {
+    const next = Math.max(1, Math.min(6, target.zoom * factor));
+    if (next === target.zoom) return;
+    onManual();
+    target.zoom = next;
   }
   function turn(horizontal: number, vertical: number) {
     onManual();
-    yaw += horizontal;
-    tilt = Math.max(-0.55, Math.min(0.86, tilt + vertical));
+    target.yaw += horizontal;
+    target.tilt = Math.max(-0.55, Math.min(0.86, target.tilt + vertical));
   }
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      if (e.ctrlKey || e.metaKey || !e.deltaY) return;
+      e.preventDefault();
+      const units =
+        e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+      zoom(Math.exp(-e.deltaY * units * 0.0017));
+    },
+    { signal, passive: false },
+  );
   canvas.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 0 || !e.isPrimary) return;
-      pointer = e.pointerId;
-      canvas.setPointerCapture(pointer);
-      x = e.clientX;
-      y = e.clientY;
+      if (e.button !== 0 || active.size >= 2) return;
+      canvas.setPointerCapture(e.pointerId);
+      active.set(e.pointerId, { x: e.clientX, y: e.clientY });
     },
     { signal },
   );
   canvas.addEventListener(
     "pointermove",
     (e) => {
-      if (e.pointerId !== pointer) return;
-      const dx = e.clientX - x,
-        dy = e.clientY - y;
+      const p = active.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x,
+        dy = e.clientY - p.y;
       if (!dx && !dy) return;
       canvas.dataset.dragging = "true";
-      turn(
-        (-dx * Math.PI) / canvas.clientWidth,
-        (dy * 1.65) / canvas.clientHeight,
-      );
-      x = e.clientX;
-      y = e.clientY;
+      if (active.size === 2) {
+        const [a, b] = active.values();
+        const other = (p === a ? b : a)!;
+        const before = Math.hypot(p.x - other.x, p.y - other.y);
+        const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+        if (before > 3 && after > 3) zoom(after / before);
+      } else {
+        const sensitivity = 1 / Math.sqrt(target.zoom);
+        turn(
+          ((-dx * Math.PI) / canvas.clientWidth) * sensitivity,
+          ((dy * 1.65) / canvas.clientHeight) * sensitivity,
+        );
+      }
+      p.x = e.clientX;
+      p.y = e.clientY;
     },
     { signal },
   );
-  canvas.addEventListener(
+  function release(e: PointerEvent) {
+    active.delete(e.pointerId);
+    if (!active.size) delete canvas.dataset.dragging;
+  }
+  for (const event of [
+    "pointercancel",
+    "pointerup",
     "lostpointercapture",
-    () => {
-      pointer = undefined;
-      delete canvas.dataset.dragging;
-    },
-    { signal },
-  );
+  ] as const)
+    canvas.addEventListener(event, release, { signal });
   canvas.addEventListener(
     "keydown",
     (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       switch (e.key) {
+        case "+":
+        case "=":
+          zoom(1.3);
+          break;
+        case "-":
+          zoom(1 / 1.3);
+          break;
         case "ArrowLeft":
           turn(-0.15, 0);
           break;
@@ -85,12 +118,12 @@ export function orbit(
     reset,
     step(dt: number) {
       const ease = 1 - Math.exp(-14 * dt);
-      for (const key of ["yaw", "tilt"] as const) {
-        const target = key === "yaw" ? yaw : tilt;
+      for (const key of ["yaw", "tilt", "zoom"] as const) {
+        const goal = target[key];
         current[key] +=
-          Math.abs(target - current[key]) < 0.0001
-            ? target - current[key]
-            : (target - current[key]) * ease;
+          Math.abs(goal - current[key]) < 0.0001
+            ? goal - current[key]
+            : (goal - current[key]) * ease;
       }
     },
   };
