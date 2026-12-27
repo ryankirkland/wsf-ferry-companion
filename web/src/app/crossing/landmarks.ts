@@ -62,13 +62,7 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
       );
   }
   // Pier 57. Keep a pedestrian margin between the glazed shed and piles.
-  add(21323, 2, -4902, 162, 2.7, 45, 0x635749);
   minersLanding(add);
-  for (let j = 0; j < 20; j++)
-    for (const sign of [-1, 1]) {
-      add(21246 + j * 8, 1, -4902 + sign * 22.4, 0.8, 6, 0.8, 0x3a3531);
-      add(21246 + j * 8, 5.2, -4902 + sign * 22.4, 0.19, 4, 0.19, 0xf6e8c8);
-    }
   // Smith Tower lantern and the Great Wheel on Pier 57. Negative facade
   // values rotate a strut in the vertical plane instead of in plan.
   add(22068, 84, -4450, 19, 45, 19, 0xe1d7c4, 0.97, 1);
@@ -83,40 +77,64 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
       z = -4910 + 25 * dz;
     // A pair of rings connected at each suspended cabin. A single
     // hoop disappears edge-on from the Colman Dock approach.
-    add(21258, y, z, 5.42, 0.34, 0.39, steel);
-    add(21258, y - 1.14, z, 2.26, 1.96, 2.14, 0x435664);
+    // Styles 12 and 13 carry the suspension angle in the heading
+    // slot. They follow the ring but remain upright at every angle.
+    add(21258, y, z, 5.34, 0.15, 0.17, steel, angle, 13);
+    // The gondola hangs from its pivot with a short exposed yoke.
+    // Tucked corners let daylight show between adjacent pods.
+    const glass = j === 0 ? 0x151b20 : 0x253746;
+    add(21258, y - 0.26, z, 0.63, 0.43, 0.58, 0x9b9e9b, angle, 13);
+    add(21258, y - 0.49, z, 2.04, 0.15, 1.68, steel, angle, 13);
+    add(21258, y - 0.68, z, 2.23, 0.29, 1.94, glass, angle, 12, 0.13);
+    add(21258, y - 1.29, z, 2.32, 0.97, 2.13, glass, angle, 12);
+    add(21258, y - 1.91, z, 2.21, 0.32, 1.94, glass, angle, 12);
+    add(21258, y - 2.09, z, 2.41, 0.12, 1.86, steel, angle, 13);
+    add(21258, y - 2.21, z, 1.92, 0.14, 1.55, 0x9ea9ac, angle, 13);
     for (const side of [-1, 1]) {
-      add(21258 + side * 1.11, y - 1.14, z, 0.11, 1.83, 0.095, steel);
       add(
-        21258 + side * 1.08,
-        y - 1.14,
-        z + side * 1.03,
-        0.11,
-        1.83,
-        0.11,
-        steel,
+        21258 + side * 1.168,
+        y - 1.3,
+        z,
+        0.048,
+        1.02,
+        0.058,
+        0xb0b5b1,
+        angle,
+        13,
       );
+      for (const edge of [-1, 1])
+        add(
+          21258 + side * 1.125,
+          y - 1.3,
+          z + edge * 0.97,
+          0.079,
+          1.43,
+          0.072,
+          0xe7e4da,
+          angle,
+          13,
+        );
     }
-    add(21258, y - 0.19, z, 2.48, 0.28, 2.34, steel);
-    add(21258, y - 2.08, z, 2.41, 0.43, 2.27, steel);
     for (const side of [-1, 1]) {
       const x = 21258 + side * 2.46;
-      add(x, y, z, 0.58, 3.98, 0.62, steel, angle, -1);
+      add(x, y, z, 0.26, 3.81, 0.28, steel, angle, -7);
       if (j % 2 === 0)
         add(
           x,
           axle + 12.5 * dy,
           -4910 + 12.5 * dz,
-          0.28,
-          0.36,
+          0.145,
+          0.16,
           25,
           steel,
           angle,
-          -1,
+          -7,
         );
     }
   }
-  add(21258, axle, -4910, 10.7, 2.81, 2.81, steel);
+  // The axle is a horizontal cylinder seen nearly end-on.
+  for (let i = 0; i < 12; i++)
+    add(21258, axle, -4910, 10.7, 3.12, 0.46, steel, (i * Math.PI) / 12, -1);
   for (const side of [-1, 1])
     for (const leg of [-1, 1])
       add(

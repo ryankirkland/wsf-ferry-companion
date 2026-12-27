@@ -423,7 +423,12 @@ void main(){
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
-    c*=dockLight;
+    // The roof map has two-metre texels. Resolve the hard edge
+    // separately under the exposed timber piles at Miners Landing.
+    vec2 inside=vec2(81.,22.5)-abs(p-vec2(21323.,-4902.));
+    float cover=smoothstep(-.34,2.38,min(inside.x,inside.y));
+    direct*=1.-cover;
+    c*=dockLight*(1.-.76*cover);
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;

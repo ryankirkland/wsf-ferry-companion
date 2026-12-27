@@ -14,6 +14,7 @@ import { richPassage } from "@/app/crossing/richPassage";
 import { edgewater } from "@/app/crossing/edgewater";
 import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
+import { timberDeck } from "@/app/crossing/pier57";
 import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
 import { boardingFloat, passengerPier } from "@/app/crossing/pier50";
@@ -464,9 +465,59 @@ test("the Seattle reveal keeps the northern skyline and tower crowns in frame", 
   }
 });
 
+test("Pier 57 leaves open water under the deck and bears on submerged piles", () => {
+  const { add, data } = boxes();
+  timberDeck(add);
+  const deckTop = data[1]! + data[4]! / 2;
+  const underside = deckTop - data[4]!;
+  expect(deckTop).toBeCloseTo(3.35);
+  expect(underside).toBeGreaterThan(2.5);
+  let bents = 0;
+  for (let i = 14; i < data.length; i += 14) {
+    if (data[i + 5] !== 44.7) continue;
+    bents++;
+    const top = data[i + 1]! + data[i + 4]! / 2;
+    expect(top).toBeGreaterThanOrEqual(underside);
+    let supports = 0;
+    for (let j = 14; j < data.length; j += 14) {
+      if (data[j] !== data[i] || data[j + 3] !== 0.65) continue;
+      expect(data[j + 1]! - data[j + 4]! / 2).toBeLessThan(0);
+      expect(data[j + 1]! + data[j + 4]! / 2).toBeGreaterThanOrEqual(
+        top - data[i + 4]!,
+      );
+      supports++;
+    }
+    expect(supports).toBeGreaterThanOrEqual(4);
+  }
+  expect(bents).toBeGreaterThan(20);
+  // The rail must stop on each side of the ramp, leaving room
+  // for the end posts on the 3 m landing.
+  for (let i = 0; i < data.length; i += 14) {
+    if (
+      Math.abs(data[i + 2]! + 4879.5) > 0.75 ||
+      data[i + 1]! + data[i + 4]! / 2 <= deckTop
+    )
+      continue;
+    expect(Math.abs(data[i]! - 21306.5) - data[i + 3]! / 2).toBeGreaterThan(
+      1.4,
+    );
+  }
+});
+
 test("all Great Wheel cabins clear the Pier 57 deck", () => {
   const { add, data } = boxes();
   landmarks(add);
+  const angles = new Set<number>();
+  for (let i = 0; i < data.length; i += 14) {
+    const style = data[i + 10];
+    if (style !== 12 && style !== 13) continue;
+    const phase = data[i + 9]!;
+    angles.add(phase);
+    const pivot = 31.15 + 25 * Math.sin(phase);
+    const lowest = 31.15 - 25 + (data[i + 1]! - pivot) - data[i + 4]! / 2;
+    expect(lowest).toBeGreaterThan(3.35);
+  }
+  expect(angles.size).toBe(42);
   let count = 0;
   for (let i = 0; i < data.length; i += 14) {
     if (data[i] !== 21258 || data[i + 3] !== 2.41) continue;
