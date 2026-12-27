@@ -41,6 +41,7 @@ export const ocean =
   `
 in vec2 uv;
 out vec4 color;
+uniform sampler2D ripples;
 float cloud(vec2 p){
  float a=.52,v=0.;
  for(int i=0;i<7;i++){
@@ -132,7 +133,13 @@ void main(){
   vec2 breeze=p*.021+vec2(.03,-.014)*time;
   float gust=.46+.83*n(breeze)+.28*n(p*.006);
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
-  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust;
+  // Filter by the projected footprint. Short waves travel independently
+  // across the larger swells, with a little refraction from each crest.
+  vec2 waveUV=p+.82*warp;
+  vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
+  vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
+  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust*.76;
+  g+=(.207*longBand+.184*shortBand)*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
   vec2 rel=p-boat.xy;

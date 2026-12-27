@@ -1,3 +1,4 @@
+import { waveModes } from "@/app/crossing/ripples";
 import { extrude, type Sections } from "@/app/crossing/sections";
 import { departure } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
@@ -249,4 +250,17 @@ test("Seattle roof triangles cover the mapped footprint and walls have finite no
   expect(mesh.length).toBeGreaterThan(0);
   expect(mesh.length % (14 * 3)).toBe(0);
   expect(mesh.every(Number.isFinite)).toBe(true);
+});
+
+test("the two wind bands wrap at the tile edges and advance at the deep-water rate", () => {
+  const modes = waveModes();
+  expect(modes).toHaveLength(32 * 4);
+  for (let i = 0; i < modes.length; i += 4) {
+    const x = modes[i]!,
+      z = modes[i + 1]!;
+    expect(Number.isInteger(x) && Number.isInteger(z)).toBe(true);
+    const k = (2 * Math.PI * Math.hypot(x, z)) / (i < 64 ? 57 : 8.6);
+    expect(k).toBeGreaterThan(0);
+    expect(modes[i + 2]! ** 2).toBeCloseTo(9.81 * k, 4);
+  }
 });

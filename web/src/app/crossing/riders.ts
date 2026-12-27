@@ -183,7 +183,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
   for (let i = 0; i < 19; i++) {
     const u = seattle ? -48 + i * 4.4 : -17 + i * 1.31;
     const v = seattle
-      ? 12 + 3 * Math.sin(i * 5.2)
+      ? 13 + 3 * Math.sin(i * 5.2)
       : -18 + 1.56 * Math.cos(i * 2.13);
     const x = (seattle ? 21547 : 145) + u * c - v * s;
     const z = (seattle ? -4382 : 37) + u * s + v * c;

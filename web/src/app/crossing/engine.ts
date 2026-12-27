@@ -1,3 +1,4 @@
+import { ripples } from "./ripples";
 import type { Sections } from "./sections";
 import { spray } from "./spray";
 import { lens } from "./lens";
@@ -104,6 +105,7 @@ export function engine(
     gl.deleteRenderbuffer(depth);
   });
 
+  const waves = ripples(gl, device);
   const shadowPass = shadows(gl, device);
   const droplets = spray(gl, device);
   const bowWave = breaker(gl, device);
@@ -139,6 +141,7 @@ export function engine(
       c = Math.cos(pitch),
       s = Math.sin(pitch);
     const reduced = scale < 0.75 || w * h < 210000;
+    waves(time);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {
@@ -173,7 +176,7 @@ export function engine(
       towns(apply);
       ship(apply, heave, false, x);
       if (sign > 0) {
-        apply(water);
+        gl.uniform1i(apply(water).ripples!, 10);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);
