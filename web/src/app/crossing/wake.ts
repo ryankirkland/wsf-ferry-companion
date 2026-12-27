@@ -36,14 +36,16 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
     .56*smoothstep(.35,.81,boil)*(.21+.79*overturn)));
 }
 void main(){
- // Spend the same 100 extra rows near the active propeller.
- // 8 intervals at 9x, 6 at 5x and 6 at 3x, then the old trail.
+ // The last hull interval spans eight metres, while the next row
+ // travels only about one metre. Subdivide on BOTH sides of the
+ // stern so its first peak never spans the full eight metres.
  float row=float(gl_VertexID/2);
  float station=row;
- if(row>=12.) station=12.+(row-12.)/9.;
- if(row>=84.) station=20.+(row-84.)/5.;
- if(row>=114.) station=26.+(row-114.)/3.;
- if(row>=132.) station=row-100.;
+ if(row>=11.) station=11.+(row-11.)/21.;
+ if(row>=32.) station=12.+(row-32.)/9.;
+ if(row>=86.) station=18.+(row-86.)/5.;
+ if(row>=116.) station=24.+(row-116.)/3.;
+ if(row>=128.) station=row-100.;
  int i=min(98,int(station));
  float f=station-float(i);
  vec4 a=mix(trail[i],trail[i+1],f);
@@ -54,7 +56,9 @@ void main(){
  released=release.zw;
  float w=34.+max(0.,a.z)*.32;
  float u=float(gl_InstanceID+gl_VertexID%2)/72.-1.;
- float x=u*w*(.165+.835*u*u);
+ // Keep sub-20 cm spacing at the jet center. Move the sparser strips
+ // into the broad, low-gradient outer wake instead.
+ float x=u*w*(.152+.848*u*u*u*u);
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float age=released.y;
  // Interpolate smooth normals from centered differences across the
@@ -273,7 +277,8 @@ void main(){
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
- float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
+ float veil=1.-jetZone*(.29+.38*hole);
+ float alpha=clamp(foam*.89+suspended*veil,0.,.96)*strength*(1.-filmEdge*.68);
  alpha*=(1.-.48*pockets)*(1.-.43*fresh*hole);
  alpha=mix(alpha,.89,top*strength)*(1.-.39*splitFilm);
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);

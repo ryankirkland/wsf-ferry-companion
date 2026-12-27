@@ -3,7 +3,7 @@ import { random, type Gpu } from "./gpu";
 
 // Evolve two periodic height gradients on a small grid. Integer modes
 // keep the tile seamless, with deep-water dispersion per wavelength.
-// The two patch sizes are have no common repeat within the visible near field.
+// The patches have no common repeat within the visible near field.
 const count = 32;
 export function waveModes() {
   const rand = random(25281);
@@ -11,7 +11,9 @@ export function waveModes() {
   for (let i = 0; i < count; i++) {
     const span = i < 16 ? 57 : 8.6;
     const frequency = 7 + Math.pow(rand(), 1.5) * 42;
-    const angle = -0.82 + (rand() + rand() - 1) * 1.16;
+    // Cross swell cuts the locally wind-driven crests into short runs.
+    const direction = i % 4 === 1 ? 0.46 : -0.82;
+    const angle = direction + (rand() + rand() - 1) * 1.16;
     const x = Math.round(frequency * Math.cos(angle)),
       z = Math.round(frequency * Math.sin(angle));
     const k = (2 * Math.PI * Math.hypot(x, z)) / span;

@@ -41,13 +41,21 @@ bool outsideWall(vec2 p){
 // Height and its two partial derivatives share the same dispersive
 // modes. Nearby wavelengths beat in and out of phase along each fetch.
 vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
- float angle=dot(p,k)+time*sqrt(9.81*length(k))+phase;
- return amplitude*vec3(sin(angle),k*cos(angle));
+ float omega=sqrt(9.81*length(k));
+ float angle=dot(p,k)+time*omega+phase;
+ // Each train occupies a moving packet. The longitudinal envelope
+ // travels at half the phase velocity in deep water. Offset its axis
+ // across the crests, and include its derivative in the normal.
+ vec2 group=.18*k+(.43+.19*cos(phase))*vec2(-k.y,k.x);
+ float modulation=dot(p,group)+.09*omega*time+phase*7.;
+ float envelope=.79+.51*sin(modulation);
+ return amplitude*vec3(envelope*sin(angle),
+   envelope*k*cos(angle)+.51*group*cos(modulation)*sin(angle));
 }
 vec3 swellField(vec2 p){
  return swellMode(p,vec2(.44,.17),.027,1.1)
-       +swellMode(p,vec2(.58,.34),.021,4.3)
-       +swellMode(p,vec2(.39,.39),.018,2.6)
+       +swellMode(p,vec2(.21,.61),.021,4.3)
+       +swellMode(p,vec2(-.42,.34),.018,2.6)
        +swellMode(p,vec2(.59,-.41),.023,.2)
        +swellMode(p,vec2(.38,-.78),.019,1.9)
        +swellMode(p,vec2(.96,-.28),.014,3.7)
@@ -153,10 +161,12 @@ void main(){
   vec3 hit=eye+d*r;
   // Solve the ray against long swells before adding the finer normal bands.
   float nearWeight=1.-smoothstep(45.,240.,d);
+  vec3 swell=vec3(0.);
   if(nearWeight>0.){
-   vec2 k=hit.xz;
-   float swell=swellField(k).x;
-   d+=swell*nearWeight/r.y;
+   // One evaluation supplies height and both gradients. The correction
+   // below is small compared with the long-wave wavelengths.
+   swell=swellField(hit.xz);
+   d+=swell.x*nearWeight/r.y;
    hit=eye+d*r;
   }
   // Short pressure ridge around the flared bow. Re-evaluate the water
@@ -188,8 +198,12 @@ void main(){
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
   // Filter by the projected footprint. Short waves travel independently
   // across the larger swells, with a little refraction from each crest.
-  vec2 waveUV=p+.82*warp;
+  vec2 waveUV=p+1.75*warp+1.5*vec2(n(p*.21+time*.087),n(p*.19-time*.11));
   vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
+  // Rotate the gradient back to world coordinates after sampling a
+  // second fetch. Its shorter period disrupts parallel wind rows.
+  mat2 turn=mat2(.6,.8,-.8,.6);
+  vec2 oblique=transpose(turn)*(texture(ripples,turn*waveUV/37.2).xy-.5);
   vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
   vec2 g=slope((p+warp*3.7)*vec2(.92,.76),time*.88,d)*gust*.76;
   // At grazing angles the footprint stretches mainly along the view.
@@ -197,9 +211,9 @@ void main(){
   vec2 crossUV=mat2(.6,.8,-.8,.6)*(waveUV+.25*longBand)/5.76;
   float width=max(length(dFdx(crossUV)),.00391);
   vec2 crossBand=textureLod(ripples,crossUV,log2(width*256.)+.67).zw-.5;
-  g+=(.226*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
-  g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
-  if(nearWeight>0.)g-=nearWeight*swellField(p).yz;
+  g+=(.158*longBand+.107*oblique+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
+  g+=vec2(.012,.008)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
+  g-=nearWeight*swell.yz;
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
