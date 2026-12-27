@@ -59,6 +59,7 @@ export function playback(
         time = 12,
         scale = 1,
         warmup = 5,
+        stableWindows = 0,
         frames = 0,
         total = 0,
         fallback = false;
@@ -109,8 +110,8 @@ export function playback(
           previousYaw === yaw &&
           previousTilt === tilt &&
           previousZoom === zoom &&
-          canvas.width === Math.round(canvas.clientWidth * resolution) &&
-          canvas.height === Math.round(canvas.clientHeight * resolution)
+          canvas.width === Math.round(canvas.clientWidth * density) &&
+          canvas.height === Math.round(canvas.clientHeight * density)
         )
           return;
         previousYaw = yaw;
@@ -121,7 +122,7 @@ export function playback(
         const { view, fade } = shot(seconds, control.view);
         canvas.style.opacity = String(control.speed ? fade : 1);
         progress.value = String(seconds);
-        scene.draw(seconds, time, resolution, view, rotation.current);
+        scene.draw(seconds, time, resolution, view, rotation.current, density);
         if (!control.speed) return;
         // Shader compilation and first uploads can stall the initial frames.
         // Don't permanently select the low tier based on startup latency.
@@ -136,11 +137,16 @@ export function playback(
         total += Math.min(elapsed, 100);
         if (++frames === 90) {
           const mean = total / frames;
+          // Recover only after sustained headroom. A single light
+          // window after a downshift often causes a resize loop.
+          stableWindows = mean < 17.4 ? stableWindows + 1 : 0;
           if (mean > 20 && !fallback) {
             if (scale > 0.66) scale = Math.max(0.65, scale - 0.12);
             else fallback = true;
-          } else if (mean < 17.4 && scale < 1)
+          } else if (stableWindows >= 3 && scale < 1) {
+            stableWindows = 0;
             scale = Math.min(1, scale + 0.04);
+          }
           total = frames = 0;
         }
       }

@@ -78,3 +78,44 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   expect(fleet).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test("a slow rendering tier keeps the display and recorded canvas at full size", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  // Use sparse simulation timestamps without imposing a real hardware load.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    let stamp = 0;
+    window.requestAnimationFrame = (callback) =>
+      frame(() => callback((stamp += 175)));
+    const gl = WebGL2RenderingContext.prototype;
+    const viewport = gl.viewport;
+    gl.viewport = function (x, y, w, h) {
+      if (this.canvas instanceof HTMLCanvasElement && w === 333 && h === 234)
+        this.canvas.dataset.reduced = "true";
+      return viewport.call(this, x, y, w, h);
+    };
+  });
+  await page.goto("/crossing/?t=88&v=2");
+  if (
+    !(await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    ))
+  ) {
+    await expect(page.getByText(/Could not start/)).toBeVisible();
+    return;
+  }
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-reduced", "true", {
+    timeout: 60000,
+  });
+  await expect(canvas).toHaveAttribute("width", "512");
+  await expect(canvas).toHaveAttribute("height", "360");
+  expect(
+    await canvas.evaluate((el) => {
+      const gl = (el as HTMLCanvasElement).getContext("webgl2")!;
+      return [gl.getError(), ...gl.getParameter(gl.VIEWPORT)];
+    }),
+  ).toEqual([0, 0, 0, 512, 360]);
+});

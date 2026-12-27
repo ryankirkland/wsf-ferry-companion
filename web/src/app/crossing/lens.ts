@@ -5,8 +5,13 @@ const fragment = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D frame;
+uniform bool grade;
 out vec4 color;
 void main(){
+ if(!grade){
+   color=vec4(textureLod(frame,uv,0.).rgb,1.);
+   return;
+ }
  // A subpixel reconstruction along the dominant edge takes the
  // staircase off diagonal rails without blurring a whole window row.
  vec2 px=1./vec2(textureSize(frame,0));
@@ -35,7 +40,7 @@ void main(){
 }`;
 
 // Read the resolved canvas so geometry, sky and reflections share one
-// exposure. Omit the extra copy when the adaptive renderer is under load.
+// exposure. The lowest tier only needs a bilinear upscale.
 export function lens(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(plane, fragment);
   const texture = gl.createTexture();
@@ -51,7 +56,7 @@ export function lens(gl: WebGL2RenderingContext, device: Gpu) {
   );
   let width = 0,
     height = 0;
-  return (w: number, h: number) => {
+  return (w: number, h: number, grade: boolean) => {
     gl.activeTexture(gl.TEXTURE7);
     if (w !== width || h !== height) {
       gl.texImage2D(
@@ -69,9 +74,17 @@ export function lens(gl: WebGL2RenderingContext, device: Gpu) {
       height = h;
     }
     gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
-    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_MIN_FILTER,
+      grade ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR,
+    );
+    if (grade) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
     gl.disable(gl.DEPTH_TEST);
-    gl.uniform1i(use().frame!, 7);
+    const u = use();
+    gl.uniform1i(u.grade!, grade ? 1 : 0);
+    gl.uniform1i(u.frame!, 7);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
   };
