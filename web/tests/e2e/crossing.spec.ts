@@ -26,6 +26,7 @@ test("scenic simulation can seek, change view and loop without the live feed", a
     return;
   }
   await expect(position).toHaveValue("830", { timeout: 30000 });
+  await expect(page.getByTestId("loading-ferry")).toHaveCount(0);
   await expect(page.getByLabel("Camera")).toHaveValue("1");
   const camera = page.getByLabel("Camera");
   await camera.selectOption("-1");
@@ -202,4 +203,50 @@ test("terrain failure can be retried without resetting the trip", async ({
   await page.getByRole("button", { name: "Retry 3D" }).click();
   await expect(page.getByLabel("Camera")).toBeVisible({ timeout: 30000 });
   await expect(page.getByRole("slider")).toHaveValue("2900");
+});
+
+test("Chimacum animates during a pending download and yields to Kitsap on failure", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (
+    !(await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    ))
+  )
+    return;
+  const pending = page.waitForRequest("**/sound.gz");
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  await page.route("**/sound.gz", async (route) => {
+    await gate;
+    await route.fulfill({ status: 503 });
+  });
+  await page.goto("/crossing/", { waitUntil: "domcontentloaded" });
+  await pending;
+  const loader = page.getByTestId("loading-ferry");
+  try {
+    await expect(loader).toBeVisible();
+    await expect(loader).toContainText("Chimacum");
+    const loops = () =>
+      loader.evaluate(
+        (el) =>
+          el
+            .getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getTiming().iterations === Infinity)
+            .length,
+      );
+    await expect.poll(loops).toBeGreaterThan(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(loops).toBe(0);
+  } finally {
+    finish();
+  }
+  await expect(
+    page.getByRole("img", { name: /Illustrated sailing/ }),
+  ).toBeVisible();
+  await expect(loader).toHaveCount(0);
 });

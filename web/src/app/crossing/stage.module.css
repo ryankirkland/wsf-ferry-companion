@@ -196,3 +196,22 @@
     transition: top 0.6s ease;
   }
 }
+
+/* Leave the controls usable during a slow download. */
+.launch {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: min(32dvh, 15rem);
+  background: var(--paper);
+}
+@media (max-height: 540px) {
+  .launch {
+    padding-bottom: 42dvh;
+    padding-top: 10dvh;
+  }
+  .launch > div {
+    width: min(62vw, 58dvh);
+  }
+}

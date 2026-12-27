@@ -60,7 +60,9 @@ export function playback(
     started = performance.now();
   let running = false;
   let dirty = true;
+  let loading = true;
   function status(next: Mode) {
+    loading = next === "loading";
     report(next);
     performance.clearMarks("crossing:" + next);
     performance.mark("crossing:" + next);
@@ -154,9 +156,9 @@ export function playback(
       time += dt;
     }
     if (!scene) {
-      if (control.speed || dirty) {
-        illustrate(illustration, seconds, running ? time : now / 1000);
-        if (running) progress.value = String(seconds);
+      if (running && (control.speed || dirty)) {
+        if (!loading) illustrate(illustration, seconds, time);
+        progress.value = String(seconds);
         dirty = false;
       }
       return;
@@ -227,7 +229,6 @@ export function playback(
       fallback("failed");
     }
   }
-  illustrate(illustration, seconds, time);
   id = requestAnimationFrame(frame);
   void start();
   return { control, stop };

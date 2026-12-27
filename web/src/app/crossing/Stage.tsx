@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
 import { views } from "./camera";
@@ -88,7 +89,12 @@ export function Stage() {
         aria-describedby="orbit-help"
         aria-label="Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
       />
-      <div hidden={ready}>
+      {mode === "loading" && (
+        <div className={styles.launch}>
+          <LoadingFerry />
+        </div>
+      )}
+      <div hidden={ready || mode === "loading"}>
         <Sound scene={illustration} />
       </div>
       <section aria-label="Crossing controls" className={styles.bar}>
