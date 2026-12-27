@@ -23,26 +23,44 @@ async function interceptData(page: Page) {
   );
 }
 
-/** A 1x1 PNG for /assets/vessels/*.png, so the card's onError fallback is
- *  not what the positive test ends up exercising. */
-async function interceptClassDrawing(page: Page) {
-  const pixel = Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-    "base64",
-  );
-  await page.route("**/assets/vessels/*.png", (route) =>
-    route.fulfill({ body: pixel, contentType: "image/png" }),
-  );
-}
-
 test("the map page loads, draws the fleet, and switches modes", async ({ page }) => {
   await interceptData(page);
-  await page.goto("/");
+  // Hold hydration until the static loader has drawn and filled the ferry.
+  let resume!: () => void;
+  const scripts = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route("**/*.js", async (route) => {
+    if (route.request().resourceType() === "script") await scripts;
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const loader = page.getByTestId("loading-ferry");
+  const initialLoader = await loader.elementHandle();
+  try {
+    await expect(loader).toBeVisible();
+    await loader.evaluate(async (el) => {
+      const drawing = el.getAnimations({ subtree: true }).filter((a) =>
+        a.effect?.getTiming().iterations === 1);
+      if (!drawing.length) throw new Error("Expected the ferry drawing to start");
+      await Promise.all(drawing.map((a) => a.finished));
+    });
+  } finally {
+    resume();
+  }
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes
   // with the veil once the map is up.
-  await expect(page.getByTestId("loading-ferry")).toBeHidden({ timeout: 20_000 });
+  expect(await initialLoader.evaluate((el) => el.isConnected)).toBe(true);
+  await expect(loader).toBeHidden({ timeout: 20_000 });
+  await expect(loader.locator("img")).toHaveCount(0);
+  const motion = () => loader.evaluate((el) =>
+    el.getAnimations({ subtree: true }).map((animation) => animation.playState),
+  );
+  // The persistent veil must not run animations behind the live map.
+  await expect.poll(motion).toEqual(["paused", "paused", "paused"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(motion).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // The full 21-vessel roster renders as markers.
   await expect(page.locator("[data-vessel]")).toHaveCount(21, { timeout: 15_000 });
@@ -114,31 +132,23 @@ test("the boat FAB never covers the map attribution", async ({ page }) => {
   expect(clash).toBe(false);
 });
 
-// The class drawing on the vessel card: WSDOT's own artwork, mirrored.
-// It must sit AFTER the operational answer (where the boat is), and it
-// must remove itself rather than leave a broken frame if the asset is
-// missing - a class commissioned since the last mirror run.
-test("the vessel card shows the WSDOT class drawing", async ({ page }) => {
+test("the card and marker use the same scalable class profile", async ({ page }) => {
   await interceptData(page);
-  // Serve the asset ourselves: the mirrored drawings are gitignored (they
-  // are WSDOT artwork, kept out of the repo), so a test that relied on the
-  // real files would pass locally and never in CI.
-  await interceptClassDrawing(page);
   await page.goto("/");
-  await page.waitForTimeout(3000);
-  await page.evaluate(() => {
-    // Vessel markers render the WSDOT drawing img (traced svg only as
-    // fallback) - select by the data attribute, not the graphic's tag.
-    const el = document.querySelector("[data-vessel]");
-    el?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  });
+  const marker = page.locator("[data-vessel][data-vessel-class]").first();
+  const image = marker.locator(".boat img");
+  await expect(image).toHaveAttribute("src", /^\/fleet-art\/[a-z0-9-]+\.svg$/);
+  const src = await image.getAttribute("src");
+  await marker.dispatchEvent("click");
   const card = page.getByTestId("vessel-card");
   await expect(card).toBeVisible();
 
   const drawing = page.getByTestId("class-drawing");
   await expect(drawing).toBeVisible();
-  await expect(drawing).toContainText("WSDOT class drawing");
-  // Captioned as a class drawing, never as a portrait of this hull.
+  await expect(drawing.locator("img")).toHaveAttribute("src", src!);
+  await expect(drawing.locator("img")).toHaveJSProperty("complete", true);
+  expect(await drawing.locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  // Describe the class, since sister ships share a profile.
   await expect(drawing.locator("img")).toHaveAttribute("alt", /class ferry$/);
 
   // The status the rider tapped for comes first.
@@ -150,15 +160,9 @@ test("the vessel card shows the WSDOT class drawing", async ({ page }) => {
 
 test("a missing class drawing leaves no broken frame", async ({ page }) => {
   await interceptData(page);
-  await page.route("**/assets/vessels/*.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
-  await page.waitForTimeout(3000);
-  await page.evaluate(() => {
-    // Vessel markers render the WSDOT drawing img (traced svg only as
-    // fallback) - select by the data attribute, not the graphic's tag.
-    const el = document.querySelector("[data-vessel]");
-    el?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  });
+  await page.locator("[data-vessel][data-vessel-class]").first().dispatchEvent("click");
   await expect(page.getByTestId("vessel-card")).toBeVisible();
   await expect(page.getByTestId("class-drawing")).toHaveCount(0);
 });

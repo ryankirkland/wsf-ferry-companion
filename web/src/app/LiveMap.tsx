@@ -29,7 +29,6 @@ const mapViewModule = import("@/components/MapView");
 
 const MapView = dynamic(() => mapViewModule.then((m) => m.MapView), {
   ssr: false,
-  loading: () => <LoadingVeil gone={false} />,
 });
 
 // Reached only via a marker click, and it drags the trip engine with it;
@@ -44,6 +43,7 @@ export default function Home() {
   const { mode, pref, setPref } = useMode();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const fleet = useFleet();
+  const [mapLoading, setMapLoading] = useState(true);
 
   // Deep link: trip pages link vessel chips to /?vessel=<id>. Honor it
   // once the fleet is in hand (window.location keeps the static-export
@@ -85,7 +85,9 @@ export default function Home() {
 
   return (
     <main className={styles.stage} data-live-map="">
-      <MapView mode={mode} fleet={fleet} onVesselClick={onVesselClick} />
+      {/* Keep the prerendered drawing alive across hydration and map startup. */}
+      <LoadingVeil gone={!mapLoading} />
+      <MapView mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
       <TopBar pref={pref} onModeChange={setPref} />
       <BoatFab vessels={fleet.snapshot?.vessels} selectVessel={onVesselClick} />
       {selected && (

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="101" viewBox="0 0 550 101" fill="none" stroke-linejoin="round">
+  <title>Super class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M30 87L38 65H36L38 60H66L77 39H473L484 60H512L514 65H512L520 87Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M72 51L79 34H107L111 29H145L149 35H401L405 29H439L443 34H471L478 51Z"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M253 39L258 20H292L297 39Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M258 22H292"/>
+  <path stroke="#008765" stroke-width="4" d="M255 37H295"/>
+  <circle cx="275" cy="30" r="3.6" fill="#008765"/>
+  <g id="super-bridge">
+    <path stroke="#708895" stroke-width="2" d="M100 1V34M89 19h15M92 13h10M95 19v8"/>
+    <path fill="#e95443" d="M101 6l12 3v5l-12 -3Z"/>
+    <path stroke="#7995a2" stroke-width="2" d="M40 28L73 45M80 25V16H84M110 8L105 30"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M75 39L79 24H99L109 39Z"/>
+    <path stroke="#008765" stroke-width="3" d="M76 24H101"/>
+    <path stroke="#183442" stroke-width="4" stroke-dasharray="4 2" d="M79 28H101"/>
+    <path stroke="#e95443" stroke-width="3" d="M79 35H82"/>
+  </g>
+  <use href="#super-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#608b9c" stroke-width="6" stroke-dasharray="8 2" d="M79 46H207M333 46H471M81 58H469"/>
+  <path stroke="#9bb1b9" stroke-width="2" d="M39 62H511M106 39H444"/>
+  <path stroke="#183442" stroke-width="6" stroke-dasharray="8 2" d="M81 70H469M141 81H409"/>
+  <path stroke="#008765" stroke-width="4" d="M21 86H529"/>
+  <path fill="#243c48" d="M1 89H549L543 101H7Z"/>
+  <path fill="#e95443" d="M108 83h25l-5 5h-15Z"/>
+  <path fill="#e95443" d="M417 83h25l-5 5h-15Z"/>
+</svg>

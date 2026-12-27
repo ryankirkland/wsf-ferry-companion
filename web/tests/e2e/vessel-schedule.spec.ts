@@ -223,9 +223,9 @@ test("a boat with no current route/pair shows no Next sailings control", async (
 // win that fight - it's the open surface, the FAB is chrome underneath it.
 test("the boat FAB never covers the vessel card's Next sailings control", async ({ page }) => {
   await interceptData(page, buildDay(Date.now()));
-  // No class-drawing route intercepted: the drawing 404s and removes
+  // Force a missing profile: the drawing 404s and removes
   // itself, producing the shortest (worst-case) card height.
-  await page.route("**/assets/vessels/*.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
 
   await page.goto("/?vessel=74");
   const toggle = page.getByTestId("vessel-card").getByRole("button", { name: /Next sailings/ });

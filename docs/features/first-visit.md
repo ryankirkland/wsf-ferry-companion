@@ -6,7 +6,13 @@ menu. Below 1120 CSS pixels the same bottom bar holds Map, Schedule,
 Alerts and More across the map and reading pages. Its height includes
 the bottom safe area. Content and scroll padding reserve that space.
 More opens the destination drawer. The map keeps appearance settings
-in a popover. Wide screens retain the rail or boat menu.
+in a popover. Wide screens retain the rail or boat menu. The schedule
+directory offers View sailings for the remembered route above the picker.
+Schedule and Stats use the existing navigation for map access.
+
+Alerts opens Your alerts on every screen size. Signed-out riders can
+choose All alerts to browse and filter public notices without an account.
+The tour links straight to that public list.
 
 ## Quick tour
 

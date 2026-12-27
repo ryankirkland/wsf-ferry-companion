@@ -81,6 +81,8 @@
 }
 
 .veilGone {
+  /* The map keeps the loader mounted for retry. */
+  --loader-motion: paused;
   opacity: 0;
   pointer-events: none;
   /* Real hidden-ness after the fade - for assistive tech and honesty. */

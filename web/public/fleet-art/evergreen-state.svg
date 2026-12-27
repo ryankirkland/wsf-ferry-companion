@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="550" height="131" viewBox="0 0 550 131" fill="none" stroke-linejoin="round">
+  <title>Evergreen State class ferry</title>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M28 109L39 77H101L112 64H438L449 77H511L522 109Z"/>
+  <path fill="#e2ebeb" stroke="#77919d" stroke-width="1.4" d="M107 77L115 55H146L150 64H400L404 55H435L443 77Z"/>
+  <path stroke="#cad7d9" stroke-width="7" d="M40 81H107M443 81H510M147 59H230M320 59H403"/>
+  <path stroke="#849daa" stroke-width="7" stroke-dasharray="2 10" d="M42 81H105M445 81H508M147 59H230M320 59H403"/>
+  <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M259 65L264 42H286L291 65Z"/>
+  <path stroke="#243c48" stroke-width="5" d="M264 44H286"/>
+  <path stroke="#008765" stroke-width="4" d="M261 63H289"/>
+  <circle cx="275" cy="54" r="3.6" fill="#008765"/>
+  <g id="evergreen-state-bridge">
+    <path stroke="#708895" stroke-width="2" d="M143 2V47M132 20h15M135 14h10M138 20v8"/>
+    <path fill="#e95443" d="M144 7l12 3v5l-12 -3Z"/>
+    <path stroke="#7995a2" stroke-width="1.6" d="M143 16L160 2V57M126 46V33H132M66 53L111 76"/>
+    <path fill="#fcfdf9" stroke="#77919d" stroke-width="1.4" d="M114 55L115 47H145L147 55Z"/>
+    <path stroke="#008765" stroke-width="3" d="M108 47H147"/>
+    <path stroke="#183442" stroke-width="4" stroke-dasharray="4 2" d="M116 51H145"/>
+  </g>
+  <use href="#evergreen-state-bridge" transform="translate(550 0) scale(-1 1)"/>
+  <path stroke="#568597" stroke-width="8" stroke-dasharray="10 2" d="M116 74H434"/>
+  <path stroke="#183442" stroke-width="10" stroke-dasharray="16 8.6" d="M58 98H492"/>
+  <path stroke="#cad7d9" stroke-width="1" d="M60 98H490"/>
+  <path stroke="#008765" stroke-width="6" d="M19 108H531"/>
+  <path fill="#243c48" d="M1 111H549L538 131H12Z"/>
+</svg>

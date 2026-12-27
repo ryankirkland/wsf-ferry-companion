@@ -197,15 +197,20 @@ export function BoatFab({
   );
 }
 
-function AlertsLink({ current, query = "view=active" }: { current?: boolean; query?: string }) {
+function AlertsLink({ current, query = "" }: { current?: boolean; query?: string }) {
+  const href = query ? `/alerts/?${query}` : "/alerts/";
   return (
-    <Link href={`/alerts/?${query}`} aria-current={current ? "page" : undefined} data-analytics-label="nav-alerts">
+    <Link href={href} onNavigate={current ? (event) => {
+      event.preventDefault();
+      window.history.replaceState(null, "", href);
+      window.scrollTo(0, 0);
+    } : undefined} aria-current={current ? "page" : undefined} data-analytics-label="nav-alerts">
       <NavIcon name="alerts" />Alerts
     </Link>
   );
 }
 
-// Keep the crossing from Get alerts when opening the public view.
+// Keep the crossing from Get alerts when returning to Your alerts.
 // Only this link needs a search-parameter boundary in the static export.
 function CurrentAlertsLink() {
   const params = useSearchParams();
@@ -214,6 +219,5 @@ function CurrentAlertsLink() {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
-  query.set("view", "active");
   return <AlertsLink current query={query.toString()} />;
 }

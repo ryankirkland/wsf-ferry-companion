@@ -1,3 +1,4 @@
+import { vesselProfile } from "@/lib/data/vessel-profile";
 import Image from "next/image";
 import { useId, useState } from "react";
 import type { VesselDim } from "@/lib/data/dims";
@@ -17,12 +18,13 @@ const trees = Array.from({ length: 31 }, (_, i) => {
 
 function Profile({ vessel }: { vessel: VesselDim }) {
   const [failed, setFailed] = useState(false);
-  if (failed || !vessel.drawing) return null;
+  const profile = vesselProfile(vessel.drawing);
+  if (failed || !profile) return null;
   return (
     <Image
       className={styles.profile}
-      src={vessel.drawing.replace(/\.png$/, "-t.png")}
-      alt={`${vessel.name}, WSDOT ${vessel.class}-class profile`}
+      src={profile.src}
+      alt={`${vessel.name}, ${vessel.class}-class profile`}
       fill unoptimized
       onError={() => setFailed(true)}
     />

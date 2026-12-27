@@ -103,7 +103,7 @@ test("map terminals carry icon + temperature chips", async ({ page }) => {
   await page.route("**/data/pairs/index.json", (r) =>
     r.fulfill({ body: fixture("pairs-index.json"), contentType: "application/json" }),
   );
-  await page.route("**/assets/vessels/*-t.png", (r) => r.fulfill({ status: 404, body: "" }));
+  await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
 
   // Seattle: an always-on chip. DOM-order .first() is Anacortes, whose

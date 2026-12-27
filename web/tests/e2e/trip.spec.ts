@@ -22,13 +22,13 @@ const HHMM = new Intl.DateTimeFormat("en-GB", {
   hour12: false,
 });
 
-const soundToday = () =>
+const soundToday = (baseMs = Date.now()) =>
   new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Los_Angeles",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(new Date(baseMs));
 
 const shiftYmd = (ymd: string, days: number) => {
   const d = new Date(`${ymd}T12:00:00Z`);
@@ -40,7 +40,7 @@ function resolveTemplate(raw: string, baseMs: number): string {
   return raw
     .replace(/"%%MS(-?\d+)%%"/g, (_, n) => String(baseMs + Number(n) * MIN))
     .replace(/%%ISO(-?\d+)%%/g, (_, n) => new Date(baseMs + Number(n) * MIN).toISOString())
-    .replace(/%%TODAY%%/g, soundToday())
+    .replace(/%%TODAY%%/g, soundToday(baseMs))
     .replace(/%%NOW%%/g, new Date(baseMs).toISOString());
 }
 
@@ -118,7 +118,7 @@ async function interceptTripData(page: Page, baseMs: number) {
   };
   const routeId = index.pairs.find((p) => p.dep === DEP && p.arr === ARR)?.route_id ?? null;
   const day = buildDay(baseMs);
-  const today = soundToday();
+  const today = soundToday(baseMs);
   const json = (body: unknown) => ({
     body: JSON.stringify(body),
     contentType: "application/json",
@@ -168,7 +168,9 @@ async function interceptTripData(page: Page, baseMs: number) {
 }
 
 test("trip page answers run-or-relax with live signals", async ({ page }) => {
-  const baseMs = Date.now();
+  // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
+  const baseMs = Date.parse("2026-12-10T20:00:00Z");
+  await page.clock.setFixedTime(baseMs);
   await interceptTripData(page, baseMs);
   await page.goto(`/trip/${SLUG}/`);
 
@@ -212,11 +214,14 @@ test("trip page answers run-or-relax with live signals", async ({ page }) => {
   await expect(cancelled).toContainText("Cancelled");
 
   // Fares: the LineItemLookup regression pair renders $7.10, honestly labeled.
-  await expect(page.getByText("adult $7.10 one-way")).toBeVisible();
-  await page.getByTestId("fares-panel").locator("summary").click();
+  await page.getByRole("button", { name: /^Fares/ }).click();
+  const panel = page.getByRole("dialog", { name: "Fares" });
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("row").filter({ hasText: "Adult (age" })).toContainText("$7.10");
   await expect(page.getByText("Senior (age 65 & over) / Disability")).toBeVisible();
   await expect(page.getByText(/Fares for travel \d{4}-\d{2}-\d{2}, retrieved/)).toBeVisible();
 
+  await panel.getByRole("button", { name: "Done" }).click();
   // Date strip: exactly the published 14-day horizon.
   await page.getByTestId("travel-date").click();
   const chips = page.getByTestId("date-strip").getByRole("tab");
@@ -290,7 +295,9 @@ test("picker filters to real mates and remembers your run", async ({ page }) => 
 });
 
 test("a cancel WSF already dropped from the schedule holds its slot in the list", async ({ page }) => {
-  const baseMs = Date.now();
+  // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
+  const baseMs = Date.parse("2026-12-10T20:00:00Z");
+  await page.clock.setFixedTime(baseMs);
   await interceptTripData(page, baseMs);
 
   // Override (LIFO): a tidal cancel at a time with no row - WSF drops
@@ -305,7 +312,7 @@ test("a cancel WSF already dropped from the schedule holds its slot in the list"
   day.adjustments = [
     { type: "cancel", time_local: hhmm, terminal_id: DEP, tidal: true, matched: true },
   ];
-  const today = soundToday();
+  const today = soundToday(baseMs);
   await page.route(`**/data/pairs/${DEP}-${ARR}/*.json`, (r) =>
     r.request().url().endsWith(`/${today}.json`)
       ? r.fulfill({ body: JSON.stringify(day), contentType: "application/json" })
@@ -448,10 +455,35 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   const schedule = tabs.getByText("Schedule");
   const position = await schedule.boundingBox();
   expect(position?.y).toBeGreaterThan(480);
-  await page.getByRole("button", { name: "Fares", exact: true }).click();
-  const fares = page.getByTestId("fares-panel").locator("summary");
-  await expect(fares).toBeFocused();
+  const trigger = page.getByRole("button", { name: /^Fares/ });
+  await trigger.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const scroll = await page.evaluate(() => scrollY);
+  await trigger.click();
+  const fares = page.getByRole("dialog", { name: "Fares" });
+  await expect(fares.getByRole("button", { name: "Done" })).toBeFocused();
   await expect(fares).toBeInViewport();
+  await fares.getByRole("button", { name: "Round trip" }).click();
+  await expect(fares.getByRole("row").filter({ hasText: "standard veh" }).first()).toContainText("$32.60");
+  await fares.getByRole("button", { name: "Estimate my total" }).click();
+  await fares.getByLabel(/Additional adults/).selectOption("1");
+  await expect(fares.locator("output")).toContainText("$39.70");
+  await fares.getByRole("button", { name: "One-way" }).click();
+  await expect(fares.locator("output")).toContainText("$23.40");
+  await fares.getByRole("button", { name: "Back to fares" }).click();
+  const all = fares.getByRole("button", { name: /All fares/ });
+  await all.focus();
+  await page.keyboard.press("Enter");
+  const common = fares.getByRole("button", { name: "Show common fares" });
+  await expect(common).toBeFocused();
+  await expect(common).toBeInViewport();
+  await expect(fares.getByText(/Monthly Pass/)).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(all).toBeFocused();
+  await expect(all).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(fares).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(scroll);
   const tomorrow = shiftYmd(soundToday(), 1);
   // Switch immediately, without waiting for a URL change. Slow static
   // route requests used to let the second tap interrupt the date change.
@@ -462,7 +494,7 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await tabs.getByText("Alerts").click();
-  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);
   await schedule.click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));

@@ -4,6 +4,7 @@
 // plotted as live (PRD acceptance criterion), independently re-derived
 // from age_s even if upstream disagrees.
 
+import { vesselProfile } from "@/lib/data/vessel-profile";
 import maplibregl, { type Map as MLMap, type Marker } from "maplibre-gl";
 import { STALE_S } from "@/config";
 import type { VesselFix, VesselState } from "@/lib/data/types";
@@ -50,8 +51,6 @@ export interface MarkerPoolOptions {
 
 interface ClassInfo {
   klass: string;
-  /** Card drawing path, e.g. /assets/vessels/jumbo.png; the map derives
-   *  the transparent -t variant from it. */
   drawing: string | null;
 }
 
@@ -191,15 +190,13 @@ export class VesselMarkerPool {
     el.style.width = `${((VESSEL_ANCHOR_PX * icon.feet) / REFERENCE_FEET).toFixed(1)}px`;
     const slot = el.querySelector<HTMLElement>(".boat");
     if (!slot) return;
-    // The transparent WSDOT drawing IS the boat (owner's call after an
-    // A/B against the traced icons, 2026-08-18: the drawings' detail
-    // wins). The traced svg remains the fallback for a class without a
-    // mirrored drawing or a failed asset load - the map must never show
-    // an empty marker.
-    const transparentSrc = info?.drawing ? info.drawing.replace(/\.png$/, "-t.png") : null;
-    if (transparentSrc) {
+    // Preserve a visible marker if the class is unknown or its SVG fails.
+    const profile = info && vesselProfile(info.drawing);
+    if (profile) {
       const img = document.createElement("img");
-      img.src = transparentSrc;
+      img.src = profile.src;
+      img.width = profile.width;
+      img.height = profile.height;
       img.alt = "";
       img.draggable = false;
       img.addEventListener("error", () => {

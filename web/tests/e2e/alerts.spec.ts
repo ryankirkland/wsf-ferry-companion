@@ -53,7 +53,7 @@ const SUB = {
 test("signed-out visitors get the pitch and the door", async ({ page }) => {
   await page.goto("/alerts/");
   const card = page.getByTestId("signed-out");
-  await expect(card).toContainText("one plain-language email");
+  await expect(card).toContainText("email you when WSF reports a delay or cancellation");
   await expect(card.getByRole("link", { name: /Sign in or create/ })).toHaveAttribute(
     "href",
     /\/account\/?\?next=/,

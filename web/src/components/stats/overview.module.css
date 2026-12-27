@@ -21,54 +21,68 @@
   margin: 0.4rem 0 0.2rem;
 }
 
-.subtitle {
-  color: var(--ink-soft);
-  font-size: 0.9rem;
-  margin: 0 0 1.2rem;
-  line-height: 1.5;
-}
-
-.hero {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: 1rem;
+.hero,
+.breakdowns {
+  margin-top: 1rem;
   background: var(--card);
   border: 1px solid var(--card-line);
   border-radius: 0.9rem;
-  padding: 1.1rem 1.2rem;
+  padding: 0 1rem;
 }
 
-.heroPct {
-  font-size: 3.4rem;
-  font-weight: 800;
-  line-height: 0.95;
-  font-variant-numeric: tabular-nums;
+.hero {
+  padding-block: 1rem;
 }
 
-.heroLabel {
+.hero > span {
   font-size: 0.9rem;
-  color: var(--ink-soft);
-  margin-top: 0.35rem;
-  line-height: 1.4;
 }
 
-.heroSub {
-  font-size: 0.8rem;
-  color: var(--ink-soft);
+.hero > span strong {
+  font-size: 2.25rem;
 }
 
-.heroCompare {
-  text-align: right;
-  padding-left: 1rem;
-  border-left: 1px solid var(--card-line);
+.routes {
+  margin-top: 1rem;
 }
 
-.heroComparePct {
-  font-size: 1.5rem;
-  font-weight: 750;
-  font-variant-numeric: tabular-nums;
+.routeHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.breakdowns > details + details {
+  border-top: 1px solid var(--card-line);
+}
+
+.breakdowns > details[open] {
+  padding-bottom: 1rem;
+}
+
+.values {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.values table {
+  width: 100%;
   color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  border-collapse: collapse;
+}
+
+.values th:first-child {
+  text-align: left;
+}
+
+.values td,
+.values th {
+  border-bottom: 1px solid var(--card-line);
+  padding-block: 0.35rem;
 }
 
 /* ---- 24-year chart ---- */
@@ -108,7 +122,6 @@
   width: 100%;
   background: currentColor;
   border-radius: 0.25rem 0.25rem 0 0;
-  min-height: 2px;
 }
 
 .yearLabel {
@@ -126,17 +139,9 @@
 
 .monthGrid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(6rem, 100%), 1fr));
   gap: 0.4rem;
   margin-top: 0.5rem;
-}
-
-.month {
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 0.7rem;
-  padding: 0.5rem 0.3rem;
-  text-align: center;
 }
 
 /* ---- superlative cards ---- */
@@ -152,10 +157,13 @@
   background: var(--card);
   border: 1px solid var(--card-line);
   border-radius: 0.8rem;
-  padding: 0.9rem 1rem;
+  padding: 0.7rem 1rem;
   text-decoration: none;
   color: inherit;
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  justify-content: space-between;
 }
 
 a.card:hover {
@@ -163,46 +171,35 @@ a.card:hover {
 }
 
 .cardPct {
-  font-size: 1.8rem;
+  font-size: 1.5rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 
+a.card .cardName {
+  color: var(--accent);
+}
+
 .cardName {
+  text-wrap: balance;
+  display: block;
   font-weight: 650;
   font-size: 0.92rem;
   margin-bottom: 0.15rem;
 }
 
 .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9rem;
   color: var(--accent);
   font-weight: 650;
   text-decoration: none;
 }
 
-@media (max-width: 34rem) {
-  .hero {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-
-  .heroCompare {
-    text-align: left;
-    padding-left: 0;
-    border-left: none;
-    border-top: 1px solid var(--card-line);
-    padding-top: 0.7rem;
-  }
-
-  .heroPct {
-    font-size: 2.8rem;
-  }
-
-  .monthGrid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
+@media (max-width: 38rem) {
   .cards {
     grid-template-columns: 1fr;
   }
@@ -214,4 +211,8 @@ a.card:hover {
   .yearLabel {
     font-size: 0.55rem;
   }
+}
+
+@media (min-width: 1120px) {
+  .column { padding-top: 1.5rem; }
 }
