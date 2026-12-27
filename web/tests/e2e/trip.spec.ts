@@ -490,7 +490,7 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await tabs.getByText("Alerts").click();
-  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);
   await schedule.click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));

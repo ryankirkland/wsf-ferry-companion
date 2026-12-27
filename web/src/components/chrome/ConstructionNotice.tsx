@@ -21,8 +21,8 @@ const steps = [
   },
   {
     title: "Check before you leave",
-    text: "Read All active alerts without signing in. For emails, choose Get alerts on a schedule and set your travel window.",
-    link: "Open alerts",
+    text: "Read service alerts without signing in. For emails, choose Get alerts on a schedule and set your travel window.",
+    link: "Browse all alerts",
     href: "/alerts?view=active",
   },
 ];

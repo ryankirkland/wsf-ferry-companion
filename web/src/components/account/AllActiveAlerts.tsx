@@ -1,19 +1,13 @@
 "use client";
 
-// Everything WSF is saying right now, across every route (owner's walk,
-// 2026-08-19). Public data - no sign-in needed. Route names resolve from
-// the pairs index; a bulletin whose text merely repeats its title shows
-// the title once, not twice (WSF does this constantly - the rule lives
-// in alertDetails, shared with the trip page's banner and the alert
-// email), and the long-form body renders under it when it adds detail.
-
 import { useEffect, useMemo, useState } from "react";
 import { makeTripFetchers } from "@/lib/data/trip-data";
 import { soundStamp } from "@/lib/time/sound-time";
 import { alertDetails } from "@/lib/trip/alert-text";
-import type { AlertsDoc, PairsIndex } from "@/lib/trip/types";
+import type { AlertItem, AlertsDoc, PairsIndex } from "@/lib/trip/types";
 import tripStyles from "@/components/trip/trip.module.css";
-import styles from "./account.module.css";
+import { alertRoutes, groupAlerts, SHARED, type AlertRoute } from "@/lib/trip/alert-groups";
+import styles from "./alerts.module.css";
 
 export function AllActiveAlerts() {
   const fetchers = useMemo(() => makeTripFetchers(), []);
@@ -38,22 +32,11 @@ export function AllActiveAlerts() {
     };
   }, [fetchers, attempt]);
 
-  // route_id -> "Seattle ↔ Bainbridge Island" from the first pair on it.
-  const routeNames = useMemo(() => {
-    const names = new Map<number, string>();
-    for (const p of index?.pairs ?? []) {
-      if (p.route_id != null && !names.has(p.route_id)) {
-        names.set(p.route_id, `${p.dep_name} ↔ ${p.arr_name}`);
-      }
-    }
-    return names;
-  }, [index]);
-
   if (!settled) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
 
   if (!alerts) {
     return (
-      <div className={styles.links}>
+      <div className={styles.error}>
         <p role="alert">We couldn’t load service alerts. Check again before traveling.</p>
         <button type="button" onClick={() => {
           setSettled(false);
@@ -67,34 +50,87 @@ export function AllActiveAlerts() {
   if (items.length === 0) {
     return (
       <p className={tripStyles.rangeNote} data-testid="all-alerts-empty">
-        No active bulletins right now - a quiet Sound.
+        No active service alerts right now.
       </p>
     );
   }
 
+  return <Bulletins items={items} index={index} />;
+}
+
+function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | null }) {
+  const [route, setRoute] = useState("");
+  const [search, setSearch] = useState("");
+  const routes = useMemo(() => alertRoutes(index, items), [index, items]);
+  const options = [...routes].sort(([, a], [, b]) => a.label.localeCompare(b.label));
+  const groups = groupAlerts(items, routes, route, search);
+  const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
+
   return (
-    <div className={styles.allAlerts} data-testid="all-alerts">
-      {items.map((a) => {
-        const details = alertDetails(a);
-        return (
-          <article key={a.id} className={styles.alertCard}>
-            <h3>
-              {a.title}
-              {a.published && (
-                <time dateTime={a.published}>{soundStamp(a.published)}</time>
-              )}
-            </h3>
-            {details.map((detail) => (
-              <p key={detail}>{detail}</p>
+    <div data-testid="all-alerts">
+      <div className={styles.filters}>
+        <select aria-label="Filter by route" value={route} onChange={(event) => setRoute(event.target.value)}>
+          <option value="">All routes</option>
+          <option value="system">Systemwide only</option>
+          {options.map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
+        </select>
+        <label>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
+          </svg>
+          <input type="search" aria-label="Search alerts" placeholder="Search alerts" value={search}
+            onChange={(event) => setSearch(event.target.value)} />
+        </label>
+      </div>
+      <div className={styles.results}>
+        <span role="status">{count} {count === 1 ? "alert" : "alerts"}</span>
+        {(route || search) && (
+          <button onClick={() => { setRoute(""); setSearch(""); }}>Clear filters</button>
+        )}
+      </div>
+      {!count && <p className={styles.empty}>No alerts match these filters.</p>}
+      {groups.map(([label, rows]) => (
+        <section className={styles.group} key={label} aria-label={label}>
+          <h2>{label}</h2>
+          <div>
+            {rows.map((item) => (
+              <Bulletin key={item.id} item={item} routes={routes} shared={label === SHARED} />
             ))}
-            <p className={styles.alertRoutes}>
-              {a.all_routes || a.route_ids.length === 0
-                ? "All routes"
-                : a.route_ids.map((id) => routeNames.get(id) ?? `route ${id}`).join(" · ")}
-            </p>
-          </article>
-        );
-      })}
+          </div>
+        </section>
+      ))}
+      <p className={styles.credit}>Washington State Ferries · Pacific time</p>
     </div>
+  );
+}
+
+function Bulletin({ item, routes, shared }: {
+  item: AlertItem; routes: Map<number, AlertRoute>; shared: boolean;
+}) {
+  const paragraphs = alertDetails(item);
+  const ids = [...new Set(item.route_ids)];
+  const scopes = ids.flatMap((id) => routes.get(id)?.label ?? []);
+  const missing = ids.filter((id) => !routes.has(id));
+  const showScope = !item.all_routes && (shared || ids.length > 1);
+  const headline = (
+    <span className={styles.headline}>
+      <span>{item.title}</span>
+      {item.published && Number.isFinite(Date.parse(item.published)) && (
+        <time dateTime={item.published}>{soundStamp(item.published)}</time>
+      )}
+    </span>
+  );
+  if (!paragraphs.length && !showScope) return <article>{headline}</article>;
+  return (
+    <details>
+      <summary>{headline}</summary>
+      <div className={styles.body}>
+        {showScope && scopes.length > 0 && <p className={styles.scope}>{scopes.join(" · ")}</p>}
+        {paragraphs.map((text) => <p key={text}>{text}</p>)}
+        {showScope && missing.length > 0 && (
+          <p className={styles.scope}>WSF route codes {missing.join(", ")}</p>
+        )}
+      </div>
+    </details>
   );
 }
