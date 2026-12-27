@@ -63,5 +63,6 @@ for live pages may be unavailable. Account, unsubscribe and admin pages carry
 noindex. This is a discovery preference, never access control.
 
 The first-visit export test checks the sitemap, guide and HTML for every
-crossing. Submit https://soundferries.com/sitemap.xml in the verified Search
+crossing. Keep the Google ownership file in web/public across deploys. Submit
+https://soundferries.com/sitemap.xml in the verified Search
 Console property and inspect the home page and one directional URL after deploy.
