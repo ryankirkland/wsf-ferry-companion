@@ -62,7 +62,15 @@ export const ocean =
   `
 in vec2 uv;
 out vec4 color;
-uniform sampler2D ripples;
+uniform sampler2D ripples, clouds;
+vec4 skyBank(vec3 r){
+ float az=atan(r.z,r.x+.000001)*.159154943;
+ float elevation=asin(clamp(r.y,0.,1.))*.63661977;
+ // Drift the distant bank continuously around the horizon. Use
+ // the same angular offset for the water and direct views.
+ vec2 uv=vec2(az+time*.000047,elevation);
+ return textureLod(clouds,uv,0.)*smoothstep(.04,.19,r.y);
+}
 float cloud(vec2 p){
  float a=.52,v=0.;
  for(int i=0;i<7;i++){
@@ -77,17 +85,14 @@ vec3 sky(vec3 r){
  float h=max(.001,r.y);
  float glow=pow(l,7.);
  vec3 gold=vec3(1.,.74,.43);
- vec3 c=mix(mist,vec3(.175,.325,.495),1.-exp(-h*3.2));
- // Higher, more broken patches of marine cloud. Preserve relief
- // near the horizon by sampling multiple projected altitudes.
- vec2 p=r.xz*1.76/(h+.103)+time*.006;
- p+=.36*vec2(n(p*1.54),n(p*1.32+53.));
- float f=cloud(p)*.92+.08*n(r.xz*33./(h+.23)+time*.041);
- float light=cloud(p+sun.xz*.23);
- vec3 vapor=mix(vec3(1.,.976,.912),vec3(.385,.461,.55),smoothstep(.42,.84,f*.58+light*.42));
- vapor+=clamp((light-f)*.7,-.06,.08);
- c=mix(c,vapor,smoothstep(.42,.624,f)*smoothstep(.015,.17,h));
- float cover=smoothstep(.39,.68,f);
+ vec3 c=mix(mist,vec3(.17,.364,.568),1.-exp(-h*4.));
+ vec4 bank=skyBank(r);
+ // Resolve the wispy boundary at screen resolution. Perturb
+ // coverage only at the edges so clear sky stays clear.
+ float edge=bank.a*(1.-bank.a);
+ float wisps=cloud(r.xz*12./(h+.155)+time*.024)-.54;
+ float cover=clamp(bank.a+edge*(2.17*wisps-.35),0.,1.);
+ c=c*(1.-cover)+bank.rgb*(cover/max(.001,bank.a));
  c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
  c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
  if(h<.13)for(int i=0;i<3;i++){
@@ -206,15 +211,14 @@ void main(){
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
   vec3 reflected=mix(mist,vec3(.4,.57,.69),smoothstep(0.,.7,refl.y));
-  vec2 skyPoint=refl.xz*1.35/(max(.015,refl.y)+.065)+time*.006;
-  float cloudCover=n(skyPoint)*.62+n(skyPoint*2.2)*.24+n(skyPoint*4.3)*.14;
-  reflected+=.3*(cloudCover-.5)*smoothstep(.05,.4,refl.y);
+  vec4 bank=skyBank(refl);
+  reflected+=.64*(bank.rgb-reflected*bank.a);
   reflected+=vec3(.17,.102,.035)*pow(max(0.,dot(refl,sun)),6.);
   // Keep the reflected waterline tight. Break distant facades into
   // irregular bands using longer cross chop that survives mip filtering.
   float reach=smoothstep(70.,480.,d);
   vec2 chop=vec2(texture(noiseMap,(p*.117+warp-time*.21)/256.).r,texture(noiseMap,(p*.19+warp.yx+time*.17)/256.).r)-.5;
-  vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.24,.71),reach);
+  vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.31,.84),reach);
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);

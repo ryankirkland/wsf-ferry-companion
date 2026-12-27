@@ -115,7 +115,8 @@ void main(){
    vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
    float radius=length(radial);
    if(abs(world.y-3.37)<.003&&radius<8.2){
-     float ripple=sin(radius*11.-time*5.1+wear*4.);
+     float ripple=sin(radius*9.-time*4.1+wear*6.);
+     ripple=.39*ripple+.61*(2.*n(radial*4.+time*.71)-1.);
      c=vec3(.16,.35,.37)+vec3(.31,.41,.45)*(.5+.5*ripple)*wear;
      c+=vec3(.56)*exp(-abs(radius-2.15)*2.8)*wear;
    }else if(world.y>3.38&&world.y<7.34&&radius<2.62){
@@ -143,6 +144,10 @@ void main(){
  // White tubular members of the Great Wheel pick up diffuse skylight.
  if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
    bounce=max(bounce,.91);
+ // The overhang cuts off skylight on the timber bents, right down
+ // to the high tide stain. Keep the white fascia above them lit.
+ if(downtown&&world.x<21600.&&world.y<3.14)
+   c*=.44+.56*smoothstep(1.93,3.14,world.y);
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
