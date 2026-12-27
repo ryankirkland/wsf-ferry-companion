@@ -82,7 +82,16 @@ function apron({ plate, rod, quad, skin }: Yard, end: number) {
   const z = 48.91 * end;
   // Gate infill, reflective tabs and catches.
   for (const side of [-1, 1]) {
-    plate(3.4 * side, 3.57, z, 6.61, 0.838, 0.019, rubber, m.mesh);
+    // One physical screen. Two sides of a thin box would composite twice.
+    const gateX = 3.4 * side;
+    quad(
+      [gateX - 3.305, 3.151, z],
+      [gateX + 3.305, 3.151, z],
+      [gateX + 3.305, 3.989, z],
+      [gateX - 3.305, 3.989, z],
+      rubber,
+      m.mesh,
+    );
     for (let j = 0; j < 4; j++)
       plate((j * 1.7 + 0.85) * side, 4, z, 0.46, 0.068, 0.099, 0xf0e5b8);
     plate(side * 0.107, 3.56, z, 0.12, 1.21, 0.127, yellow);

@@ -85,12 +85,6 @@ float reveal(float station,float y){
  return length(max(q,0.))-.213;
 }
 bool opening(){
- if(material==${surface.mesh}){
-    vec2 wire=abs(fract(localPoint.xy*12.)-.5);
-    // Thin each wire family as its spacing drops below four pixels.
-    vec2 width=.047*(1.-smoothstep(vec2(.17),vec2(.38),fwidth(localPoint.xy)*12.));
-    return all(greaterThanEqual(wire,width));
- }
  float station=abs(localPoint.z);
  float y=localPoint.y;
  if(material!=${surface.shell}||station>28.33|| (y>5.4&&abs(station-6.54)<1.03))return false;
@@ -117,6 +111,18 @@ void main(){
  float ambient=parked==0?skyAccess(p,normal):1.;
  float facing=max(0.,dot(normal,sun));
  vec3 c=pigment;
+ if(material==${surface.mesh}){
+   // Integrate both wire families across the projected pixel.
+   // At a distance each contributes its average coverage.
+   vec2 uv=p.xy*12.;
+   vec2 pixel=max(fwidth(uv),vec2(.0001));
+   vec2 lo=uv-.5*pixel-.453, hi=uv+.5*pixel-.453;
+   vec2 spans=.094*(floor(hi)-floor(lo))+min(fract(hi),.094)-min(fract(lo),.094);
+   vec2 coverage=clamp(spans/pixel,0.,1.);
+   float alpha=1.-(1.-coverage.x)*(1.-coverage.y);
+   color=vec4(fog(c*(.65+.51*abs(dot(normal,sun))),length(world-eye)),alpha);
+   return;
+ }
  if(material==${surface.fixture}){
    color=vec4(fog(c,length(world-eye)),1.);
    return;
@@ -520,6 +526,18 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(vertex, fragment);
   const vessel = kitsap(),
     cars = queue();
+  // Separate the translucent infill once at startup. Keep full triangles
+  // together and leave the opaque vessel and car ranges contiguous.
+  const net: number[] = [];
+  let solid = 0;
+  for (let i = 0; i < vessel.length; i += 30) {
+    if (vessel[i + 9] === surface.mesh) net.push(...vessel.subarray(i, i + 30));
+    else {
+      if (i !== solid) vessel.copyWithin(solid, i, i + 30);
+      solid += 30;
+    }
+  }
+  vessel.set(net, solid);
   const passengers = shipyard();
   pierVisitors(passengers, false);
   museumShip(passengers);
@@ -542,21 +560,21 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
     gl.vertexAttribPointer(i, i === 3 ? 1 : 3, gl.FLOAT, false, 40, i * 12);
     gl.enableVertexAttribArray(i);
   }
-  bakeSkylight(gl, device, shell, vessel.length / 10);
+  bakeSkylight(gl, device, shell, solid / 10);
   gl.bindVertexArray(null);
   markings(gl, device);
   device.cleanup.push(() => {
     gl.deleteVertexArray(vao);
     gl.deleteBuffer(buffer);
   });
-  return (apply: Apply, heave: number, shadow = false, east = 10000) => {
+  function draw(apply: Apply, heave: number, shadow = false, east = 10000) {
     const u = apply(shadow ? depth : use);
     gl.uniform1f(u.heave ?? null, heave);
     gl.uniform1i(u.skyDepth ?? null, 12);
     gl.uniform1i(u.lettering ?? null, 4);
     gl.bindVertexArray(vao);
     gl.uniform1i(u.parked ?? null, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, vessel.length / 10);
+    gl.drawArrays(gl.TRIANGLES, 0, solid / 10);
     if (east > 20000 || east < 1000) {
       gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
       gl.drawArraysInstanced(
@@ -572,5 +590,19 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
       gl.drawArrays(gl.TRIANGLES, (visitorStart + first) / 10, count / 10);
     }
     gl.bindVertexArray(null);
-  };
+  }
+  function screen(apply: Apply, heave: number) {
+    const u = apply(use);
+    gl.uniform1f(u.heave!, heave);
+    gl.uniform1i(u.parked!, 0);
+    gl.bindVertexArray(vao);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.drawArrays(gl.TRIANGLES, solid / 10, net.length / 10);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  }
+  return { draw, screen };
 }

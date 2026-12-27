@@ -88,10 +88,12 @@ layout(location=4) in vec2 foundation;
 out vec3 pigment;
 flat out vec3 facade;
 flat out vec2 wall;
+flat out float tangentSign;
 flat out int pavement;
 void main(){
  world=position+vec3(0.,max(0.,elevation(foundation,shore(foundation))),0.);
  wall=face.xy;
+ tangentSign=-1.;
  float light=max(0.,dot(sun.xz,wall));
  facade=vec3(fract(dot(foundation,vec2(.371,.179))),section.y-section.z,light);
  detail=vec3(face.z,position.y-section.z,section.x);

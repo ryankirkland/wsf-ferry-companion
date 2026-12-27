@@ -1,3 +1,4 @@
+import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
 import { lumenField } from "@/app/crossing/lumen";
 import { pier56Walk, seattle } from "@/app/crossing/seattle";
@@ -920,5 +921,28 @@ test("Harborside trees clear all five fountain basins and stand on raised beds",
         supported = true;
     }
     expect(supported).toBe(true);
+  }
+});
+
+test("Seattle service equipment stays within the rotated roof and shares its datum", () => {
+  for (const [x, z, w, d, angle] of [
+    [21732, -4497, 40, 37, -0.554],
+    [21750, -4469, 31, 40, 1.013],
+    [21766, -4442, 16, 16, 2.578],
+  ] as const) {
+    const district = boxes();
+    serviceRoof(district.anchored(x, z), x, z, w, d, 25.2, angle);
+    const a = district.data;
+    expect(a.length).toBeGreaterThan(0);
+    for (let i = 0; i < a.length; i += 14) {
+      const dx = a[i]! - x,
+        dz = a[i + 2]! - z,
+        c = Math.cos(angle),
+        s = Math.sin(angle);
+      expect(a.slice(i + 12, i + 14)).toEqual([x, z]);
+      expect(Math.abs(c * dx + s * dz) + a[i + 3]! / 2).toBeLessThan(w / 2);
+      expect(Math.abs(c * dz - s * dx) + a[i + 5]! / 2).toBeLessThan(d / 2);
+      expect(a[i + 1]! - a[i + 4]! / 2).toBeGreaterThanOrEqual(25.199);
+    }
   }
 });
