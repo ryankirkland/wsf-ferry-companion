@@ -51,7 +51,8 @@ first. Not expected to ever happen; the state bucket carries
   because Cost Explorer cannot activate a tag key until it has appeared in
   billing data (~24 h lag). Uncomment and apply bootstrap locally the day
   after first deploy.
-- **Lambda packaging:** dep-free functions are zipped by `archive_file` into
-  `.terraform/build/` (gitignored). Functions that grow third-party deps move
-  to a CI build step that produces the zip and passes its hash to
-  `source_code_hash` (pattern starts with the M1 pollers).
+- **Lambda packaging** runs in credential-free CI jobs. The plan and
+  apply workflows build Python service wheels, install ARM64 dependencies
+  and run `tools/build_lambda_zip.py` before Terraform uses the zip hashes.
+  The apply job uploads the larger analytics bundle to S3. The PMTiles
+  fallback uses the prebuilt zip under `tools/pmtiles/dist/`.
