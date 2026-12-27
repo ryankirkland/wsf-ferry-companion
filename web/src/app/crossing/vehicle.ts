@@ -348,6 +348,15 @@ export function car(
   }
 }
 
+// Columns count north to south between the 5.2 m stripes. Leave the
+// transfer spans and ticket islands clear. Stagger the ends of the lines.
+export const holdingLanes = [
+  0, 1, 2, 3, 9, 10, 11, 18, 19, 20, 21, 22, 28, 29, 31,
+].map(
+  (column) =>
+    [21526.5 + 4.7 * Math.sin(column * 2.26), -4579.4 + column * 5.2] as const,
+);
+
 // One queue is repeated at selected holding lanes with an instance offset.
 export function queue() {
   const yard = shipyard();

@@ -7,7 +7,7 @@ import { harborCruiser, tourFloat } from "./pier55";
 import { museumShip } from "./museum";
 import { pierVisitors } from "./riders";
 import { glazing } from "./glazing";
-import { queue } from "./vehicle";
+import { holdingLanes, queue } from "./vehicle";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
@@ -94,9 +94,21 @@ void main(){
   direction.xz=quay*normal.zx;
   localPoint.z=-36.;
  }else if(parked==1){
-  const float rows[6]=float[6](-4574.2,-4532.6,-4480.6,-4470.2,-4433.8,-4423.4);
-  float lane=rows[gl_InstanceID];
-  world=vec3(21497.-p.z+mod(lane,4.),p.y+.56,lane+p.x);
+  const vec2 lanes[${holdingLanes.length}]=vec2[](
+    ${holdingLanes.map(([x, z]) => `vec2(${x.toFixed(2)},${z.toFixed(2)})`).join(",")}
+  );
+  vec2 lane=lanes[gl_InstanceID];
+  // Clip only in the gaps halfway between 6.25 m vehicle stations.
+  float count=6.-mod(floor(lane.x),4.);
+  if(p.z < -4.-6.25*(count-.5)){gl_Position=vec4(2.,2.,2.,1.);return;}
+  world=vec3(lane.x-p.z,p.y+.56,lane.y+p.x);
+  if(material==${surface.clearcoat}){
+    float finish=fract(dot(paint,vec3(2.14,4.37,1.12))+lane.y*.054);
+    if(finish<.19)pigment=vec3(.105,.146,.18);
+    else if(finish<.4)pigment=vec3(.81,.817,.78);
+    else if(finish<.56)pigment=vec3(.283,.327,.336);
+    else if(finish<.67)pigment=vec3(.235,.285,.21);
+  }
   direction=vec3(-normal.z,normal.y,normal.x);
   localPoint.z=-36.;
  }
@@ -750,7 +762,7 @@ export function ferry(
         gl.TRIANGLES,
         vessel.length / 10,
         cars.length / 10,
-        east > 20000 ? 6 : 4,
+        east > 20000 ? holdingLanes.length : 4,
       );
       // Pier 48 lies outside the 128 m half-width of the ship shadow
       // projection even at the easternmost point of the route.

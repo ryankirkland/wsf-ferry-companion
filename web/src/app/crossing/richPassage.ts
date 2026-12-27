@@ -106,7 +106,15 @@ export function richPassage(yard: Yard) {
     4.01,
     -0.41,
   );
-  plate(0, 6.2, -0.25, 4.62, 0.17, 4.67, orange);
+  plate(0, 6.2, -0.16, 4.92, 0.17, 4.95, orange);
+  // Black underside of the visor and the antenna supports above it.
+  plate(0, 6.105, 2.054, 4.67, 0.061, 0.49, 0x223039);
+  for (const sign of [-1, 1]) {
+    rod([sign * 1.87, 6.26, -1.79], [sign * 1.87, 7.75, -1.89], 0.017, white);
+    rod([sign * 0.91, 6.51, -1.32], [sign * 0.46, 7.68, -1.51], 0.022, white);
+    rod([sign * 0.43, 7.68, -1.51], [sign * 0.48, 8.44, -1.63], 0.023, white);
+    rod([sign * 1.16, 8.5, -1.64], [sign * 1.16, 8.69, -1.64], 0.056, white, 8);
+  }
   const gasket = 0x1c2528;
   // The visor and thick gaskets surround four raked wheelhouse panes.
   plate(0, 6.126, 1.835, 4.15, 0.109, 0.42, gasket);
@@ -114,10 +122,19 @@ export function richPassage(yard: Yard) {
   for (let i = -2; i <= 2; i++)
     rod([i * 1.035, 5.26, 2.78], [i * 0.99, 6.15, 1.76], 0.055, gasket);
   for (const k of [-1.5, -0.5, 0.5, 1.5]) {
-    const x = k * 1.02;
-    rod([x - 0.14, 5.305, 2.78], [x + 0.151, 5.87, 2.116], 0.022, gasket);
-    rod([x + 0.15, 5.426, 2.63], [x + 0.15, 6.046, 1.916], 0.026, gasket);
-    rod([x - 0.14, 5.305, 2.735], [x - 0.14, 5.305, 2.79], 0.057, gasket);
+    const x = k * 1.02,
+      inward = -Math.sign(k);
+    const pivot = x - inward * 0.23;
+    for (const offset of [-0.034, 0.034])
+      rod(
+        [pivot + offset, 5.305, 2.78],
+        [x + inward * 0.18 + offset, 5.87, 2.116],
+        0.016,
+        gasket,
+      );
+    const blade = x + inward * 0.19;
+    rod([blade, 5.426, 2.63], [blade, 6.046, 1.916], 0.026, gasket);
+    rod([pivot, 5.305, 2.735], [pivot, 5.305, 2.79], 0.057, gasket);
   }
   for (const sign of [-1, 1]) {
     for (let j = 0; j <= 4; j++)
@@ -144,15 +161,16 @@ export function richPassage(yard: Yard) {
     for (let j = 0; j < 5; j++)
       plate(sign * 2.162, 4.72 + j * 0.083, -0.39, 0.12, 0.04, 1.32, navy);
     rod([sign * 1.9, 4.55, 3.81], [sign * 1.41, 5.27, 2.78], 0.043, white);
-    plate(
-      sign * 2.2,
-      6.24,
-      0.3,
-      0.13,
-      0.11,
-      0.42,
-      sign > 0 ? 0x158064 : 0xaa2316,
+    // Local -X is starboard when looking out over the foredeck.
+    plate(sign * 2.49, 6.126, 2.02, 0.28, 0.065, 0.33, navy);
+    rod(
+      [sign * 2.52, 6.15, 2.02],
+      [sign * 2.52, 6.35, 2.02],
+      0.087,
+      sign < 0 ? 0x158064 : 0xaa2316,
+      10,
     );
+    plate(sign * 2.52, 6.36, 2.02, 0.19, 0.036, 0.19, navy);
   }
   plate(0, 2.5, 9.23, 1.34, 0.33, 0.79, 0x667274);
   rod([-0.62, 2.81, 9.23], [0.62, 2.81, 9.23], 0.21, navy, 12);
@@ -231,8 +249,8 @@ function demiHull({ loft, quad, vertices }: Yard, side: number) {
   for (let i = first; i < vertices.length; i += 10) {
     const z = vertices[i + 2]!;
     if (z <= 5.86) continue;
-    const shear = 0.102 * (z - 5.86);
-    const scale = 1 + 0.102 * (vertices[i + 1]! - 2.62);
+    const shear = 0.13 * (z - 5.86);
+    const scale = 1 + 0.13 * (vertices[i + 1]! - 2.62);
     vertices[i + 2] = 5.86 + (z - 5.86) * scale;
     const nz = vertices[i + 5]! / scale;
     vertices[i + 4] = vertices[i + 4]! - nz * shear;
@@ -254,8 +272,8 @@ function passengerCabin({ quad, rod, loft }: Yard) {
     [4.44, 3.82, 2.94, 0.41],
     [4.81, 3.74, 2.94, 0.55],
     [5.22, 3.57, 4.24, 0.76],
-    [5.75, 3.22, 4.24, 0.91],
-    [6.13, 2.49, 4.24, 0.97],
+    [5.51, 3.22, 4.24, 0.91],
+    [5.76, 2.49, 4.24, 0.97],
   ] as const;
   loft(
     outline.map(([z, w]) => [z, w, 2.26, 2.94]),
@@ -268,8 +286,8 @@ function passengerCabin({ quad, rod, loft }: Yard) {
       [-7.28, 4.07, 4.23, 4.56],
       [4.12, 4.07, 4.23, 4.56],
       [4.98, 3.75, 4.23, 4.56],
-      [5.43, 3.12, 4.23, 4.56],
-      [5.61, 2.49, 4.23, 4.56],
+      [5.08, 3.12, 4.23, 4.56],
+      [5.19, 2.49, 4.23, 4.56],
     ],
     white,
     0.08,
@@ -322,10 +340,10 @@ function passengerCabin({ quad, rod, loft }: Yard) {
     }
   }
   quad(
-    [-2.49, 2.94, 6.13],
-    [2.49, 2.94, 6.13],
-    [2.4, 4.24, 5.16],
-    [-2.4, 4.24, 5.16],
+    [-2.49, 2.94, 5.76],
+    [2.49, 2.94, 5.76],
+    [2.4, 4.24, 4.79],
+    [-2.4, 4.24, 4.79],
     glass,
     surface.tinted,
   );
@@ -337,5 +355,5 @@ function passengerCabin({ quad, rod, loft }: Yard) {
     white,
   );
   for (let i = -2; i <= 2; i++)
-    rod([i, 2.94, 6.13], [i * 0.96, 4.24, 5.16], 0.038, white);
+    rod([i, 2.94, 5.76], [i * 0.96, 4.24, 4.79], 0.038, white);
 }
