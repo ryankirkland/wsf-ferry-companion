@@ -1,0 +1,29 @@
+import { origin } from "@/lib/site-metadata";
+import { PAIRS } from "@/lib/trip/pairs";
+
+export const dynamic = "force-static";
+
+export function GET() {
+  const routes = Object.entries(PAIRS).map(([slug, pair]) =>
+    `- [${pair.depName} to ${pair.arrName}](${origin}/trip/${slug}/)`,
+  );
+  return new Response(`# Sound Ferries
+
+> Independent rider guide to Washington State Ferries (WSF) on Puget Sound and in the San Juan Islands. Data comes from WSDOT. Times are local to Washington (America/Los_Angeles).
+
+## Rider tools
+
+- [Live vessel map](${origin}/): Vessel positions can be delayed.
+- [Schedules and fares](${origin}/trip/): Choose a direction and travel date.
+- [Service alerts](${origin}/alerts/): Check disruptions before traveling.
+- [Reliability](${origin}/stats/): Historical departure performance, not arrival predictions.
+- [Scenic crossing](${origin}/crossing/): A simulation, not a live sailing.
+- [Official WSF schedules](https://wsdot.com/ferries/schedule/): Confirm travel details with the operator.
+
+## Directional schedules
+
+Current sailings, fares and vehicle space load with JavaScript. Do not infer departures or availability from missing data. Vehicle space is not reported on every route.
+
+${routes.join("\n")}
+`, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+}

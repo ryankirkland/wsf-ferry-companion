@@ -1,4 +1,5 @@
-import { publicPage } from "@/lib/site-metadata";
+import { StructuredData } from "@/app/StructuredData";
+import { origin, publicPage } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,6 +37,14 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
   if (!entry) notFound();
   return (
     <main className={styles.page}>
+      <StructuredData data={{
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { name: "Sound Ferries", item: origin + "/" },
+          { name: "Ferry schedules", item: origin + "/trip/" },
+          { name: `${entry.depName} to ${entry.arrName}`, item: `${origin}/trip/${pair}/` },
+        ].map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })),
+      }} />
       <div className={styles.column}>
         <h1 className={`display ${styles.pairTitle}`}>
           <Link href="/trip" title="Change route">
@@ -56,6 +65,15 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         <Suspense fallback={<p className={styles.rangeNote}>Loading sailings…</p>}>
           <TripView slug={pair} />
         </Suspense>
+        <p className={styles.footNote}>
+          Washington State Ferries departures from {entry.depName} to {entry.arrName} use
+          Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.
+          {entry.mate && (
+            <> Returning? <Link href={`/trip/${entry.mate}/`} prefetch={false}>
+              See the {entry.arrName} to {entry.depName} schedule
+            </Link>.</>
+          )}
+        </p>
       </div>
     </main>
   );

@@ -15,6 +15,9 @@
   the shape actually built and the four departures from the F4 pipeline
   it otherwise mirrors.
 
+The restriction on third-party analytics now has one exception for
+[opt-in GA4](../features/google-analytics.md). The first-party pipeline remains.
+
 ## Decisions
 
 **A first-party beacon, not CloudFront logs.** CloudFront's own access

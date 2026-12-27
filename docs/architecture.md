@@ -40,6 +40,7 @@ flowchart LR
     end
 
     subgraph siteanalytics [Site analytics - live]
+        PUBLIC([Public pages with consent]) -- "Optional manual page views" --> GA4[Google Analytics 4]
         BEACON([Browser beacon<br/>pageview + tagged clicks]) -- "POST /v1/events<br/>via CloudFront, geo headers" --> EVL[Lambda events collector<br/>hashes+drops IP, geo from CF headers]
         EP[Scheduler every 10 min] --> PROBE[Lambda events-probe]
         PROBE -- "POST /v1/events via CloudFront" --> EVL

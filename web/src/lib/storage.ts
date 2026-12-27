@@ -12,6 +12,7 @@
 
 export const RIDER_MODE_KEY = "fs.rider-mode:v1";
 export const YOUR_RUN_KEY = "fs.your-run";
+export const GOOGLE_CONSENT_KEY = "fs.google-analytics:v1";
 export const CONSENT_SEEN_KEY = "wsf_analytics_consent_seen";
 export const ANALYTICS_OPTOUT_KEY = "wsf_analytics_optout";
 export const TOUR_SEEN_KEY = "fs.tour-seen:v1";

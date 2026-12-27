@@ -13,6 +13,7 @@
 - **F2 Sailing schedule** (named "Trip planner" until 2026-08-30; route, directories and analytics labels keep the `trip` identity): see `docs/features/trip-planner.md` for the four `/data` contracts, the verified (VesselID, depart_ms) join, signal-engine honesty rules, and the fares/timeadj traps. Update that file whenever the feature changes.
 - **F1 asset tooling**: `tools/vessel-icons/` traces the map silhouettes and `tools/vessel-drawings/` maintains the legacy WSDOT mirror. Current class profiles are reusable SVGs under `web/public/fleet-art/` (see `docs/features/realtime-map.md`). Both commit the script + MANIFEST and gitignore the images - WSDOT artwork stays out of the repo.
 - **F4/F5 Stats + capacity**: see `docs/features/stats.md` for the sync->transform->stats chain, the two `/data/stats` contracts, and the honesty rules that shape them (window+n on every number, n<30 slot degradation, reconciliation-based cancellation with its floor caveat, labeled collection gaps). Update that file whenever the feature changes.
+- **Google Analytics**: see `docs/features/google-analytics.md` for GA4 consent, configuration and verification.
 - **Site analytics**: see `docs/features/site-analytics.md` (and ADR-0007) for the beacon->collector->nightly-aggregate->`/admin/analytics` pipeline, the visitor-hash and coarse-geo privacy rules, the Cognito `Admins`-group gate, and the consent/opt-out copy. Update that file whenever the feature changes.
 
 ## Frontend engineering standards

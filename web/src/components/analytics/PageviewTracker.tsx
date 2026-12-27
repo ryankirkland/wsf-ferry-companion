@@ -7,6 +7,8 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { subscribeChoice } from "@/lib/analytics/choice";
+import { googlePageview } from "@/lib/analytics/google";
 import { trackClick, trackPageview } from "@/lib/analytics/beacon";
 
 export function PageviewTracker() {
@@ -14,6 +16,12 @@ export function PageviewTracker() {
 
   useEffect(() => {
     trackPageview(pathname, pathname.startsWith("/ambient"));
+  }, [pathname]);
+
+  useEffect(() => {
+    const sync = () => googlePageview(pathname);
+    sync();
+    return subscribeChoice(sync);
   }, [pathname]);
 
   useEffect(() => {

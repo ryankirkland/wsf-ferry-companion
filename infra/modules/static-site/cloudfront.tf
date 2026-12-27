@@ -104,6 +104,7 @@ locals {
     "connect-src 'self' https://${var.domain_name} https://api.${var.domain_name} https://cognito-idp.us-west-2.amazonaws.com https://tiles.openfreemap.org https://s3.amazonaws.com",
     "worker-src blob:",
     "child-src blob:",
+    "frame-src https://${var.domain_name}/measurement.html",
     "frame-ancestors 'none'",
     "base-uri 'none'",
     "object-src 'none'",
@@ -140,6 +141,42 @@ resource "aws_cloudfront_response_headers_policy" "site_security" {
     content_security_policy {
       content_security_policy = local.csp
       override                = true
+    }
+  }
+}
+
+# Only the empty measurement document may load the Google tag. Keep
+# the application and its account pages on the original site policy.
+resource "aws_cloudfront_response_headers_policy" "measurement" {
+  name = "wsf-measurement"
+
+  security_headers_config {
+    content_type_options {
+      override = true
+    }
+    frame_options {
+      frame_option = "SAMEORIGIN"
+      override     = true
+    }
+    referrer_policy {
+      referrer_policy = "no-referrer"
+      override        = true
+    }
+    strict_transport_security {
+      access_control_max_age_sec = 31536000
+      include_subdomains         = true
+      override                   = true
+    }
+    content_security_policy {
+      content_security_policy = join("; ", [
+        "default-src 'none'",
+        "script-src 'unsafe-inline' https://www.googletagmanager.com/gtag/js",
+        "connect-src https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com",
+        "frame-ancestors 'self'",
+        "base-uri 'none'",
+        "form-action 'none'",
+      ])
+      override = true
     }
   }
 }
@@ -295,6 +332,22 @@ resource "aws_cloudfront_distribution" "site" {
     compress                   = true
     cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site_security.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.index_rewrite.arn
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern               = "/measurement.html"
+    target_origin_id           = "web"
+    viewer_protocol_policy     = "redirect-to-https"
+    allowed_methods            = ["GET", "HEAD", "OPTIONS"]
+    cached_methods             = ["GET", "HEAD"]
+    compress                   = true
+    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_optimized.id
+    response_headers_policy_id = aws_cloudfront_response_headers_policy.measurement.id
 
     function_association {
       event_type   = "viewer-request"

@@ -1,3 +1,4 @@
+import { AnalyticsSettings } from "@/components/analytics/ConsentBanner";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -5,6 +6,7 @@ import { AccountHome } from "@/components/account/AccountHome";
 import tripStyles from "@/components/trip/trip.module.css";
 
 export const metadata: Metadata = {
+  robots: { index: false, follow: false },
   title: "Account · Sound Ferries",
   description: "Manage your Sound Ferries account: email and password.",
 };
@@ -27,10 +29,8 @@ export default function AccountPage() {
         </Suspense>
 
         <p className={tripStyles.footNote}>
-          Accounts exist for one thing: verified-email alert subscriptions - no newsletters. We do
-          log anonymous page visits and clicks sitewide (never tied to your account, never for
-          advertising) to catch bugs and understand traffic; you can opt out from the banner shown
-          on your first visit.
+          We use your email for ferry alerts. We count visits and clicks separately
+          from accounts to understand traffic. No ads. <AnalyticsSettings />
         </p>
       </div>
     </main>

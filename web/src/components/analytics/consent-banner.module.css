@@ -44,3 +44,8 @@
   .optOut, .gotIt { min-height: 44px; }
   .banner { padding-block: .2rem; }
 }
+
+@media (max-width: 460px) {
+  .banner:has(.google) { flex-direction: column; gap: .25rem; padding: .45rem .75rem; }
+  .google { text-align: center; }
+}
