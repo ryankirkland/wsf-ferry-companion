@@ -15,7 +15,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
 uniform float heave;
-uniform int parked;
+uniform highp int parked;
 out vec3 world,localPoint,pigment,direction;
 flat out int material;
 void main(){
@@ -80,6 +80,7 @@ const fragment =
   `
 in vec3 pigment,world,direction;
 uniform sampler2D lettering;
+uniform highp int parked;
 ${glazing}
 out vec4 color;
 void main(){
@@ -180,17 +181,19 @@ void main(){
      float rim=smoothstep(.17,.93,abs(normal.y));
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
      environment=mix(environment,cloudsColor,.19+.36*rim);
-     // Reflected rays from the outer car lanes can meet the underside
-     // of the passenger gallery before reaching open sky.
-     float across=dot(reflected.xz,vec2(-boat.w,boat.z));
-     float along=dot(reflected.xz,boat.zw);
-     float ceiling=(7.74-p.y)/max(.001,r);
-     vec2 hit=p.xz+vec2(across,along)*ceiling;
-     float header=34.+3.32*smoothstep(2.4,9.2,abs(hit.x));
-     float covered=(1.-smoothstep(header-.38,header+.38,abs(hit.y)))*
-       (1.-smoothstep(9.6,10.3,abs(hit.x)))*smoothstep(.02,.12,r);
-     float strip=1.-smoothstep(.012,.069,abs(fract(hit.x*.32)-.5));
-     environment=mix(environment,vec3(.134,.16,.165)+vec3(.86,.79,.61)*strip,covered);
+     if(parked==0){
+       // Reflected rays from the outer car lanes can meet the underside
+       // of the passenger gallery before reaching open sky.
+       float across=dot(reflected.xz,vec2(-boat.w,boat.z));
+       float along=dot(reflected.xz,boat.zw);
+       float ceiling=(7.74-p.y)/max(.001,r);
+       vec2 hit=p.xz+vec2(across,along)*ceiling;
+       float header=34.+3.32*smoothstep(2.4,9.2,abs(hit.x));
+       float covered=(1.-smoothstep(header-.38,header+.38,abs(hit.y)))*
+         (1.-smoothstep(9.6,10.3,abs(hit.x)))*smoothstep(.02,.12,r);
+       float strip=1.-smoothstep(.012,.069,abs(fract(hit.x*.32)-.5));
+       environment=mix(environment,vec3(.134,.16,.165)+vec3(.86,.79,.61)*strip,covered);
+     }
      float band=smoothstep(.045,.115,abs(reflected.y-.21));
      float tint=pigment.g;
      float horizonBand=smoothstep(.06,.35,reflected.y-.094*clouds);

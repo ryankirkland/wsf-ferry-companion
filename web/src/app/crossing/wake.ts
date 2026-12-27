@@ -10,6 +10,20 @@ uniform vec4 history[100];
 out vec2 released;
 out vec4 wave;
 out vec2 point;
+out vec3 slope;
+float displacement(float x,float d,float distanceAtRelease,float age,float load){
+ float energy=smoothstep(92.,100.,d)*exp(-age*.245-x*x/115.);
+ float jet=exp(-x*x/44.)*load;
+ // Backtrack crest locations by the short-lived excess screw velocity.
+ float advection=min(max(0.,d-96.),7.5*jet*(1.-exp(-age*.6)));
+ vec2 parcel=vec2(x,distanceAtRelease+advection);
+ float boil=n(parcel*.54)*.61+n(parcel*1.24+age*.33)*.39;
+ float shear=abs(x)-(3.4+.63*age);
+ float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
+ float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
+ return load*(.32*exp(-d*.035)+energy*(
+    .06+.83*crest*overturn+1.12*smoothstep(.32,.81,boil)*(.31+.75*overturn)));
+}
 void main(){
  // Subdivide only the first 25 intervals aft of the transom.
  float row=float(gl_VertexID/2);
@@ -28,22 +42,28 @@ void main(){
  float x=u*w*(.38+.62*abs(u));
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float age=released.y;
+ // Interpolate smooth normals from centered differences across the
+ // prop wash. Longitudinal offsets follow the stored release times,
+ // including during turns and the acceleration out of the berth.
+ float rise=displacement(x,a.z,released.x,age,a.w);
+ slope=vec3(0.,1.,0.);
+ if(abs(x)<20.&&a.z>88.&&age<15.){
+   float delta=.34;
+   float left=displacement(x-delta,a.z,released.x,age,a.w);
+   float right=displacement(x+delta,a.z,released.x,age,a.w);
+   float speed=max(.45,7.5*a.w);
+   float dt=min(.24,delta/speed);
+   float ds=dt*speed;
+   float front=displacement(x,a.z-ds,released.x+ds,max(0.,age-dt),a.w);
+   float back=displacement(x,a.z+ds,released.x-ds,age+dt,a.w);
+   slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
+ }
  float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
- float jet=exp(-x*x/44.)*a.w;
- // Backtrack crest locations by the short-lived excess screw velocity.
- float advection=min(max(0.,a.z-96.),7.5*jet*(1.-exp(-age*.6)));
- vec2 parcel=vec2(x,released.x+advection);
- float boil=n(parcel*.54)*.61+n(parcel*1.24+age*.33)*.39;
- float shear=abs(x)-(3.4+.63*age);
- float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
- float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
  // Keep the foam film above the same two swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
  float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
  float base=mix(.134,.087+swash*swellHeight(point),energy);
- float lift=base+a.w*(.32*exp(-a.z*.035)+energy*(
-    .06+.83*crest*overturn+1.12*smoothstep(.32,.81,boil)*(.31+.75*overturn)));
-
+ float lift=base+rise;
  wave=vec4(x,a.z,a.w,lift);
  gl_Position=project(vec3(point.x,lift,point.y));
 }`;
@@ -51,6 +71,7 @@ const fragment =
   common +
   `
 in vec4 wave;
+in vec3 slope;
 in vec2 released;
 in vec2 point;
 out vec4 color;
@@ -168,11 +189,7 @@ void main(){
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
  oxygen+=vec3(.093,.125,.103)*depth;
  caps*=.86+.22*boil+.12*roll.y;
- // Recover the actual surface slope in boat-relative coordinates,
- // avoiding loss of precision in world-space derivatives near Seattle.
- vec3 position=vec3(side,wave.w,d);
- vec3 normal=normalize(cross(dFdx(position),dFdy(position)));
- if(normal.y<0.)normal=-normal;
+ vec3 normal=normalize(slope);
  vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
  float churn=depth*smoothstep(.1,.64,wave.w);
  float sunward=max(0.,dot(light,normal));
