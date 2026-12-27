@@ -400,4 +400,4 @@ public fleet ID. Opening a vessel deep link does not count as a selection.
 
 ## Scenic crossing
 
-[Follow live](scenic-crossing.md#map-time-and-live-sailings) reuses the map’s fleet poller and Pacific lighting schedule on the crossing page. Only the optional tracking mode reads fleet reports. It estimates progress along the modeled Seattle and Bremerton course while the map shows geographical fixes.
+[Follow live](scenic-crossing.md#map-time-and-live-sailings) reuses the map’s fleet poller and Pacific lighting schedule on the crossing page. The vessel card offers **Follow in 3D** for an in-service Seattle and Bremerton sailing. It pins the vessel ID. Other cards offer **Preview in 3D** on the modeled route. The roster is local so the card does not import WebGL. Only the optional tracking mode on the crossing page reads fleet reports. It estimates progress along the modeled Seattle and Bremerton course while the map shows geographical fixes.

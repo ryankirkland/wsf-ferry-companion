@@ -1,3 +1,4 @@
+import { modelFor, onScenicRoute } from "@/lib/data/ferry-models";
 import { STALE_S } from "@/config";
 import { FEED_STALE_MS, type FleetUpdate } from "@/lib/data/fleet-poller";
 import { type course } from "./course";
@@ -25,25 +26,11 @@ export function sailings(
     return [];
   const list: Sailing[] = [];
   for (const vessel of snapshot.vessels) {
-    const { id, name, dep, arr, lat, lon, state, speed, age_s } = vessel;
+    const { id, name, dep, lat, lon, state, speed, age_s } = vessel;
+    if (modelFor(id)?.name !== name) continue;
     const reverse = dep === 7,
       docked = state === "docked";
-    if (
-      !vessel.insvc ||
-      (!docked && state !== "underway") ||
-      (!reverse && dep !== 4)
-    )
-      continue;
-    if (
-      arr !== (reverse ? 4 : 7) &&
-      !(
-        docked &&
-        arr === null &&
-        Array.isArray(vessel.routes) &&
-        vessel.routes.includes("sea-br")
-      )
-    )
-      continue;
+    if (!onScenicRoute(vessel)) continue;
     const reported = generated - age_s * 1000;
     if (
       !Number.isFinite(reported) ||

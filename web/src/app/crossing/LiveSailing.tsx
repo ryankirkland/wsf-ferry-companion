@@ -1,3 +1,4 @@
+import type { Model } from "@/lib/data/ferry-models";
 import { useState, useEffect, useMemo } from "react";
 import { DATA_MODE } from "@/config";
 import { useFleet } from "@/hooks/use-fleet";
@@ -6,10 +7,12 @@ import { sailings, type Sailing } from "./live";
 import { course, type Point } from "./course";
 
 export function LiveSailing({
+  initial,
   points,
   follow,
   paused,
 }: {
+  initial?: Model;
   points: Point[];
   follow: (fix: Sailing | null) => void;
   paused: boolean;
@@ -18,7 +21,9 @@ export function LiveSailing({
   const now = useNow(1000);
   const track = useMemo(() => course(points), [points]);
   const boats = sailings(track, update, now);
-  const [selected, select] = useState<{ id: number; name: string }>();
+  const [selected, select] = useState<{ id: number; name: string } | undefined>(
+    initial,
+  );
   const current = selected ? boats.find((b) => b.id === selected.id) : boats[0];
   if (!selected && current) select(current);
   useEffect(() => {
@@ -69,7 +74,7 @@ export function LiveSailing({
               (current.docked ? "Docked · " : "") +
               age +
               "s ago"}{" "}
-        · Kitsap model{current && !current.docked ? " · Route estimate" : ""}
+        {current && !current.docked ? " · Route estimate" : ""}
       </span>
     </>
   );

@@ -307,6 +307,12 @@ test("map clock and live crossing work without WebGL and restore the simulation"
   await page.getByRole("button", { name: "Follow live" }).click();
   await expect(position).toBeDisabled();
   await expect(page.getByLabel("Follow ferry")).toHaveValue("74");
+  const drawing = page.getByRole("img", { name: /Illustrated sailing/ });
+  await expect(drawing).toHaveAccessibleName(/MV Chimacum/);
+  await expect(drawing.locator("[data-class]")).toHaveAttribute(
+    "data-class",
+    "olympic",
+  );
   await expect
     .poll(() =>
       position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
@@ -314,6 +320,11 @@ test("map clock and live crossing work without WebGL and restore the simulation"
     .toBeGreaterThan(3100);
   await page.getByLabel("Follow ferry").selectOption("17");
   await expect(page.getByText("Seattle → Bremerton")).toBeVisible();
+  await expect(drawing).toHaveAccessibleName(/MV Kaleetan/);
+  await expect(drawing.locator("[data-class]")).toHaveAttribute(
+    "data-class",
+    "super",
+  );
   await expect
     .poll(() =>
       position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
@@ -321,5 +332,8 @@ test("map clock and live crossing work without WebGL and restore the simulation"
     .toBeLessThan(500);
   await page.getByRole("button", { name: "Simulation" }).click();
   await expect(position).toBeEnabled();
+  await expect(drawing).toHaveAccessibleName(/MV Kitsap/);
+  await page.getByLabel("Ferry model").selectOption("37");
+  await expect(drawing).toHaveAccessibleName(/MV Wenatchee/);
   await expect(position).toHaveValue("830");
 });

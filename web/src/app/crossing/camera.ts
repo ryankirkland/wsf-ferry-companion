@@ -1,3 +1,4 @@
+import { standard } from "./fleet";
 import type { Rotation } from "./orbit";
 import { clamp, duration, type course } from "./course";
 export const views = [
@@ -17,6 +18,7 @@ export function camera(
   view: number,
   rotation: Rotation = { yaw: 0, tilt: 0 },
   aspect = 16 / 9,
+  profile = standard,
 ) {
   const b = track.at(seconds);
   const zoom = rotation.zoom ?? 1;
@@ -30,14 +32,14 @@ export function camera(
     fov = 0.323;
   const terminal = clamp(Math.min(b.s, track.length - b.s) / 360);
   if (view === 1) {
-    ahead = 32.1;
-    side = 5.55;
+    ahead = 32.1 * profile.longitudinal;
+    side = 5.55 * profile.transverse;
     height = 11.04 + heave;
     pitch = -0.081;
     yaw = bearing;
     fov = 0.45;
   } else if (view === 5) {
-    ahead = -34.15;
+    ahead = -34.15 * profile.longitudinal;
     side = 0;
     height = 11.38 + heave;
     pitch = -0.379;
@@ -128,7 +130,13 @@ export function camera(
     pitch += (-elevation - pitch) * (1 - 1 / zoom);
     const offset = bearing + Math.atan2(-side, -ahead) - yaw;
     yaw += Math.atan2(Math.sin(offset), Math.cos(offset)) * (1 - 1 / zoom);
-    fov = Math.max(fov, Math.min(0.92, 63 / (range * aspect)));
+    fov = Math.max(
+      fov,
+      Math.min(
+        0.92,
+        (63 * Math.max(1, profile.longitudinal)) / (range * aspect),
+      ),
+    );
   }
   return {
     x: b.x + ahead * b.dx - side * b.dz,

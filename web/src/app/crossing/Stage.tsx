@@ -1,4 +1,10 @@
 "use client";
+import {
+  models,
+  kitsapModel,
+  modelFor,
+  type Model,
+} from "@/lib/data/ferry-models";
 import { useMode, type ModePreference } from "@/hooks/use-mode";
 import { LiveSailing } from "./LiveSailing";
 import type { Point } from "./course";
@@ -15,7 +21,13 @@ export function Stage({ points }: { points: Point[] }) {
   const { mode: light, pref, setPref } = useMode();
   const simulationPaused = useRef(false);
   const [live, setLive] = useState(false);
-  const follow = (fix: Sailing | null) => controls.current?.follow(fix);
+  const [simulation, setSimulation] = useState(kitsapModel);
+  const [tracking, setTracking] = useState<Model>();
+  const model = live && tracking ? tracking : simulation;
+  const follow = (fix: Sailing | null) => {
+    if (fix) setTracking(modelFor(fix.id));
+    controls.current?.follow(fix);
+  };
   const canvas = useRef<HTMLCanvasElement>(null),
     progress = useRef<HTMLInputElement>(null);
   const controls = useRef<ReturnType<typeof playback>["control"] | null>(null);
@@ -53,7 +65,13 @@ export function Stage({ points }: { points: Point[] }) {
       scene.control.follow(null);
       scene.control.setSpeed(1);
     }
+    const requestedBoat = modelFor(Number(query.get("vessel")));
     const sync = () => {
+      if (requestedBoat) {
+        if (query.get("live") === "1") setTracking(requestedBoat);
+        else setSimulation(requestedBoat);
+        scene.control.setModel(requestedBoat);
+      }
       setLive(query.get("live") === "1");
       choose(scene.control.view);
       pause(!scene.control.speed);
@@ -110,8 +128,10 @@ export function Stage({ points }: { points: Point[] }) {
         aria-describedby="orbit-help"
         aria-label={
           live
-            ? "Route estimate using the MV Kitsap model"
-            : "Simulated crossing aboard MV Kitsap from Bremerton to Seattle"
+            ? "Route estimate using the MV " + model.name + " model"
+            : "Simulated crossing aboard MV " +
+              model.name +
+              " from Bremerton to Seattle"
         }
       />
       {mode === "loading" && (
@@ -120,16 +140,38 @@ export function Stage({ points }: { points: Point[] }) {
         </div>
       )}
       <div hidden={ready || mode === "loading"}>
-        <Sound scene={illustration} />
+        <Sound scene={illustration} model={model} />
       </div>
       <section aria-label="Crossing controls" className={styles.bar}>
         <header>
           {live ? (
-            <LiveSailing points={points} follow={follow} paused={paused} />
+            <LiveSailing
+              initial={tracking}
+              points={points}
+              follow={follow}
+              paused={paused}
+            />
           ) : (
             <>
               <strong>Bremerton → Seattle</strong>
-              <span>Simulation · MV Kitsap</span>
+              <label className={styles.model}>
+                <span>Simulation · MV {simulation.name}</span>
+                <select
+                  aria-label="Ferry model"
+                  value={simulation.id}
+                  onChange={(e) => {
+                    const next = modelFor(Number(e.target.value))!;
+                    setSimulation(next);
+                    controls.current!.setModel(next);
+                  }}
+                >
+                  {models.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </>
           )}
           <Link href="/">Live map</Link>
@@ -217,6 +259,10 @@ export function Stage({ points }: { points: Point[] }) {
             onClick={() => {
               controls.current!.follow(live ? undefined : null);
               if (!live) simulationPaused.current = paused;
+              else {
+                setTracking(undefined);
+                controls.current!.setModel(simulation);
+              }
               controls.current!.setSpeed(
                 live ? (simulationPaused.current ? 0 : rate) : 1,
               );

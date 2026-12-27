@@ -82,6 +82,7 @@ test("Next sailings expands the current route's schedule inline and collapses ba
   const card = page.getByTestId("vessel-card");
   await expect(card).toBeVisible({ timeout: 20_000 });
   await expect(card).toContainText("Chimacum");
+  await expect(card.getByRole("link", { name: "Follow in 3D" })).toHaveAttribute("href", "/crossing/?vessel=74&v=3&live=1");
 
   const origin = card.getByTestId("route-origin");
   const destination = card.getByTestId("route-destination");

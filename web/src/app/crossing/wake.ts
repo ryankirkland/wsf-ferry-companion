@@ -161,7 +161,7 @@ void main(){
  // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
  float x=u*w*(.188+.812*pow(abs(u),10.));
- point=a.xy+vec2(-dir.y,dir.x)*x;
+ point=a.xy+vec2(-dir.y,dir.x)*x*mix(hullScale.x,1.,smoothstep(96.,146.,a.z));
  float age=released.y;
  // Interpolate smooth normals from centered differences across the
  // prop wash. Longitudinal offsets follow the stored release times,
@@ -524,21 +524,21 @@ void main(){
 export function wakeTrail(track: ReturnType<typeof course>) {
   const samples = new Float32Array(400),
     history = new Float32Array(400);
-  return (seconds: number) => {
+  return (seconds: number, longitudinal = 1) => {
     const b = track.at(seconds);
     for (let i = 0; i < 100; i++) {
       const age = Math.min(
           seconds,
           i <= 12 ? 0 : 0.12 * (i - 12) + 0.0147 * (i - 12) ** 2,
         ),
-        p = age ? track.past(seconds,age) : b,
+        p = age ? track.past(seconds, age) : b,
         ahead = 48 - Math.min(i, 12) * 8;
       // Continue the distance coordinate under the hull without a seam.
       history.set([p.dx, p.dz, p.s + ahead + 48, age], 4 * i);
       samples.set(
         [
-          p.x + ahead * p.dx,
-          p.z + ahead * p.dz,
+          p.x + ahead * longitudinal * p.dx,
+          p.z + ahead * longitudinal * p.dz,
           b.s - p.s + 48 - ahead,
           p.speed / 7.5,
         ],
@@ -556,9 +556,9 @@ export function wake(
 ) {
   const use = device.program(vertex, fragment),
     sample = wakeTrail(track);
-  return (apply: Apply, seconds: number) => {
+  return (apply: Apply, seconds: number, longitudinal = 1) => {
     const u = apply(use),
-      { samples, history } = sample(seconds);
+      { samples, history } = sample(seconds, longitudinal);
     gl.uniform4fv(u["trail[0]"]!, samples);
     gl.uniform4fv(u["history[0]"]!, history);
     gl.enable(gl.BLEND);

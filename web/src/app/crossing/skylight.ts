@@ -39,7 +39,6 @@ export function bakeSkylight(
   gl: WebGL2RenderingContext,
   device: Gpu,
   shell: string,
-  count: number,
 ) {
   const activate = device.program(
     `#version 300 es
@@ -61,38 +60,48 @@ export function bakeSkylight(
  ${shell}
  void main(){if(opening())discard;}`,
   );
-  const map = gl.createTexture(),
-    target = gl.createFramebuffer();
-  const w = 1024,
-    h = 448;
-  gl.activeTexture(gl.TEXTURE12);
-  gl.bindTexture(gl.TEXTURE_2D, map);
-  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, w * 3, h * 3);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(
-    gl.TEXTURE_2D,
-    gl.TEXTURE_COMPARE_MODE,
-    gl.COMPARE_REF_TO_TEXTURE,
-  );
-  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
-  gl.framebufferTexture2D(
-    gl.FRAMEBUFFER,
-    gl.DEPTH_ATTACHMENT,
-    gl.TEXTURE_2D,
-    map,
-    0,
-  );
-  gl.drawBuffers([gl.NONE]);
-  gl.readBuffer(gl.NONE);
-  gl.enable(gl.DEPTH_TEST);
-  gl.clear(gl.DEPTH_BUFFER_BIT);
-  const u = activate();
-  for (let i = 0; i < 9; i++) {
-    gl.viewport((i % 3) * w, Math.floor(i / 3) * h, w, h);
-    gl.uniform1i(u.tile ?? null, i);
-    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
-  }
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.deleteFramebuffer(target);
-  device.cleanup.push(() => gl.deleteTexture(map));
+  return (
+    count: number,
+    ports: Float32Array,
+    launch: number,
+    scaleZ: number,
+  ) => {
+    const map = gl.createTexture(),
+      target = gl.createFramebuffer();
+    const w = 1024,
+      h = 448;
+    gl.activeTexture(gl.TEXTURE12);
+    gl.bindTexture(gl.TEXTURE_2D, map);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT16, w * 3, h * 3);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(
+      gl.TEXTURE_2D,
+      gl.TEXTURE_COMPARE_MODE,
+      gl.COMPARE_REF_TO_TEXTURE,
+    );
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferTexture2D(
+      gl.FRAMEBUFFER,
+      gl.DEPTH_ATTACHMENT,
+      gl.TEXTURE_2D,
+      map,
+      0,
+    );
+    gl.drawBuffers([gl.NONE]);
+    gl.readBuffer(gl.NONE);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const u = activate();
+    gl.uniform4fv(u.ports!, ports);
+    gl.uniform1f(u.launch!, launch);
+    gl.uniform1f(u.scaleZ!, scaleZ);
+    for (let i = 0; i < 9; i++) {
+      gl.viewport((i % 3) * w, Math.floor(i / 3) * h, w, h);
+      gl.uniform1i(u.tile ?? null, i);
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.deleteFramebuffer(target);
+    return () => gl.deleteTexture(map);
+  };
 }

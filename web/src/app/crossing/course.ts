@@ -33,7 +33,9 @@ export function course(points: Point[]) {
   const ramp = 240,
     cruise = length / (duration - ramp);
   let motion: { reverse: boolean; speed: number } | undefined;
-  function orient(next?: typeof motion) {
+  let extra = 0;
+  function orient(next?: typeof motion, longitudinal = 1) {
+    extra = 50 * (longitudinal - 1);
     motion = next;
   }
   function secondsAt(distance: number) {
@@ -78,9 +80,12 @@ export function course(points: Point[]) {
       [c, e] = sample(s + 85);
     const l = Math.hypot(c - a, e - b);
     const w = Math.min(1, s / 85, (length - s) / 85) * 0.25;
+    // Move the vessel centre clear of the ramp at each berth, tapering
+    // the correction to zero before joining the main channel.
+    const offset = extra * (clamp(1 - s / 155) - clamp(1 - (length - s) / 155));
     return {
-      x: x + (a + c - 2 * x) * w,
-      z: z + (b + e - 2 * z) * w,
+      x: x + (offset * (c - a)) / l + (a + c - 2 * x) * w,
+      z: z + (offset * (e - b)) / l + (b + e - 2 * z) * w,
       dx: (sign * (c - a)) / l,
       dz: (sign * (e - b)) / l,
       speed: motion?.speed ?? cruise * clamp(u / ramp),

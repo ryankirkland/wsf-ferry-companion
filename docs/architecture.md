@@ -18,6 +18,8 @@ flowchart LR
     CROSS --> SCENE[Browser WebGL 2 simulation] --> U
     CF -->|Optional fleet.json| FOLLOW[Browser route projection] --> SCENE
     CLOCK[Pacific time] --> SCENE
+    MODEL[Local class profiles and vessel IDs] --> SCENE
+    CARD[Map vessel card] -->|Vessel ID and preview or live mode| SCENE
 
     subgraph ingest [Ingestion - live]
         EB[EventBridge Scheduler<br/>1 min + 15 min] --> POLL[Lambda poller<br/>4x15s loop]
@@ -289,6 +291,7 @@ erDiagram
     SCENIC_COURSE ||--o{ WATERFRONT_FOOTPRINT : depicts
     VESSEL_CLASS ||--o{ VESSEL : "groups"
     VESSEL ||--o{ FLEET_FIX : "reports"
+    CLASS_PROFILE |o..o{ VESSEL : "selects by drawing slug"
     SCENIC_COURSE |o..o{ FLEET_FIX : "projects in memory"
     VESSEL ||--o{ SAILING_ACTUAL : "sailed (joined BY NAME)"
     TERMINAL ||--o{ PAIR : "departs"
@@ -405,6 +408,7 @@ documented where they are implemented rather than assumed:
 |---|---|
 | VESSEL, VESSEL_CLASS, TERMINAL | `/data/vessels.json`, `/data/terminals.json` (dims, token-gated) |
 | PAIR, ROUTE | `/data/pairs/index.json` |
+| CLASS_PROFILE | Compiled scenic model plans and vessel roster in the static export |
 | FLEET_FIX | `/data/fleet.json` and `raw/vessellocations/` |
 | SAILING_SCHEDULED | `/data/pairs/{dep}-{arr}/{date}.json`, archived in `raw/schedule_refresh/` |
 | SAILING_ACTUAL | `analytics/history/year=YYYY/part-0.parquet` |

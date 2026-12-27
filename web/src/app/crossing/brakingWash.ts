@@ -18,7 +18,7 @@ void main(){
  // The lip at Colman Dock is fixed in world space. Only the water
  // between hull and lip can carry a free jet. At departure in
  // Bremerton the working screw is at the opposite end.
- float room=boat.x>20000.?21457.-boat.x-48.:48.;
+ float room=boat.x>20000.?21457.-boat.x-48.*hullScale.y:48.;
  float stop=1.-smoothstep(room-1.8,room+1.,d);
  float power=smoothstep(.025,.67,speed)*(1.-smoothstep(1.8,4.2,speed));
  float spread=1.+.042*d;
@@ -46,7 +46,7 @@ void main(){
  float height=drive*surge*(.085+.46*ridge+.24*lip+.23*curl+.24*boil)-.036;
  local=vec3(x,height,d);
  state=vec3(drive,ridge,boil);
- vec2 p=boat.xy+boat.zw*(screw*(48.+d))+vec2(-boat.w,boat.z)*x;
+ vec2 p=boat.xy+boat.zw*(screw*(48.*hullScale.y+d))+vec2(-boat.w,boat.z)*x;
  gl_Position=project(vec3(p.x,height,p.y));
 }`;
 
@@ -69,7 +69,7 @@ void main(){
  float screw=(boat.x>20000.)==(boat.z>0.)?1.:-1.;
  vec2 crossAxis=vec2(-boat.w,boat.z);
  vec2 axis=boat.zw*screw;
- vec2 p=boat.xy+axis*(48.+local.z)+crossAxis*local.x;
+ vec2 p=boat.xy+axis*(48.*hullScale.y+local.z)+crossAxis*local.x;
  vec3 surface=vec3(p.x,local.y,p.y);
  vec3 light=vec3(dot(sun.xz,crossAxis),sun.y,dot(sun.xz,axis));
  float incidence=max(0.,dot(upwell,light));

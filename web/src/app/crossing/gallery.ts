@@ -1,10 +1,10 @@
+import { fleet, standard } from "./fleet";
 import { type shipyard, surface } from "./shipyard";
 
 export const galleryLevels = [2.92, 5.34 + 0.27 / 2] as const;
 const face = 11.815;
 const depth = 0.093;
-const pitch = 2.18;
-const halfRun = 13;
+
 const radius = 0.213;
 // Lower apertures end a handspan above the car deck. The upper row
 // has a deeper sill. Both faces and their returns share these dimensions.
@@ -12,18 +12,21 @@ const lowerCenter = 3.96,
   upperCenter = 6.53;
 const lowerY = 0.723,
   upperY = 0.473;
-const straightZ = 0.726;
 
 // Keep the end of the cutting field in the solid web between bays.
 // Stopping on a bay centre leaves the end opening sliced in half.
 export const galleryCut = `
+uniform vec4 ports;
 bool galleryBay(float station,float y){
- return station<${(halfRun + 0.5) * pitch} && !(y>5.4&&abs(station-${3 * pitch})<1.03);
+ float run=y<5.37?ports.x:ports.y;
+ return station<(run+.5)*ports.z && !(ports.w>0.&&y>5.4&&abs(station-ports.w*ports.z)<.49*ports.z);
 }
 float bayCenter(float y){return y<5.37?${lowerCenter}:${upperCenter};}
 float bayHalfHeight(float y){return y<5.37?${lowerY}:${upperY};}
 float reveal(float station,float y){
- vec2 q=abs(vec2(mod(station+${pitch / 2},${pitch})-${pitch / 2},y-bayCenter(y)))-vec2(${straightZ},bayHalfHeight(y));
+ // Olympic upper windows taper down at the outside corners.
+ float lift=ports.w==${fleet.olympic.gap}.&&y>5.37?.39*max(0.,station-ports.y*ports.z):0.;
+ vec2 q=abs(vec2(mod(station+.5*ports.z,ports.z)-.5*ports.z,y+lift-bayCenter(y)))-vec2(.5*ports.z-.364,bayHalfHeight(y));
  return length(max(q,0.))-${radius};
 }
 `;
@@ -32,7 +35,14 @@ type Point = [number, number, number];
 
 // Join the two cut faces of the shell. Sunlight can reach the sill
 // and the far jamb while the deckhead shades the top return.
-export function galleryShell(yard: ReturnType<typeof shipyard>, side: number) {
+export function galleryShell(
+  yard: ReturnType<typeof shipyard>,
+  side: number,
+  profile = standard,
+) {
+  const { pitch } = profile,
+    halfRun = Math.max(profile.lower, profile.upper);
+  const span = (halfRun + 0.5) * pitch;
   const { plate } = yard;
   plate(
     side * (face - depth / 2),
@@ -52,13 +62,30 @@ export function galleryShell(yard: ReturnType<typeof shipyard>, side: number) {
     [7.61, 0.72],
   ] as const)
     plate(side * 11.47, y, 0, 0.54, h, 71.98, 0xbec3c0);
-  for (const end of [-1, 1])
-    plate(side * 11.47, 5.36, end * 32.72, 0.54, 5.19, 6.53, 0xbec3c0);
+  for (const end of [-1, 1]) {
+    if (
+      end === side &&
+      profile.launch &&
+      profile.launch + 2.79 / profile.longitudinal > span
+    )
+      continue;
+    plate(
+      side * 11.47,
+      5.36,
+      (end * (36 + span)) / 2,
+      0.54,
+      5.19,
+      35.98 - span,
+      0xbec3c0,
+    );
+  }
   // The guard rails attach to tabs in the web between openings.
-  for (const y of [3.7, 6.27])
-    plate(side * 11.22, y, 0, 0.082, 0.068, 59.18, 0xdde3df);
-  for (let i = -halfRun; i < halfRun; i++) {
-    for (const y of [3.7, 6.27])
+  for (const y of [3.7, 6.27]) {
+    const run = y < 5 ? profile.lower : profile.upper;
+    if (run < 0) continue;
+    const extent = (run + 0.5) * pitch + 0.16;
+    plate(side * 11.22, y, 0, 0.082, 0.068, extent * 2, 0xdde3df);
+    for (let i = -run; i < run; i++)
       plate(
         side * 11.47,
         y - 0.029,
@@ -69,30 +96,39 @@ export function galleryShell(yard: ReturnType<typeof shipyard>, side: number) {
         0xdde3df,
       );
   }
-  galleryReturns(yard, side);
+  galleryReturns(yard, side, profile);
 }
 export function galleryReturns(
   { quad }: ReturnType<typeof shipyard>,
   side: number,
+  profile = standard,
 ) {
+  const { pitch } = profile,
+    straightZ = pitch / 2 - 0.364;
   for (const level of [lowerCenter, upperCenter]) {
+    const halfRun = level === lowerCenter ? profile.lower : profile.upper;
     const straightY = level === lowerCenter ? lowerY : upperY;
-    const profile: [number, number][] = [];
+    const contour: [number, number][] = [];
     for (let corner = 0; corner < 4; corner++) {
       const y = corner === 0 || corner === 3 ? straightY : -straightY;
       const z = corner < 2 ? straightZ : -straightZ;
       for (let i = 0; i <= 4; i++) {
         const a = ((corner + i / 4) * Math.PI) / 2;
-        profile.push([y + radius * Math.cos(a), z + radius * Math.sin(a)]);
+        contour.push([y + radius * Math.cos(a), z + radius * Math.sin(a)]);
       }
     }
     for (let bay = -halfRun; bay <= halfRun; bay++) {
-      if (level > 5 && Math.abs(bay) === 3) continue;
+      if (level > 5 && profile.gap && Math.abs(bay) === profile.gap) continue;
       const edge = (i: number, offset: number): Point => {
-        const [y, z] = profile[i % profile.length]!;
-        return [side * (face - depth / 2) + offset, level + y, bay * pitch + z];
+        const [y, z] = contour[i % contour.length]!;
+        const station = bay * pitch + z;
+        const lift =
+          profile === fleet.olympic && level === upperCenter
+            ? 0.39 * Math.max(0, Math.abs(station) - halfRun * pitch)
+            : 0;
+        return [side * (face - depth / 2) + offset, level + y - lift, station];
       };
-      for (let i = 0; i < profile.length; i++)
+      for (let i = 0; i < contour.length; i++)
         quad(
           edge(i, -depth / 2),
           edge(i, depth / 2),

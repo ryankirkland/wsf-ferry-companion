@@ -2,11 +2,21 @@
 
 People who want to leave the Sound on a television can follow a simulated MV Kitsap from Bremerton to Colman Dock at `/crossing/`. This is a looping hour-long sailing. Cinematic playback takes ten minutes. By default it follows a fixed course independently of fleet reports, weather and service disruptions.
 
+## Ferry models
+
+Open the **Simulation** selector to switch among the 21 named boats. Kitsap remains the default. A link such as `/crossing/?vessel=74&v=3&t=830` opens Chimacum in the aerial view. Add `live=1` to pin that vessel and wait for its position. Simulation is always the Bremerton to Seattle landscape, even when previewing a vessel that serves another route.
+
+The local roster in `web/src/lib/data/ferry-models.ts` uses WSF IDs and class drawing slugs. Compare it with `/data/vessels.json` when the fleet changes. Issaquah and Issaquah 130 have distinct drawings despite the same public display name. The eight profiles in `fleet.ts` use length and beam from the WSDOT vesselverbose sample and estimated proportions from the class drawings. Sister ships share class geometry and receive individual bridge and hull lettering. Refits and individual equipment differences are not surveyed.
+
+The renderer builds one selected hull. Switching classes replaces its buffers and overhead shadow atlas while retaining the landscape and shader programs. Switching sisters replaces just the lettering. The raised saloons, stack outlets, bridge walks, gallery cuts and launch recesses vary by class. Deck cameras, berth clearance, wave sources and the wake trail use the hull dimensions. Crew motion stays in metres relative to the deck stations. The illustrated fallback uses the same class dimensions and window counts.
+
+To check an update, compare side and forward deck views of 18, 28, 33, 66, 74, 17, 30 and 37 at the same simulated second. Check the wheelhouse and hull names on a sister ship, then switch between live ferries and return to the paused preview. Check both berths at the largest and smallest lengths.
+
 ## Map time and live sailings
 
 Map time shares the map's Pacific clock. Day runs from 7 am to 5 pm, sunset from 5 to 9 pm and 5 to 7 am, and night fills the remaining hours. These are fixed local windows. The lighting selector also accepts manual Day, Sunset and Night choices. For a repeatable view use `/crossing/?t=3495&v=3&pause=1&light=dusk` or change the light to `night`. Changing light updates the shadow direction and cloud atlas once, even when paused. Night uses a moonlit sky, lit windows and water reflections in the existing mirror pass.
 
-Choose **Follow live** or open `/crossing/?live=1` to start the map's fleet poller. Choose an in-service Seattle to Bremerton ferry in either direction. The name and age describe the report. The rendered hull remains Kitsap. The slider shows the corresponding point on the simulated clock and cannot scrub during tracking. Pause holds the view, Play catches up and Simulation returns to the saved trip. The illustrated fallback indicates direction and progress without depicting actual geography.
+Choose **Follow live** or open `/crossing/?live=1` to start the map's fleet poller. Choose an in-service Seattle to Bremerton ferry in either direction. The name and age describe the report. The reported vessel ID and name select the model. A missing or mismatched identity never substitutes Kitsap for a live report. The slider shows the corresponding point on the simulated clock and cannot scrub during tracking. Pause holds the view, Play catches up and Simulation returns to the saved trip. The illustrated fallback indicates direction and progress without depicting actual geography.
 
 The browser projects fixes onto the nearest course segment, rejecting distances beyond 800 m. A docked vessel must be close to its departure berth. Seattle reports without a destination also need the route identifier. Reported knots drive forward motion for up to 30 seconds after a fix, with smaller corrections eased over four seconds. After that the view holds the last estimate. The selected vessel stays pinned if a report goes missing, leaves service or exceeds the map's freshness limits of 90 seconds per snapshot and five minutes per fix. The controls show a waiting message until tracking can resume or the viewer chooses another boat. No positions are stored. This is scenic playback and unsuitable for navigation.
 
@@ -18,7 +28,7 @@ Aerial uses a 68 m eye height at a 262 m horizontal distance. A three-quarter si
 
 ## Phone startup and recovery
 
-The export opens with the shared Chimacum drawing and animated wake while the Kitsap simulation loads. The loader respects reduced motion and unmounts on the first successful frame or illustrated fallback. Retries reuse it without resetting the clock. Preflight on the actual canvas requires WebGL 2, texture dimensions of at least 4096 and gzip decompression. Only then do the renderer import and geography fetches start together. The build snapshots the three files under a content-derived path in `/_next/static/crossing/` for the existing immutable deployment pass. Development uses `/crossing/`.
+The export opens with the shared Chimacum drawing and animated wake while the selected simulation loads. The loader respects reduced motion and unmounts on the first successful frame or illustrated fallback. Retries reuse it without resetting the clock. Preflight on the actual canvas requires WebGL 2, texture dimensions of at least 4096 and gzip decompression. Only then do the renderer import and geography fetches start together. The build snapshots the three files under a content-derived path in `/_next/static/crossing/` for the existing immutable deployment pass. Development uses `/crossing/`.
 
 If preflight fails, a download fails or stalls for 30 seconds, or graphics initialization fails, illustrated playback keeps the same clock, pause, seek and speed controls. Retry 3D leaves the trip intact. Context loss also switches to the illustration and restoration rebuilds automatically. Camera controls return after the first successful draw. A browser killing the tab for memory pressure cannot trigger this recovery.
 

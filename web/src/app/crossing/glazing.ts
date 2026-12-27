@@ -20,7 +20,7 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  bool side=abs(dot(normal.xz,beam))>.7;
  vec2 tangent=side?boat.zw:beam;
  float v=bridge?(p.y-14.99)/1.34:(p.y-10.125)/1.37;
- float u=side?p.z/1.83:p.x/1.23;
+ float u=side?p.z/panePitch:p.x/1.23;
  if(!bridge && abs(p.z)>27.5 && abs(p.x)>4.32){
    tangent=normalize(beam*sign(p.x)*5.58-boat.zw*sign(p.z)*3.81);
    u=(abs(p.x)-4.34)*(4./5.58)-.5;

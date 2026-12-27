@@ -73,6 +73,8 @@ void main(){
  float burst=n(start*.47+birth*.29);
  float launch=stern?(.38+.59*burst):(.24+burst*.32);
  float rise=launch*force+age*((.72+2.45*v)*force-4.905*age);
+ station*=hullScale.y;
+ across*=hullScale.x;
  station-=age*speed*(stern?1.2:.73);
  across+=age*(.77+u*1.27)*force;
  vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*(side*across);

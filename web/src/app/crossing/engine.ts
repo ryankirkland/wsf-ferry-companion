@@ -1,3 +1,5 @@
+import { kitsapModel, type Model } from "@/lib/data/ferry-models";
+import { fleet } from "./fleet";
 import type { Mode } from "@/lib/time/sound-time";
 import { jointFloats, solveGait } from "./gait";
 import { apronFloats, apronPose, bowStep, patrolFloats } from "./patrol";
@@ -73,7 +75,7 @@ function createScene(
   const overflow = data.blocks.find(
     ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
   );
-  const ship = ferry(gl, device, overflow?.[6]),
+  const selectShip = ferry(gl, device, overflow?.[6]),
     foam = wake(gl, device, track);
   const plantings: number[] = [];
   const towns = city(gl, device, data.blocks, data.sections, plantings);
@@ -128,13 +130,16 @@ function createScene(
     seeking = false,
     light: Mode = "day",
     motion?: { reverse: boolean; speed: number },
+    model: Model = kitsapModel,
   ) {
     if (light !== lastLight) {
       device.setLight(light);
       sky();
       lastLight = light;
     }
-    track.orient(motion);
+    const ship = selectShip(model);
+    const profile = fleet[model.slug];
+    track.orient(motion, profile.longitudinal);
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     // Change the internal viewport under load. Resizing the display
@@ -152,7 +157,7 @@ function createScene(
       yaw,
       fov,
       heave,
-    } = camera(track, data.land, seconds, time, view, rotation, w / h);
+    } = camera(track, data.land, seconds, time, view, rotation, w / h, profile);
     const clip = nearPlane(view, rotation.yaw, pitch, fov, w / h);
     const ax = Math.cos(yaw),
       az = Math.sin(yaw),
@@ -196,6 +201,8 @@ function createScene(
         gl.uniform1f(u.qualityStep ?? null, reduced ? 4 : 1);
         gl.uniform1f(u.clipNear ?? null, clip);
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
+        if (u.hullScale)
+          gl.uniform2f(u.hullScale, profile.transverse, profile.longitudinal);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         // Subtract in double precision before uploading the close deck.
         if (u.hullOffset) gl.uniform2f(u.hullOffset, x - ex, z - ez);
@@ -231,7 +238,7 @@ function createScene(
 
         gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        foam(apply, seconds);
+        foam(apply, seconds, profile.longitudinal);
         if (speed > 0.025 && speed < 4.2) braking(apply);
         if (speed > 0.7) bowWave(apply, speed, distance);
         const hullSpray = speed > 1 && scale >= 0.75;

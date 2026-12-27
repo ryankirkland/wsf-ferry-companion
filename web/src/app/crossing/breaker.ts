@@ -18,7 +18,7 @@ void main(){
  float flank=sign(across);
  float drift=.21*max(0.,run-7.);
  across+=flank*drift*smoothstep(0.,8.,abs(across));
- vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*across;
+ vec2 p=boat.xy+boat.zw*station*hullScale.y+vec2(-boat.w,boat.z)*across*hullScale.x;
  // The wet end plate is 47.85 m from amidships with a half
  // breadth of 6.5 m. Follow the flare to the first two chines.
  float beam=abs(across);
