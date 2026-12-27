@@ -1,4 +1,5 @@
 import { avenueFrame } from "./alaskan";
+import { canyonLight, roofProjection } from "./skyline";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
 import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
@@ -86,6 +87,8 @@ void main(){
 }`;
 const ground =
   common +
+  roofProjection +
+  canyonLight +
   pier57 +
   `
 ${avenueFrame}
@@ -123,6 +126,12 @@ void main(){
    c=mix(c,paving,smoothstep(.03,.31,road));
    c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
    c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
+   // The moving sun map covers the ferry. Farther up the hill, cast
+   // the same building shadows across streets and planted setbacks.
+   if((p.x>20900.&&p.x<22500.&&abs(p.y+4950.)<1550.)||length(p)<570.){
+     float sunlit=visibility(world+vec3(0.,.75,0.),sun);
+     c*=mix(vec3(.49,.57,.67),vec3(1.),sunlit);
+   }
  }
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
@@ -133,6 +142,8 @@ void main(){
 }`;
 const conifer =
   relief +
+  roofProjection +
+  canyonLight +
   `
 layout(location=0) in vec2 grove;
 uniform int side;
@@ -169,6 +180,17 @@ void main(){
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
+ // The broad parcel mask omits small planted spaces between the
+ // waterfront blocks. Check for actual roofs before filling these.
+ bool garden=p.x>21598.&&p.x<22020.&&abs(p.y+4810.)<396.&&d>32.&&
+    northAvenue(p).x>16.&&textureLod(streets,roadUV(p),0.).r<.065;
+ if(garden){
+   vec2 at=district(p);
+   vec2 gap=vec2(4./6144.,4./4096.);
+   if(rooftop(at)<.5&&rooftop(at+gap)<.5&&rooftop(at-gap)<.5&&
+      rooftop(at+vec2(gap.x,-gap.y))<.5&&rooftop(at+vec2(-gap.x,gap.y))<.5)
+     parcel=.04;
+ }
  bool distant=stepSize>30.*qualityStep;
  bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
  if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||density<.13||
@@ -314,6 +336,7 @@ export function forest(
   function draw(apply: Apply, view: Frustum, reduced: boolean) {
     const { x, z } = view;
     const u = apply(land);
+    gl.uniform1i(u.roofDepth!, 8);
     gl.uniform1i(u.lots ?? null, 6);
     const scale = reduced ? 4 : 1;
     const mesh = reduced ? light : full;
@@ -340,6 +363,7 @@ export function forest(
     view?: Frustum,
   ) {
     const v = apply(shadow ? silhouettes : trees);
+    gl.uniform1i(v.roofDepth!, 8);
     gl.uniform1i(v.lots ?? null, 6);
     gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);

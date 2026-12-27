@@ -11,6 +11,7 @@ out vec2 released;
 out vec4 wave;
 out vec2 point;
 out vec3 slope;
+out float relief;
 float displacement(float x,float d,float distanceAtRelease,float age,float load){
  float energy=smoothstep(92.,100.,d)*exp(-age*.245-x*x/115.);
  float jet=exp(-x*x/44.)*load;
@@ -24,16 +25,25 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  parcel+=swirl*1.41;
  float boil=n(parcel*vec2(.63,.35))*.61+n(parcel*1.24+age*.33)*.39;
  float shear=abs(x)-(3.4+.63*age);
- float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
+ // Steep outside face and a longer back on each diverging breaker.
+ // Secondary crests rise inside the jet where the eddies converge.
+ float face=shear+3.8*(boil-.5)+swirl.y*1.63;
+ float crest=exp(-sqrt(face*face+.0625)*(.68+.54*smoothstep(-.28,.28,face)));
  float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
+ float convergence=1.-smoothstep(.015,.18,abs(boil+.33*swirl.x-.54));
  return load*(.32*exp(-d*.035)+energy*(
-    .04+.74*crest*overturn+.83*smoothstep(.32,.81,boil)*(.28+.74*overturn)));
+    .025+crest*(.26+.84*overturn)+.37*convergence*overturn+
+    .56*smoothstep(.35,.81,boil)*(.21+.79*overturn)));
 }
 void main(){
- // Subdivide only the first 25 intervals aft of the transom.
+ // Spend the same 100 extra rows near the active propeller.
+ // 8 intervals at 9x, 6 at 5x and 6 at 3x, then the old trail.
  float row=float(gl_VertexID/2);
- float station=row<12.?row:12.+(row-12.)*.2;
- if(row>=137.) station=row-100.;
+ float station=row;
+ if(row>=12.) station=12.+(row-12.)/9.;
+ if(row>=84.) station=20.+(row-84.)/5.;
+ if(row>=114.) station=26.+(row-114.)/3.;
+ if(row>=132.) station=row-100.;
  int i=min(98,int(station));
  float f=station-float(i);
  vec4 a=mix(trail[i],trail[i+1],f);
@@ -44,16 +54,17 @@ void main(){
  released=release.zw;
  float w=34.+max(0.,a.z)*.32;
  float u=float(gl_InstanceID+gl_VertexID%2)/72.-1.;
- float x=u*w*(.38+.62*abs(u));
+ float x=u*w*(.165+.835*u*u);
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float age=released.y;
  // Interpolate smooth normals from centered differences across the
  // prop wash. Longitudinal offsets follow the stored release times,
  // including during turns and the acceleration out of the berth.
  float rise=displacement(x,a.z,released.x,age,a.w);
+ relief=rise;
  slope=vec3(0.,1.,0.);
  if(abs(x)<20.&&a.z>88.&&age<15.){
-   float delta=.34;
+   float delta=.22;
    float left=displacement(x-delta,a.z,released.x,age,a.w);
    float right=displacement(x+delta,a.z,released.x,age,a.w);
    float speed=max(.45,7.5*a.w);
@@ -77,6 +88,7 @@ const fragment =
   `
 in vec4 wave;
 in vec3 slope;
+in float relief;
 in vec2 released;
 in vec2 point;
 out vec4 color;
@@ -242,6 +254,13 @@ void main(){
  foam*=1.-.56*hole*fresh;
  foam+=fresh*(.42*threads+.56*filament+.39*seam)*(.59+.74*micro);
  foam+=old*drift*returning*(.63*lace+.74*threads+.24*tuft);
+ // Keep the torn film on the rising lip. Between breakers the viewer
+ // sees green water through the submerged cloud of entrained air.
+ float lipHeight=relief+.32*(cells-.5)+.25*(micro-.5)+.14*(tuft-.5);
+ float jetZone=depth*exp(-travel*.1);
+ float top=smoothstep(.29,.79,lipHeight);
+ float trough=jetZone*(1.-smoothstep(.055,.28,lipHeight));
+ foam=foam*(1.-.51*trough)+top*(.26+.37*tuft+.42*threads);
  float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
@@ -249,6 +268,7 @@ void main(){
  float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
  alpha*=(1.-.48*pockets)*(1.-.43*fresh*hole);
+ alpha=mix(alpha,.89,top*strength);
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
  oxygen+=vec3(.139,.21,.17)*depth*(.65+air)*(1.-.58*core);
@@ -257,8 +277,8 @@ void main(){
  vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
  float churn=depth*smoothstep(.1,.64,wave.w);
  float sunward=max(0.,dot(light,normal));
- caps*=mix(1.,.61+.57*sunward+.15*smoothstep(.19,.75,wave.w),depth);
- oxygen*=mix(1.,.59+.71*sunward,depth);
+ caps*=mix(1.,.59+.51*sunward+.085*top,depth);
+ oxygen*=mix(1.,.49+.77*sunward,depth)*(1.-.42*trough);
  vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks+churn*(.112+.31*micro)));
 
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
