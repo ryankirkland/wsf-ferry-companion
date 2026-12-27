@@ -132,6 +132,19 @@ float ferryMark(vec2 uv,float row){
  float ink=1.-texture(lettering,pos).r;
  return ink*(1.-smoothstep(.36,.49,max(abs(uv.x),abs(uv.y))));
 }
+// Reflected view from a parked vehicle to the nearest shell.
+// Project onto the actual aperture, allowing webs and the mezzanine
+// to interrupt the sky reflected in adjacent car windows.
+float bayReflection(vec3 p,vec3 ray){
+ float outward=dot(ray.xz,vec2(-boat.w,boat.z))*sign(p.x);
+ if(outward<=.02)return 0.;
+ float reach=(11.815-abs(p.x))/outward;
+ float y=p.y+ray.y*reach;
+ float z=abs(p.z+dot(ray.xz,boat.zw)*reach);
+ if(!galleryBay(z,y)||(y-5.37)*(p.y-5.37)<0.)return 0.;
+ float rim=reveal(z,y);
+ return (1.-smoothstep(-.13,.12,rim))*smoothstep(.02,.29,outward);
+}
 void main(){
  if(world.y<-.2||opening())discard;
  vec3 p=localPoint;
@@ -335,6 +348,11 @@ void main(){
      fresnel=.174+.72*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel))*(.54+.46*ambient);
+   if(parked==0&&material==${surface.windshield}&&x>8.4&&x<10.8&&z<29.5&&y<7.35){
+      float through=bayReflection(p,reflected);
+      vec3 outside=mix(vec3(.23,.31,.33),vec3(.64,.73,.78),smoothstep(-.24,.18,r));
+      c=mix(c*.61,outside,through*(.31+.45*fresnel));
+   }
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
@@ -489,6 +507,29 @@ if(z>48.62&&z<49.2&&y>2.94){
  }
  float lit=sunshine(world);
  c*=vec3(.631,.696,.748)*(.57+.43*ambient)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
+ // Daylight reaches the outer car lanes through adjacent openings.
+ // Sum both sides of each web so the reflected light falls away
+ // smoothly beside the solid panel on the mezzanine.
+ if(parked==0&&x>7.8&&x<11.1&&y>2.92&&y<7.3&&z<31.){
+   float start=floor(p.z/2.18)*2.18;
+   float center=y>5.37?6.53:4.21;
+   float irradiance=0.;
+   for(int i=-1;i<=2;i++){
+     float station=start+float(i)*2.18;
+     if(!galleryBay(abs(station),center))continue;
+     vec3 gap=vec3(11.815-x,center-y,station-p.z);
+     vec2 planar=vec2(-boat.w,boat.z)*sign(p.x)*gap.x+boat.zw*gap.z;
+     float light=max(0.,dot(normal,normalize(vec3(planar.x,gap.y,planar.y))));
+     float solid=gap.x/pow(1.+dot(gap,gap),1.5);
+     irradiance+=solid*(.31+1.16*light)*(1.-smoothstep(2.18,4.36,abs(gap.z)));
+   }
+   float daylight=irradiance*smoothstep(-.16,.55,y-center+.69);
+   c+=vec3(.83,.94,1.)*(pigment+.035)*daylight;
+   if(material==${surface.clearcoat}){
+     float opening=bayReflection(p,reflect(-view,normal));
+     c+=vec3(.071,.094,.103)*opening;
+   }
+ }
  // Four finite ceiling strips illuminate the entry. The closest
  // strip is reflected in the same place on windshields above.
  if(parked==0&&z>24.&&z<39.&&x<10.&&y>2.9&&y<7.35){

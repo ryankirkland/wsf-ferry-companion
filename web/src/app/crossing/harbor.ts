@@ -446,7 +446,13 @@ export function terminals(add: Add) {
       add(21475.5, 4.45, z + side * 7.79, 1.22, 2.4, 1.1, 0x517273);
       add(21475.5, 5.72, z + side * 7.79, 1.46, 0.18, 1.26, 0xf4ebd4);
       for (let j = 0; j < 4; j++) {
-        const x = 21459.2 + j * 3.7;
+        // Cones stay on the lane margins. Slips two and three have
+        // shorter runs near the hinge and different working gaps.
+        if ((slip === 1 && j === 2) || (slip === 2 && j > 1)) continue;
+        const x =
+          21459.2 +
+          j * 3.7 +
+          0.43 * Math.sin(3.4 * j + side * 1.7 + slip * 2.6);
         add(x, 3.6, z + side * 5.54, 0.37, 0.1, 0.37, 0x272727);
         add(x, 3.96, z + side * 5.54, 0.29, 0.67, 0.29, 0xf46421, 0, 0, 0.87);
         add(

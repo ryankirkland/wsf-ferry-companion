@@ -125,6 +125,18 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
       ctx.translate(128, 512);
       ctx.scale(0.49, 0.82);
       ctx.translate(-128, -512);
+      // Bend outer branches back inside the sprite before adding
+      // leaves. Hard clipping at the atlas border squares off crowns.
+      const limb = (a: number) => {
+        const r = Math.abs(a - 128);
+        return (
+          128 +
+          Math.sign(a - 128) *
+            (r < 140 ? r : 140 + 62 * Math.tanh((r - 140) / 62))
+        );
+      };
+      const tip = (a: number) =>
+        a > 44 ? a : 44 + 76 * Math.tanh((a - 44) / 76);
       function fork(
         x: number,
         y: number,
@@ -134,7 +146,7 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
       ) {
         const u = x + Math.sin(angle) * len,
           v = y - Math.cos(angle) * len;
-        branch(x, y, u, v, level + 1);
+        branch(limb(x), tip(y), limb(u), tip(v), level + 1);
         if (level > 0) {
           for (const sign of [-1, 1])
             fork(
@@ -148,8 +160,8 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
           const light = 87 + rand() * 85 + (0.5 - v / 360) * 62;
           for (let j = 0; j < 8; j++)
             spray(
-              u + rand() * 35 - 18,
-              v + rand() * 56 - 28,
+              limb(u) + rand() * 35 - 18,
+              tip(v) + rand() * 56 - 28,
               12 + rand() * 13,
               light,
             );

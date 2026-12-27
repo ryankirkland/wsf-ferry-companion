@@ -1,3 +1,4 @@
+import { centerDolphin } from "./dolphin";
 import { uphillBlocks } from "./uphill";
 import { serviceRoof } from "./roofscape";
 import { spanFinish } from "./spanFinish";
@@ -334,6 +335,18 @@ void main(){
  // to the high tide stain. Keep the white fascia above them lit.
  if(downtown&&world.x<21600.&&world.y<3.14)
    c*=.44+.56*smoothstep(1.93,3.14,world.y);
+ // The low tops of the two concrete dolphins see open sky, even
+ // though they sit below the neighboring pier's overhang.
+ if(world.y>1.99&&world.y<2.30&&abs(world.z+4528.)<9.2&&
+    (abs(world.x-21399.)<13.2||abs(world.x-21434.)<5.3)){
+   float salt=n(world.xz*.54);
+   float grit=n(world.xz*8.3);
+   vec2 span=world.x<21420.?vec2(13.,9.):vec2(5.,6.);
+   vec2 edge=span-abs(world.xz-vec2(world.x<21420.?21399.:21434.,-4528.));
+   float wet=smoothstep(.97,2.54,min(edge.x,edge.y)+.41*salt);
+   c=pigment*(.64+.31*salt+.17*grit)*(.46+.54*wet);
+   bounce=max(.87,bounce);
+ }
  // Above the waterline the light gelcoat and concrete pontoons
  // pick up sky light. Reserve the wet stain for timber and steel.
  float stain=.52+.48*smoothstep(0.,3.2,world.y);
@@ -725,6 +738,13 @@ export function city(
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
+    if (
+      pier &&
+      ((x === 21399 && z === -4528) || (x === 21434 && z === -4528))
+    ) {
+      centerDolphin(anchored(20700, -4500), x, z, w, d, angle);
+      continue;
+    }
     if (pier && x === 21332 && z === -4979) {
       pier58(district, walls, plantings);
       continue;
