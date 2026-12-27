@@ -84,3 +84,15 @@ test("a deck pan keeps the eye fixed and the waterline orbit clears the hull", (
   const low = camera(track, land, 15, 0, 2, { yaw: Math.PI / 2, tilt: 0 });
   expect(Math.hypot(low.x - ship.x, low.z - ship.z)).toBeGreaterThan(50);
 });
+
+test("rotating down and around at either berth stays above the piers", () => {
+  for (const seconds of [15, 3550]) {
+    for (const yaw of [-3, -2.55, 0, Math.PI / 2, Math.PI]) {
+      for (const tilt of [0, -0.55]) {
+        const low = camera(track, land, seconds, 0, 2, { yaw, tilt });
+        expect(low.height).toBeGreaterThan(40);
+      }
+    }
+  }
+  expect(camera(track, land, 830, 0, 2).height).toBeLessThan(3);
+});

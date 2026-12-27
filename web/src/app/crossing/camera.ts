@@ -95,14 +95,16 @@ export function camera(
     // framing offset so a horizontal drag never moves the ship off screen.
     const range = Math.hypot(ahead, side),
       alt = Math.atan2(height - 8, range);
+    // Lift exterior orbits clear of the ramps and terminal buildings, then
+    // ease down once the full orbit fits in open water.
+    const open = clamp((Math.min(b.s, track.length - b.s) - 165) / 230);
+    const clearance =
+      42 - (view === 2 ? 40 : 10) * open * open * (3 - 2 * open);
+    const radius = Math.hypot(range, height - 8);
     const elevation = Math.min(
       1.16,
-      Math.max(
-        Math.atan2((view === 2 ? 2 : 32) - 8, range),
-        alt + rotation.tilt,
-      ),
+      Math.max(Math.asin((clearance - 8) / radius), alt + rotation.tilt),
     );
-    const radius = Math.hypot(range, height - 8);
     const azimuth = Math.atan2(side, ahead) + rotation.yaw;
     ahead = radius * Math.cos(elevation) * Math.cos(azimuth);
     side = radius * Math.cos(elevation) * Math.sin(azimuth);
