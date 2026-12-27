@@ -1,5 +1,5 @@
 import { jointFloats, solveGait } from "./gait";
-import { apronPose, bowStep, patrolFloats } from "./patrol";
+import { apronFloats, apronPose, bowStep, patrolFloats } from "./patrol";
 import { clouds } from "./clouds";
 import { ripples } from "./ripples";
 import type { Sections } from "./sections";
@@ -63,7 +63,8 @@ export function engine(
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
   let inboard: number | undefined;
-  const patrol = new Float32Array(patrolFloats);
+  const patrol = new Float32Array(apronFloats);
+  const patrolUniforms = patrol.subarray(0, patrolFloats);
   const rand = random(23);
   device.texture(
     0,
@@ -208,7 +209,7 @@ export function engine(
         if (u.hullOffset) gl.uniform2f(u.hullOffset, x - ex, z - ez);
         gl.uniform1f(u.time ?? null, time);
         if (u["joints[0]"]) gl.uniform4fv(u["joints[0]"], joints);
-        if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrol);
+        if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrolUniforms);
         gl.uniform1f(u.speed ?? null, speed);
         gl.uniform1i(u.streets ?? null, 9);
         gl.uniform1i(u.coast ?? null, 1);

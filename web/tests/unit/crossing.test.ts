@@ -1502,6 +1502,51 @@ test("knees stay connected, soles clear the deck and each landing has support", 
   }
 });
 
+test("the leading knee accepts weight, extends and folds for heel recovery", () => {
+  const joints = new Float32Array(jointFloats);
+  for (const start of [13, 36]) {
+    // Follow the second landing through the next swing on either leg.
+    const side = start === 13 ? 1 : -1;
+    const ankle = 8 + side * 4;
+    function sample(elapsed: number) {
+      solveGait(apronPose(start + 1.36 + elapsed, 1), joints);
+      const heading = 3.83159 + joints[3]!;
+      const reach =
+        Math.hypot(
+          joints[0]! +
+            side * 0.094 * 0.986 * Math.cos(heading) -
+            joints[ankle]!,
+          joints[1]! - joints[ankle + 1]!,
+          joints[2]! +
+            side * 0.094 * 0.986 * Math.sin(heading) -
+            joints[ankle + 2]!,
+        ) / 0.986;
+      const knee =
+        (Math.acos((reach ** 2 - shin ** 2 - thigh ** 2) / (2 * shin * thigh)) *
+          180) /
+        Math.PI;
+      const pitch = joints[ankle + 3]!;
+      const toe =
+        joints[ankle + 1]! +
+        0.986 * (0.186 * Math.sin(pitch) - 0.091 * Math.cos(pitch));
+      return { knee, toe };
+    }
+    const strike = sample(1.25),
+      loaded = sample(1.38),
+      stance = sample(1.67),
+      swing = sample(2.04),
+      passing = sample(2.18);
+    expect(strike.knee).toBeLessThan(14);
+    expect(loaded.knee).toBeGreaterThan(strike.knee + 5);
+    expect(loaded.toe).toBeCloseTo(0, 4);
+    expect(stance.knee).toBeLessThan(loaded.knee - 5);
+    expect(swing.knee).toBeGreaterThan(53);
+    expect(swing.knee).toBeLessThan(66);
+    expect(passing.toe).toBeGreaterThan(0.01);
+    expect(passing.toe).toBeLessThan(0.03);
+  }
+});
+
 test("the free arm follows through from shoulder to elbow to wrist in both directions", () => {
   for (const start of [13, 36]) {
     const peak = [-Infinity, -Infinity, -Infinity],
@@ -1526,7 +1571,7 @@ test("the free arm follows through from shoulder to elbow to wrist in both direc
     expect(arc).toBeGreaterThan(22);
     expect(arc).toBeLessThan(32);
     expect(Math.abs(apronPose(start, 1)[23]!)).toBeGreaterThan(0.1);
-    for (const angle of apronPose(start + 8, 1).slice(20))
+    for (const angle of apronPose(start + 8, 1).slice(20, 24))
       expect(angle).toBeCloseTo(0, 6);
   }
 });
@@ -1567,7 +1612,7 @@ test("alternates landings while the stern watch keeps moving through each step",
     for (let beat = 1; beat <= 6; beat++) {
       const t = start + 1.36 + landings[beat - 1]!;
       const pose = apronPose(t, 1);
-      expect(pose.length).toBe(24);
+      expect(pose.length).toBe(27);
       expect(pose[0]! - pose[4]!).toBeCloseTo((beat % 2 ? -1 : 1) * (3.44 / 6));
       expect(pose[16]).toBeCloseTo(
         origin + direction * (beat - 0.5) * (3.44 / 6),

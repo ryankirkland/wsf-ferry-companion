@@ -4,7 +4,9 @@
 const towardCentre = -Math.PI / 2 - 0.69;
 const towardSide = Math.PI / 2 - 0.69;
 const distance = 3.44;
+// Six vec4 uniforms followed by CPU-only pelvis weights.
 export const patrolFloats = 24;
+export const apronFloats = patrolFloats + 3;
 const steps = 6;
 const cadence = 0.6;
 const pivot = 0.34;
@@ -13,6 +15,15 @@ const turnStart = 4 * pivot + (steps + 1) * cadence;
 function ease(t: number) {
   const x = Math.min(1, Math.max(0, t));
   return x * x * (3 - 2 * x);
+}
+
+// Short acceleration and braking intervals around a steady swing.
+// Leave the heel and toe anchored during the two-foot support window.
+function footTravel(t: number) {
+  const ramp = 0.24;
+  if (t < ramp) return (t * t) / (2 * ramp * (1 - ramp));
+  if (t > 1 - ramp) return 1 - (1 - t) ** 2 / (2 * ramp * (1 - ramp));
+  return (t - ramp / 2) / (1 - ramp);
 }
 
 export function patrolPose(time: number, output = new Float32Array(8)) {
@@ -48,22 +59,35 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       // Every other beat is a planted foot. The first and last
       // landings cover half the distance of a full walking stride.
       for (let beat = 0; beat + foot <= steps; beat += 2) {
+        const first = beat + foot === 0;
+        const last = beat + foot === steps;
         const u = t - beat;
-        const swing = Math.max(0, Math.min(1, (u - 0.045) / 0.91));
-        const phase = ease(swing);
+        const swing = Math.max(0, Math.min(1, (u - 0.16) / 0.8));
+        const phase = first
+          ? ease(swing * (0.68 + 0.32 * swing))
+          : footTravel(swing);
         const advance =
           Math.min(steps, beat + 1 + foot) - Math.max(0, beat - 1 + foot);
         travel += (advance * phase) / steps;
-        lift += 0.046 * Math.sin(Math.PI * swing) ** 2;
+        // Clear the deck early, skim lower through mid-swing and
+        // decelerate into heel contact. There is no trailing push
+        // on the first half-step from a standing position.
+        lift +=
+          (first ? 0.022 : 0.039) *
+            ease(swing / 0.24) *
+            (1 - ease((swing - 0.25) / 0.34)) +
+          0.019 *
+            ease((swing - 0.23) / 0.34) *
+            (1 - ease((swing - 0.77) / 0.23));
         // Roll through double support. The rear heel rises before
         // its toe leaves the deck, the front heel lands toes-up.
-        const first = beat + foot === 0;
-        const last = beat + foot === steps;
-        const toe = first ? ease(u / 0.31) : ease((u + 0.24) / 0.5);
-        const heel = last ? ease((1 - u) / 0.16) : ease((1.19 - u) / 0.38);
+        const toe = first ? 0.21 * ease(u / 0.31) : ease((u + 0.19) / 0.5);
+        const heel = last
+          ? 0.24 * ease((1 - u) / 0.16)
+          : ease((1.18 - u) / 0.24);
         roll +=
-          0.28 * ease((u - 0.57) / 0.28) * heel -
-          0.54 * toe * ease((0.61 - u) / 0.36);
+          0.27 * ease((u - 0.676) / 0.21) * heel -
+          0.64 * toe * ease((0.676 - u) / 0.368);
       }
     } else {
       travel = 1;
@@ -118,6 +142,12 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
         );
     output[23] = gaze - output[17]!;
   }
+  if (output.length >= apronFloats) {
+    const active = ease(walk / 0.98) * ease((steps + 1 - walk) / 0.98);
+    output[24] = active;
+    output[25] = Math.sin(Math.PI * (walk + (returning ? 1 : 0) + 0.015));
+    output[26] = Math.cos(Math.PI * (walk - 0.064)) ** 2;
+  }
   return output;
 }
 
@@ -138,7 +168,7 @@ export function bowStep(
 export function apronPose(
   time: number,
   stepTime: number,
-  output = new Float32Array(patrolFloats),
+  output = new Float32Array(apronFloats),
 ) {
   patrolPose(time, output);
   for (let i = 0; i < 2; i++) {
