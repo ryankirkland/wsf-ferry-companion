@@ -67,8 +67,11 @@ ambient "frame on a wall" mode (`/ambient`) that runs unattended for days.
 
 LoadingFerry uses the transparent Olympic profile from the map's WSDOT
 drawing mirror, verified against Chimacum (vessel 74). It shows the name
-independently of the asset so an offline load still has a label. Only the
-wake moves, and it stays still for reduced motion. The same component
+independently of the asset so an offline load still has a label. The hull rises
+and rolls over two scrolling wave layers. Both loader mounts use the
+same animation clock to prevent a jump when the map bundle arrives.
+The name stays still. Reduced motion disables all three animations,
+and the veil pauses them when the map becomes ready. The same component
 covers the dynamic import and map initialization without waiting for a
 roster request. LoadingVeil still owns retry and failure messages.
 

@@ -42,7 +42,16 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes
   // with the veil once the map is up.
-  await expect(page.getByTestId("loading-ferry")).toBeHidden({ timeout: 20_000 });
+  const loader = page.getByTestId("loading-ferry");
+  await expect(loader).toBeHidden({ timeout: 20_000 });
+  const motion = () => loader.evaluate((el) =>
+    el.getAnimations({ subtree: true }).map((animation) => animation.playState),
+  );
+  // The persistent veil must not run animations behind the live map.
+  await expect.poll(motion).toEqual(["paused", "paused", "paused"]);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(motion).toEqual([]);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // The full 21-vessel roster renders as markers.
   await expect(page.locator("[data-vessel]")).toHaveCount(21, { timeout: 15_000 });
