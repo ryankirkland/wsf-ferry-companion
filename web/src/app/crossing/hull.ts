@@ -184,6 +184,13 @@ void main(){
    float abrasion=n(p.xz*3.)*.54+n(p.xz*11.)*.28+.18*grain;
    c*=.78+.34*smoothstep(.29,.68,abrasion);
    c+=vec3(.13,.113,.084)*smoothstep(.56,.77,abrasion)*smoothstep(32.8,33.72,edgeZ);
+   // Foot traffic burnishes the grit in irregular patches near the
+   // toe rail. Moisture lingers in the rougher edge along the curb.
+   float flake=.46*n(p.xz*4.3)+.34*n(p.xz*19.2)+.2*grit;
+   float worn=smoothstep(.47,.56,flake+.21*(abrasion-.5));
+   float path=1.-smoothstep(.28,.93,abs(edgeZ-33.13));
+   c=mix(c,vec3(.63,.607,.54)*(.72+.4*grain),worn*path*.64);
+   c*=1.-.24*smoothstep(33.33,33.74,edgeZ+.17*(grit-.5));
    c*=.48+.52*smoothstep(.088,.215,post);
    c*=.58+.42*smoothstep(.03,.32,33.92-edgeZ);
 
