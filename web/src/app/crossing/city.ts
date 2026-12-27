@@ -1,3 +1,4 @@
+import { waitingRoom } from "./waiting";
 import { pier48 } from "./pier48";
 import { terraces } from "./terraces";
 import { seneca } from "./seneca";
@@ -95,6 +96,7 @@ const fragment =
   common +
   roofProjection +
   canyonLight +
+  waitingRoom +
   `
 centroid in vec3 detail;
 in vec3 world;
@@ -186,8 +188,10 @@ void main(){
  }
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
- bool concourse=detail.z==2.;
+ bool hall=detail.z==5.;
+ bool concourse=detail.z==2.||hall;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
+ if(hall)grid.y=detail.y/facade.y+.5;
  // Brick buildings along the lower waterfront alternate paired bays,
  // broad storefronts and rows of individual punched openings.
  bool shops=downtown&&!curtain&&!concourse&&facade.y>11.&&facade.y<47.;
@@ -298,7 +302,13 @@ void main(){
    c+=sill*vec3(.13,.12,.097);
    if(facade.x<.46&&facade.y<45.)c*=vec3(1.05,.86,.75)*(.89+.16*n(floor(world.xy*vec2(2.,7.))));
  }
- if(concourse){
+ if(hall){
+   glass=hallWindow(world,wall,detail.y,facade.y,mix(vec3(.16,.27,.31),skyTint,reflectedSky),sunlight);
+   // The overhead atlas sees a roof, but daylight also enters the
+   // hall from the ends and the opposite wall.
+   bounce=mix(bounce,1.,pane*.78);
+   c=vec3(.41,.46,.46);
+ }else if(concourse){
    // A second row of mullions and ceiling strips behind the curtain wall.
    float inner=fract(grid.x+ray.z*4.9);
    float opening=smoothstep(.04,.12,inner)*(1.-smoothstep(.87,.97,inner));

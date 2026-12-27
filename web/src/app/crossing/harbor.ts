@@ -24,6 +24,7 @@ export function harbor(
     width: number,
     paint: number,
     taper = 0,
+    style = 0,
   ) {
     add(
       x + c * u - s * v,
@@ -34,7 +35,7 @@ export function harbor(
       width,
       paint,
       a,
-      0,
+      style,
       taper,
     );
   }
@@ -147,7 +148,7 @@ export function harbor(
   }
   if (x === 68 && z === -38) {
     // Covered passenger walkway, fascia, framing and glazed waiting room.
-    place(-w * 0.14, 5.5, 0, w * 0.64, 4.9, 6, 0x425869);
+    place(-w * 0.14, 5.5, 0, w * 0.64, 4.9, 6, 0x425869, 0, 5);
     place(-w * 0.14, 7.92, 0, w * 0.66, 0.47, 7.7, 0xcac6b9);
     place(-w * 0.14, 8.57, 0, w * 0.66, 1.1, 7.7, 0x335765, 0.18);
     for (let i = 0; i < w * 0.64; i += 2.9)
@@ -316,7 +317,7 @@ export function terminals(add: Add) {
       onApron(10 * i, 0, 15.71, 4.85, 3.3, 0.18, 0xbac0bc);
     }
     // Leave an open drive-through under the passenger level.
-    add(x, 11, z, 85, 4, 32, 0xc1bdb1, a, 2);
+    add(x, 11, z, 85, 4, 32, 0xc1bdb1, a, 5);
     add(x, 8.7, z, 87, 0.62, 34, 0x9a9d98, a);
     for (let i = -3; i <= 3; i++)
       for (const side of [-1, 1]) {
@@ -537,7 +538,7 @@ export function terminals(add: Add) {
   }
   // Passenger concourse set behind the three vehicle transfer spans.
   add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
-  add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 2);
+  add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 5);
   add(21508, 14.61, -4498, 39, 0.85, 173, 0x515556);
   add(21508, 15.36, -4498, 38, 0.72, 173, 0x4b5659);
   for (let j = -14; j <= 14; j++) {

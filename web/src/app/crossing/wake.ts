@@ -261,6 +261,13 @@ void main(){
  float top=smoothstep(.29,.79,lipHeight);
  float trough=jetZone*(1.-smoothstep(.055,.28,lipHeight));
  foam=foam*(1.-.51*trough)+top*(.26+.37*tuft+.42*threads);
+ // The thin film opens as adjacent eddies diverge. Concentrate air
+ // at the jagged edge of each opening, moving with the same plume.
+ float rupture=air+.32*(cells-.5)+.19*gradient.x+.14*(micro-.5);
+ float splitFilm=jetZone*smoothstep(.47,.71,rupture);
+ float tornLip=jetZone*(1.-smoothstep(.009,.063,abs(rupture-.51)));
+ foam*=1.-.63*splitFilm;
+ foam+=tornLip*(.26+.59*threads+.47*vein);
  float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
@@ -268,7 +275,7 @@ void main(){
  float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
  alpha*=(1.-.48*pockets)*(1.-.43*fresh*hole);
- alpha=mix(alpha,.89,top*strength);
+ alpha=mix(alpha,.89,top*strength)*(1.-.39*splitFilm);
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
  oxygen+=vec3(.139,.21,.17)*depth*(.65+air)*(1.-.58*core);
