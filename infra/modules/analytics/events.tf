@@ -227,11 +227,11 @@ resource "aws_cloudwatch_metric_alarm" "events_stats_errors" {
 resource "aws_cloudwatch_metric_alarm" "events_collection_silent" {
   alarm_name          = "wsf-prod-analytics-events-collection-silent"
   alarm_description   = <<-EOT
-    No successful public analytics probe for four consecutive ten-minute periods.
-    Check /aws/lambda/wsf-prod-analytics-events-probe for transport or HTTP errors.
-    Missing sender logs suggest a schedule or Lambda failure. For HTTP failures check
-    CloudFront /v1/events, API Gateway and /aws/lambda/wsf-prod-analytics-events.
-    Site analytics may be incomplete. This alarm is independent of visitor volume.
+    Why: four consecutive ten-minute periods with no successful public analytics write probe. Missing checks count as failures. Visitor volume has no effect.
+    Source: scheduled probe -> CloudFront /v1/events -> API Gateway -> collector Lambda -> S3.
+    Feature: site analytics (owner-facing).
+    Severity: LOW - analytics may be incomplete. Rider services are unaffected by collection failures.
+    First stop: /aws/lambda/wsf-prod-analytics-events-probe. For missing runs check the schedule and Lambda. For HTTP failures check CloudFront and /aws/lambda/wsf-prod-analytics-events.
   EOT
   evaluation_periods  = 4
   datapoints_to_alarm = 4
