@@ -10,7 +10,7 @@ Aerial uses a 68 m eye height at a 262 m horizontal distance. A three-quarter si
 
 ## Phone startup and recovery
 
-The export opens with an inline illustration of Kitsap. Preflight on the actual canvas requires WebGL 2, texture dimensions of at least 4096 and gzip decompression. Only then do the renderer import and geography fetches start together. The build snapshots the three files under a content-derived path in `/_next/static/crossing/` for the existing immutable deployment pass. Development uses `/crossing/`.
+The export opens with the shared Chimacum drawing and animated wake while the Kitsap simulation loads. The loader respects reduced motion and unmounts on the first successful frame or illustrated fallback. Retries reuse it without resetting the clock. Preflight on the actual canvas requires WebGL 2, texture dimensions of at least 4096 and gzip decompression. Only then do the renderer import and geography fetches start together. The build snapshots the three files under a content-derived path in `/_next/static/crossing/` for the existing immutable deployment pass. Development uses `/crossing/`.
 
 If preflight fails, a download fails or stalls for 30 seconds, or graphics initialization fails, illustrated playback keeps the same clock, pause, seek and speed controls. Retry 3D leaves the trip intact. Context loss also switches to the illustration and restoration rebuilds automatically. Camera controls return after the first successful draw. A browser killing the tab for memory pressure cannot trigger this recovery.
 
