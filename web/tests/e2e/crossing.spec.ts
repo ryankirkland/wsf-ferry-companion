@@ -1,0 +1,47 @@
+import { test, expect } from "@playwright/test";
+
+test.use({ viewport: { width: 512, height: 360 } });
+
+test("scenic simulation can seek, change view and loop without the live feed", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const fleet: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/data/fleet.json")) fleet.push(r.url());
+  });
+  await page.goto("/crossing/?pause=1&t=830&v=1");
+  const position = page.getByRole("slider");
+  await expect(page.getByText(/Simulation · MV Kitsap/)).toBeVisible();
+  if (
+    !(await page.evaluate(
+      () => !!document.createElement("canvas").getContext("webgl2"),
+    ))
+  ) {
+    await expect(page.getByText(/Could not start/)).toBeVisible();
+    return;
+  }
+  await expect(position).toHaveValue("830", { timeout: 30000 });
+  await expect(page.getByLabel("Camera")).toHaveValue("1");
+  await page.getByLabel("Camera").selectOption("3");
+  await page.getByLabel("Playback speed").selectOption("6");
+  await position.fill("3599.9");
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect
+    .poll(
+      () => position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
+      { timeout: 30000 },
+    )
+    .toBeLessThan(120);
+  await page.mouse.move(10, 10);
+  await page.getByRole("button", { name: "Pause" }).focus();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("button", { name: "Play", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCSS("opacity", "1");
+  expect(fleet).toEqual([]);
+  expect(errors).toEqual([]);
+});

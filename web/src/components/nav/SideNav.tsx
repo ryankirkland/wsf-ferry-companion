@@ -15,6 +15,7 @@ const LINKS = [
   { href: "/stats", label: "On-time record" },
   { href: "/alerts", label: "Ferry Alerts" },
   { href: "/ambient", label: "Ambient mode" },
+  { href: "/crossing", label: "Scenic crossing" },
   { href: "/account", label: "Account" },
 ];
 

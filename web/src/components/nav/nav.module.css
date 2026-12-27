@@ -38,6 +38,7 @@
 }
 
 .drawer {
+  overflow-y: auto;
   position: fixed;
   top: 0;
   bottom: 0;
