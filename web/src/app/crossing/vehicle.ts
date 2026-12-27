@@ -425,3 +425,75 @@ export function panelVan({ plate, rod }: Yard, x: number, z: number) {
   plate(x, 4.14, z - 2.366, 0.34, 0.066, 0.054, dark);
   plate(x, 5.07, z - 2.346, 0.38, 0.067, 0.07, 0x981822);
 }
+
+export function apronQueue(
+  side: number,
+  end: number,
+  place: (draw: (yard: Yard) => void) => void,
+) {
+  const paints = [
+    0xc9cccd,
+    0x405164,
+    0x722f2a,
+    rail,
+    0x21292d,
+    0xada38e,
+    0x6c776e,
+    0xf2eee6,
+  ];
+  for (let j = 0; j < (side === end ? 2 : 3); j++) {
+    const x = side * (3.43 + j * 2.13);
+    const offset = (j + (side < 0 ? 4 : 0) + (end < 0 ? 3 : 0)) % paints.length;
+    const station = end * (35.69 + 0.65 * Math.sin(j * 3.8 + side * end));
+    if (j === 0 && side === -1 && end === -1)
+      place((yard) => panelVan(yard, x, station));
+    else
+      place((yard) => car(yard, x, station, paints[offset]!, offset % 3 === 0));
+    if (j < 2)
+      place((yard) =>
+        car(
+          yard,
+          x,
+          end * (29.85 + 0.38 * Math.sin(j * 3.8 + side * end)),
+          paints[(offset + 3) % 8]!,
+          j === 1,
+        ),
+      );
+  }
+  // The two short center lanes start beyond the casing door.
+  // Keep a cross aisle ahead of the first bumpers and clear
+  // the overlapping mirrors in the neighboring through lanes.
+  place((yard) =>
+    car(
+      yard,
+      side * 1.14,
+      end * (36.42 + 0.18 * side * end),
+      end < 0
+        ? side < 0
+          ? 0x36434a
+          : 0x85888b
+        : side < 0
+          ? 0x9bafb5
+          : 0x4f5546,
+      side === end,
+    ),
+  );
+  // The lanes narrow where the side plating turns toward the apron.
+  for (let j = 0; j < (side === end ? 2 : 3); j++)
+    place((yard) =>
+      car(
+        yard,
+        side * (1.2 + 2.41 * j),
+        end *
+          (42.31 -
+            0.21 * j +
+            0.24 * side +
+            0.25 * Math.sin(j * 2 + side * end)),
+        j === 1 && end === 1 && side < 0
+          ? 0x426474
+          : paints[(j * 3 + (side > 0 ? 4 : 0) + (end < 0 ? 2 : 0)) % 8]!,
+        j === (side * end > 0 ? 1 : 0),
+        j === 0 && side !== end,
+      ),
+    );
+}
