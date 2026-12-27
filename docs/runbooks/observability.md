@@ -36,6 +36,7 @@ redeploy).
 | `wsf-prod-analytics-capacity` | the 1-minute capacity poller |
 | `wsf-prod-notify-delivery` | delivery attempts, caps and SES sends |
 | `wsf-prod-weather-poller` | NWS and AirNow errors, skips and last-good fallback |
+| `wsf-prod-analytics-events-probe` | Public path check every 10 minutes, HTTP status or transport error |
 | `wsf-prod-analytics-events` | site analytics ingestion |
 | `wsf-prod-analytics-events-stats` | nightly site aggregates |
 | `wsf-prod-analytics-events-admin` | authorized dashboard requests |
@@ -49,6 +50,24 @@ in transform logs and WSF/Analytics means route annotation failed.
 Ingest suppresses zero-valued dimension and occasional error counters.
 PollSuccess and EmptyFleet retain explicit zeros for consecutive-period
 alarms. A missing sparse counter alone cannot establish poller health.
+
+**Analytics collection alarm**
+
+`wsf-prod-analytics-events-collection-silent` fires when four consecutive
+10-minute periods have no successful probe. A missing result counts as a
+failure. A successful probe clears the alarm and sends a recovery notice.
+A silent browser tracker will not trigger this check.
+
+1. Check `/aws/lambda/wsf-prod-analytics-events-probe`. Missing runs point
+   to the schedule, invocation permission or function startup. HTTP 502
+   with no collector invocation suggests the CloudFront origin or Host
+   header. Keep the viewer Host out of this origin request.
+2. For a 400, inspect `EventsCollectorError` and S3 write permissions in
+   `/aws/lambda/wsf-prod-analytics-events`. The collector maps internal
+   failures to 400 as well as rejecting invalid payloads.
+3. Verify recovery with a scheduled `EventsProbeSucceeded=1`. A manual
+   POST cannot clear this alarm. If visits seem low while probes succeed,
+   inspect the browser tracker and nightly aggregates separately.
 
 **Tail one live:**
 
@@ -105,7 +124,8 @@ worth knowing:
 | `StatsPublished` / `StatsDataLagDays` | WSF/Analytics | the F4 freshness SLO |
 | `UnmappedSlip` | WSF/Analytics | vocabulary drift, sailings in quarantine |
 | `CapacityTerminalsReporting` | WSF/Analytics | how many terminals report space |
-| `EventsCollected` | WSF/Analytics | beacon events accepted by the collector. Watched by `wsf-prod-analytics-events-collection-silent` (all 24 hourly buckets empty -> alarm): the beacon path is fire-and-forget end to end, so a broken CloudFront hop collects zero events and nothing else says so - which is exactly what happened 2026-08-03 to 2026-08-15 |
+| `EventsProbeSucceeded` | WSF/Analytics | Scheduled HTTPS check. 1 means 204 after S3 write, 0 means failed POST. Missing points can indicate a scheduler or sender failure. |
+| `EventsCollected` | WSF/Analytics | Stored visitor events only. A quiet day is normal. |
 
 ```bash
 aws cloudwatch get-metric-statistics --namespace WSF/Ingest --metric-name PollSuccess \

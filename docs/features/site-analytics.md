@@ -121,3 +121,26 @@ E2E specs that model returning users pre-seed both seen-flags.
 
 Whenever the collected-fields list, the retention/aggregation shape, the consent copy, or the
 admin-gating mechanism changes.
+
+## Checking collection on quiet days
+
+EventBridge Scheduler invokes a separate sender every ten minutes.
+It posts a reserved probe to the same public CloudFront URL as the
+browser. The collector runs pageview validation and overwrites a single
+timestamp at `raw/site_events/_health/latest.json`. Athena projects
+only `dt=YYYY-MM-DD/` partitions, so the check contributes no visitors,
+pageviews, clicks, referrers, geographic data or active days.
+
+Only the sender emits EventsProbeSucceeded. A 204 after storage succeeds
+counts as 1. A redirect, timeout or other response counts as 0. Public
+requests cannot emit the success metric. A direct collector invocation
+would miss the CloudFront routing failure that caused the August outage.
+The check adds one Lambda, schedule, log group and custom metric, and
+about 4,320 requests in a 30-day month. It cannot detect a broken browser
+tracker, a blocked beacon, or a failed nightly aggregation. The nightly
+job retains its own error alarm.
+
+The collection alarm watches the sender's maximum success value in
+each of four consecutive ten-minute periods. Missing checks count as
+failures. Traffic volume has no effect. The first subsequent successful
+check clears the alarm. Both failure and recovery notify operations.

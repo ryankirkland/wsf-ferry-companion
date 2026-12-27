@@ -341,3 +341,11 @@ A route can be wholly inside the water polygon while simplified pier rectangles 
 ### Scenic crossing - check silhouette and framing in portrait
 
 A 1080p landscape test missed a near-overhead aerial composition dominated by water on phones. Keep a repeatable 393 by 650 check at the departure berth and compare the broadside to the class profile. With multisampling, clamp interpolated values before fractional powers near foliage edges. Invalid values there can leave horizontal streaks in the sky.
+
+## Separating analytics health from audience size
+
+Nine silent periods in a month generated 18 notifications despite all
+48 collector invocations writing successfully. Traffic volume cannot
+distinguish a quiet day from a broken ingestion path. Send a known request
+through the edge, measure its acknowledgement at the sender and keep
+the test data outside every visitor partition.

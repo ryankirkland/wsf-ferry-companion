@@ -191,6 +191,11 @@ def lambda_handler(event, context):
             emit(EventsRejected=1)
             return _resp(400, {"error": "body must be a JSON object"})
 
+        # Older versions reject this type, so a rolling deploy cannot count
+        # probes as visits. Exercise the same validation and storage path.
+        probe = body.get("type") == "probe"
+        if probe:
+            body["type"] = "pageview"
         parsed, err = _validate(body)
         if err:
             emit(EventsRejected=1)
@@ -209,13 +214,19 @@ def lambda_handler(event, context):
 
         pacific_date = datetime.now(SOUND_TZ).date().isoformat()
         key = f"raw/site_events/dt={pacific_date}/{context.aws_request_id}.json"
+        if probe:
+            # The projected table reads only dt=YYYY-MM-DD/. Never save a
+            # synthetic identity or user-controlled data in the health marker.
+            key = "raw/site_events/_health/latest.json"
+            doc = {"received_at": doc["received_at"]}
         boto3.client("s3").put_object(
             Bucket=os.environ["RAW_BUCKET"],
             Key=key,
             Body=json.dumps(doc).encode(),
             ContentType="application/json",
         )
-        emit(EventsCollected=1)
+        if not probe:
+            emit(EventsCollected=1)
         return _resp(204)
     except Exception as exc:
         # No upstream retry/DLQ, and this endpoint is public - a client

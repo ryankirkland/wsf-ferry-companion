@@ -263,3 +263,20 @@ def test_client_timestamp_field_is_ignored_server_time_is_authoritative(aws):
     doc = _written_doc(aws)
     received = datetime.fromisoformat(doc["received_at"])
     assert received.year >= 2026
+
+
+def test_health_check_writes_outside_visitor_partitions(aws, capsys):
+    for _ in range(2):
+        response = events.lambda_handler(_event({"type": "probe", "path": "/"}), Ctx())
+        assert response["statusCode"] == 204
+    objects = aws["s3"].list_objects_v2(Bucket="wsf-test-raw", Prefix="raw/site_events/")
+    assert [o["Key"] for o in objects["Contents"]] == ["raw/site_events/_health/latest.json"]
+    marker = aws["s3"].get_object(Bucket="wsf-test-raw", Key=objects["Contents"][0]["Key"])
+    assert set(json.loads(marker["Body"].read())) == {"received_at"}
+    assert capsys.readouterr().out == ""  # Public input cannot emit health or visitor counts.
+
+
+def test_health_check_cannot_acknowledge_storage_failure(aws, monkeypatch):
+    monkeypatch.setenv("RAW_BUCKET", "missing-bucket")
+    resp = events.lambda_handler(_event({"type": "probe", "path": "/"}), Ctx())
+    assert resp["statusCode"] != 204
