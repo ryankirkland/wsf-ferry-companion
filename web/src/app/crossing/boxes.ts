@@ -41,6 +41,7 @@ export function upload(
   gl: WebGL2RenderingContext,
   device: Gpu,
   data: number[],
+  mode: "boxes" | "triangles" = "boxes",
 ) {
   const vao = gl.createVertexArray(),
     buffer = gl.createBuffer();
@@ -57,7 +58,7 @@ export function upload(
       i * 12,
     );
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribDivisor(i, 1);
+    gl.vertexAttribDivisor(i, mode === "boxes" ? 1 : 0);
   }
   gl.bindVertexArray(null);
   device.cleanup.push(() => {
@@ -66,7 +67,9 @@ export function upload(
   });
   return () => {
     gl.bindVertexArray(vao);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, data.length / stride);
+    if (mode === "triangles")
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / stride);
+    else gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, data.length / stride);
     gl.bindVertexArray(null);
   };
 }

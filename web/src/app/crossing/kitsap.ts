@@ -234,7 +234,7 @@ export function kitsap() {
       plate(side * 11.85, 2.46, j * 7.16, 0.16, 0.28, 1.24, dark);
   }
   plate(0, 8.37, 0, 22.9, 1.12, 68, white);
-  plate(0, 9.02, 0, 22.85, 0.21, 67.89, white);
+  plate(0, 9.02, 0, 22.85, 0.21, 68, white);
   for (const side of [-1, 1])
     plate(side * 11.431, 9.02, 0, 0.041, 0.167, 67.89, green);
   plate(0, 9.16, 0, 22.4, 0.09, 67.8, 0x717a7b, m.deck);
@@ -415,7 +415,7 @@ export function kitsap() {
         b = a + 21.22 / 48;
       for (let j = -1; j < 4; j++) {
         const y = j < 0 ? 9.25 : 9.46 + j * 0.26;
-        const setback = j < 0 ? 0.08 : 0.24;
+        const setback = j < 0 ? 0.036 : 0.24;
         rod(
           [a, y, side * (deckEdge(a) - setback)],
           [b, y, side * (deckEdge(b) - setback)],

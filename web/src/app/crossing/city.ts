@@ -1,3 +1,4 @@
+import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
 import { alaskanWay, seattle } from "./seattle";
 import { bremerton, departure } from "./bremerton";
@@ -115,12 +116,15 @@ void main(){
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
+ bool masonry=detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
+ if(masonry){ribbon=false;glassTower=0.;}
+ if(detail.z==3.)glassTower=1.;
  bool curtain=glassTower>.5||ribbon;
  vec2 grid=vec2(detail.x,world.y)/vec2(curtain?1.41:2.36+facade.x*2.1,3.31+facade.x*.51);
  if(curtain)grid.x+=.1*fract(world.y*.23);
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
- bool concourse=detail.z>1.5;
+ bool concourse=detail.z==2.;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
@@ -155,7 +159,7 @@ void main(){
  float mullion=smoothstep(.43-aa.x,.48+aa.x,abs(cell.x-.5));
  float band=smoothstep(.32-aa.y,.48+aa.y,abs(cell.y-.5));
  c*=1.-.24*band-.14*mullion;
- if(facade.y>32.){
+ if(facade.y>32.&&!masonry){
    if(facade.x<.29)pane*=1.-.52*band;
    else if(facade.x<.58)c*=.58+.57*mullion;
    else c*=.59+.61*band;
@@ -166,6 +170,7 @@ void main(){
    vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
    vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
    if(facade.x<.2)film=vec3(.48,.65,.69);
+   if(detail.z==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
    glass=mix(glass,azure,.35+.51*facade.x)*film;
    float bay=fract((grid.x+.1)/5.);
    if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
@@ -203,13 +208,17 @@ export function city(
   gl: WebGL2RenderingContext,
   device: Gpu,
   blocks: [number, number, number, number, number, number, number][],
+  sections: Sections = {},
 ) {
+  const walls: number[] = [];
+  const faces = device.program(sectionVertex, fragment);
+  const roof = device.program(sectionVertex, depthOnly);
   const use = device.program(vertex, fragment);
   const depth = device.program(vertex, depthOnly);
   const district = boxes(),
     { add, anchored, data } = district,
     rand = random(417);
-  for (const [x, z, w, d, h, pier, angle] of blocks) {
+  for (const [id, [x, z, w, d, h, pier, angle]] of blocks.entries()) {
     if (pier && x < 300 && z < 120 && x > 0) {
       harbor(add, x, z, w, d, angle);
       continue;
@@ -261,6 +270,15 @@ export function city(
       ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
       : [0xa4afb3, 0x8f9598, 0xc2b29c, 0x8a7470, 0xb7b9b3];
     const shade = palette[Math.floor(rand() * palette.length)]!;
+    if (x === 22069 && z === -4443) {
+      add(x, 34, z, w, 78, d, 0xddd4bf, angle, 1);
+      add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
+      continue;
+    }
+    if (sections[id]) {
+      extrude(walls, x, z, sections[id], shade);
+      continue;
+    }
     const width = home ? w * 0.81 : w,
       depthSize = home ? d * 0.76 : d;
     add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
@@ -464,16 +482,25 @@ export function city(
   terminals(anchored(340, 270));
   promenade(add);
   const draw = upload(gl, device, data);
+  const drawSections = upload(gl, device, walls, "triangles");
   skyline(gl, device, () => {
-    const u = depth();
-    gl.uniform1i(u.coast ?? null, 1);
-    gl.uniform1i(u.overhead ?? null, 1);
-    draw();
-    gl.uniform1i(u.overhead ?? null, 0);
+    for (const [program, render] of [
+      [depth, draw],
+      [roof, drawSections],
+    ] as const) {
+      const u = program();
+      gl.uniform1i(u.coast ?? null, 1);
+      gl.uniform1i(u.overhead ?? null, 1);
+      render();
+      gl.uniform1i(u.overhead ?? null, 0);
+    }
   });
   return (apply: Apply, shadow = false) => {
-    const u = apply(shadow ? depth : use);
-    gl.uniform1i(u.roofDepth ?? null, 8);
+    gl.uniform1i(apply(shadow ? depth : use).roofDepth ?? null, 8);
     draw();
+    if (walls.length) {
+      gl.uniform1i(apply(shadow ? roof : faces).roofDepth ?? null, 8);
+      drawSections();
+    }
   };
 }

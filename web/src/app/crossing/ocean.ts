@@ -18,6 +18,9 @@ vec3 fog(vec3 c,float d){
  vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
  return mix(haze,c,transmittance);
 }
+float swellHeight(vec2 k){
+ return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+}
 vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
  vec3 a=p-eye;
@@ -107,7 +110,7 @@ void main(){
   float nearWeight=1.-smoothstep(45.,240.,d);
   if(nearWeight>0.){
    vec2 k=hit.xz;
-   float swell=.087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+   float swell=swellHeight(k);
    d+=swell*nearWeight/r.y;
    hit=eye+d*r;
   }

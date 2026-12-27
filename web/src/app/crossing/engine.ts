@@ -1,3 +1,4 @@
+import type { Sections } from "./sections";
 import { spray } from "./spray";
 import { lens } from "./lens";
 import { breaker } from "./breaker";
@@ -27,6 +28,7 @@ export async function geography(signal: AbortSignal) {
       (res) =>
         res.json() as Promise<{
           points: Point[];
+          sections?: Sections;
           blocks: [number, number, number, number, number, number, number][];
         }>,
     ),
@@ -76,7 +78,7 @@ export function engine(
   device.texture(1, 6400, 4800, data.land);
   const ship = ferry(gl, device),
     foam = wake(gl, device, track);
-  const towns = city(gl, device, data.blocks);
+  const towns = city(gl, device, data.blocks, data.sections);
   const terrain = forest(gl, device, data.blocks);
   const mirror = device.texture(2, 800, 450, null);
   const target = gl.createFramebuffer();

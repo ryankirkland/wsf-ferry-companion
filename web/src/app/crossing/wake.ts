@@ -37,7 +37,11 @@ void main(){
  float shear=abs(x)-(3.4+.63*age);
  float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
  float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
- float lift=.09+a.w*(.32*exp(-a.z*.035)+energy*(
+ // Keep the foam film above the same two swells as the ray-traced
+ // water. Sparse distant rows need clearance for unsampled peaks.
+ float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
+ float base=mix(.134,.087+swash*swellHeight(point),energy);
+ float lift=base+a.w*(.32*exp(-a.z*.035)+energy*(
     .06+.83*crest*overturn+1.12*smoothstep(.32,.81,boil)*(.31+.75*overturn)));
 
  wave=vec4(x,a.z,a.w,lift);

@@ -1,3 +1,4 @@
+import { extrude, type Sections } from "@/app/crossing/sections";
 import { departure } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -219,4 +220,33 @@ test("the waterfront street atlas contains two distinct mapped districts", () =>
     expect(paved).toBeGreaterThan(1000);
     expect(paved).toBeLessThan(60000);
   }
+});
+
+test("Seattle roof triangles cover the mapped footprint and walls have finite normals", () => {
+  const mesh: number[] = [];
+  for (const [key, parts] of Object.entries(
+    geography.sections as unknown as Sections,
+  )) {
+    const [x, z] = geography.blocks[Number(key)]!;
+    extrude(mesh, x!, z!, parts, 0x889999);
+    for (const [low, top, , , ring, indices] of parts) {
+      expect(low).toBeGreaterThanOrEqual(0);
+      expect(top).toBeGreaterThan(low);
+      const cross = (i: number, j: number) =>
+        ring[i]![0] * ring[j]![1] - ring[i]![1] * ring[j]![0];
+      let area = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i]!,
+          b = indices[i + 1]!,
+          c = indices[i + 2]!;
+        area += Math.abs(cross(a, b) + cross(b, c) + cross(c, a));
+      }
+      expect(area).toEqual(
+        ring.reduce((sum, _, i) => sum + cross(i, (i + 1) % ring.length), 0),
+      );
+    }
+  }
+  expect(mesh.length).toBeGreaterThan(0);
+  expect(mesh.length % (14 * 3)).toBe(0);
+  expect(mesh.every(Number.isFinite)).toBe(true);
 });

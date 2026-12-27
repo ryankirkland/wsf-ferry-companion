@@ -182,7 +182,11 @@ void main(){
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
  float ao=.83+.17*smoothstep(0.,5.,y);
- if(x<10.6&&y<8.&&z<34.5)ao*=.49+.32*smoothstep(25.,34.5,z);
+ // The mezzanine shadow ends inside the curved header, not on its face.
+ float underDeck=34.+3.32*smoothstep(2.4,9.2,x)-z;
+ float shelter=smoothstep(.09,3.6,underDeck)*(1.-smoothstep(9.98,10.72,x))*
+               (1.-smoothstep(7.37,7.89,y));
+ ao*=1.-shelter*(.26+.25*smoothstep(3.,9.,underDeck));
  if(y>9.16&&y<12.)ao*=.86+.14*smoothstep(0.,1.,12.-y);
  if(y<2.)ao*=.71+.29*smoothstep(-.1,.9,y);
  if(y<2.98&&y>2.81){
