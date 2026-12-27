@@ -243,6 +243,10 @@ export function figure(
         scale * 0.048,
         skinTone,
       );
+    if (down && watch && radio && !speaking) {
+      for (let i = sleeveStart + 9; i < vertices.length; i += 10)
+        vertices[i] = surface.freeArm;
+    }
     if (speaking) {
       for (let i = armStart + 9; i < vertices.length; i += 10)
         vertices[i] = i < wristStart ? surface.handset : surface.radio;

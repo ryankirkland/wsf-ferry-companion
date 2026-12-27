@@ -28,6 +28,7 @@ export const surface = {
   tinted: 22,
   commuter: 23,
   cabGlass: 24,
+  freeArm: 25,
 };
 export function shipyard() {
   const vertices: number[] = [];

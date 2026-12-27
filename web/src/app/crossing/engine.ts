@@ -1,3 +1,4 @@
+import { apronPose } from "./patrol";
 import { clouds } from "./clouds";
 import { ripples } from "./ripples";
 import type { Sections } from "./sections";
@@ -57,6 +58,7 @@ export function engine(
     throw Error("Insufficient WebGL texture size");
   const device = gpu(gl);
   const track = course(data.points);
+  const patrol = new Float32Array(20);
   const rand = random(23);
   device.texture(
     0,
@@ -169,6 +171,7 @@ export function engine(
       lensY: fov,
     };
     waves(time);
+    apronPose(time, speed, patrol);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {
@@ -186,6 +189,7 @@ export function engine(
         gl.uniform2f(u.lens ?? null, (fov * w) / h, fov);
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);
+        if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrol);
         gl.uniform1f(u.speed ?? null, speed);
         gl.uniform1i(u.streets ?? null, 9);
         gl.uniform1i(u.coast ?? null, 1);

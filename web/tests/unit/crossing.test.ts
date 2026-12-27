@@ -1,3 +1,4 @@
+import { apronPose, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
 import { queue } from "@/app/crossing/vehicle";
 import { strand } from "@/app/crossing/stones";
@@ -403,7 +404,7 @@ test("both watchkeepers stand on the apron with a separate radio arm", () => {
       if (kind === surface.leftLeg || kind === surface.rightLeg) {
         const leg = kind - surface.leftLeg;
         soles[leg] = Math.min(soles[leg]!, mesh[i + 1]!);
-        // stationOffset advances both planted feet 29 cm inboard.
+        // Allow for the bow watch stepping 29 cm inboard.
         if (mesh[i + 1]! < 3.03)
           nearestBoot = Math.min(nearestBoot, end * mesh[i + 2]! - 0.29);
         if (mesh[i - (i % 30) + 9] !== kind) throw Error("Split leg triangle");
@@ -426,6 +427,7 @@ test("the whole moving watchkeeper follows the step, including tubular sleeves",
   const yard = shipyard();
   riders(yard);
   const moving = new Set([
+    surface.freeArm,
     surface.leftLeg,
     surface.rightLeg,
     surface.watch,
@@ -1014,4 +1016,61 @@ test("Pier 48 reuses complete queue vehicles within painted parking bays", () =>
     }
   }
   expect(spaces.size).toBeGreaterThan(40);
+});
+
+test("the stern patrol plants a foot through each turn, stride and loop", () => {
+  let before = patrolPose(0);
+  let farthest = 0;
+  for (let frame = 1; frame <= 54 * 60; frame++) {
+    const pose = patrolPose(frame / 60);
+    if (!pose.every(Number.isFinite)) throw Error("Invalid patrol pose");
+    if (Math.min(pose[3]!, pose[7]!) > 0.00001)
+      throw Error("Both boots lifted");
+    for (const j of [0, 4]) {
+      if (
+        pose[j]! < -3.45 ||
+        pose[j]! > 0.001 ||
+        Math.abs(pose[j + 1]!) > 0.001
+      )
+        throw Error("Patrol outside clear corridor");
+      if (
+        Math.abs(pose[j]! - before[j]!) > 0.06 ||
+        Math.abs(pose[j + 2]! - before[j + 2]!) > 0.13
+      )
+        throw Error("Patrol discontinuity");
+      farthest = Math.max(farthest, -pose[j]!);
+    }
+    before = pose;
+  }
+  expect(farthest).toBeCloseTo(3.44);
+  expect(before).toEqual(patrolPose(0));
+});
+
+test("a speed change cannot combine a second step with the stern patrol", () => {
+  for (let frame = 0; frame < 1200; frame++) {
+    const dt = frame / 60;
+    const { speed } = track.at(47.74 + dt);
+    const pose = apronPose(12 + dt, speed);
+    for (const boot of [0, 8]) {
+      if (Math.min(pose[boot + 3]!, pose[boot + 7]!) > 0.0001)
+        throw Error("Both feet off the apron");
+    }
+    if (frame === 184) expect(pose.slice(0, 8)).toEqual(patrolPose(12 + dt));
+  }
+});
+
+test("alternates landings while the stern watch keeps moving through each step", () => {
+  for (const start of [13, 36]) {
+    const direction = start === 13 ? -1 : 1;
+    const origin = direction < 0 ? 0 : -3.44;
+    for (let beat = 1; beat <= 8; beat++) {
+      const t = start + 1.36 + beat * 0.465;
+      const pose = apronPose(t, 5);
+      expect(pose.length).toBe(20);
+      expect(pose[0]! - pose[4]!).toBeCloseTo(beat % 2 ? -0.43 : 0.43);
+      expect(pose[16]).toBeCloseTo(origin + direction * (beat - 0.5) * 0.43);
+      const travel = apronPose(t + 0.01, 5)[16]! - apronPose(t - 0.01, 5)[16]!;
+      expect(direction * travel).toBeGreaterThan(0.018);
+    }
+  }
 });
