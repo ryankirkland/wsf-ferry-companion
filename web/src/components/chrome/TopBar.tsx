@@ -3,6 +3,7 @@
 import type { ModePreference } from "@/hooks/use-mode";
 import { Clock } from "./Clock";
 import { ModeSwitcher } from "./ModeSwitcher";
+import { brand } from "@/components/chrome/Brand";
 import styles from "./chrome.module.css";
 
 export function TopBar({
@@ -14,9 +15,7 @@ export function TopBar({
 }) {
   return (
     <header className={styles.topbar}>
-      <h1 className={`display ${styles.wordmark}`}>
-        Sound <span>Ferries</span>
-      </h1>
+      <h1 className={styles.wordmark}>{brand}</h1>
       <div className={styles.controls}>
         <div className={styles.desktopModes}><ModeSwitcher pref={pref} onChange={onModeChange} /></div>
         <button className={styles.palette} aria-label="Map appearance" popoverTarget="appearance">

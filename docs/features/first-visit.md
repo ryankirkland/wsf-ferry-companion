@@ -14,6 +14,11 @@ Alerts opens Your alerts on every screen size. Signed-out riders can
 choose All alerts to browse and filter public notices without an account.
 The tour links straight to that public list.
 
+The live map heading, More drawer and desktop sidebar share a bow-on
+ferry and a two-line Fraunces wordmark. The name stays readable as text
+and the sidebar logo links home. The decorative SVG uses the active
+palette so the car and deck remain distinct in night mode.
+
 ## Quick tour
 
 The first map visit offers a three-step guide covering schedules, finding

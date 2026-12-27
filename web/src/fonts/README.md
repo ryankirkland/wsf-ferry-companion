@@ -8,3 +8,8 @@ the glyph PBFs under `/assets/fonts`, not this file.
 
 Roboto ships no Arrows block (U+2190-21FF), so a text "→" falls back to a
 system font. Draw arrows as SVG icons rather than adding a fallback face.
+
+`fraunces-brand.ttf` is the Google Fonts Fraunces 600 subset for
+`SoundFerries` (v40, SIL Open Font License 1.1, see Fraunces-OFL.txt).
+Only the stacked logo in Brand.module.css uses it. The subset keeps
+the lettering local without adding another general UI font.

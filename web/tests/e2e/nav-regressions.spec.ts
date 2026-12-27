@@ -19,7 +19,8 @@ test("back-button to map after drawer navigation", async ({ page }) => {
 test("trip page wordmark back to map", async ({ page }) => {
   await page.route("**/data/**", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/trip/seattle-bainbridge-island/");
-  await page.getByRole("link", { name: /Ferry/ }).first().click();
+  await page.getByRole("link", { name: "Sound Ferries", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Sound Ferries", exact: true })).toBeVisible();
   await expect(page.getByTestId("boat-fab")).toBeVisible({ timeout: 5000 });
 });
 

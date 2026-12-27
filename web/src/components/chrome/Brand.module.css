@@ -1,0 +1,27 @@
+@font-face {
+  font-family: "Fraunces Brand";
+  src: url("../../fonts/fraunces-brand.ttf") format("truetype");
+  font-weight: 600;
+  font-display: swap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+  color: #083937;
+  font: 600 1.5rem/1 "Fraunces Brand", Georgia, serif;
+  letter-spacing: -.025em;
+}
+
+.brand svg {
+  width: 2.65em;
+}
+
+:global([data-mode="night"]) .brand {
+  color: var(--ink);
+}
+
+@media (max-width: 1119px) {
+  .brand { font-size: 1.25rem; }
+}
