@@ -1,3 +1,4 @@
+import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
@@ -126,6 +127,21 @@ test("the stern lens faces the departing track and zoom keeps its eye fixed", ()
     expect(tele).toMatchObject({ x: wide.x, z: wide.z, height: wide.height });
     expect(tele.fov).toBeCloseTo(wide.fov / 6);
   }
+});
+
+test("guest slips vary even when their indices advance by nine", () => {
+  const lengths = new Set<number>();
+  for (const j of [2, 3, 4, 6, 7]) {
+    const berth = () => {
+      const yard = boxes();
+      mooring(yard.add, 154 + 8.3 * j, -70, 0, j * 9 + 8);
+      return yard.data;
+    };
+    const hull = berth();
+    expect(hull).toEqual(berth());
+    lengths.add(hull[3]!);
+  }
+  expect(lengths.size).toBeGreaterThan(3);
 });
 
 test("each rescue launch stays with its davits", () => {

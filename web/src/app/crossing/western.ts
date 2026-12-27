@@ -23,8 +23,8 @@ export function waterfrontCourts({ anchored }: District) {
   // Waterfront Place. Group the upper apartments behind a stepped
   // parapet and leave a light well above the commercial base.
   const place = lot(21597, -4718, 1.018);
-  const stone = 0xc9c6b9,
-    glass = 0x415765;
+  const stone = 0xadbdc1,
+    glass = 0x577380;
   place(0, 0, 0.1, 66, 33, 9.2, 0x696968);
   place(0, 0, 15.5, 65.9, 32.8, 21.6, stone, 4);
   for (const side of [-1, 1]) {
@@ -37,9 +37,9 @@ export function waterfrontCourts({ anchored }: District) {
     const u = i * 5.92;
     place(u, 16.55, 2.24, 5.28, 0.55, 4.56, glass, 2);
     place(u, 17.43, 4.62, 5.8, 2.85, 0.25, 0x252c30);
-    place(u, 16.38, 15.45, 4.84, 0.81, 21.35, glass, 3);
+    place(u, 16.38, 15.45, 5.43, 0.81, 21.35, glass, 3);
     const cap = Math.abs(i) > 1 ? 45.35 : 41.99;
-    place(u, 14.85, (cap + 26.35) / 2, 4.49, 1.24, cap - 26.35, glass, 3);
+    place(u, 14.85, (cap + 26.35) / 2, 5.21, 1.24, cap - 26.35, glass, 3);
   }
   for (let i = 0; i < 12; i++) {
     const y = 4.99 + 3.38 * i;
@@ -49,7 +49,7 @@ export function waterfrontCourts({ anchored }: District) {
       y,
       i < 7 ? 66.39 : 63.41,
       1.13,
-      0.62,
+      0.32,
       stone,
     );
     if (i >= 7)
