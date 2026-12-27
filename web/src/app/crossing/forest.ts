@@ -1,9 +1,11 @@
+import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 
 export const relief =
   common +
   `
+uniform sampler2D lots;
 uniform vec2 origin;
 uniform float stepSize;
 uniform float qualityStep;
@@ -32,28 +34,32 @@ void main(){
 const ground =
   common +
   `
+uniform sampler2D lots;
 in vec3 world;
 centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(world.y<0.)discard;
+ if(world.y<0.||(p.x>21430.&&p.x<21565.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
  float rocky=n(p*.45)*.35+n(p*.13)*.4+n(p*2.)*.25;
  vec3 beach=mix(vec3(.135,.149,.135),vec3(.63,.577,.477),rocky);
  vec3 trees=vec3(.082,.151,.116)*(.34+rocky);
- vec3 c=mix(beach,trees,smoothstep(5.,18.,d+rocky*6.));
+ vec3 c=mix(beach,trees,smoothstep(9.,22.,d+rocky*8.-6.*n(p*.046)));
+ float lawn=texture(lots,(p+vec2(4000,12000))/vec2(32768,16384)).r;
+ c=mix(c,vec3(.23,.265,.132)*(.58+rocky),lawn*smoothstep(6.,14.,d));
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
   vec2 path=mat2(.72,.694,-.694,.72)*p;
   float paving=1.-smoothstep(1.5,2.,min(abs(path.x+64.),abs(path.y-5.)));
-  vec3 turf=trees*vec3(1.53,1.22,.82)*(.69+.68*n(p*.083));
+  vec3 turf=trees*vec3(2.16,1.66,1.06)*(.88+.56*n(p*.083)+.24*n(p*4.3));
   c=mix(beach*.64,mix(turf,quay,paving),smoothstep(0.,6.,d+rocky*4.));
  }
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
+ c*=.69+.31*sunshine(world);
  color=vec4(fog(c,length(world-eye)),1.);
 }`;
 const conifer =
@@ -66,17 +72,24 @@ void main(){
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
  float city=max(smoothstep(20400.,21300.,p.x),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
- if(d<9.+seed*9.||dist>4400.||seed<city*.61||density<.13||
+ float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+ vec2 path=mat2(.72,.694,-.694,.72)*p;
+ if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
+ if((p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.71||d<13.+seed*12.||dist>4400.||seed<city*.61||density<.13||
  (stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
  vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
- float h=(7.+seed*23.+density*14.)*(.76+.53*n(p*.006))*smoothstep(6.,28.,d)*(1.-smoothstep(3650.,4400.,dist));
+ float h=(6.+seed*23.+density*14.)*(.76+.53*n(p*.006))*smoothstep(6.,28.,d)*(1.-smoothstep(3650.,4400.,dist));
  bool urban=city>.72;
- if(urban)h*=.37;
- float width=h*(urban?.94:(.185+.23*n(p*.27))) + max(0.,stepSize-9.);
- world=vec3(p.x,elevation(p,d)-3.+h*uv.y,p.y)+right*(uv.x-.5)*width;
- detail=vec3(uv,urban?-seed:seed);
+ bool broad=urban||n(p*.127)+.66*n(p*.013)>1.04;
+ h*=1.-parcel;
+ h*=.59+.51*n(p*.023)+.31*n(p*.0015);
+ if(!urban&&broad)h*=.57;
+ if(urban)h=max(h*.51,8.)*(1.-smoothstep(3650.,4400.,dist));
+ float width=h*(broad?1.36:(.31+.24*n(p*.27))) + max(0.,stepSize-9.);
+ world=vec3(p.x,elevation(p,d)-(urban?.55:2.)+h*uv.y,p.y)+right*(uv.x-.5)*width;
+ detail=vec3(uv,broad?-seed:seed);
  gl_Position=project(world);
 }`;
 const needles =
@@ -84,34 +97,36 @@ const needles =
   `
 in vec3 world;
 centroid in vec3 detail;
+uniform sampler2D foliage;
 out vec4 color;
 void main(){
  float x=detail.x*2.-1.,y=detail.y,seed=abs(detail.z);
  float dist=length(world-eye);
- float b=n(vec2(seed*500.+abs(x)*2.,y*28.+abs(x)*2.));
- float fine=dist<1700.?n(detail.xy*vec2(36.,121.)):0.5;
- float whorl=fract(y*(15.+seed*10.)+abs(x)*.84+b*.4);
- float w=pow(max(0.,1.-y),.57+seed*.8)*(.2+b*.67+fine*.32+.27*whorl);
- if(seed<.19)w*=smoothstep(.1,.34,y)*1.7;
-
- if(detail.z<0.){
-   float crown=length(vec2(x*.78,(y-.68)*2.33));
-   w=crown<.51+.28*b+.19*fine?1.:.031;
- }
- if(abs(x)>w&&abs(x)>.015)discard;
- vec3 pine=mix(vec3(.043,.099,.095),vec3(.178,.246,.156),seed);
- if(detail.z<0.)pine*=vec3(1.22,1.06,.73);
- float shadow=.39+.91*n(world.xz*.003+time*.01);
- float canopy=pow(max(0.,dot(sun.xz,right.xz)*x),2.);
- pine+=vec3(.11,.09,.034)*canopy*y;
- vec3 c=pine*shadow*(.36+1.03*y)*(.35+.58*b+.52*fine+.29*x+.16*whorl);
+ bool broad=detail.z<0.;
+ float variant=floor(fract(seed*37.4)*(broad?3.:5.))+(broad?5.:0.);
+ vec2 uv=vec2((variant+detail.x)/8.,1.-y);
+ vec4 leaf=texture(foliage,uv,-.45);
+ if(leaf.a<.41)discard;
+ float grove=n(world.xz*.009);
+ vec3 pine=mix(vec3(.039,.087,.082),vec3(.164,.201,.124),.52*seed+.48*grove);
+ if(broad)pine=mix(vec3(.105,.156,.082),vec3(.28,.31,.15),grove);
+ float shadow=.44+.88*n(world.xz*.003+time*.01);
+ float light=max(0.,dot(sun.xz,right.xz)*x+.22);
+ vec3 c=pine*shadow*(.45+.87*y)*(.44+1.46*leaf.r);
+ c+=vec3(.19,.155,.081)*light*y*leaf.r;
  color=vec4(fog(c,dist),1.);
 }`;
 
 export type Apply = (
   use: () => Record<string, WebGLUniformLocation>,
 ) => Record<string, WebGLUniformLocation>;
-export function forest(gl: WebGL2RenderingContext, device: Gpu) {
+export function forest(
+  gl: WebGL2RenderingContext,
+  device: Gpu,
+  blocks: number[][],
+) {
+  clearings(device, blocks);
+  canopy(gl, device);
   const land = device.program(bank, ground),
     trees = device.program(conifer, needles);
   // Primitive restart joins strips without diagonal seams.
@@ -132,6 +147,7 @@ export function forest(gl: WebGL2RenderingContext, device: Gpu) {
     light = grid(64);
   return (apply: Apply, x: number, z: number, reduced: boolean) => {
     const u = apply(land);
+    gl.uniform1i(u.lots ?? null, 6);
     const scale = reduced ? 4 : 1;
     const mesh = reduced ? light : full;
     gl.uniform1f(u.qualityStep ?? null, scale);
@@ -147,6 +163,8 @@ export function forest(gl: WebGL2RenderingContext, device: Gpu) {
       gl.drawElements(gl.TRIANGLE_STRIP, mesh.count, gl.UNSIGNED_INT, 0);
     }
     const v = apply(trees);
+    gl.uniform1i(v.lots ?? null, 6);
+    gl.uniform1i(v.foliage ?? null, 5);
     gl.uniform1f(v.qualityStep ?? null, scale);
     for (const [spacing, width] of [
       [8, 380],

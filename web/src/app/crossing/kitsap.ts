@@ -1,3 +1,4 @@
+import { car } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
 const white = 0xf7f5ed,
   green = 0x006141,
@@ -78,61 +79,6 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
     }
   }
 }
-function car(
-  { plate, rod }: Yard,
-  x: number,
-  z: number,
-  body: number,
-  suv: boolean,
-) {
-  const end = Math.sign(z);
-  const y = suv ? 3.71 : 3.62;
-  plate(x, y, z, 1.81, 0.7, 4.67, body, 0, 1.78, 4.48);
-  plate(
-    x,
-    y + 0.63,
-    z,
-    1.69,
-    0.65,
-    suv ? 3.59 : 3.24,
-    glass,
-    m.glass,
-    1.45,
-    suv ? 2.9 : 2.06,
-    -end * 0.21,
-  );
-  plate(x, y + 0.99, z - 0.21 * end, 1.52, 0.105, suv ? 2.97 : 2.16, body);
-  for (const side of [-1, 1]) {
-    for (const j of [-1, 1]) {
-      rod(
-        [x + side * 0.69, 3.27, z + j * 1.41],
-        [x + side * 0.94, 3.27, z + j * 1.41],
-        0.345,
-        black,
-        12,
-      );
-      rod(
-        [x + side * 0.94, 3.27, z + j * 1.41],
-        [x + side * 0.951, 3.27, z + j * 1.41],
-        0.189,
-        0xa9acaa,
-        10,
-      );
-    }
-    plate(
-      x + side * 0.61,
-      y + 0.06,
-      z + 2.32 * end,
-      0.46,
-      0.17,
-      0.082,
-      end > 0 ? white : 0xd63521,
-    );
-    plate(x + side * 0.79, y + 0.62, z, 0.115, 0.71, 0.112, body);
-  }
-  plate(x, y - 0.21, z + 2.33 * end, 1.79, 0.13, 0.08, dark);
-  plate(x, y + 0.029, z + 2.34 * end, 0.48, 0.22, 0.052, rail);
-}
 export function kitsap() {
   const yard = shipyard(),
     { plate, rod, loft, vertices } = yard;
@@ -149,7 +95,7 @@ export function kitsap() {
     [50, 7.2],
   ] as const;
   loft(
-    stations.map(([z, w]) => [z, w, -1.3, 1.97]),
+    stations.map(([z, w]) => [z * 0.957, w * 0.974, -1.3, 1.97]),
     dark,
     0.84,
   );
@@ -161,10 +107,103 @@ export function kitsap() {
     stations.map(([z, w]) => [z, w, 2.77, 2.92]),
     0x707575,
   );
-  plate(0, 5.36, 0, 4.6, 4.93, 56, dark);
+  loft(
+    stations.map(([z, w]) => [z, w, 1.84, 1.98]),
+    0x414846,
+    0.18,
+  );
+  for (const sign of [-1, 1]) {
+    plate(0, 2.74, sign * 50, 14.5, 0.22, 0.42, 0x84775d);
+    for (let j = -4; j <= 4; j++)
+      plate(j * 1.48, 1.72, sign * 48.6, 0.21, 0.46, 2.5, 0x30393a);
+    // Rescue launch and davit on the outboard promenade.
+    const x = sign * 9.82,
+      z = sign * 29.7;
+    loft(
+      [
+        [-2.65, 0.24],
+        [-1.84, 0.77],
+        [1.49, 0.77],
+        [2.58, 0.13],
+      ].map(([u, w]) => [z + u!, w!, 9.87, 10.54]),
+      orange,
+      0.105,
+      x,
+    );
+    plate(x, 10.56, z, 1.07, 0.11, 3.88, 0x49463c);
+    for (const j of [-1, 1])
+      rod(
+        [x - sign * 0.67, 9.19, z + j * 1.56],
+        [x, 11.2, z + j * 1.48],
+        0.079,
+        rail,
+      );
+  }
+  plate(0, 5.36, 0, 4.6, 4.93, 56, 0x657175);
+  for (const end of [-1, 1]) {
+    for (let j = -2; j <= 2; j++) {
+      plate(j * 1.87, 5.32, end * 28.12, 0.11, 4.81, 0.22, rail);
+      plate(j * 1.87, 6.04, end * 28.18, 1.5, 1.42, 0.17, 0x31424a);
+    }
+    for (let j = -4; j <= 4; j++) {
+      plate(j * 2.29, 7.62, end * 30, 0.14, 0.41, 8.35, 0x878d87);
+      if (j % 2) plate(j * 2.29, 7.4, end * 32, 0.17, 0.07, 2.3, 0xffefc2);
+    }
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 6; j++) {
+        const z = end * (30 + j * 1.78);
+        plate(side * 10.93, 5.26, z, 0.23, 4.76, 0.15, rail);
+        plate(side * 10.84, 3.36, z, 0.19, 0.88, 0.21, 0xdd9e32);
+      }
+      rod(
+        [side * 10.71, 4.14, end * 30],
+        [side * 10.71, 4.14, end * 40],
+        0.058,
+        green,
+      );
+      plate(side * 7.38, 6.62, end * 31.12, 1.95, 2.21, 0.16, 0x77827e);
+      plate(side * 7.38, 6.74, end * 31.24, 1.34, 0.85, 0.09, glass, m.glass);
+    }
+  }
   for (const side of [-1, 1]) {
     plate(side * 8.81, 5.34, 0, 5.03, 0.27, 62, 0x4c5453);
     plate(side * 6.16, 6.59, 0, 0.22, 2.54, 61, 0x364248);
+    for (const level of [2.92, 5.49]) {
+      for (let i = -5; i <= 5; i++) {
+        const at = i * 5.39 + (level > 4 ? 0.65 : 0);
+        const paint = [0x8a9ca5, 0xe8e3d6, 0x534b47, 0x884a3a, 0x384658][
+          (i + 7 + (level > 4 ? 2 : 0)) % 5
+        ]!;
+        plate(
+          side * 9.67,
+          level + 0.58,
+          at,
+          1.83,
+          0.73,
+          4.56,
+          paint,
+          0,
+          1.76,
+          4.28,
+        );
+        plate(
+          side * 9.67,
+          level + 1.22,
+          at,
+          1.69,
+          0.56,
+          3.31,
+          glass,
+          m.glass,
+          1.42,
+          2.45,
+          -0.19,
+        );
+        plate(side * 9.67, level + 1.53, at - 0.19, 1.47, 0.09, 2.55, paint);
+        plate(side * 10.46, level + 1.21, at, 0.11, 0.61, 0.14, dark);
+        plate(side * 11.22, level + 0.78, at, 0.082, 0.068, 5.42, rail);
+      }
+    }
     for (let j = -6; j <= 6; j++)
       plate(side * 8.82, 5.11, 4.66 * j, 5, 0.19, 0.21, rail);
     for (let j = -4; j <= 4; j++)
@@ -274,7 +313,7 @@ export function kitsap() {
       );
     rod([side * 10.2, 13.45, -28], [side * 10.2, 13.45, 28], 0.054, rail);
     for (let j = -3; j <= 3; j++)
-      rod([j * 2, 1, side * 50], [j * 2, 2.82, side * 50], 0.38, black);
+      rod([j * 2, 1.89, side * 50], [j * 2, 2.82, side * 50], 0.21, black);
     for (let j = -5; j <= 5; j++)
       plate(j * 1.73, 10.81, side * 27.54, 1.5, 1.37, 0.1, glass, m.glass);
     for (let j = -6; j <= 6; j++)
@@ -315,14 +354,79 @@ export function kitsap() {
           rail,
           10,
         );
+      const paints = [
+        0xc9cccd,
+        0x405164,
+        0x722f2a,
+        rail,
+        0x21292d,
+        0xada38e,
+        0x6c776e,
+        0xf2eee6,
+      ];
       for (let j = 0; j < 4; j++) {
-        const x = side * (3.62 + j * 2.07);
+        const x = side * (3.43 + j * 2.21);
+        const offset = j + (side < 0 ? 4 : 0);
         car(
           yard,
           x,
-          end * (35.8 + (j % 2) * 1.54),
-          [0xc9cccd, 0x43576b, 0x99352b, rail][j]!,
-          j % 2 === 0,
+          end * (35.7 + (j % 2) * 1.38 - j * 0.42 + side * 0.32),
+          paints[offset]!,
+          offset % 3 === 0,
+        );
+        if (j < 2)
+          car(
+            yard,
+            x,
+            end * (30.2 + (j % 2) * 1.38 + side * 0.32),
+            paints[(offset + 3) % 8]!,
+            j === 1,
+          );
+      }
+      // The lanes narrow where the side plating turns toward the apron.
+      for (let j = 0; j < 3; j++)
+        car(
+          yard,
+          side * (1.2 + 2.41 * j),
+          end * (42.42 - 0.29 * j + 0.23 * side),
+          paints[(j * 3 + (side > 0 ? 4 : 0)) % 8]!,
+          j === 1,
+        );
+      for (let j = 0; j < 4; j++) {
+        plate(
+          side * 5.9,
+          13.99,
+          end * (18.7 + j * 0.89),
+          2.61,
+          0.15,
+          0.51,
+          0x657273,
+        );
+        plate(
+          side * 5.9,
+          14.1,
+          end * (18.7 + j * 0.89),
+          2.72,
+          0.07,
+          0.61,
+          rail,
+        );
+      }
+      for (let j = 0; j < 3; j++) {
+        const t = (j * Math.PI) / 6;
+        rod(
+          [
+            side * (9.78 + 1.25 * Math.sin(t)),
+            6.64 + 1.25 * Math.cos(t),
+            end * 34,
+          ],
+          [
+            side * (9.78 + 1.25 * Math.sin(t + 0.524)),
+            6.64 + 1.25 * Math.cos(t + 0.524),
+            end * 34,
+          ],
+          0.143,
+          rail,
         );
       }
     }

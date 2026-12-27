@@ -28,6 +28,16 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   const camera = page.getByLabel("Camera");
   await camera.selectOption("-1");
   const canvas = page.locator("canvas");
+  // Cross the quality threshold while paused. A failed framebuffer copy
+  // can leave a black image even as the playback clock advances.
+  await page.setViewportSize({ width: 640, height: 360 });
+  await expect(canvas).toHaveAttribute("width", "640", { timeout: 30000 });
+  expect(
+    await canvas.evaluate((el) =>
+      (el as HTMLCanvasElement).getContext("webgl2")?.getError(),
+    ),
+  ).toBe(0);
+  await page.setViewportSize({ width: 512, height: 360 });
   await canvas.focus();
   await page.keyboard.press("ArrowRight");
   // Manual motion holds the current director shot, even while paused.

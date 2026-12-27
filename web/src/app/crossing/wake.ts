@@ -34,8 +34,10 @@ void main(){
  float churn=exp(-abs(x-12.)/2.8)*(1.-smoothstep(88.,142.,d));
  float fade=exp(-d*.0038)*smoothstep(0.,6.,d)*(1.-smoothstep(600.,780.,d));
  float seam=exp(-abs(x-5.-.062*d)/(2.3+d*.013));
- float foam=(crest*1.02+kelvin+prop*1.15+seam*smoothstep(96.,108.,d)*.84+churn)*fade*wave.z;
- color=vec4(mix(vec3(.28,.57,.58),vec3(.99,1.,1.),smoothstep(.17,.72,turb)),min(.95,foam*(.24+smoothstep(.32,.74,turb))));
+ float foam=(crest*.87+kelvin+prop*1.35+seam*smoothstep(96.,108.,d)*.84+churn)*fade*wave.z;
+ float wash=smoothstep(90.,116.,d)*(1.-smoothstep(9.+d*.035,14.+d*.065,x))*fade*wave.z;
+ foam+=wash*.34;
+ color=vec4(mix(vec3(.19,.48,.49),vec3(.99,1.,1.),smoothstep(.17,.72,turb)),min(.95,foam*(.33+smoothstep(.24,.76,turb))));
 }`;
 export function wake(
   gl: WebGL2RenderingContext,

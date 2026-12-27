@@ -64,12 +64,12 @@ export function shipyard() {
     quad(lower[3]!, lower[2]!, lower[1]!, lower[0]!, color, kind);
     quad(upper[0]!, upper[1]!, upper[2]!, upper[3]!, color, kind);
   }
-  function loft(stations: Section[], paint: number, flare = 0) {
+  function loft(stations: Section[], paint: number, flare = 0, x = 0) {
     const section = ([z, w, b, t]: Section): V[] => [
-      [-w + flare, b, z],
-      [w - flare, b, z],
-      [w, t, z],
-      [-w, t, z],
+      [x - w + flare, b, z],
+      [x + w - flare, b, z],
+      [x + w, t, z],
+      [x - w, t, z],
     ];
     const rings = stations.map(section);
     for (let i = 1; i < rings.length; i++)

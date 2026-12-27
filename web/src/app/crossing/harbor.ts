@@ -38,6 +38,18 @@ export function harbor(
   }
   const timber = 0x554942,
     white = 0xf1eee1;
+  if (w < 10 && d > 2) {
+    for (const i of [-1, 1])
+      for (const j of [-1, 1]) {
+        place(i * w * 0.31, 1.9, j * d * 0.31, 0.86, 6, 0.86, 0x342f2b);
+        place(i * w * 0.31, 4.96, j * d * 0.31, 0.93, 0.19, 0.93, white);
+      }
+    place(0, 3.38, 0, w * 0.85, 0.62, d * 0.85, timber);
+    for (const i of [-1, 1])
+      place(0, 1.64, i * d * 0.42, w * 0.7, 4.2, 0.45, 0x20262a);
+    place(0, 4.21, 0, 1.25, 1.1, 1.25, 0xb9822c);
+    return;
+  }
   if (d <= 1 || w < 10) {
     place(0, 0.53, 0, w, 0.56, Math.max(1.25, d), 0x9b8d79);
     for (let i = 1; i < w; i += 11)
@@ -120,4 +132,120 @@ export function promenade(add: Add) {
       place(j + 2, 4, 3.9, 2.6, 0.61, 0.64, 0x69462f);
     }
   }
+}
+
+export function terminals(add: Add) {
+  // Terminal sheds, aprons, transfer spans and timber dolphins.
+  for (const [x, z, a] of [
+    [21531, -4466, 0],
+    [-49, -26, 0.8],
+  ] as const) {
+    add(x, 2, z, 120, 2, 112, 0x736e67, a);
+    if (x > 0) continue;
+    add(x, 8, z, 85, 10, 32, 0xc1bdb1, a, 1);
+    add(x, 14, z, 92, 2, 39, 0x42616a, a);
+  }
+  // Pile-supported marshalling apron and holding lanes.
+  add(21541, 2, -4498, 108, 2.96, 176, 0x686867);
+  add(21589, 3.93, -4498, 1.21, 1.14, 175, 0xb3ac9a);
+  for (let i = 0; i < 33; i++) {
+    const z = -4582 + i * 5.2;
+    if (![-4450, -4506, -4547].some((station) => Math.abs(z - station) < 9))
+      add(21486, 1.28, z, 1.58, 4.35, 1.36, 0x393734);
+    if ([-4450, -4506, -4547].some((station) => Math.abs(z - station) < 11))
+      continue;
+    add(21540, 3.51, z, 91, 0.035, 0.13, 0xe4cf8e);
+  }
+  // A cross street, perimeter fence and exit booths beyond the lanes.
+  add(21579, 3.52, -4498, 17, 0.12, 171, 0x595f5f);
+  for (let j = 0; j < 38; j++) {
+    const z = -4582 + j * 4.52;
+    add(21589, 5.04, z, 0.16, 3.35, 0.16, 0x464c4c);
+    if (j % 2) add(21579, 3.61, z, 0.15, 0.03, 3.64, 0xe3d7aa);
+  }
+  for (const h of [4.75, 5.7, 6.51])
+    add(21589, h, -4498, 0.14, 0.12, 174, 0x727879);
+  for (const z of [-4450, -4506, -4547]) {
+    for (const sign of [-1, 1]) {
+      add(21563, 4.45, z + sign * 6, 6.2, 2.1, 2.26, 0xb9b5a3);
+      add(21563, 6.13, z + sign * 6, 5.9, 1.32, 2.19, 0x41565f);
+      add(21563, 7.29, z + sign * 6, 0.38, 2.84, 0.38, 0xe3dbbf);
+    }
+    add(21563, 8.38, z, 9, 0.88, 18, 0x536969);
+    add(21558, 7.99, z, 0.51, 0.81, 18, 0xc7c4b8);
+  }
+  for (const z of [-4480, -4433, -4518, -4561]) {
+    for (let j = 0; j < 5; j++) add(21441 + j * 8, 4, z, 2, 10, 2, 0x555046);
+    for (let i = 0; i < 16; i++) {
+      const x = 21441 + i * 2.09;
+      add(x, 5, z, 1.02, 8.6, 1.45, 0x3a3432);
+      add(x, 9.39, z, 1.07, 0.21, 1.48, 0xe3dac3);
+      add(x, 9.98, z, 0.09, 1.48, 0.09, 0x90958e);
+    }
+    for (const h of [2.5, 6.2, 9.65, 10.6])
+      add(21457, h, z, 35.5, 0.13, 1.62, 0x9d9181);
+    add(21457, 8, z, 36, 0.8, 2.3, 0xe4b458);
+  }
+  for (const z of [-4450, -4506, -4547]) {
+    add(21514, 3, z, 114, 1.1, 15, 0x63696a);
+    for (let lane = -2; lane <= 2; lane++)
+      for (let j = 0; j < 14; j++)
+        add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);
+    for (const edge of [-1, 1]) {
+      add(21516, 4.02, z + edge * 7.24, 108, 0.92, 0.47, 0x999890);
+      add(21473, 9.6, z + edge * 6.83, 1.4, 2.2, 0.66, 0x272d30);
+      add(21472.23, 10.14, z + edge * 6.83, 0.16, 0.48, 0.44, 0xf3431c);
+    }
+    for (const sign of [-1, 1]) {
+      add(21472, 8.5, z + sign * 8.3, 2.4, 15, 1.9, 0x809d9b);
+      add(21476.5, 3.82, z + sign * 7.29, 39, 0.64, 0.42, 0xf3ba56);
+      for (let j = 0; j < 6; j++)
+        add(21473, 3.6 + j * 2, z + sign * 8.3, 0.7, 0.17, 2.4, 0xc6cccd);
+    }
+    for (const sign of [-1, 1]) {
+      add(
+        21470.72,
+        12.98,
+        z + sign * 6.18,
+        0.42,
+        0.48,
+        5.4,
+        0xc3c8bb,
+        sign * -0.74,
+        -1,
+      );
+      for (const offset of [-0.71, 0.71])
+        add(21470.76, 9, z + sign * 8.3 + offset, 0.26, 14, 0.17, 0xc7c9b9);
+      for (let i = 0; i < 16; i++)
+        add(
+          21470.63,
+          4.5 + i * 0.67,
+          z + sign * 8.3,
+          0.11,
+          0.09,
+          1.34,
+          0x969c92,
+        );
+      add(21471, 17, z + sign * 8, 0.54, 1.41, 0.56, 0x343638);
+      add(21471, 17.92, z + sign * 8, 0.37, 0.41, 0.38, 0xff6d32);
+    }
+    add(21472, 15, z, 2, 1.9, 19, 0x85a9a9);
+    add(21472, 16.4, z, 3, 0.35, 22, 0x425f64);
+  }
+  // Passenger concourse set behind the three vehicle transfer spans.
+  add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
+  add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 1);
+  add(21508, 14.61, -4498, 39, 0.85, 173, 0xebe9dc);
+  add(21508, 15.36, -4498, 38, 0.72, 173, 0x4b5659);
+  for (let j = -14; j <= 14; j++) {
+    const z = -4498 + j * 5.77;
+    if (![-4450, -4506, -4547].some((station) => Math.abs(z - station) < 8.5)) {
+      add(21490, 4.43, z, 1.33, 10, 1.26, 0x373837);
+      add(21490, 5.5, z, 1.39, 0.65, 1.33, 0xe3dcd2);
+    }
+    add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);
+    add(21491, 12.94, z, 1.1, 1.31, 5.75, 0xb5884a);
+  }
+  for (const h of [9.4, 10.8, 13.9])
+    add(21489, h, -4498, 0.41, 0.35, 169, 0xf1ecda);
 }

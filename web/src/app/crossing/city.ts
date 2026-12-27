@@ -1,4 +1,4 @@
-import { harbor, promenade } from "./harbor";
+import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
 import { relief, type Apply } from "./forest";
 import { boxes, upload } from "./boxes";
@@ -14,6 +14,7 @@ layout(location=2) in vec3 paint;
 layout(location=3) in vec3 shape;
 out vec3 pigment;
 flat out vec3 facade;
+flat out vec2 wall;
 const int order[6]=int[6](0,1,2,2,1,3);
 void main(){
  int face=gl_VertexID/6;
@@ -23,15 +24,18 @@ void main(){
  if(face>=4)corner=corner.zxy;
  else if(face>=2)corner=corner.yzx;
  vec3 p=corner*.5*size;
- p.xz*=1.-shape.z*max(0.,corner.y);
+ if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
+ else p.xz*=1.-shape.z*max(0.,corner.y);
  detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
  if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
  else p.xz=mat2(c,s,-s,c)*p.xz;
  float y=max(0.,elevation(center.xz,shore(center.xz)));
+ if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  world=p+center+vec3(0.,y,0.);
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
+ wall=vec2(facing,slope);
  float light=max(0.,dot(sun.xz,vec2(facing,slope)));
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
@@ -45,6 +49,7 @@ centroid in vec3 detail;
 in vec3 world;
 in vec3 pigment;
 flat in vec3 facade;
+flat in vec2 wall;
 out vec4 color;
 void main(){
  vec3 c=pigment;
@@ -61,11 +66,27 @@ void main(){
  float pane=panes.x*panes.y;
  float variation=n(floor(grid)+facade.x*87.);
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
- float reflection=smoothstep(12.,124.,world.y)*(.42+.58*facade.x);
- vec3 glass=mix(vec3(.053,.092,.11),vec3(.5,.64,.715),reflection);
- glass+=vec3(.18,.169,.134)*variation+.077*floorLight;
- glass+=vec3(.57,.4,.19)*smoothstep(.92,1.,variation);
- float far=smoothstep(670.,2150.,length(world-eye));
+ vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
+ float exposure=smoothstep(.01,.27,ray.y+.07*facade.x);
+ vec2 cloudPoint=ray.xz*3./(.18+abs(ray.y))+time*.006;
+ float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
+ float horizon=.043+.12*n(floor(ray.xz*23.));
+ float reflectedSky=smoothstep(horizon-.015,horizon+.015,ray.y);
+ vec3 skyTint=mix(vec3(.35,.492,.59),mist,cloud);
+ vec3 glass=mix(vec3(.045,.085,.113),skyTint,(.17+.53*reflectedSky)*(.47+.53*exposure));
+ glass+=vec3(.09,.084,.067)*variation+.065*floorLight;
+ glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
+ float blinds=smoothstep(.56,.71,variation)*smoothstep(.32,.6,cell.y);
+ glass=mix(glass,vec3(.61,.57,.49),blinds*.37);
+ float mullion=smoothstep(.43-aa.x,.48+aa.x,abs(cell.x-.5));
+ float band=smoothstep(.32-aa.y,.48+aa.y,abs(cell.y-.5));
+ c*=1.-.24*band-.14*mullion;
+ if(facade.y>32.){
+   if(facade.x<.29)pane*=1.-.52*band;
+   else if(facade.x<.58)c*=.58+.57*mullion;
+   else c*=.59+.61*band;
+ }
+  float far=smoothstep(670.,2150.,length(world-eye));
  c=mix(c,glass,mix(pane,.46+.27*glassTower,far));
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.15,.105,.04)*facade.z;
@@ -106,27 +127,87 @@ export function city(
         }
       continue;
     }
+    if (x > 21480 && x < 21565 && z > -4585 && z < -4400) continue;
     if (x === 20746 && z === -6505) continue;
     const home = x > 800 && x < 12500;
     const height =
-      h || (home ? 5 + rand() * 3 : 6 + rand() * Math.min(27, w * 0.55));
+      h || (home ? 4 + rand() * 5.8 : 6 + rand() * Math.min(27, w * 0.55));
     const palette = home
-      ? [0xe5dacc, 0xbab3a7, 0x9a9386]
+      ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
       : [0xa4afb3, 0x8f9598, 0xc2b29c, 0x8a7470, 0xb7b9b3];
     const shade = palette[Math.floor(rand() * palette.length)]!;
-    add(x, height * 0.5 - 2, z, w, height + 4, d, shade, angle, 1);
+    const width = home ? w * 0.81 : w,
+      depthSize = home ? d * 0.76 : d;
+    add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
     add(
       x,
-      height + 0.6,
+      home ? height + 1.55 + 0.735 * Math.sin(x) : height + 0.6,
       z,
-      w + 1,
-      home ? 3 : 1.2,
-      d + 1,
-      home ? 0x524c45 : 0x686f72,
+      width + 1,
+      home ? 3.5 + 1.47 * Math.sin(x) : 1.2,
+      depthSize + 1,
+      home
+        ? [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!
+        : 0x686f72,
       angle,
       0,
-      home ? 0.83 : 0,
+      home ? (x % 3 ? -0.99 : 0.78) : 0,
     );
+    if (home) {
+      const tx = x + Math.cos(angle) * w * 0.27,
+        tz = z + Math.sin(angle) * w * 0.27;
+      add(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
+      add(
+        x,
+        height - 0.38,
+        z,
+        width + 0.85,
+        0.32,
+        depthSize + 0.85,
+        0xece7de,
+        angle,
+      );
+    } else if (w > 8 && d > 8) {
+      add(x, height + 1.38, z, w * 0.46, 1.4, d * 0.4, 0x777871, angle);
+      for (const sign of [-1, 1]) {
+        add(
+          x - Math.sin(angle) * d * 0.47 * sign,
+          height + 1.27,
+          z + Math.cos(angle) * d * 0.47 * sign,
+          w,
+          0.76,
+          0.4,
+          shade,
+          angle,
+        );
+      }
+    }
+    if (home) {
+      const shift = width * 0.21;
+      add(
+        x + shift * Math.cos(angle),
+        height * 0.49,
+        z + shift * Math.sin(angle),
+        width * 0.32,
+        height + 1,
+        depthSize * 1.19,
+        shade,
+        angle,
+        1,
+      );
+      add(
+        x + shift * Math.cos(angle),
+        height + 1.56,
+        z + shift * Math.sin(angle),
+        depthSize * 1.23,
+        3.4,
+        width * 0.36,
+        0x484745,
+        angle + Math.PI / 2,
+        0,
+        -0.99,
+      );
+    }
     if (height > 48) {
       for (let j = 1; j * 14 < height; j++)
         add(x, j * 14, z, w + 0.7, 0.52, d + 0.7, 0x586168, angle);
@@ -205,30 +286,7 @@ export function city(
   }
   for (const side of [-1, 1])
     add(21258, 15, -4910 + side * 6, 2, 32, 1.8, steel, side * 0.38, -1);
-  // Terminal sheds, aprons, transfer spans and timber dolphins.
-  for (const [x, z, a] of [
-    [21531, -4466, 0],
-    [-49, -26, 0.8],
-  ] as const) {
-    add(x, 2, z, 120, 2, 112, 0x736e67, a);
-    add(x, 8, z, 85, 10, 32, 0xc1bdb1, a, 1);
-    add(x, 14, z, 92, 2, 39, 0x42616a, a);
-  }
-  for (const z of [-4480, -4433, -4518, -4561]) {
-    for (let j = 0; j < 5; j++) add(21441 + j * 8, 4, z, 2, 10, 2, 0x555046);
-    add(21457, 8, z, 36, 0.8, 2.3, 0xe4b458);
-  }
-  for (const z of [-4450, -4506, -4547]) {
-    add(21487, 3, z, 60, 1.1, 15, 0x63696a);
-    for (const sign of [-1, 1]) {
-      add(21472, 8.5, z + sign * 8.3, 2.4, 15, 1.9, 0x809d9b);
-      add(21476, 4.1, z + sign * 7.7, 40, 0.46, 0.36, 0xf3ba56);
-      for (let j = 0; j < 6; j++)
-        add(21473, 3.6 + j * 2, z + sign * 8.3, 0.7, 0.17, 2.4, 0xc6cccd);
-    }
-    add(21472, 15, z, 2, 1.9, 19, 0x85a9a9);
-    add(21472, 16.4, z, 3, 0.35, 22, 0x425f64);
-  }
+  terminals(add);
   promenade(add);
   const draw = upload(gl, device, data);
   return (apply: Apply, shadow = false) => {
