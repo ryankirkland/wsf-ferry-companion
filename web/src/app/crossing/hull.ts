@@ -536,7 +536,7 @@ if(z>48.62&&z<49.2&&y>2.94){
      float solid=gap.x/pow(1.+dot(gap,gap),1.5);
      irradiance+=solid*(.31+1.16*light)*(1.-smoothstep(2.18,4.36,abs(gap.z)));
    }
-   float daylight=irradiance*(halfHeight/.686)*smoothstep(-.16,.55,y-center+halfHeight);
+   float daylight=irradiance*smoothstep(-.16,.55,y-center+halfHeight);
    c+=vec3(.83,.94,1.)*(pigment+.035)*daylight;
    if(material==${surface.clearcoat}){
      float opening=bayReflection(p,reflect(-view,normal));
@@ -576,8 +576,14 @@ if(z>48.62&&z<49.2&&y>2.94){
    }
    vec4 bank=skyBank(ray);
    vec3 reflectedCloud=bank.rgb+(1.-bank.a)*vec3(.34,.527,.693);
-   c=mix(c,reflectedCloud,sky*ambient*(gloss+.26*rim));
-   c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
+   // A car inside the gallery sees the sky only through a cutout.
+   float exposure=1.;
+   if(material==${surface.clearcoat}&&parked==0&&x>8.4&&x<10.87&&z<29.5&&y<7.38){
+     exposure=.09+.91*bayReflection(p,ray);
+     c*=.71+.16*exposure;
+   }
+   c=mix(c,reflectedCloud,sky*ambient*(gloss+.26*rim)*exposure);
+   c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim)*exposure;
    c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit*(material==${surface.clearcoat}?1.:.19);
  }
  // Rolled enamel handrails retain a broad highlight, interrupted by

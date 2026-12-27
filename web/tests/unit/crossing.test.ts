@@ -37,6 +37,7 @@ import { departure, marinaWalk } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
+import { seventh, towerTrim } from "@/app/crossing/northTowers";
 import { boxes } from "@/app/crossing/boxes";
 import { wakeTrail } from "@/app/crossing/wake";
 import { kitsap } from "@/app/crossing/kitsap";
@@ -389,6 +390,26 @@ test("street furniture and tree roots stay in the triangle-sampled grade corrido
     }
   }
   expect(cars).toBe(12);
+});
+
+test("northern skyline trim shares its mapped tower elevation", () => {
+  const parts = geography.sections as unknown as Sections;
+  const anchors = new Set<string>();
+  for (const [id, block] of geography.blocks.entries()) {
+    const [x, z, w, d, h, , angle] = block;
+    const { anchored, data } = boxes();
+    const add = anchored(x, z);
+    if (parts[id]) towerTrim(add, x!, z!, parts[id]);
+    if (x === 21868 && z === -5697) seventh(add, x, z, w!, d!, h!, angle!);
+    if (!data.length) continue;
+    anchors.add([x, z].join());
+    expect(data.every(Number.isFinite)).toBe(true);
+    for (let i = 0; i < data.length; i += 14) {
+      expect(data.slice(i + 12, i + 14)).toEqual([x, z]);
+      expect(Math.min(...data.slice(i + 3, i + 6))).toBeGreaterThan(0);
+    }
+  }
+  expect(anchors.size).toBe(6);
 });
 
 test("Seattle roof triangles cover the mapped footprint and walls have finite normals", () => {

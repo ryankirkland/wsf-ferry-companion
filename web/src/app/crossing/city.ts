@@ -1,3 +1,4 @@
+import { seventh, towerTrim } from "./northTowers";
 import { centerDolphin } from "./dolphin";
 import { uphillBlocks } from "./uphill";
 import { serviceRoof } from "./roofscape";
@@ -728,6 +729,14 @@ void main(){
      glass=mix(glass,pigment*(.74+.34*facade.z),piers);
    }
    glass+=vec3(.32,.23,.13)*smoothstep(.84,.98,variation)*smoothstep(.54,.7,floorLight);
+   // Blue low-e curtain walls north of Pike. Upper floors reflect open
+   // sky, while surrounding roofs occlude the lower panes.
+   if(detail.z==3.&&world.x>21270.&&world.z< -5200.){
+     float openSky=reflectedSky*smoothstep(.015,.126,ray.y);
+     vec3 blue=vec3(.49,.77,1.04)+vec3(.37,.19,.01)*facade.x;
+     glass*=blue*(.73+.19*openSky);
+     glass+=vec3(.136,.214,.31)*openSky*(.73+.39*streak);
+   }
    if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
  }else if(!cottage){
    float inset=smoothstep(.01,.11,cell.x)*smoothstep(.01,.14,1.-cell.y);
@@ -948,8 +957,13 @@ export function city(
     }
     if (x > 21500 && x < 21700 && westernAvenue(district, x, z, angle))
       continue;
+    if (x === 21868 && z === -5697) {
+      seventh(anchored(x, z), x, z, w, d, height, angle);
+      continue;
+    }
     if (sections[id]) {
       extrude(walls, x, z, sections[id], shade);
+      towerTrim(anchored(x, z), x, z, sections[id]);
       continue;
     }
     if (

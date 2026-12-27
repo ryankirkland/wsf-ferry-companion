@@ -451,14 +451,31 @@ export function galleryVehicle(
   const paint = paints[(seed * 7 + Math.floor(seed / 3)) % paints.length]!;
   const utility = seed % 5 === 1 || seed % 5 === 4;
   const compact = seed % 4 === 0 && !utility;
+  const van = level < 4 && seed % 5 === 1;
+  const coupe = seed % 5 === 3 && !compact;
+  const tire = utility ? 0.347 : compact ? 0.279 : 0.309;
+  const rim = tire * (0.48 + 0.17 * Math.abs(Math.sin(seed * 1.49)));
+  const alloy = [0x989a98, 0x505459, 0x777571, 0x393d3d][seed % 4]!;
   const x = side * 9.67;
   const z = at + 0.13 * Math.sin(seed * 4.3);
   const length = utility ? 4.73 : compact ? 4.02 : 4.5;
-  const belt = utility ? 1.04 : compact ? 0.88 : 0.965;
-  const height = (utility ? 0.61 : 0.48) + 0.038 * Math.sin(seed * 2.17);
+  const belt = van
+    ? 1.12
+    : utility
+      ? 1.04
+      : compact
+        ? 0.88
+        : coupe
+          ? 0.85
+          : 0.965;
+  const height =
+    (van ? 0.742 : utility ? 0.61 : coupe ? 0.436 : 0.48) +
+    0.038 * Math.sin(seed * 2.17);
   const top = level + belt + height;
-  const roof = length * (utility ? 0.68 : compact ? 0.53 : 0.48);
-  const shift = utility ? -0.23 : -0.14;
+  const roof =
+    length *
+    (van ? 0.71 : utility ? 0.63 : compact ? 0.53 : coupe ? 0.39 : 0.48);
+  const shift = van ? -0.115 : utility ? -0.23 : coupe ? -0.039 : -0.14;
   plate(
     x,
     level + 0.5 * (belt + 0.21),
@@ -497,19 +514,19 @@ export function galleryVehicle(
     roof - 0.14,
   );
   for (const sign of [-1, 1]) {
-    const axle = z + sign * length * 0.31;
+    const axle = z + sign * length * (compact ? 0.3 : utility ? 0.332 : 0.313);
     rod(
-      [side * 10.43, level + 0.31, axle],
-      [side * 10.61, level + 0.31, axle],
-      0.31,
+      [side * 10.43, level + tire, axle],
+      [side * 10.61, level + tire, axle],
+      tire,
       black,
       12,
     );
     rod(
-      [side * 10.61, level + 0.31, axle],
-      [side * 10.62, level + 0.31, axle],
-      0.174,
-      0x888984,
+      [side * 10.61, level + tire, axle],
+      [side * 10.62, level + tire, axle],
+      rim,
+      alloy,
       8,
     );
     plate(
@@ -521,7 +538,14 @@ export function galleryVehicle(
       0.19,
       0xa5a6a1,
     );
-    if (utility)
+    rod(
+      [side * 10.619, level + tire, axle],
+      [side * 10.645, level + tire, axle],
+      rim * 0.36,
+      0x353739,
+      8,
+    );
+    if (utility && !van)
       plate(
         x + sign * 0.59,
         top + 0.116,
@@ -532,6 +556,30 @@ export function galleryVehicle(
         dark,
       );
   }
+  // At the waist the lower door skins taper toward the sill.
+  // Keep the protective molding above the wheel arches.
+  plate(
+    side * 10.561,
+    level + belt - 0.216,
+    z,
+    0.035,
+    0.046,
+    length * 0.91,
+    utility ? dark : paint,
+  );
+  if (van)
+    plate(
+      side * 10.49,
+      level + belt + 0.318,
+      z - 1.017,
+      0.19,
+      0.71,
+      1.31,
+      paint,
+      m.clearcoat,
+      0.11,
+      1.19,
+    );
   for (const t of utility ? [-0.39, 0, 0.42] : [0, 0.42]) {
     rod(
       [side * 10.53, level + belt, z + t * length * 0.77],
