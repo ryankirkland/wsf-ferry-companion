@@ -141,7 +141,8 @@ void main(){
  h*=1.-parcel;
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
- if(urban)h=max(h*(.39+.25*seed),6.4)*(1.-smoothstep(3650.,4400.,dist));
+ if(!urban&&d<80.)h*=1.-.61*smoothstep(.09,.32,parcel);
+ if(urban)h=max(h*(.23+.29*n(p*.63)),4.7)*(1.-smoothstep(3650.,4400.,dist));
  // Mix younger shoreline growth with isolated emergent crowns.
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
@@ -153,7 +154,7 @@ void main(){
  vec2 toward=p+sun.xz*29.;
  float rise=elevation(toward,shore(toward))-elevation(p,d);
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
- float width=h*(broad?1.36:(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
+ float width=h*(broad?1.05+.52*n(p*.41):(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
  vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
  vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
  vec2 center=p+lean*.145*h*uv.y*uv.y;

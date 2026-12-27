@@ -61,7 +61,72 @@ export function seattle({ anchored }: District) {
     [21218, -5049, 147, 22, 0x596c75],
   ] as const) {
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
-    add(x, 7.36, z, w, 8.36, d, paint, 0, 1);
+    add(x, 7.36, z, w, 8.36, d, paint);
+    // Recessed timber bays and projecting canopies on the overwater sheds.
+    const count = Math.floor(w / (d > 40 ? 9.3 : 6.9)),
+      bay = w / count;
+    for (const sign of [-1, 1]) {
+      const face = z + sign * d * 0.5;
+      for (let i = 0; i < count; i++) {
+        const u = x - w * 0.5 + bay * (i + 0.5);
+        const door = (i + count) % 5 === 0;
+        const size = bay * (door ? 0.76 : 0.84);
+        add(
+          u,
+          door ? 5.93 : 6.34,
+          face + sign * 0.06,
+          size,
+          door ? 5.36 : 3.63,
+          0.17,
+          door ? 0x473f36 : 0x26383d,
+        );
+        add(u, 9.71, face + sign * 0.13, bay * 0.85, 1.29, 0.32, 0x435054);
+        add(
+          u - bay * 0.5 + 0.17,
+          7.36,
+          face + sign * 0.23,
+          0.4,
+          8.33,
+          0.57,
+          0x504038,
+        );
+        if (door) {
+          for (let j = 1; j < 7; j++)
+            add(
+              u,
+              3.36 + j * 0.73,
+              face + sign * 0.17,
+              size,
+              0.052,
+              0.09,
+              0x827c6f,
+            );
+        } else {
+          for (let j = -2; j <= 2; j++)
+            add(
+              u + (j * size) / 6,
+              6.35,
+              face + sign * 0.18,
+              0.123,
+              3.7,
+              0.16,
+              0xbfb8a8,
+            );
+        }
+        if ((i + count) % 4 < 2) {
+          add(
+            u,
+            8.53,
+            face + sign * 1.25,
+            bay,
+            0.42,
+            2.57,
+            d > 40 ? 0x36574f : 0x964b36,
+          );
+          add(u, 8.29, face + sign * 2.5, bay, 0.13, 0.13, 0xe2ceb0);
+        }
+      }
+    }
     // Break the roof silhouette into bays. The wide shed has two
     // parallel ridges with a valley gutter between them.
     const bays = d > 40 ? 2 : 1;
@@ -281,4 +346,80 @@ export function alaskanWay({ anchored }: District) {
       add(x - 80, 15, z + 49, 115, 4, 34, 0x687477, -0.77, 0, -0.98);
     }
   }
+}
+
+// Low-rise street wall behind the piers. The long sides of these
+// mapped blocks follow Western Avenue. Reuse the centre elevation so
+// projecting bays and rooftop equipment don't step down the slope.
+export function westernAvenue(
+  { anchored }: District,
+  x: number,
+  z: number,
+  angle: number,
+) {
+  const properties = [
+    [21595, -4828, 73, 33, 13, 0xa27055, 9],
+    [21639, -4835, 36, 33, 24, 0xbfb7a5, 6],
+    [21643, -4749, 74, 33, 20, 0xbba186, 12],
+    [21643, -4640, 74, 41, 13, 0x8a5b4a, 11],
+  ] as const;
+  const parcel = properties.find(([a, b]) => x === a && z === b);
+  if (!parcel) return false;
+  const [, , w, d, h, paint, bays] = parcel;
+  const add = anchored(x, z);
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    width: number,
+    depth: number,
+    height: number,
+    tint: number,
+    glass = 0,
+  ) {
+    add(
+      x + c * u - s * v,
+      y,
+      z + s * u + c * v,
+      width,
+      height,
+      depth,
+      tint,
+      angle,
+      glass,
+    );
+  }
+  place(0, 0, h / 2 - 3, w, d, h + 6, paint, 4);
+  place(0, 0, h + 0.19, w + 0.69, d + 0.69, 0.55, 0x514f4a);
+  place(-w * 0.23, 1, h + 1.83, w * 0.24, 7, 2.92, 0x75736e);
+  for (const k of [-1, 1]) {
+    place(0, (k * d) / 2, h + 0.53, w + 0.79, 0.66, 1.21, 0xc7b8a0);
+    place((k * w) / 2, 0, h + 0.53, 0.56, d, 1.21, paint);
+  }
+  const out = Math.sign(s);
+  const bay = w / bays;
+  for (let j = 0; j < bays; j++) {
+    const u = (j + 0.5) * bay - w / 2;
+    const front = (out * d) / 2;
+    place(u, front, 1.94, bay - 0.77, 1, 3.91, 0x344347);
+    place(
+      u,
+      front + out * 0.83,
+      4.1,
+      bay - 0.19,
+      2.96,
+      0.22,
+      j % 3 ? 0x3c5151 : 0x754539,
+    );
+    place(u - bay * 0.5, front, h * 0.5, 0.72, 1.42, h, paint);
+    if (h === 20 && j % 3 !== 0) {
+      place(u, front + out * 0.81, 11.34, bay - 0.59, 1.86, 12.4, 0x7d9094, 3);
+      for (let k = 0; k < 5; k++)
+        place(u, front + out, 5.14 + k * 3.1, bay - 0.44, 2.03, 0.31, 0xe1d9c7);
+    }
+    if (j % 4 === 2) place(u, 1.5, h + 1.04, 3.11, 3.21, 1.3, 0x8a8f89);
+  }
+  return true;
 }

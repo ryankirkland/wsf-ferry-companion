@@ -1,3 +1,5 @@
+import { museumShip } from "@/app/crossing/museum";
+import { terminals } from "@/app/crossing/harbor";
 import { waveModes } from "@/app/crossing/ripples";
 import { extrude, type Sections } from "@/app/crossing/sections";
 import { departure } from "@/app/crossing/bremerton";
@@ -262,5 +264,63 @@ test("the two wind bands wrap at the tile edges and advance at the deep-water ra
     const k = (2 * Math.PI * Math.hypot(x, z)) / (i < 64 ? 57 : 8.6);
     expect(k).toBeGreaterThan(0);
     expect(modes[i + 2]! ** 2).toBeCloseTo(9.81 * k, 4);
+  }
+});
+
+test("Turner Joy follows the mapped berth and measured length", () => {
+  const yard = shipyard();
+  museumShip(yard);
+  expect(yard.vertices.every(Number.isFinite)).toBe(true);
+  const stations = [];
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    const x = yard.vertices[i]! - 243,
+      z = yard.vertices[i + 2]! + 308;
+    stations.push(x * Math.cos(0.047) + z * Math.sin(0.047));
+  }
+  expect(Math.min(...stations)).toBeCloseTo(-63.8, 1);
+  expect(Math.max(...stations)).toBeCloseTo(63.8, 1);
+});
+
+test("Seattle transfer lip clears the outer corners of the angled apron", () => {
+  const { data, add } = boxes();
+  terminals(add);
+  const end = track.at(duration);
+  const bowX = end.x + end.dx * 50.21 + Math.abs(end.dz) * 7.25;
+  let nearest = Infinity;
+  for (let i = 0; i < data.length; i += 14) {
+    const [x, y, z, w, h, d] = data.slice(i, i + 6) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (
+      x < 21455 ||
+      Math.abs(z - end.z) > 7.25 + d / 2 ||
+      y - h / 2 > 3.15 ||
+      y + h / 2 < 1.9
+    )
+      continue;
+    nearest = Math.min(nearest, x - w / 2);
+  }
+  expect(nearest - bowX).toBeGreaterThan(0.04);
+  expect(nearest - bowX).toBeLessThan(0.75);
+});
+
+test("both watchkeepers stand on the apron with a separate radio arm", () => {
+  const mesh = kitsap();
+  for (const end of [-1, 1]) {
+    let sole = Infinity,
+      hand = Infinity;
+    for (let i = 0; i < mesh.length; i += 10) {
+      if (mesh[i + 2]! * end < 46) continue;
+      if (mesh[i + 9] === surface.watch) sole = Math.min(sole, mesh[i + 1]!);
+      if (mesh[i + 9] === surface.handset) hand = Math.min(hand, mesh[i + 1]!);
+    }
+    expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
+    expect(hand).toBeGreaterThan(3.91);
+    expect(hand).toBeLessThan(4.18);
   }
 });

@@ -92,7 +92,8 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
   }
   plate(0, 16.425, z, 10.44, 0.21, 7.8, green, 0, 9.86, 7.41);
   plate(0, 16.64, z, 9.86, 0.23, 7.4, white);
-  plate(0, 13.39, z + end * 3.46, 5, 1.06, 0.04, white, m.name);
+  plate(0, 13.69, z + end * 3.49, 3.21, 0.61, 0.1, 0x543f27);
+  plate(0, 13.69, z + end * 3.55, 3.12, 0.53, 0.046, 0xd6a75e, m.name);
   const mast = 24 * end;
   rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
   rod([0, 16.74, z], [0, 20, mast + end], 0.091, dark);

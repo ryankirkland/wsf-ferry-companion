@@ -147,8 +147,13 @@ void main(){
   vec2 waveUV=p+.82*warp;
   vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
   vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
-  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust*.76;
-  g+=(.207*longBand+.184*shortBand)*gust;
+  vec2 g=slope((p+warp*3.7)*vec2(.92,.76),time*.88,d)*gust*.76;
+  // At grazing angles the footprint stretches mainly along the view.
+  // Keep a crossing capillary band resolved across the shorter axis.
+  vec2 crossUV=mat2(.6,.8,-.8,.6)*(waveUV+.25*longBand)/5.76;
+  float width=max(length(dFdx(crossUV)),.00391);
+  vec2 crossBand=textureLod(ripples,crossUV,log2(width*256.)+.67).zw-.5;
+  g+=(.189*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
   vec2 rel=p-boat.xy;

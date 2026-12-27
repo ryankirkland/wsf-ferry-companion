@@ -15,7 +15,7 @@ export function portBlock(
 ) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
-  const seed = Math.abs(x * 17 + z * 11);
+  const seed = Math.floor(Math.abs(x * 17 + z * 11));
   const shed = x < -280 && z > -200;
   const count = shed ? 1 : Math.max(1, Math.round(w / 30));
   const colors = [0xb87959, 0xd9cdb4, 0xc7b892, 0x9f6050, 0x83959b, 0xe3dfd4];
@@ -105,7 +105,31 @@ export function portBlock(
         );
       };
       place(0, 2.1, width * 0.94, 3.82, 0.4, 0x32444b);
-      place(0, 4.18, width, 0.36, 2.9, seed % 2 ? 0x33575a : 0x73433b);
+      const shops = 2 + ((seed + i) % 3);
+      const bay = (width * 0.94) / shops;
+      for (let j = 0; j < shops; j++) {
+        const center = (j + 0.5 - shops / 2) * bay;
+        const paint = [0x33575a, 0x774536, 0xc3bc9d, 0x3a4651][
+          (seed + j + i) % 4
+        ]!;
+        place(center, 3.61, bay * 0.94, 0.54, 0.62, 0x51483e);
+        place(
+          center,
+          3.18,
+          bay * 0.92,
+          0.19,
+          1.9 + ((seed + j) % 3) * 0.51,
+          paint,
+        );
+        place(
+          center - bay * 0.29,
+          1.41,
+          Math.min(bay * 0.34, 1.47),
+          2.82,
+          0.51,
+          0x202d31,
+        );
+      }
       place(0, height - 0.25, width + 0.6, 0.48, 1.1, 0xe6ddcd);
       for (let j = -2; j <= 2; j++) {
         place(j * width * 0.209, 2.1, 0.24, 4.1, 0.65, 0xb4aca2);

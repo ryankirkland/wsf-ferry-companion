@@ -28,39 +28,6 @@ export function bremerton({ anchored }: Yard) {
     for (const side of [-1, 1])
       add(mid, 33, at + side * 7.5, span, 1, 0.32, concrete, a);
   }
-  // USS Turner Joy. A low, fine bow, two stacks, stepped bridge,
-  // foremast yards and enclosed mounts replace its building envelope.
-  const ship = (
-    u: number,
-    y: number,
-    w: number,
-    h: number,
-    d: number,
-    color: number,
-    taper = 0,
-  ) => add(243 + u, y, -308 + u * 0.047, w, h, d, color, 0.047, 0, taper);
-  ship(0, 1.6, 110, 5.1, 13, dark);
-  ship(0, 4, 108, 1.45, 13.4, steel);
-  for (let i = 0; i < 6; i++)
-    for (const side of [-1, 1])
-      ship(side * (55 + i * 2), 2, 2.1, 5.6, 12 - 1.91 * i, steel);
-  ship(-3, 6.1, 72, 3.2, 11, steel);
-  ship(16, 9, 19, 5.7, 9, steel, 0.12);
-  ship(19, 11.6, 11, 1.5, 11, 0x35414a);
-  ship(19, 12.6, 12, 0.6, 11.6, steel);
-  for (const u of [-19, 2]) {
-    ship(u, 11, 6, 9, 5, steel, 0.2);
-    ship(u, 15.6, 5, 1.1, 4, dark);
-  }
-  for (const u of [-45, -30, 41]) {
-    const h = u === -30 ? 10 : 7;
-    ship(u, h, 6, 4, 6, steel, 0.33);
-    ship(u + Math.sign(u) * 5, h, 6, 0.48, 0.48, dark);
-  }
-  ship(10, 20, 3, 24, 3, dark, 0.92);
-  for (let j = 0; j < 4; j++)
-    ship(10, 18 + j * 3, 14 - 2 * j, 0.42, 0.51, dark);
-  ship(10, 32, 4, 1.1, 1.4, steel);
   // Shipyard dry dock walls, a grey hull and the Hammer Head crane.
   for (const x of [-888, -568, -294]) {
     for (const s of [-1, 1]) {

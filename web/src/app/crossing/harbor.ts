@@ -333,6 +333,14 @@ export function terminals(add: Add) {
       add(21457.55, 3.58, z + i * 0.92, 1.06, 0.087, 0.86, 0x797974);
       add(21457.09, 3.63, z + i * 0.92, 0.15, 0.03, 0.83, 0xe1af47);
     }
+    for (let i = -7; i <= 7; i++) {
+      const v = z + 0.94 * i;
+      add(21457.2, 2.98, v, 0.25, 0.96, 0.85, 0x464947);
+      add(21457.16, 3.43, v, 0.45, 0.22, 0.74, 0xc69341);
+      add(21459.1, 2.18, v, 4.12, 0.77, 0.16, 0x373e41);
+      for (const side of [-1, 1])
+        add(21457.05, 3.03, v + 0.28 * side, 0.14, 0.12, 0.12, 0xb3b09c);
+    }
     for (let lane = -2; lane <= 2; lane++)
       for (let j = 0; j < 12; j++)
         add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);
@@ -367,16 +375,57 @@ export function terminals(add: Add) {
     }
     for (const sign of [-1, 1]) {
       add(
-        21470.72,
-        12.98,
+        21471.35,
+        13.1,
         z + sign * 6.18,
-        0.42,
-        0.48,
-        5.4,
+        0.62,
+        0.58,
+        5.68,
         0xc3c8bb,
         sign * -0.74,
         -1,
       );
+      // Gussets overlap the two brace ends and the front flanges.
+      for (const [v, y] of [
+        [8.23, 11.19],
+        [4.12, 15.01],
+      ] as const) {
+        add(21470.89, y, z + sign * v, 0.58, 1.38, 1.38, 0x5d7473);
+        for (const h of [-0.42, 0.42])
+          for (const u of [-0.44, 0, 0.44]) {
+            add(
+              21470.55,
+              y + h,
+              z + sign * (v + u),
+              0.15,
+              0.119,
+              0.119,
+              0xb6bcb3,
+            );
+          }
+      }
+      // Hoist sheaves, wire falls and moving crosshead.
+      for (const offset of [-0.34, 0.34]) {
+        add(
+          21470.34,
+          9.38,
+          z + sign * (8.3 + offset),
+          0.072,
+          9.89,
+          0.072,
+          0x313a3c,
+        );
+        add(
+          21470.51,
+          14.25,
+          z + sign * (8.3 + offset),
+          0.74,
+          0.79,
+          0.25,
+          0x4d5554,
+        );
+      }
+      add(21470.45, 4.7, z + sign * 8.3, 0.81, 0.69, 1.14, 0x596969);
       for (const offset of [-0.71, 0.71])
         add(21470.76, 9, z + sign * 8.3 + offset, 0.26, 14, 0.17, 0xc7c9b9);
       for (let i = 0; i < 16; i++)

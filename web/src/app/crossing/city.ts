@@ -1,6 +1,6 @@
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
-import { alaskanWay, seattle } from "./seattle";
+import { alaskanWay, seattle, westernAvenue } from "./seattle";
 import { bremerton, departure } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
@@ -126,7 +126,13 @@ void main(){
    // Stone and copper cladding pick up diffuse light from the sky.
    c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.42)*.78;
  }
- if(curtain)grid.x+=.1*fract(world.y*.23);
+ // Give each building a structural bay module. Align spandrel
+ // heights with the floor and carry the mullions through the slab.
+ float module=floor(facade.x*7.);
+ if(curtain){
+   grid.x=detail.x/(1.17+.28*mod(module,4.));
+   grid.y=world.y/(3.32+.22*mod(module,3.));
+ }
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
  bool concourse=detail.z==2.;
@@ -177,11 +183,33 @@ void main(){
    if(facade.x<.2)film=vec3(.48,.65,.69);
    if(detail.z==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
    glass=mix(glass,azure,.35+.51*facade.x)*film;
+   // The same glazing can reflect open water, overcast sky or the
+   // shadowed face of a neighboring tower. Slab edges stay opaque.
+   if(downtown){
+     vec3 reflectedCity=mix(vec3(.058,.084,.096),skyTint,reflectedSky);
+     float grazing=pow(1.-abs(dot(ray.xz,wall)),4.);
+     glass=mix(glass,film*reflectedCity,.26+.42*grazing);
+   }
    float bay=fract((grid.x+.1)/5.);
    if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
    if(facade.x<.39)glass*=.61+.43*smoothstep(.1,.25,cell.y);
 
-   glass*=.76+.32*floorLight+.096*variation;
+   float column=abs(fract((grid.x+.03)/(3.+mod(module,4.)))-.5);
+   float rib=smoothstep(.425,.493,column);
+   float floorBand=1.-smoothstep(.08,.24,cell.y);
+   if(module==0.||module==4.)glass=mix(glass,vec3(.1,.15,.18),.51*floorBand);
+   if(module==2.||module==5.)glass=mix(glass,pigment*.79,.73*rib);
+   if(module==3.)glass*=.65+.35*smoothstep(.09,.17,fract(grid.y*.25));
+   float grouping=floor(grid.x/(2.+mod(module,5.)));
+   float tenants=n(vec2(grouping+43.*facade.x,floor(grid.y)));
+   float shadeBottom=.89-.78*smoothstep(.44,.84,tenants);
+   float shade=smoothstep(shadeBottom-aa.y,shadeBottom+aa.y,cell.y);
+   glass=mix(glass,vec3(.55,.52,.46)*(.42+.39*floorLight),shade*.49);
+   glass*=.55+.46*floorLight+.182*variation;
+   if(module==1.||module==6.){
+     float piers=1.-smoothstep(.061-aa.x*.22,.067+aa.x*.22,abs(fract(grid.x*.25)-.5));
+     glass=mix(glass,pigment*(.74+.34*facade.z),piers);
+   }
    glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
    if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
  }else if(!cottage){
@@ -280,6 +308,8 @@ export function city(
       add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
       continue;
     }
+    if (x > 21500 && x < 21700 && westernAvenue(district, x, z, angle))
+      continue;
     if (sections[id]) {
       extrude(walls, x, z, sections[id], shade);
       continue;
