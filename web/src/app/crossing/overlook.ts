@@ -3,29 +3,49 @@ type District = ReturnType<typeof boxes>;
 
 // From the Ocean Pavilion to the MarketFront. The stepped landings
 // and roof gardens share the pier datum even where the ground rises.
-const path = [
-  [21222, -5151, 13.57, 13],
-  [21224, -5167, 15.8, 15],
-  [21215, -5175, 16.8, 14],
-  [21236, -5183, 19.1, 18],
-  [21240.7, -5187, 21.4, 15],
-  [21257.8, -5197.6, 29.28, 15],
+// Stop each run short of the turn. Only the level landing spans
+// both directions, keeping the rail returns clear of the next run.
+const runs = [
+  [[21222, -5151, 13.57], [21222, -5170, 18.45], 2],
+  [[21228.5, -5179.4, 18.45], [21257.8, -5197.6, 29.28], 4],
 ] as const;
 export function overlook({ anchored }: District, plantings: number[]) {
   const add = anchored(20700, -4500);
   const pale = 0xd6cfbd,
     rail = 0x797e7a;
-  for (let i = 1; i < path.length; i++) {
-    const [x, z, y, w] = path[i - 1]!,
-      [ex, ez, ey, ew] = path[i]!;
+  const width = 15;
+  add(21222, 17.76, -5177.48, 15.05, 1.38, 15.04, pale);
+  add(21222, 8.55, -5177.48, 5.21, 17.2, 5.21, 0xbcb4a4);
+  for (const [i, [[x, z, y], [ex, ez, ey], flights]] of runs.entries()) {
     const dx = ex - x,
       dz = ez - z,
       d = Math.hypot(dx, dz),
       a = Math.atan2(dz, dx);
-    const flights = i === 5 ? 3 : 1;
+
+    // Continue the flat landing across the entire angled upper entry.
+    if (i === 1)
+      add(
+        x - (3 * dx) / d,
+        y - 0.71,
+        z - (3 * dz) / d,
+        6.07,
+        1.38,
+        width,
+        pale,
+        a,
+      );
     const steps = Math.ceil((ey - y) / (flights * 0.175));
     const count = flights * steps + (flights - 1) * 4;
-    add(ex, ey / 2 - 0.42, ez, 3.4, ey - 0.5, 4.9, 0xbcb4a4, a);
+    add(
+      x + dx / 2,
+      (y + ey) / 4 - 0.54,
+      z + dz / 2,
+      3.4,
+      (y + ey) / 2 - 0.6,
+      4.9,
+      0xbcb4a4,
+      a,
+    );
     for (let j = 0; j < count; j++) {
       const t = (j + 0.5) / count,
         px = x + dx * t,
@@ -33,8 +53,7 @@ export function overlook({ anchored }: District, plantings: number[]) {
         flight = Math.floor(j / (steps + 4)),
         step = j % (steps + 4),
         rise = (flight * steps + Math.min(step + 1, steps)) / (flights * steps),
-        h = y + (ey - y) * rise,
-        width = w + (ew - w) * t;
+        h = y + (ey - y) * rise;
       add(
         px,
         h - 0.68,
@@ -45,7 +64,7 @@ export function overlook({ anchored }: District, plantings: number[]) {
         step >= steps ? 0x897d6a : 0xb6ad9b,
         a,
       );
-      if (i === 5) {
+      if (i === 1) {
         add(px, h + 0.015, pz, 0.12, 0.045, width - 0.6, 0x766e60, a);
         for (const k of [-1, 1]) {
           const rx = px - (k * 2.43 * dz) / d,
@@ -55,7 +74,8 @@ export function overlook({ anchored }: District, plantings: number[]) {
         }
       }
       if ((j + 3 * i) % 11 === 2) {
-        const offset = (1.7 * Math.sin(45 * j + i)) / d;
+        const offset =
+          (i === 1 && j % 2 === 0 ? 4.2 : 1.7 * Math.sin(45 * j + i)) / d;
         const u = px - dz * offset,
           v = pz + dx * offset;
         add(u, h + 0.43, v, 0.34, 0.89, 0.37, 0x30323b, a);
@@ -66,7 +86,10 @@ export function overlook({ anchored }: District, plantings: number[]) {
           0.46,
           0.77,
           0.51,
-          [0x963b2a, 0xb99747, 0x2b4658][j % 3]!,
+          [
+            0x963b2a, 0xb99747, 0x2b4658, 0x364338, 0x59405d, 0x232c35,
+            0x827365,
+          ][j % 7]!,
           a,
         );
         add(u, h + 1.61, v, 0.26, 0.29, 0.27, 0x644735, a);
@@ -77,9 +100,9 @@ export function overlook({ anchored }: District, plantings: number[]) {
           v = pz + dx * shift;
         add(u, h + 0.23, v, d / count + 0.1, 0.53, 0.46, 0xaba592, a);
         add(u, h + 1.04, v, d / count + 0.18, 0.19, 0.14, rail, a);
-        if (j % 3 === 0) add(u, h + 0.73, v, 0.12, 0.66, 0.12, rail, a);
+        add(u, h + 0.73, v, 0.12, 0.66, 0.12, rail, a);
       }
-      if (j % 6 === 2) {
+      if (j % 7 === 3 && j > 4 && j < count - 5) {
         const shift = (width / 2 - 2) / d;
         const u = px + dz * shift,
           v = pz - dx * shift;
