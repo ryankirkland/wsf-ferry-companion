@@ -132,15 +132,21 @@ void main(){
  float threads=1.-smoothstep(.006,.061,abs(cells-.49));
  float speck=froth(p*11.37+travel*.37);
  float tuft=clamp(.51+2.56*(field-.5)+.32*roll.y+.28*(speck-.5),0.,1.);
- float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92;
+ // Lateral entrainment accumulates downstream. Coherent patches
+ // share a drift, while opposite banks sample independent eddies.
+ float old=smoothstep(1.6,12.,travel);
+ float transport=froth(bubbles*vec2(.049,.025)+curl*.39+23.);
+ float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92+
+   (transport-.5)*min(16.,travel*.86)*old;
  float crossWake=abs(distorted);
- float width=3.34+min(9.8,travel*.52);
+ float width=3.34+min(16.8,travel*(.52+old*(.19+.63*curl.y)));
  float pulse=froth(vec2(released.x*.135,handed*5.2+17.));
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
  // The two margins of the jet roll up at different strengths.
  // Follow the released foam so the dominant side changes downstream.
  float bias=handed*(.19+.81*(pulse-.5));
  float prop=exp(-arm/(1.19+age*.17))*(.72+.56*tuft)*(.92-bias);
+ prop*=mix(1.,.11+.79*smoothstep(.28,.68,transport+roll.x*.42),old);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
  float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.057);
@@ -229,14 +235,20 @@ void main(){
  float bank=exp(-abs(crossWake-border)/(1.51+.54*spreadAge));
  float fork=smoothstep(.39,.58,envelope+.13*curl.y);
  float folding=bank*stern*smoothstep(.4,3.7,travel)*exp(-age*.033);
+ folding*=mix(1.,.14+1.07*smoothstep(.32,.64,transport+curl.y*.56),old);
  foam+=folding*(.31*fork+.68*filament+.52*threads)*(.46+.86*tuft);
+ // Burst bubbles expose deep troughs between breaking lips.
+ float hole=smoothstep(.47,.72,air-.26*roll.x+.2*gradient.y);
+ foam*=1.-.56*hole*fresh;
+ foam+=fresh*(.42*threads+.56*filament+.39*seam)*(.59+.74*micro);
+ foam+=old*drift*returning*(.63*lace+.74*threads+.24*tuft);
  float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength*(1.-filmEdge*.68);
- alpha*=1.-.48*pockets;
+ alpha*=(1.-.48*pockets)*(1.-.43*fresh*hole);
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
  oxygen+=vec3(.139,.21,.17)*depth*(.65+air)*(1.-.58*core);

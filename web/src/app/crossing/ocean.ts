@@ -231,18 +231,25 @@ void main(){
   // irregular bands using longer cross chop that survives mip filtering.
   float reach=smoothstep(70.,480.,d);
   vec2 chop=vec2(texture(noiseMap,(p*.117+warp-time*.21)/256.).r,texture(noiseMap,(p*.19+warp.yx+time*.17)/256.).r)-.5;
+  // At grazing incidence, constrain vertical distortion by the
+  // angle below the horizon. Otherwise a wave can pull the skyline
+  // across a wide band of open water far from its reflection.
+  float grazing=smoothstep(.0,.17,-r.y);
   vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.31,.84),reach);
+  float coastDistance=shore(p);
+  float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
+  scatter.y*=mix(1.,.22+.78*grazing,reach);
+  scatter+=waterfront*vec2(.013,.034)*crossBand;
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);
-  float lod=.48+1.44*rough+.64*reach;
+  float lod=.48+1.44*rough+.64*reach-.92*waterfront;
   vec2 blur=vec2(.0007,.0031)*exp2(lod);
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
   land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
   // Preserve contact reflections at both the hull and the shoreline.
-  float coastDistance=shore(p);
   float separation=min(clearance,-coastDistance);
   reflected+=(land.rgb-reflected*land.a)*(1.-.94*smoothstep(36.,290.,separation));
   // A vertical quay has no breaking beach. Fade the intertidal tint
@@ -253,7 +260,7 @@ void main(){
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,.18+(.82-.19*reach)*fres);
+  c=mix(body,reflected,.18+(.82-.19*reach)*fres+waterfront*.16*land.a);
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);
