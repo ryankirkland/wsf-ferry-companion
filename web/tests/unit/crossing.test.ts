@@ -14,7 +14,7 @@ import { aquarium } from "@/app/crossing/aquarium";
 import { overlook } from "@/app/crossing/overlook";
 import { richPassage } from "@/app/crossing/richPassage";
 import { edgewater } from "@/app/crossing/edgewater";
-import { mooring } from "@/app/crossing/marina";
+import { fastFerry, mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { timberDeck } from "@/app/crossing/pier57";
 import { landmarks } from "@/app/crossing/landmarks";
@@ -756,6 +756,54 @@ test("the Edgewater roof covers both outer ways and the diagonal frontage", () =
       ) * 0.5;
   }
   expect(area).toBeCloseTo(4173);
+});
+
+test("the fast ferry lines clear the apron edge and meet both dock posts", () => {
+  const { add, data } = boxes();
+  fastFerry(add);
+  const c = Math.cos(-2.159),
+    s = Math.sin(-2.159);
+  let crossings = 0,
+    ends = 0,
+    guides = 0;
+  // Project each post onto the horizontal normal of the loaded
+  // line. Both post corners and the entire rope must fit.
+  for (let i = 0; i < data.length; i += 14) {
+    if (data[i + 4] !== 0.207) continue;
+    const j = i + (guides % 2 === 0 ? 28 : 14);
+    expect(data[j + 10]).toBe(-6);
+    const yaw = data[j + 9]! + 2.159;
+    const du = c * (data[i]! - data[j]!) + s * (data[i + 2]! - data[j + 2]!);
+    const dv = -s * (data[i]! - data[j]!) + c * (data[i + 2]! - data[j + 2]!);
+    const half =
+      (Math.abs(Math.sin(yaw)) * data[i + 3]! +
+        Math.abs(Math.cos(yaw)) * data[i + 5]!) /
+      2;
+    const gap = Math.abs(du * Math.sin(yaw) - dv * Math.cos(yaw)) - half;
+    expect(gap).toBeGreaterThan(data[j + 5]! / 2);
+    guides++;
+  }
+  expect(guides).toBe(4);
+  for (let i = 0; i < data.length; i += 14) {
+    if (data[i + 10] !== -6) continue;
+    const x = data[i]! - 145,
+      z = data[i + 2]! - 37;
+    const v = 28 - s * x + c * z;
+    const half = data[i + 3]! / 2;
+    const dy = half * Math.sin(data[i + 11]!);
+    const dv = half * Math.cos(data[i + 11]!) * Math.sin(data[i + 9]! + 2.159);
+    if (v - dv < 5.915 && v + dv >= 5.915) {
+      const y = data[i + 1]! + (dy * (5.915 - v)) / dv;
+      expect(y - data[i + 4]! / 2).toBeGreaterThan(3.05);
+      crossings++;
+    }
+    if (v + dv > 6.12) {
+      expect(v + dv).toBeLessThan(6.22);
+      expect(data[i + 1]! + dy).toBeCloseTo(3.257, 2);
+      ends++;
+    }
+  }
+  expect([crossings, ends]).toEqual([2, 2]);
 });
 
 test("Bremerton fast ferry has raked twin bows, suspended center bow and two open tunnels", () => {

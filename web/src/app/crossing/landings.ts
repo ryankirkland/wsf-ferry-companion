@@ -37,6 +37,23 @@ export function passengerFloat(add: Add) {
     beam = 0x41535a;
   place(-16, -13, 2.43, 57, 18, 1.14, 0x857e72);
   place(7, 0, 2.42, 106, 8, 1.16, 0x877d6c);
+  // Exposed end of the waiting platform. The crossbeams bear on
+  // paired piles. Socket plates pick up the ends of the guardrail.
+  for (const u of [-43.2, -33.2, -23.2, -13.2, -3.2, 6.8]) {
+    place(u, -13, 1.66, 0.57, 17.93, 0.43, 0x5a5951);
+    for (const v of [-19.8, -12.7, -5.61]) {
+      place(u, v, 0.47, 0.66, 0.67, 2.94, 0x423f37);
+      place(u, v, 1.43, 1.02, 1.31, 0.64, 0x716e62);
+      place(u, v, 0.93, 0.75, 0.76, 0.135, 0x7d827e);
+    }
+  }
+  place(-44.53, -13, 2.88, 0.17, 18, 0.22, beam);
+  place(-44.55, -13, 2.03, 0.14, 18, 0.18, 0x554b3e);
+  for (let i = 0; i < 6; i++) {
+    const v = -20.5 + 3 * i;
+    place(-44.58, v, 2.45, 0.18, 0.27, 1.03, 0x686960);
+    for (const y of [2.17, 2.7]) place(-44.68, v, y, 0.06, 0.1, 0.1, 0xa2a39b);
+  }
   // Angled outer finger and offset landing. The landward end
   // overlaps the apron without intruding into the fast ferry berth.
   const turn = a - 0.73;
@@ -80,8 +97,15 @@ export function passengerFloat(add: Add) {
     }
   }
   for (const [u, v, w] of [
-    [-31, -21.71, 26],
-    [-0.5, -21.71, 25],
+    // End the rails at the shoes of each projecting pile.
+    [-42.25, -21.71, 3.5],
+    [-35, -21.71, 9],
+    [-25, -21.71, 9],
+    [-18.75, -21.71, 1.5],
+    [-11.75, -21.71, 2.5],
+    [-5, -21.71, 9],
+    [5, -21.71, 9],
+    [11.25, -21.71, 1.5],
     [35, -3.76, 46],
     [6, 3.76, 103],
   ] as const) {
@@ -103,8 +127,11 @@ export function passengerFloat(add: Add) {
     const bays = Math.ceil(span / 2.5);
     // The longitudinal runs already supply the three corner posts.
     const last = u === -44 ? bays : bays - 1;
-    for (let i = 1; i <= last; i++)
-      place(u, start + (i * span) / bays, 3.52, 0.1, 0.1, 1.15, ivory);
+    for (let i = 1; i <= last; i++) {
+      const v = start + (i * span) / bays;
+      place(u, v, 3.52, 0.1, 0.1, 1.15, ivory);
+      place(u, v, 3.14, 0.31, 0.26, 0.22, 0x686d69);
+    }
     for (const y of [3.37, 3.71, 4.08])
       place(u, (start + stop) / 2, y, 0.069, span, 0.063, ivory);
     place(u, (start + stop) / 2, 3.08, 0.18, span, 0.16, beam);
@@ -130,7 +157,7 @@ export function passengerFloat(add: Add) {
   // The waiting room is offset from the public walk. Leave a clear
   // path along the outer apron to the gate at u=-15.35.
   place(-17, -10, 5.02, 30, 9, 4.07, 0x81939a, 5);
-  place(-17, -10, 7.15, 32, 10, 0.36, ivory);
+  place(-17, -10, 7.15, 32.16, 10, 0.36, ivory);
   place(-17, -10, 7.96, 32, 10.3, 1.41, 0x396075, 0, -0.97);
   // Match the glazing pitch of the terminal room. Projecting
   // columns, sill and transom frame the recessed queue on each end.

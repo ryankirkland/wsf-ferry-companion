@@ -239,7 +239,6 @@ export function fastFerry(add: Place) {
     h: number,
     paint: number,
     taper = 0,
-    yaw = 0,
   ) {
     const x = u - 24,
       z = v - 28;
@@ -251,38 +250,58 @@ export function fastFerry(add: Place) {
       h,
       w,
       paint,
-      a + yaw,
+      a,
       0,
       taper,
     );
   }
-  // Rubber buffers against the float. Breast lines lead from the
-  // deck rail to bollards just inside the apron edge.
+  // Rubber buffers against the float.
   for (const u of [-7.6, -1.3, 5.9]) {
     part(u, 5.79, 1.8, 0.7, 0.44, 2.39, 0x202528);
     part(u, 4.5, 1.85, 0.56, 0.67, 1.52, 0x292e30, 0.21);
   }
   for (const sign of [-1, 1]) {
-    const bit = sign * 12;
-    part(bit, 6.57, 3.17, 0.23, 0.25, 0.4, navy);
-    part(bit, 6.57, 3.39, 0.42, 0.33, 0.11, navy);
-    // Leave the full gangway clear between the two rail ends.
-    const rail = sign > 0 ? 10.06 : 7.86;
-    const run = 12 - rail;
-    const reach = Math.hypot(run, 2.6);
-    for (let j = 0; j < 8; j++) {
-      const t = (j + 0.5) / 8;
-      part(
-        sign * (rail + run * t),
-        3.97 + 2.6 * t,
-        (sign > 0 ? 3.35 - 0.07 * t : 3.23 + 0.05 * t) -
-          0.12 * Math.sin(t * Math.PI),
-        reach / 8 + 0.04,
-        0.069,
-        0.075,
-        0xd3ba86,
-        0,
-        sign * Math.atan2(2.6, run),
+    const bit = sign > 0 ? 12 : -12.32;
+    // Set the post outside the guardrail. Both lines pass over the
+    // yellow nosing before they drop under the head of the bollard.
+    const edge = 6.13;
+    part(bit, edge, 3.17, 0.23, 0.17, 0.4, navy);
+    part(bit, edge, 3.39, 0.42, 0.21, 0.11, navy);
+    // Lead from the deck bitt through a low fairlead below the
+    // rail, then up to the bollard. Keep clear of the stern gate.
+    const deck = sign > 0 ? 10.32 : -9.52;
+    const inward = sign > 0 ? 3.39 : 2.58;
+    const lip = sign > 0 ? 4 : 3.69;
+    const low = sign > 0 ? 2.43 : 2.55;
+    if (sign > 0) {
+      part(deck, inward, 2.42, 0.17, 0.17, 0.34, navy);
+      part(deck, inward, 2.61, 0.34, 0.17, 0.075, navy);
+    }
+    part(deck, (inward + lip) / 2, low, 0.072, lip - inward, 0.072, 0xbac3bd);
+    part(deck, lip, low - 0.103, 0.48, 0.24, 0.137, 0x565957);
+    for (const side of [-1, 1])
+      part(deck + side * 0.19, lip, low + 0.012, 0.075, 0.12, 0.207, navy);
+    const run = bit - deck;
+    const reach = edge - lip;
+    const plan = Math.hypot(run, reach);
+    const height = (t: number) => low + (3.257 - low) * t - 0.34 * t * (1 - t);
+    for (let j = 0; j < 12; j++) {
+      const t = (j + 0.5) / 12;
+      const y0 = height(j / 12),
+        y1 = height((j + 1) / 12);
+      const u = deck + t * run - 24,
+        v = lip + t * reach - 28;
+      add(
+        145 + u * c - v * s,
+        (y0 + y1) / 2,
+        37 + u * s + v * c,
+        Math.hypot(plan / 12, y1 - y0) + 0.006,
+        0.072,
+        0.072,
+        0xbac3bd,
+        a + Math.atan2(reach, run),
+        -6,
+        Math.atan2(y1 - y0, plan / 12),
       );
     }
   }
