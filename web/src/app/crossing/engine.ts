@@ -47,6 +47,7 @@ export async function geography(signal: AbortSignal) {
 export function engine(
   canvas: HTMLCanvasElement,
   data: Awaited<ReturnType<typeof geography>>,
+  watchStart = 0,
 ) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
@@ -171,7 +172,9 @@ export function engine(
       lensY: fov,
     };
     waves(time);
-    apronPose(time, speed, patrol);
+    // Deep links start at different points in the patrol. Keep its
+    // cadence independent of playback speed after the scene loads.
+    apronPose(time + watchStart, speed, patrol);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {

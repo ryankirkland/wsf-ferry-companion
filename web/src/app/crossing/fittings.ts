@@ -48,20 +48,20 @@ function bridge({ rod, plate }: Yard, end: number) {
       10,
     );
     rod(
-      [side * 3.22, 16.8, z - end * 2.29],
+      [side * 3.22, 16.74, z - end * 2.29],
       [side * 3.22, 19.93, z - end * 2.29],
       0.026,
       rubber,
       4,
     );
     rod(
-      [side * 3.22, 16.8, z - end * 2.29],
+      [side * 3.22, 16.74, z - end * 2.29],
       [0, 21.34, end * 25.22],
-      0.016,
+      0.03,
       metal,
       4,
     );
-    rod([0, 20.1, end * 25], [side * 7.31, 12.56, end * 12], 0.019, metal, 4);
+    rod([0, 20.1, end * 25], [side * 7.31, 12.46, end * 12], 0.03, metal, 4);
     plate(side * 4.44, 14.58, z, 1, 0.43, 0.82, green);
     rod(
       [side * 4.69, 14.73, z],
