@@ -558,6 +558,25 @@ test("Pier 50 ceiling lights meet their local roof panel", () => {
   }
 });
 
+test("both hands of the forward commuter meet the upper rail", () => {
+  const yard = shipyard();
+  riders(yard);
+  const contact = [Infinity, Infinity];
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    if (yard.vertices[i + 9] !== surface.commuter) continue;
+    const side = yard.vertices[i]! < 10.05 ? 0 : 1;
+    const distance = Math.hypot(
+      yard.vertices[i + 1]! - 10.24,
+      yard.vertices[i + 2]! - 37.08,
+    );
+    contact[side] = Math.min(contact[side]!, distance);
+  }
+  for (const radius of contact) {
+    expect(radius).toBeGreaterThan(0.032);
+    expect(radius).toBeLessThan(0.052);
+  }
+});
+
 test("deck passengers leave the default forward sightline open", () => {
   const yard = shipyard();
   riders(yard);
@@ -770,4 +789,30 @@ test("Kitsap carries both nameboards against the bridge fascia below the wipers"
     expect(top).toBeLessThan(14.99);
     expect(wipers.size).toBe(7);
   }
+});
+
+test("Pier 50 leaves both queue connectors open and seats the outer caps on piles", () => {
+  const { data, add } = boxes();
+  passengerPier(add);
+  let piles = 0;
+  for (let j = 0; j < data.length; j += 14) {
+    const x = data[j]!,
+      y = data[j + 1]!,
+      z = data[j + 2]!,
+      w = data[j + 3]!,
+      h = data[j + 4]!,
+      d = data[j + 5]!;
+    if (w === 2.64) {
+      const stem = j + 14;
+      expect(data[stem]).toBe(x);
+      expect(Math.abs(data[stem + 2]! - z)).toBeLessThan(d / 2);
+      expect(data[stem + 1]! + data[stem + 4]! / 2).toBeGreaterThan(y - h / 2);
+      expect(data[stem + 1]! - data[stem + 4]! / 2).toBeLessThan(0);
+      piles++;
+    }
+    if (Math.abs(x - 21539) < w / 2 + 2 && y + h / 2 > 3.35 && y - h / 2 < 5.7)
+      for (const edge of [-4393.75, -4374.25])
+        expect(Math.abs(z - edge)).toBeGreaterThan(d / 2 + 0.4);
+  }
+  expect(piles).toBe(26);
 });

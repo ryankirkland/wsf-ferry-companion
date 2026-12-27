@@ -207,10 +207,20 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
- if(detail.z>.5){
+ if(detail.z==6.){
+   vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
+   float angle=1.-abs(dot(normalize(world-eye).xz,wall));
+   float glare=smoothstep(-.29,.15,ray.y+.13*wear);
+   float slat=.5+.5*sin(detail.x*65.);
+   vec3 sky=mix(vec3(.18,.28,.32),mist,glare);
+   c=mix(c*(.95+.21*wear+.09*slat),sky,.19+.41*angle);
+   c*=.78+.32*smoothstep(.0,.23,.5*facade.y-detail.y);
+   bounce=max(bounce,.85);
+ }else if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
- bool masonry=detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
+ bool historic=detail.z==7.;
+ bool masonry=historic||detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
  if(masonry){ribbon=false;glassTower=0.;}
  if(detail.z==3.)glassTower=1.;
  bool curtain=glassTower>.5||ribbon;
@@ -246,6 +256,12 @@ void main(){
    float pitch=2.16+.49*mod(module,4.);
    grid.x=detail.x/pitch;
    grid.y=world.y/(3.08+.18*mod(module,5.));
+   if(historic){
+     float below=.5*facade.y-detail.y;
+     grid.y=(-.09-below)/(3.39+.22*mod(module,3.));
+     grid.x=detail.x/(2.04+1.82*fract(facade.x*13.));
+     c*=.56+.44*smoothstep(.0,.72,below);
+   }
    if(world.y<8.1)grid=vec2(detail.x/1.52,(world.y-3.47)/4.64);
  }
  vec2 cell=fract(grid);
@@ -258,6 +274,12 @@ void main(){
    float jamb=mod(module,3.)==0.?.21:.11;
    frame=world.y<8.1?vec2(.043,.117):vec2(jamb,.126+.034*mod(module,3.));
    if(module==2.||module==5.)frame.x+=.12*mod(floor(grid.x),2.);
+   if(historic&&world.y>=8.1){
+     float arch=pow(abs(cell.x-.5)*2.,2.);
+     // Only the head of the opening curves. Preserve a level sill.
+     cell.y+=.24*arch*step(.46,facade.x)*step(-1.,floor(grid.y))*smoothstep(.5,.72,cell.y);
+     frame.x+=.035;
+   }
    float lintel=1.-smoothstep(.034,.11,abs(cell.y-.91));
    float bay=1.-smoothstep(.036,.086,abs(fract(grid.x/(2.+mod(module,4.)))-.5));
    c*=1.-.26*bay+.21*lintel;
@@ -589,12 +611,31 @@ export function city(
       shoreHome(anchored(x, z), x, z, w, d, height, shade, angle);
       continue;
     }
+    if (x > 21760 && x < 22055 && z > -4420 && z < -4000 && height < 40) {
+      // Pioneer Square masonry warehouses. Cap the brick face with a
+      // projecting cornice and recessed parapet on the same foundation.
+      const brick = [0x9d6854, 0xc7af8f, 0x774538, 0x946054, 0xb1825f][
+        palette.indexOf(shade)
+      ]!;
+      add(x, height * 0.5 - 3, z, w, height + 6, d, brick, angle, 7);
+      const ledge = 0.6 + 0.47 * Math.sin(x + z);
+      const trim = ledge < 0.53 ? 0x494a45 : 0xb7a589;
+      add(x, height + 0.2, z, w + ledge, 0.45, d + ledge, trim, angle);
+      if (ledge > 0.73)
+        add(x, height - 0.19, z, w + 0.38, 0.37, d + 0.38, 0x856555, angle);
+      add(x, height + 0.77, z, w, 0.72, d, brick, angle);
+      add(x, height + 1.15, z, w + 0.14, 0.13, d + 0.14, 0x6b6760, angle);
+      if (w > 13 && d > 13)
+        add(x, height + 1.81, z, w * 0.23, 1.26, d * 0.21, 0x645c52, angle);
+      continue;
+    }
     add(x, height * 0.5 - 3, z, w, height + 6, d, shade, angle, 1);
     add(x, height + 0.6, z, w + 1, 1.2, d + 1, 0x686f72, angle);
     if (w > 8 && d > 8) {
       add(x, height + 1.38, z, w * 0.46, 1.4, d * 0.4, 0x777871, angle);
+      const parapet = anchored(x, z);
       for (const sign of [-1, 1]) {
-        add(
+        parapet(
           x - Math.sin(angle) * d * 0.47 * sign,
           height + 1.27,
           z + Math.cos(angle) * d * 0.47 * sign,

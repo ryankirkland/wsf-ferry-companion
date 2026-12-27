@@ -40,6 +40,10 @@ float elevation(vec2 p,float d){
  if(inTown(p)){
    float streetRise=max(0.,p.x-21610.-min(0.,p.y+4500.)*.45);
    float cityHeight=3.51+min(66.,streetRise*.086)*(1.-smoothstep(-4400.,-3650.,p.y));
+   // Pioneer Square occupies a low shelf south of the downtown
+   // slope. Ease toward the steeper grade beyond Third Avenue.
+   float shelf=smoothstep(-4700.,-4390.,p.y)*(1.-smoothstep(22060.,22440.,p.x));
+   cityHeight=mix(cityHeight,3.51+min(streetRise,480.)*.011*(1.-smoothstep(-4200.,-3710.,p.y)),shelf);
    if(p.x<1000.)cityHeight=2.9+min(31.,max(0.,d-30.)*.091);
    vec2 border=p.x>10000.?vec2(1020.,2042.)-abs(p-vec2(21504.,-4752.)):vec2(1020.,2042.)-abs(p-vec2(-356.,0.));
    float coastBlend=smoothstep(0.,18.,d);
@@ -225,7 +229,7 @@ void main(){
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  // The broad parcel mask omits small planted spaces between the
  // waterfront blocks. Check for actual roofs before filling these.
- bool garden=p.x>21598.&&p.x<22020.&&abs(p.y+4810.)<396.&&d>32.&&
+ bool garden=p.x>21598.&&p.x<22020.&&abs(p.y+4720.)<604.&&d>32.&&
     northAvenue(p).x>16.&&textureLod(streets,roadUV(p),0.).r<.065;
  if(garden){
    vec2 at=district(p);

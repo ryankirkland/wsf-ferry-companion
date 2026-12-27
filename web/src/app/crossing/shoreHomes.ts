@@ -1,8 +1,15 @@
 import type { boxes } from "./boxes";
 
-export const houseWidth = 0.81,
-  houseDepth = 0.76,
-  floorRise = 1.4;
+export const floorRise = 1.4;
+
+// Large waterfront parcels include a yard. Vary the occupied area
+// independently on each axis and use it for the tree exclusion too.
+export function houseSize(x: number, z: number, w: number, d: number) {
+  return {
+    width: Math.min(w * 0.81, 15 + 6 * Math.sin(x * 0.43 + z * 0.29)),
+    depthSize: Math.min(d * 0.76, 14 + 5 * Math.cos(x * 0.79 - z * 0.23)),
+  };
+}
 
 // All structures share the terrain sample at the house centre.
 // The lower six metres of each wall extend into the sloping bank.
@@ -16,13 +23,13 @@ export function shoreHome(
   shade: number,
   angle: number,
 ) {
-  const width = w * houseWidth,
-    depthSize = d * houseDepth;
+  const { width, depthSize } = houseSize(x, z, w, d);
   add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
-  const crossGable = w < 1.26 * d && Math.sin(z * 1.4) > 0.1;
+  const style = Math.sin(x * 0.36 + z * 0.13);
+  const crossGable = width < 1.48 * depthSize && style > -0.24;
   const rise = Math.min(
     4.6,
-    Math.min(width, depthSize) * (0.17 + 0.14 * Math.abs(Math.sin(x))),
+    Math.min(width, depthSize) * (0.19 + 0.19 * Math.abs(Math.sin(x))),
   );
   add(
     x,
@@ -34,12 +41,12 @@ export function shoreHome(
     [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!,
     crossGable ? angle + Math.PI / 2 : angle,
     0,
-    crossGable || x % 3 ? -0.99 : 0.78,
+    crossGable || style < -0.61 ? -0.99 : 0.58,
   );
 
   let projection = 0;
   // A varied projecting bay beneath the eaves on wider homes.
-  if (width > 9 && depthSize > 6 && x % 3) {
+  if (width > 9 && depthSize > 6 && style > 0.21) {
     projection = 1.55;
     const radius = width * 0.21 * Math.sign(Math.sin(z));
     const a = x + Math.cos(angle) * radius,
@@ -94,7 +101,11 @@ export function shoreHome(
       -0.99,
     );
   }
-  if (width > 6 && depthSize > 5 && z % 3) {
+  if (
+    width > 6 &&
+    depthSize > 5 &&
+    (projection > 0 || Math.cos(z * 0.78 + x * 0.87) > 0.25)
+  ) {
     const level = floorRise + (height > 6.55 ? (height - floorRise) * 0.5 : 0);
     const span = width * (0.57 + 0.31 * Math.abs(Math.sin(x * 0.67)));
     const reach = Math.max(
@@ -143,9 +154,10 @@ export function shoreHome(
       }
     }
   }
-  const tx = x + Math.cos(angle) * w * 0.27,
-    tz = z + Math.sin(angle) * w * 0.27;
-  add(tx, height + 0.5 * rise, tz, 0.92, rise + 1.54, 0.91, 0x84594a, angle);
+  const tx = x + Math.cos(angle) * width * 0.27,
+    tz = z + Math.sin(angle) * width * 0.27;
+  if (style < 0.67)
+    add(tx, height + 0.5 * rise, tz, 0.92, rise + 1.54, 0.91, 0x84594a, angle);
   add(
     x,
     height - 0.38,

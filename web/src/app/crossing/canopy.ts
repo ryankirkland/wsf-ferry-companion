@@ -1,4 +1,4 @@
-import { houseWidth, houseDepth } from "./shoreHomes";
+import { houseSize } from "./shoreHomes";
 import { random, type Gpu } from "./gpu";
 
 // Bake branch coverage and local illumination once. Each column holds a
@@ -170,9 +170,12 @@ export function clearings(device: Gpu, blocks: number[][]) {
     // The residential blocks include yard space. Leave the actual
     // roof and porch clear, allowing trees along the property edges.
     const home = x > 800 && x < 12500;
-    const halfWidth = home ? (w * houseWidth) / 2 + 1 : w / 2;
-    const halfDepth = home ? (d * houseDepth) / 2 + 2.2 : d / 2;
-    const feather = home ? 9 + 5 * Math.sin(x * 0.037 + z * 0.043) ** 2 : 24;
+    const { width, depthSize } = home
+      ? houseSize(x, z, w, d)
+      : { width: w, depthSize: d };
+    const halfWidth = width * 0.5 + (home ? 1 : 0);
+    const halfDepth = depthSize * 0.5 + (home ? 2.2 : 0);
+    const feather = home ? 7 + 2 * Math.sin(x * 0.037 + z * 0.043) ** 2 : 24;
     const r = Math.hypot(w, d) * 0.5 + 25;
     for (let j = Math.floor((z + 12000 - r) / 8); j <= (z + 12000 + r) / 8; j++)
       for (
