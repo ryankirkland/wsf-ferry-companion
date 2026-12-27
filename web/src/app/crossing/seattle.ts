@@ -63,6 +63,22 @@ export function seattle({ anchored }: District) {
     [21475, -4685, 121, 48, 0xaf9e87],
     [21218, -5049, 147, 22, 0x596c75],
   ] as const) {
+    const trim =
+      z === -4831
+        ? 0xe3b452
+        : z === -4758
+          ? 0xf3e1bd
+          : z === -4685
+            ? 0xc6d2c7
+            : 0xadccc5;
+    const awning =
+      z === -4831
+        ? 0xb1442a
+        : z === -4758
+          ? 0x225869
+          : z === -4685
+            ? 0x316044
+            : 0x577785;
     add(x, 2.65, z, w + 14, 1.16, d + 9, 0x796958);
     add(x, 7.36, z, w, 8.36, d, paint);
     // Recessed timber bays and projecting canopies on the overwater sheds.
@@ -116,17 +132,28 @@ export function seattle({ anchored }: District) {
               0xbfb8a8,
             );
         }
-        if ((i + count) % 4 < 2) {
+        if (z === -4758 || (i + count) % 4 < 2) {
+          add(u, 8.53, face + sign * 1.25, bay, 0.42, 2.57, awning);
           add(
             u,
-            8.53,
-            face + sign * 1.25,
+            8.29,
+            face + sign * 2.5,
             bay,
-            0.42,
-            2.57,
-            d > 40 ? 0x36574f : 0x964b36,
+            z === -4758 ? 0.47 : 0.19,
+            0.13,
+            trim,
           );
-          add(u, 8.29, face + sign * 2.5, bay, 0.13, 0.13, 0xe2ceb0);
+          if (z === -4831)
+            for (let stripe = -2; stripe <= 2; stripe++)
+              add(
+                u + stripe * bay * 0.2,
+                8.756,
+                face + sign * 1.25,
+                bay * 0.069,
+                0.041,
+                2.55,
+                0xffefcf,
+              );
         }
       }
     }
@@ -136,15 +163,7 @@ export function seattle({ anchored }: District) {
       const face = x - w / 2;
       const center = z + sign * d * 0.303;
       add(face - 0.14, 6.48, center, 0.41, 4.49, d * 0.267, 0x335467, 0, 2);
-      add(
-        face - 1.32,
-        8.87,
-        center,
-        3.28,
-        0.38,
-        d * 0.31,
-        sign < 0 ? 0x9c4932 : 0x456c69,
-      );
+      add(face - 1.32, 8.87, center, 3.28, 0.38, d * 0.31, awning);
       for (const j of [-1, 1]) {
         add(
           face - 2.62,
@@ -161,8 +180,8 @@ export function seattle({ anchored }: District) {
     // Break the roof silhouette into bays. The wide shed has two
     // parallel ridges with a valley gutter between them.
     const bays = d > 40 ? 2 : 1;
-    const pitch = d > 40 ? 3.6 : d < 26 ? 2.7 : 5;
-    const roof = d > 40 ? 0x666967 : d < 28 ? 0x524744 : 0x45494b;
+    const pitch = d > 40 ? 3.3 : d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
+    const roof = d > 40 ? 0x929891 : d < 28 ? 0x645047 : 0x3f5055;
     for (let i = 0; i < bays; i++) {
       const mid = z + ((i + 0.5 - bays * 0.5) * d) / bays;
       add(
@@ -178,7 +197,29 @@ export function seattle({ anchored }: District) {
         -0.98,
       );
       add(x, 11.5 + pitch, mid, w + 3, 0.39, 0.72, 0x888781);
-      for (let j = 0; j < Math.floor(w / 19); j++) {
+      // Gable trim follows each roof pitch in the vertical plane.
+      const run = (d / bays + 1.1) * 0.5,
+        front = x - w * 0.5 - 1.55;
+      for (const side of [-1, 1])
+        add(
+          front,
+          11.5 + pitch * 0.5,
+          mid + side * run * 0.5,
+          0.34,
+          0.38,
+          Math.hypot(run, pitch),
+          trim,
+          -side * Math.atan2(pitch, run),
+          -1,
+        );
+      if (z === -4831) {
+        // Raised clerestory with recessed lights and roof cap.
+        add(x, 17.81, mid, w * 0.7, 2.43, 4.91, 0x33434a);
+        add(x, 19.12, mid, w * 0.72, 0.42, 5.72, 0xc0c2b8);
+        for (let j = -10; j <= 10; j++)
+          add(x + j * 4.23, 18.22, mid, 0.22, 1.47, 5.06, trim);
+      }
+      for (let j = 0; z !== -4831 && j < Math.floor(w / 19); j++) {
         const u = x - w / 2 + 9.5 + j * 19;
         add(u, 11.5 + pitch, mid, 5.7, 0.68, 1.25, 0x767d7d);
         add(u, 11.9 + pitch, mid, 6, 0.27, 1.53, 0xa6aba9);
@@ -201,7 +242,7 @@ export function seattle({ anchored }: District) {
           3.43,
           0.29,
           3.56,
-          0x375053,
+          awning,
         );
       }
     }

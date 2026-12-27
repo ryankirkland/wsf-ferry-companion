@@ -1,3 +1,4 @@
+import { clouds } from "./clouds";
 import { ripples } from "./ripples";
 import type { Sections } from "./sections";
 import { spray } from "./spray";
@@ -69,6 +70,7 @@ export function engine(
     gl.TEXTURE_MIN_FILTER,
     gl.LINEAR_MIPMAP_LINEAR,
   );
+  clouds(gl, device);
   device.texture(9, 4096, 4096, data.streets);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(
@@ -188,7 +190,9 @@ export function engine(
         gl.bindTexture(gl.TEXTURE_2D, mirror);
         gl.generateMipmap(gl.TEXTURE_2D);
       } else {
-        gl.uniform1i(apply(water).ripples!, 10);
+        const waterUniforms = apply(water);
+        gl.uniform1i(waterUniforms.ripples!, 10);
+        gl.uniform1i(waterUniforms.clouds!, 11);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);

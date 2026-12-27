@@ -196,7 +196,15 @@ void main(){
  foam*=1.-fresh*(.39-.34*split);
  foam+=fresh*(.28+.6*split)*vein*(.53+.88*speck);
  foam+=fresh*(.68+.21*split)*eruption*(.37+.68*strands+.47*micro);
- float suspended=(.65*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
+ // Older foam accumulates in the convergent margins of the
+ // outward-moving vortices. Follow the released parcel through turns.
+ float spreadAge=sqrt(max(0.,age));
+ float border=6.2+spreadAge*(2.83+1.36*pulse)+2.7*roll.x;
+ float bank=exp(-abs(crossWake-border)/(1.51+.54*spreadAge));
+ float fork=smoothstep(.39,.58,envelope+.13*curl.y);
+ float folding=bank*stern*smoothstep(.4,3.7,travel)*exp(-age*.033);
+ foam+=folding*(.31*fork+.68*filament+.52*threads)*(.46+.86*tuft);
+ float suspended=.25*folding+(.65*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
