@@ -47,7 +47,13 @@ export function TripView({ slug }: { slug: string }) {
   // ?date= bounded to [today, today+13]; anything else shows today + a note.
   const requested = params.get("date");
   const maxDate = shiftDate(today, TRIP_HORIZON_DAYS - 1);
-  const inRange = requested !== null && /^\d{4}-\d{2}-\d{2}$/.test(requested) && requested >= today && requested <= maxDate && Number.isFinite(Date.parse(requested)) && new Date(requested).toISOString().startsWith(requested);
+  const inRange =
+    requested !== null &&
+    /^\d{4}-\d{2}-\d{2}$/.test(requested) &&
+    requested >= today &&
+    requested <= maxDate &&
+    Number.isFinite(Date.parse(requested)) &&
+    new Date(requested).toISOString().startsWith(requested);
   const date = inRange ? requested : today;
   const rangeNote =
     requested !== null && !inRange
@@ -135,7 +141,8 @@ export function TripView({ slug }: { slug: string }) {
   // exactly how the stats contract keys it.
   const focusMs = next?.sailing.depart_ms ?? (!isToday ? items[0]?.sailing.depart_ms : undefined);
   const yourSlot = focusMs !== undefined ? slotKeyFor(focusMs) : null;
-  const exhausted = trip.daySettled && !!trip.day && (items.length === 0 || (isToday && nextIndex === -1));
+  const complete = !!trip.day && !trip.failed && !trip.overnightFailed;
+  const exhausted = complete && (items.length === 0 || (isToday && nextIndex === -1));
 
   const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
   const crossingMin = trip.day?.crossing_min ?? indexPair?.crossing_min ?? null;
@@ -197,7 +204,7 @@ export function TripView({ slug }: { slug: string }) {
         )}
         <AlertBanner alerts={matchedAlerts} />
         <ScheduleWarning trip={trip} />
-        <AnswerLine next={next} />
+        <AnswerLine next={next} incomplete={!complete} />
         {/* Portals conditions chips onto the h1's terminal names - both
             ends at the viewed sailing's hour; today with nothing left
             still shows now. Outside the forecast horizon the slots stay
@@ -226,7 +233,7 @@ export function TripView({ slug }: { slug: string }) {
             onTomorrow={() => setDate(shiftDate(today, 1))}
           />
         ) : (
-          items.length > 0 && (
+          (items.length > 0 || !!dayView?.ghosts.length) && (
             <DepartureList
               items={items}
               nextIndex={isToday ? Math.max(nextIndex, 0) : 0}

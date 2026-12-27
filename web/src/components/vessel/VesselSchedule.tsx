@@ -79,13 +79,13 @@ export function VesselSchedule({ entry, fleet }: { entry: PairEntry; fleet: Flee
       {!trip.daySettled && !dayView && <p className={tripStyles.rangeNote}>Loading sailings…</p>}
 
       <ScheduleWarning trip={trip} />
-      {trip.day && items.length === 0 && (
+      {trip.day && !trip.failed && !trip.overnightFailed && !dayView?.ghosts.length && items.length === 0 && (
         <p className={tripStyles.rangeNote} data-testid="schedule-empty">
           No sailings this day.
         </p>
       )}
 
-      {items.length > 0 && (
+      {(items.length > 0 || !!dayView?.ghosts.length) && (
         <DepartureList
           items={items}
           nextIndex={isToday ? Math.max(nextIndex, 0) : 0}

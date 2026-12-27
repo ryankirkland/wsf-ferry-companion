@@ -250,3 +250,14 @@ test("the boat FAB never covers the vessel card's Next sailings control", async 
   expect(clash).toBe(false);
   await expect(fab).toBeVisible(); // still present underneath, not removed
 });
+
+test("a cancelled-only vessel day shows the cancellation", async ({page}) => {
+  const day = buildDay(Date.now());
+  day.sailings = [];
+  day.adjustments = [{ type:"cancel", time_local:"13:45", terminal_id:DEP, matched:true, tidal:true }];
+  await interceptData(page,day);
+  await page.goto("/?vessel=74");
+  await page.getByTestId("vessel-card").getByRole("button", {name:/Next sailings/}).click();
+  await expect(page.getByTestId("vessel-schedule").getByTestId("departures")).toContainText(/cancel/i);
+  await expect(page.getByTestId("schedule-empty")).toHaveCount(0);
+});

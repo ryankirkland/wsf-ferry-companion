@@ -133,9 +133,17 @@ export function isPairsIndex(value: unknown): value is PairsIndex {
 export function isPairDay(value: unknown): value is PairDay {
   if (!isDoc(value) || typeof value.service_date !== "string" || !Array.isArray(value.sailings))
     return false;
-  if (!Array.isArray(value.adjustments) || !value.adjustments.every(
-    (a) => a && typeof a.time_local === "string" && (a.type === "cancel" || a.type === "add"),
-  )) return false;
+  if (
+    !Array.isArray(value.adjustments) ||
+    !value.adjustments.every(
+      (a) =>
+        a &&
+        typeof a.time_local === "string" &&
+        /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(a.time_local) &&
+        (a.type === "cancel" || a.type === "add"),
+    )
+  )
+    return false;
   return value.sailings.every(
     (s: unknown) =>
       typeof s === "object" &&
@@ -147,8 +155,7 @@ export function isPairDay(value: unknown): value is PairDay {
 }
 
 export function isPairFares(value: unknown): value is PairFares {
-  if (!isDoc(value) || !Array.isArray(value.one_way) || !Array.isArray(value.round_trip))
-    return false;
+  if (!isDoc(value) || !Array.isArray(value.one_way) || !Array.isArray(value.round_trip)) return false;
   return value.one_way.every(
     (f: unknown) =>
       typeof f === "object" &&
@@ -159,8 +166,7 @@ export function isPairFares(value: unknown): value is PairFares {
 }
 
 export function isAdjustmentsDoc(value: unknown): value is AdjustmentsDoc {
-  if (!isDoc(value) || typeof value.from !== "string" || !Array.isArray(value.adjustments))
-    return false;
+  if (!isDoc(value) || typeof value.from !== "string" || !Array.isArray(value.adjustments)) return false;
   return value.adjustments.every(
     (a: unknown) =>
       typeof a === "object" &&
@@ -172,8 +178,7 @@ export function isAdjustmentsDoc(value: unknown): value is AdjustmentsDoc {
 }
 
 export function isAlertsDoc(value: unknown): value is AlertsDoc {
-  if (!isDoc(value) || typeof value.watermark !== "string" || !Array.isArray(value.alerts))
-    return false;
+  if (!isDoc(value) || typeof value.watermark !== "string" || !Array.isArray(value.alerts)) return false;
   return value.alerts.every(
     (a: unknown) =>
       typeof a === "object" &&

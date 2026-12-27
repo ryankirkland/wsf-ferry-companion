@@ -3,14 +3,19 @@ import { SOUND_TZ } from "@/config";
 import styles from "./trip.module.css";
 
 export function ScheduleWarning({ trip }: { trip: PairDayData }) {
-  if (!trip.failed) return null;
-  const stamp = Date.parse(trip.day?.generated_at ?? "");
+  if (!trip.failed && !trip.overnightFailed) return null;
+  const stamp = Date.parse((trip.failed ? trip.day : trip.prevDay)?.generated_at ?? "");
   return (
     <div className={styles.rangeNote} role="status" data-testid="schedule-warning">
       <p>
-        {trip.day
-          ? "Schedule refresh failed. Showing saved departures."
-          : "We couldn’t load this schedule."}
+        {trip.failed &&
+          (trip.day
+            ? "Schedule refresh failed. Showing saved departures."
+            : "We couldn’t load this schedule.")}
+        {trip.overnightFailed &&
+          (trip.prevDay
+            ? " Overnight refresh failed. Showing saved late-night departures."
+            : " Overnight service could not be verified. Earlier trips may be missing.")}
         {Number.isFinite(stamp) &&
           " Updated " +
             new Date(stamp).toLocaleString("en-US", {

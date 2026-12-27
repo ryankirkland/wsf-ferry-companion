@@ -30,7 +30,7 @@ const steps = [
 export function ConstructionNotice() {
   const path = usePathname();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [step, setStep] = useState<number | null>(null);
+  const [step, setStep] = useState<number | null | undefined>(undefined);
   const [invite, setInvite] = useState(false);
   useEffect(() => {
     const id = window.setTimeout(() => setInvite(readStorage(TOUR_SEEN_KEY) !== "1"), 0);
@@ -42,12 +42,15 @@ export function ConstructionNotice() {
     setInvite(false);
   }
 
-  function show(index: number | null) {
-    setStep(index);
-    dialog.current?.showModal();
-  }
+  // Commit the correct panel before the browser selects its focus target.
+  useEffect(() => {
+    const panel = dialog.current;
+    if (step === undefined || !panel || panel.open) return;
+    panel.showModal();
+    panel.querySelector("button")?.focus();
+  }, [step]);
 
-  const current = step === null ? null : steps[step];
+  const current = typeof step === "number" ? steps[step] : null;
   const close = () => {
     if (step !== null) dismiss();
     dialog.current?.close();
@@ -57,25 +60,26 @@ export function ConstructionNotice() {
     <>
       {offer && (
         <div className={styles.invite}>
-          <button onClick={() => show(0)}>New here? Take a tour</button>
+          <button onClick={() => setStep(0)}>New here? Take a tour</button>
           <button aria-label="Skip tour" onClick={dismiss}>
             ×
           </button>
         </div>
       )}
       <div className={styles.footer} data-testid="construction-notice">
-        <button onClick={() => show(null)}>Beta · WSDOT data &amp; sources</button>
-        {!offer && <button onClick={() => show(0)}>Quick tour</button>}
+        <button onClick={() => setStep(null)}>Beta · WSDOT data &amp; sources</button>
+        {!offer && <button onClick={() => setStep(0)}>Quick tour</button>}
       </div>
       <dialog
         ref={dialog}
         className={styles.guide}
         aria-labelledby="guide-title"
+        onClose={() => setStep(undefined)}
         onCancel={() => {
           if (step !== null) dismiss();
         }}
       >
-        {current && step !== null ? (
+        {current && typeof step === "number" ? (
           <>
             <div className={styles.row}>
               <strong>

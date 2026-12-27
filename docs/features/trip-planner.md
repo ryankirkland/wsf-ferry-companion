@@ -144,7 +144,11 @@ Current bulletins on future dates are labeled. Both the full page and vessel
 card distinguish unavailable data from confirmed empty days. Failed loads
 offer Retry and WSF schedules. A failed refresh can show a timestamped last
 good copy for the same route and date. Late-night carryover from a prior
-day may survive independently while the new day is missing.
+day may survive independently while the new day is missing. Before 3 AM
+Pacific time, failure to load yesterday's file also marks the schedule
+incomplete. The answer becomes “Next known boat” and previously fetched
+overnight departures remain available. A cancellation-only day retains its
+cancelled slots in the vessel card.
 
 Navigation (reworked at the owner's 2026-08-19 walk): the boat-button
 drawer (live map, sailing schedule, "your run", on-time record, Ferry

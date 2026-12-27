@@ -11,6 +11,7 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   const offer = page.getByRole("button", { name: /New here/ });
   await offer.click();
   const tour = page.getByRole("dialog");
+  await expect(tour.getByRole("button", { name: "Skip tour" })).toBeFocused();
   await expect(tour).toContainText("Find your next ferry");
   await tour.getByText("Next", { exact: true }).click();
   await expect(tour).toContainText("Follow a boat");
@@ -54,7 +55,7 @@ test("skipping does not change analytics choices or block replay", async ({ page
 test("all crossings are discoverable in the static export", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const trip = await (await request.get("/trip/")).text();
-  const links = new Set(Array.from(trip.matchAll(/href="(\/trip\/[^"/]+\/)"/g), (match) => match[1]));
+  const links = new Set(Array.from(trip.matchAll(/href="(\/trip\/[^"/]+\/)"/g), (match) => match[1]!));
   expect(links.size).toBe(38);
   for (const path of links) {
     const canonical = "https://soundferries.com" + path;

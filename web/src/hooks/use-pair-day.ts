@@ -20,17 +20,14 @@ export interface PairDayData {
   prevDay: PairDay | null;
   dayLoading: boolean;
   failed: boolean;
+  overnightFailed: boolean;
   /** True once the day fetch settled (distinguishes "loading" from "no file"). */
   daySettled: boolean;
   /** Imperative resync for composing hooks' visibility handlers. */
   reloadDay: () => void;
 }
 
-export function usePairDay(
-  pair: PairEntry,
-  date: string,
-  sharedFetchers?: TripFetchers,
-): PairDayData {
+export function usePairDay(pair: PairEntry, date: string, sharedFetchers?: TripFetchers): PairDayData {
   const fetchers = useRef(sharedFetchers ?? makeTripFetchers()).current;
   const key = [pair.dep, pair.arr, date].join("/");
   const [result, setResult] = useState<{
@@ -38,6 +35,7 @@ export function usePairDay(
     day: PairDay | null;
     prevDay: PairDay | null;
     failed: boolean;
+    overnightFailed: boolean;
   } | null>(null);
   const current = result?.key === key ? result : null;
   const generation = useRef(0);
@@ -53,7 +51,8 @@ export function usePairDay(
     setResult((last) => ({
       key,
       day: d ?? (last?.key === key ? last.day : null),
-      prevDay: p,
+      prevDay: p ?? (wantPrev && last?.key === key ? last.prevDay : null),
+      overnightFailed: wantPrev && !p,
       failed: !d,
     }));
   }, [fetchers, pair.dep, pair.arr, date, key]);
@@ -83,6 +82,7 @@ export function usePairDay(
     day: current?.day ?? null,
     prevDay: current?.prevDay ?? null,
     failed: current?.failed ?? false,
+    overnightFailed: current?.overnightFailed ?? false,
     dayLoading: !current,
     daySettled: !!current,
     reloadDay: loadDay,

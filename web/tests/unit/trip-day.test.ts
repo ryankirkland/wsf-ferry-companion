@@ -59,6 +59,10 @@ describe("mergeDays", () => {
 describe("buildDayView adjustments", () => {
   const cancel = { type: "cancel" as const, terminal_id: 7, tidal: true, matched: true };
 
+  it.each(["", "1:20", "24:00", "12:60", "00:01:02"])("rejects an invalid adjustment time %s", (time_local) => {
+    expect(isPairDay(day([], [{ ...cancel, time_local }]))).toBe(false);
+  });
+
   it("strikes the row whose Sound-local time matches a matched cancel", () => {
     const view = buildDayView(day([sailing(D), sailing(D + 90 * MIN)], [{ ...cancel, time_local: "14:05" }]));
     expect(view.cancelledMs.has(D)).toBe(true);

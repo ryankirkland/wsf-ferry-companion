@@ -253,6 +253,8 @@ test("an exhausted day previews tomorrow's first sailings", async ({ page }) => 
     const url = r.request().url();
     const body = url.endsWith(`/${today}.json`)
       ? pastOnly
+      : url.endsWith(`/${shiftYmd(today, -1)}.json`)
+        ? { ...day, service_date: shiftYmd(today, -1), sailings: [], adjustments: [] }
       : url.endsWith(`/${tomorrow}.json`)
         ? { ...buildDay(baseMs + 24 * 60 * MIN), service_date: tomorrow, adjustments: [] }
         : null;
@@ -364,6 +366,8 @@ test("a cancel WSF already dropped from the schedule holds its slot in the list"
 test("failed schedule can retry and only a verified empty day reports no trips", async ({ page }) => {
   await interceptTripData(page, Date.now());
   const day = { ...buildDay(Date.now()), sailings: [], adjustments: [] };
+  const yesterday = shiftYmd(soundToday(), -1);
+  await page.route(`**/data/pairs/7-3/${yesterday}.json`, r => r.fulfill({json: {...day, service_date:yesterday}}));
   let fail = true;
   await page.route(`**/data/pairs/7-3/${soundToday()}.json`, (route) =>
     fail ? route.fulfill({ status: 503 }) : route.fulfill({ json: day }),
@@ -387,4 +391,28 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   await expect(page).toHaveURL(new RegExp(`bainbridge-island-seattle/?[?]date=${tomorrow}`));
   await page.reload();
   await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected","true");
+});
+
+test("overnight requests flag missing coverage and retain the last verified tail", async ({ page }) => {
+  const time = new Date("2026-12-10T09:00:00Z");
+  await page.clock.setFixedTime(time);
+  await interceptTripData(page, time.getTime());
+  const day = { ...buildDay(time.getTime()), service_date: "2026-12-10", adjustments: [] };
+  const prior = { ...day, service_date: "2026-12-09",
+    sailings: [{...day.sailings[0], depart_ms: time.getTime()+2*MIN, vessel:"Overnight", after_midnight:true}] };
+  let available = false;
+  await page.route("**/data/pairs/7-3/2026-12-10.json", r => r.fulfill({json: day}));
+  await page.route("**/data/pairs/7-3/2026-12-09.json", r =>
+    available ? r.fulfill({json: prior}) : r.fulfill({status:503}));
+  await page.goto(`/trip/${SLUG}/`);
+  const warning = page.getByTestId("schedule-warning");
+  await expect(warning).toContainText(/overnight/i);
+  available = true;
+  await warning.getByRole("button", {name:"Retry"}).click();
+  await expect(warning).not.toBeVisible();
+  await expect(page.getByTestId("departures")).toContainText("Overnight");
+  available = false;
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(warning).toContainText(/overnight/i);
+  await expect(page.getByTestId("departures")).toContainText("Overnight");
 });
