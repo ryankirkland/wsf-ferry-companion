@@ -4,7 +4,7 @@ export const common = `#version 300 es
 precision highp float;
 uniform vec3 eye,right,up,forward;
 uniform vec2 lens;
-uniform float time,speed;
+uniform float time,speed,clipNear;
 uniform sampler2D noiseMap, coast, mirror;
 uniform vec4 boat;
 uniform sampler2D skyTexture;
@@ -65,7 +65,9 @@ vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
  vec3 a=p-eye;
  float d=dot(a,forward);
- return vec4(vec2(dot(a,right),dot(a,up))/lens,d*1.00002-.4,d);
+ // A long lens resolves individual windows over a kilometre away.
+ // Increase depth precision there while keeping 20 km at the far end.
+ return vec4(vec2(dot(a,right),dot(a,up))/lens,d+2.*clipNear*(d*.00005-1.),d);
 }
 `;
 export const plane =
