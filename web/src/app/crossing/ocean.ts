@@ -263,12 +263,22 @@ void main(){
     max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
   if(boundary<0.){
     float quay=1.-smoothstep(-48.,0.,boundary);
-    vec2 foot=p+g*6.+(chop-.05)*1.85;
-    float roof=rooftop(district(foot));
+    vec2 foot=p+g*3.1+chop*1.24;
+    vec2 at=district(foot);
+    // Bilinear coverage, not an interpolated height. A single piling
+    // should occlude only its own fraction of a wave footprint.
+    vec2 dims=vec2(3072.,2048.);
+    vec2 local=at*dims-.5;
+    vec2 f=fract(local);
+    vec2 q=(floor(local)+.5)/dims;
+    vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
+      rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
+    vec4 masks=smoothstep(vec4(.46),vec4(2.64),heights);
+    float coverage=mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
     float shade=visibility(vec3(foot.x,.17,foot.y),sun);
-    float openSky=1.-smoothstep(.46,2.64,roof);
+    float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
-    c*=mix(vec3(.34,.41,.46),vec3(1.),mix(1.,openSky*(.56+.44*shade),quay));
+    c*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;

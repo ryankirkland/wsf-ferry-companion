@@ -80,21 +80,42 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   // Return the deckhead over each recessed launch. The curved knee
   // supports the outboard lip beyond the end of the cabin.
   const x = end * 10.39;
-  plate(end * 9.21, 11.98, end * 30.12, 2.83, 0.27, 4.72, white);
-  plate(end * 9.21, 12.16, end * 30.12, 2.83, 0.105, 4.72, green);
-  for (let j = 0; j < 7; j++) {
-    const knee = (k: number): [number, number, number] => {
-      const angle = (k * Math.PI) / 14;
-      return [
-        x,
-        10.95 + 0.93 * Math.cos(angle),
-        end * (31.54 + 0.93 * Math.sin(angle)),
-      ];
-    };
-    rod(knee(j), knee(j + 1), 0.094, white, 8);
+  // Carry the crown over the boat and roll the end into an arch.
+  // The four dark upper lights follow the same slope as the deckhead.
+  const crown = (z: number) => 12.66 - 0.034 * (z - 28) ** 2;
+  const stations: [number, number, number, number][] = [];
+  for (let i = 0; i <= 10; i++) {
+    const z = 28 + i * 0.37;
+    stations.push([z * end, 1.417, 11.82, crown(z)]);
   }
-  rod([x, 9.21, end * 32.47], [x, 10.95, end * 32.47], 0.094, white, 8);
-
+  loft(end > 0 ? stations : stations.reverse(), white, 0, end * 9.21);
+  for (let j = 0; j < 4; j++) {
+    const z = 28.99 + j * 0.68;
+    const h = crown(z) - 12.08;
+    plate(end * 10.634, 11.95 + h * 0.5, end * z, 0.054, h, 0.53, 0x233840);
+    plate(end * 10.663, 11.94, end * z, 0.047, 0.046, 0.61, 0x999e99);
+  }
+  const knee = (k: number): [number, number, number] => {
+    const angle = (k * Math.PI) / 18;
+    return [
+      x,
+      10.89 + 0.99 * Math.cos(angle),
+      end * (31.54 + 0.99 * Math.sin(angle)),
+    ];
+  };
+  for (let j = 0; j < 9; j++) {
+    const a = knee(j),
+      b = knee(j + 1);
+    rod(a, b, 0.145, white, 10);
+    const lip = (point: [number, number, number]): [number, number, number] => [
+      point[0],
+      point[1] + 0.35,
+      point[2] + end * 0.14,
+    ];
+    quad(a, lip(a), lip(b), b, white);
+    rod(lip(a), lip(b), 0.074, white, 8);
+  }
+  plate(x, 10.07, end * 32.59, 0.24, 1.79, 0.31, white);
   for (const side of [-1, 1]) {
     const point = (t: number, y: number): [number, number, number] => [
       side * (4.34 + 5.58 * t),

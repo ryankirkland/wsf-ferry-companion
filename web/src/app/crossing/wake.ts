@@ -207,6 +207,10 @@ void main(){
  float seam=1.-smoothstep(.009,.074,abs(overturn+.09*(field-.5)-.52));
  foam+=depth*split*seam*(.19+.66*tuft+.38*micro);
  foam*=1.-.39*depth*(1.-split)*core;
+ // Opposing eddies pull torn sheets back across the low-pressure
+ // centre at different ages, leaving open water between the sheets.
+ float returning=smoothstep(.45,.76,air+.22*roll.x-.12*curl.y);
+ foam+=core*depth*returning*(.51*seam+.27*threads+.39*lace)*(.42+tuft);
  // Older foam accumulates in the convergent margins of the
  // outward-moving vortices. Follow the released parcel through turns.
  float spreadAge=sqrt(max(0.,age));
