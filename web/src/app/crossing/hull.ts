@@ -1,3 +1,4 @@
+import { parking } from "./pier48";
 import { richPassage } from "./richPassage";
 import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
@@ -21,7 +22,9 @@ layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
-uniform float heave;
+uniform float heave,carStation;
+uniform vec4 bays[30];
+uniform vec3 factory;
 uniform highp int parked;
 out vec3 world,localPoint,pigment,direction;
 flat out int material;
@@ -56,7 +59,20 @@ void main(){
  direction=norm;
  direction.xz=basis*norm.xz;
  pigment=paint;
- if(parked==3){
+ if(parked==4){
+   vec4 slot=bays[gl_InstanceID];
+   mat2 yaw=mat2(slot.z,slot.w,-slot.w,slot.z);
+   world.xz=slot.xy+yaw*vec2(p.x,p.z-carStation);
+   world.y=p.y+.44;
+   if(material!=${surface.cabGlass}&&distance(paint,factory)<.001){
+     float finish=fract(slot.x*.713+slot.y*.263);
+     if(finish<.21)pigment=vec3(.11,.145,.171);
+     else if(finish<.38)pigment=vec3(.52,.56,.55);
+     else if(finish<.49)pigment=vec3(.235,.285,.21);
+   }
+   direction.xz=yaw*normal.xz;
+   localPoint.z=-36.;
+ }else if(parked==3){
   world=position;
   direction=normal;
   localPoint=vec3(16.,position.y,37.);
@@ -238,7 +254,7 @@ void main(){
    c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(edgeZ-33.38))));
    vec2 shoe=abs(vec2(x-4.2,z-33.48))-vec2(.23,.185);
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
- }else if(material==${surface.glass}||material==${surface.windshield}){
+ }else if(material==${surface.glass}||material==${surface.windshield}||material==${surface.cabGlass}){
    if(material==${surface.glass}&&y>9.){
      color=vec4(fog(cabin(p,view,normal)*(.58+.42*ambient),length(world-eye)),1.);
      return;
@@ -252,7 +268,7 @@ void main(){
    vec3 environment=mix(coastColor,mix(vec3(.41,.57,.69),mist,clouds),sky);
    float fresnel=.13+.74*pow(1.-abs(dot(view,normal)),4.);
    vec3 room=vec3(.019,.048,.057);
-   if(material==${surface.windshield}){
+   if(material==${surface.windshield}||material==${surface.cabGlass}){
      float rim=smoothstep(.17,.93,abs(normal.y));
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
      environment=mix(environment,cloudsColor,.19+.36*rim);
@@ -280,6 +296,23 @@ void main(){
      environment*=1.-.19*(1.-smoothstep(.007,.043,defrost))*(1.-smoothstep(9.,22.,length(eye-world)));
      float pillar=1.-smoothstep(.024,.071,abs(fract((p.x+p.z)*.86+view.x*.23)-.5));
      room=(.23* pigment+vec3(.045,.061,.067)*rim)*(1.-.68*pillar);
+     if(material==${surface.cabGlass}){
+       float across=dot(view.xz,vec2(-boat.w,boat.z));
+       if(parked==1)across=view.z;
+       if(parked==4)across=0.;
+       if(parked==2)across=dot(view.xz,vec2(-.71736,.69671));
+       vec2 uv=pigment.rb;
+       // Offset the seat backs more than the rear-view mirror.
+       float seat=abs(uv.x-.34*across);
+       float head=1.-smoothstep(.1,.164,length(vec2(seat-.402,uv.y-.59)));
+       float back=(1.-smoothstep(.18,.24,abs(seat-.4)))*(1.-smoothstep(.37,.48,uv.y));
+       float mirror=(1.-smoothstep(.105,.122,abs(uv.x-.07*across)))*(1.-smoothstep(.045,.068,abs(uv.y-.816)));
+       float opening=smoothstep(.21,.52,uv.y)*(1.-smoothstep(.72,.99,uv.y));
+       room=mix(vec3(.042,.053,.061),vec3(.29,.359,.39),opening*(.48+1.02*tint));
+       room*=1.-.81*max(head,back);
+       room*=1.-.88*mirror;
+       environment*=.76+.46*smoothstep(.29,.86,uv.y);
+     }
      fresnel=.174+.72*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel))*(.54+.46*ambient);
@@ -426,6 +459,13 @@ if(z>48.62&&z<49.2&&y>2.94){
  // strip is reflected in the same place on windshields above.
  if(parked==0&&z>24.&&z<39.&&x<10.&&y>2.9&&y<7.35){
    vec3 delta=vec3((x<4.58?2.29:6.87)-x,7.34-y,clamp(z,30.88,33.12)-z);
+   vec3 taskLamp=vec3(-max(0.,x-.61),6.704-y,28.24-z);
+   float lighting=clamp(.79-abs(z-28.27),0.,.79);
+   lighting*=1.-smoothstep(1.88,2.47,x);
+   if(lighting>0.){
+     float reach=dot(taskLamp,taskLamp);
+     c+=lighting*(.038+.64*pigment)*vec3(1.,.94,.82)/(.93+.76*reach);
+   }
    float d2=dot(delta,delta);
    vec2 horizontal=vec2(-boat.w,boat.z)*sign(p.x)*delta.x+boat.zw*sign(p.z)*delta.z;
    vec3 toward=vec3(horizontal.x,delta.y,horizontal.y)*inversesqrt(max(.001,d2));
@@ -515,7 +555,11 @@ function markings(gl: WebGL2RenderingContext, device: Gpu) {
   device.cleanup.push(() => gl.deleteTexture(texture));
 }
 
-export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
+export function ferry(
+  gl: WebGL2RenderingContext,
+  device: Gpu,
+  pierAngle?: number,
+) {
   const depth = device.program(
     vertex,
     `#version 300 es
@@ -525,7 +569,8 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   );
   const use = device.program(vertex, fragment);
   const vessel = kitsap(),
-    cars = queue();
+    { vertices: cars, models } = queue();
+  const overflow = pierAngle === undefined ? [] : parking(pierAngle);
   // Separate the translucent infill once at startup. Keep full triangles
   // together and leave the opaque vessel and car ranges contiguous.
   const net: number[] = [];
@@ -583,6 +628,31 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
         cars.length / 10,
         east > 20000 ? 6 : 4,
       );
+      // Pier 48 lies outside the 128 m half-width of the ship shadow
+      // projection even at the easternmost point of the route.
+      if (!shadow && east > 20800) {
+        gl.uniform1i(u.parked!, 4);
+        for (let i = 0; i < overflow.length; i++) {
+          const bays = overflow[i]!;
+          if (!bays.length) continue;
+          const model = models[i]!;
+          gl.uniform4fv(u["bays[0]"]!, bays);
+          gl.uniform1f(u.carStation!, model.station);
+          const paint = model.paint;
+          gl.uniform3f(
+            u.factory ?? null,
+            (paint >> 16) / 255,
+            ((paint >> 8) & 255) / 255,
+            (paint & 255) / 255,
+          );
+          gl.drawArraysInstanced(
+            gl.TRIANGLES,
+            vessel.length / 10 + model.start,
+            model.count,
+            bays.length / 4,
+          );
+        }
+      }
       const first = east > 20000 ? westCount : 0;
       const count =
         east > 20000 ? mesh.length - visitorStart - westCount : westCount;

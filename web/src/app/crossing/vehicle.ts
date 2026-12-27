@@ -63,16 +63,21 @@ export function car(
   );
   const cabStart = vertices.length;
   const top = ring(suv ? 0.97 : 0.875, 0.735, suv ? 1.57 : 1.06, 0.294, -0.198);
-  skin(
-    [
-      waist,
-      ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.295, -0.038),
-      ring(suv ? 0.716 : 0.642, 0.815, suv ? 1.793 : 1.36, 0.334, -0.124),
-      top,
-    ],
-    0x182936 + (body % 5) * 0x09100c,
-    m.windshield,
-  );
+  const panels = [
+    waist,
+    ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.295, -0.038),
+    ring(suv ? 0.716 : 0.642, 0.815, suv ? 1.793 : 1.36, 0.334, -0.124),
+    top,
+  ];
+  skin(panels, 0x182936 + (body % 5) * 0x09100c, m.windshield);
+  // Carry cabin coordinates in the two unused paint channels of
+  // this glass. These stay attached through the subsequent body fit.
+  for (let i = cabStart; i < vertices.length; i += 10) {
+    vertices[i + 6] = vertices[i]! - x;
+    vertices[i + 8] =
+      (vertices[i + 1]! - y - 0.32) / ((suv ? 0.97 : 0.875) - 0.32);
+    vertices[i + 9] = m.cabGlass;
+  }
   const crown = suv ? 1.086 : 0.988;
   skin(
     [
@@ -85,6 +90,28 @@ export function car(
     body,
     m.clearcoat,
   );
+  // Follow the same curved samples as the glass, including the
+  // compressed rear of the pickup. Straight chords cut into the cab.
+  for (const edge of [1, 7, 9, 11, 17, 19]) {
+    const post = edge % 10 === 9;
+    for (let k = 1; k < panels.length; k++) {
+      rod(
+        panels[k - 1]![edge]!,
+        panels[k]![edge]!,
+        post ? 0.066 : edge < 9 ? 0.089 : 0.052,
+        post ? black : body,
+        7,
+      );
+    }
+  }
+  for (const side of [-1, 1]) {
+    const rear = side === 1 ? 0 : 8,
+      front = side === 1 ? 18 : 10;
+    for (const panel of [waist, top]) {
+      const mid = panel[side === 1 ? 19 : 9]!;
+      for (const end of [rear, front]) rod(mid, panel[end]!, 0.022, dark, 6);
+    }
+  }
   const cabEnd = vertices.length;
   // Roof accessories and black glass panels break up the silhouette
   // of the first row seen from the gallery.
@@ -109,18 +136,20 @@ export function car(
         0.049,
         dark,
       );
-    plate(x, y + 1.295, z - 0.13, 0.82, 0.19, 1.96, 0x272d31, 0, 0.93, 2.03);
-    plate(
-      x,
-      y + 1.45,
-      z - 0.12,
-      0.93,
-      0.18,
-      2.03,
-      0x454d53,
+    // Rounded cargo carrier. The raised lip follows the joint
+    // between the moulded lid and the lower tray.
+    const rim = ring(1.335, 0.464, 1.027, 0.326, -0.13);
+    skin([ring(1.202, 0.337, 0.884, 0.247, -0.13), rim], black, m.steel);
+    skin(
+      [
+        rim,
+        ring(1.376, 0.47, 1.033, 0.326, -0.136),
+        ring(1.478, 0.407, 0.925, 0.323, -0.187),
+        ring(1.538, 0.292, 0.703, 0.214, -0.22),
+        ring(1.553, 0.001, 0.001, 0.0004, -0.22),
+      ],
+      0x3e494f,
       m.clearcoat,
-      0.72,
-      1.69,
     );
   }
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
@@ -171,20 +200,6 @@ export function car(
       0.086,
     );
     plate(x + side * 0.656, y + 0.104, z - 2.371, 0.255, 0.023, 0.01, 0xead4ac);
-    const sx = side * 0.84;
-    const pillar = pickup ? 0.44 : suv ? 1.52 : 1.04;
-    rod(
-      [x + sx, y + 0.32, z - (pickup ? 0.68 : suv ? 1.84 : 1.59)],
-      [x + side * 0.692, y + crown - 0.09, z - (pillar + 0.136)],
-      0.085,
-      body,
-    );
-    rod(
-      [x + sx, y + 0.33, z],
-      [x + side * 0.729, y + crown - 0.114, z - 0.125],
-      0.056,
-      black,
-    );
     for (const j of [-1, 1]) {
       plate(
         x + side * 0.911,
@@ -197,10 +212,10 @@ export function car(
       );
     }
     rod(
-      [x + sx, y + 0.31, z + (suv ? 1.95 : 1.6)],
-      [x + side * 0.716, y + crown - 0.118, z + (suv ? 1.27 : 0.76)],
-      0.052,
-      body,
+      [x + side * 0.84, y + 0.391, z + 0.93],
+      [x + side * 0.97, y + 0.468, z + 0.93],
+      0.035,
+      black,
     );
     plate(
       x + side * 0.965,
@@ -309,6 +324,14 @@ export function car(
     if (vertices[i + 1]! > y + 0.32) {
       const rise = vertices[i + 1]! - y - 0.32;
       const scale = 1 + stretch * rise;
+      // Tumblehome differs between the upright utility body and
+      // the lower, more strongly tucked-in roof of a passenger car.
+      const taper = pickup ? 0.032 : suv ? 0.084 : 0.143;
+      const inset = 1 - taper * rise;
+      const cross = vertices[i]! - x;
+      vertices[i] = x + cross * inset;
+      vertices[i + 3] = vertices[i + 3]! / inset;
+      vertices[i + 4] = vertices[i + 4]! + taper * cross * vertices[i + 3]!;
       const along = vertices[i + 2]! - z;
       vertices[i + 2] = z + along * scale;
       vertices[i + 5] = vertices[i + 5]! / scale;
@@ -329,9 +352,13 @@ export function car(
 export function queue() {
   const yard = shipyard();
   const paints = [0xc2c8c8, 0x7c4337, 0x455569, 0xe9e4da, 0x373e3d, 0x928f88];
-  for (let i = 0; i < paints.length; i++)
-    car(yard, 0, -4 - 6.25 * i, paints[i]!, i % 3 === 1);
-  return new Float32Array(yard.vertices);
+  const models = paints.map((paint, i) => {
+    const station = -4 - 6.25 * i;
+    const start = yard.vertices.length / 10;
+    car(yard, 0, station, paint, i % 3 === 1);
+    return { paint, station, start, count: yard.vertices.length / 10 - start };
+  });
+  return { vertices: new Float32Array(yard.vertices), models };
 }
 
 // A short-wheelbase trades van in the aft queue, facing the bow.

@@ -1,6 +1,7 @@
 import { riders } from "./riders";
 import {
   deckEdge,
+  deckCasing,
   deckWings,
   observationBay,
   mezzanine,
@@ -193,10 +194,7 @@ export function kitsap() {
   }
   plate(0, 5.36, 0, 4.6, 4.93, 56, 0x657175);
   for (const end of [-1, 1]) {
-    for (let j = -2; j <= 2; j++) {
-      plate(j * 1.87, 5.32, end * 28.12, 0.11, 4.81, 0.22, rail);
-      plate(j * 1.87, 6.04, end * 28.18, 1.5, 1.42, 0.17, 0x31424a);
-    }
+    deckCasing(yard, end);
     for (let j = -4; j <= 4; j++) {
       plate(j * 2.29, 7.62, end * 30, 0.14, 0.41, 7.93, 0x878d87);
       if (j % 2) {
@@ -628,7 +626,9 @@ export function kitsap() {
               0.21 * j +
               0.24 * side +
               0.25 * Math.sin(j * 2 + side * end)),
-          paints[(j * 3 + (side > 0 ? 4 : 0) + (end < 0 ? 2 : 0)) % 8]!,
+          j === 1 && end === 1 && side < 0
+            ? 0x426474
+            : paints[(j * 3 + (side > 0 ? 4 : 0) + (end < 0 ? 2 : 0)) % 8]!,
           j === (side * end > 0 ? 1 : 0),
           j === 0 && side !== end,
         );

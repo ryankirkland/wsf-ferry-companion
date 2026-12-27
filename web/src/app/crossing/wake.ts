@@ -99,6 +99,15 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // Cross-current boils break up the comparatively quiet axial trough.
  float eddy=source.w*burst*smoothstep(.52,.81,overturn+.23*curl);
  lift=mix(lift,.28*lip+.41*ridge,eddy*.69);
+ // A folded shear layer rises in pulses on the two flanks. Offset
+ // each front by its source eddy, then let its trailing edge collapse.
+ float tongue=face+.31*front+.47*swirl.y;
+ float compress=smoothstep(.16,.64,overturn+.38*curl-.19*flank*exchange);
+ float shoulder=exp(-tongue*tongue*(.42+.24*smoothstep(-.25,.25,tongue)));
+ float collapse=smoothstep(.06,.36,source.z)*(1.-smoothstep(1.87,5.6,source.z));
+ float overturning=collapse*shoulder*(.31+.67*compress)*(.53+.54*feed);
+ lift+=overturning*(.21+.16*ridge);
+ lift=lift/(1.+.33*lift*lift);
  return bowLift+load*energy*lift;
 }
 void main(){
@@ -234,7 +243,9 @@ void main(){
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
  float drift=exp(-crossWake/(10.+age*.63))*stern*exp(-age*.022);
  float density=smoothstep(.035,.68,white+.21*drift);
- vec2 fizz=bubbles+.32*curl+.087*roll;
+ // Include vertical travel in the foam coordinates so streaks
+ // retain fine structure on the steep side of a folding roller.
+ vec2 fizz=bubbles+.32*curl+.087*roll+vec2(.43,-.86)*relief;
  float micro=froth(fizz*24.+.61*travel)*.53+froth(fizz*43.-travel)*.47;
  float spray=smoothstep(.65,.88,micro)*density;
  float filaments=(lace*.31+threads*.24)*(.34+speck*.75+.38*micro);
@@ -379,8 +390,19 @@ void main(){
  vec3 spindrift=vec3(.81,.865,.856)*(.83+.18*sunward+.17*micro);
  vec3 turbulent=mix(deep,spindrift,broken);
  turbulent*=.91+.16*sunward+.09*top;
+ // Aerated rollers are optically thick even on the shaded flank.
+ // White crests occlude the smooth specular surface beneath them.
+ float roller=nearJet*smoothstep(.18,.66,relief+.27*(cells-.5));
+ float sheets=smoothstep(.19,.73,tuft+.34*roll.x+.23*threads);
+ float brokenFace=froth(fizz*vec2(5.8,7.2)+roll)*.58+.42*micro;
+ float tipping=clamp(roller*(.86+.47*sheets)+nearJet*prop*.46,0.,1.);
+ tipping*=.37+.63*smoothstep(.31,.62,brokenFace+.12*threads);
+ vec3 frothColor=spindrift*(.61+.26*sunward+.11*speck+.23*brokenFace);
+ turbulent=mix(turbulent,frothColor,tipping);
  c=mix(c,turbulent,nearJet*.75);
+ c=mix(c,frothColor,tipping*.69);
  alpha=mix(alpha,max(alpha,.59+.36*broken),nearJet);
+ alpha=mix(alpha,.97,tipping);
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;

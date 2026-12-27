@@ -1,3 +1,5 @@
+import { parking } from "@/app/crossing/pier48";
+import { queue } from "@/app/crossing/vehicle";
 import { strand } from "@/app/crossing/stones";
 import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
@@ -964,4 +966,46 @@ test("recentring the shoreline cache preserves stones in the visible overlap", (
   const before = visible(x);
   expect(before.length).toBeGreaterThan(0);
   expect(visible(x + 150)).toEqual(before);
+});
+
+test("Pier 48 reuses complete queue vehicles within painted parking bays", () => {
+  const angle = geography.blocks.find(
+    ([x, z]) => x === 21606 && z === -4239,
+  )![6]!;
+  const groups = parking(angle);
+  const { vertices, models } = queue();
+  expect(models.length).toBe(groups.length);
+  const spaces = new Set<string>();
+  for (const [index, group] of groups.entries()) {
+    expect(group.length).toBeLessThanOrEqual(4 * 30);
+    const { station, start, count } = models[index]!;
+    expect(count % 3).toBe(0);
+    let width = 0,
+      length = 0;
+    for (let j = start * 10; j < (start + count) * 10; j += 10) {
+      width = Math.max(width, Math.abs(vertices[j]!));
+      length = Math.max(length, Math.abs(vertices[j + 2]! - station));
+    }
+    for (let k = 0; k < group.length; k += 4) {
+      const x = group[k]! - 21606,
+        z = group[k + 1]! + 4239;
+      const c = Math.cos(angle),
+        s = Math.sin(angle);
+      const u = c * x + s * z - 23.6,
+        v = c * z - s * x - 15;
+      const i = Math.round(u / 3.21),
+        row = Math.round(v / 9.4);
+      const yaw = Math.atan2(group[k + 3]!, group[k + 2]!) - angle;
+      expect(
+        Math.abs(u - i * 3.21) + width + length * Math.abs(Math.sin(yaw)),
+      ).toBeLessThan(1.55);
+      expect(
+        Math.abs(v - row * 9.4) + length + width * Math.abs(Math.sin(yaw)),
+      ).toBeLessThan(2.95);
+      const id = i + ":" + row;
+      expect(spaces.has(id)).toBe(false);
+      spaces.add(id);
+    }
+  }
+  expect(spaces.size).toBeGreaterThan(40);
 });

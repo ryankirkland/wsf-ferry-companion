@@ -382,3 +382,51 @@ export function deckWings({ rod, quad }: Yard, end: number) {
     );
   }
 }
+
+// Use the 4.6 m centre casing for all the service fittings. Keep the
+// vehicle lanes on either side open through to the opposite apron.
+export function deckCasing({ plate, rod }: Yard, end: number) {
+  const steel = 0x9da8a5;
+  plate(0, 5.34, end * 28.02, 4.6, 4.87, 0.065, 0xc8ceca);
+  plate(0, 3.41, end * 28.06, 4.6, 0.98, 0.036, green);
+  for (const s of [-1, 1]) {
+    const x = s * 1.41;
+    plate(x, 5.96, end * 28.068, 1.24, 1.04, 0.063, 0x213038);
+    for (let j = 0; j < 8; j++)
+      plate(x, 5.52 + j * 0.124, end * 28.116, 1.21, 0.052, 0.073, steel);
+    for (const h of [5.42, 6.51])
+      plate(x, h, end * 28.12, 1.36, 0.084, 0.15, white);
+    for (const u of [0.78, 2.05])
+      plate(s * u, 5.95, end * 28.141, 0.078, 1.17, 0.13, white);
+    for (const h of [6.98, 7.18]) {
+      rod(
+        [0, h, end * 28.128],
+        [s * 2.334, h, end * 28.128],
+        0.061,
+        h > 7 ? steel : 0x9d3924,
+      );
+      rod(
+        [s * 2.334, h, end * 28.128],
+        [s * 2.334, h, end * 23.8],
+        0.061,
+        h > 7 ? steel : 0x9d3924,
+      );
+    }
+    for (const u of [0.67, 1.84])
+      plate(s * u, 7.08, end * 28.16, 0.07, 0.47, 0.12, 0x485053);
+    rod(
+      [s * 2.21, 2.93, end * 28.13],
+      [s * 2.21, 5.11, end * 28.13],
+      0.084,
+      yellow,
+    );
+  }
+  plate(0, 4.08, end * 28.1, 1.18, 2.32, 0.11, 0x485457);
+  plate(0, 4.08, end * 28.17, 1.06, 2.23, 0.055, 0xd3d9d2);
+  plate(0, 4.64, end * 28.207, 0.41, 0.54, 0.031, 0x2e4146);
+  plate(0.39, 4.02, end * 28.245, 0.18, 0.045, 0.113, steel);
+  plate(0, 5.6, end * 28.138, 0.78, 0.34, 0.17, green);
+  plate(0, 5.62, end * 28.23, 0.48, 0.082, 0.036, white);
+  plate(0, 6.76, end * 28.19, 1.34, 0.12, 0.33, steel);
+  plate(0, 6.704, end * 28.24, 1.22, 0.084, 0.21, 0xfff1d3, surface.fixture);
+}
