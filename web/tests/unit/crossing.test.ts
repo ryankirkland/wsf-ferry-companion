@@ -1,3 +1,4 @@
+import { riders } from "@/app/crossing/riders";
 import { museumShip } from "@/app/crossing/museum";
 import { terminals } from "@/app/crossing/harbor";
 import { waveModes } from "@/app/crossing/ripples";
@@ -327,5 +328,21 @@ test("both watchkeepers stand on the apron with a separate radio arm", () => {
     for (const sole of soles) expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
     expect(hand).toBeGreaterThan(3.91);
     expect(hand).toBeLessThan(4.18);
+  }
+});
+
+test("the whole moving watchkeeper follows the step, including tubular sleeves", () => {
+  const yard = shipyard();
+  riders(yard);
+  const moving = new Set([
+    surface.leftLeg,
+    surface.rightLeg,
+    surface.watch,
+    surface.handset,
+  ]);
+  const mesh = yard.vertices;
+  for (let i = 0; i < mesh.length; i += 10) {
+    if (Math.abs(mesh[i + 2]!) > 46 && !moving.has(mesh[i + 9]!))
+      throw Error("Stationary watchkeeper vertex");
   }
 });

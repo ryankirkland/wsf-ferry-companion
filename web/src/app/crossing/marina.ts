@@ -175,7 +175,7 @@ export function fastFerry(add: Place) {
     for (let j = 0; j < 10; j++) {
       const u = -5.96 + j * 1.32;
 
-      part(u, side * 3.91, 2.87, 1.34, 0.16, 0.22, blue);
+      part(u, side * 3.91, 2.87, 1.34, 0.36, 0.22, blue);
     }
     if (side < 0) {
       for (let j = 0; j < 5; j++) {
@@ -195,7 +195,7 @@ export function fastFerry(add: Place) {
     part(3, side * 2.5, 5.15, 4, 1.25, 0.86, 0x9ba8a5, 0.33);
   }
   part(0.82, 0, 1.94, 19.6, 8.32, 0.64, white);
-  part(0.13, 0, 3.3, 14.15, 7.69, 2.19, white, 0.066);
+  part(0.13, 0, 3.3, 14.15, 7.69, 2.19, white, -0.066);
   for (const side of [-1, 1]) {
     for (let j = 0; j < 10; j++) {
       const u = -5.96 + j * 1.32;
@@ -211,7 +211,7 @@ export function fastFerry(add: Place) {
     part(-5.58, side * 3.93, 3.23, 6.47, 0.081, 0.074, white);
   }
   for (let j = -3; j <= 3; j++)
-    part(-7.11, j * 1.12, 3.74, 0.16, 0.095, 1.24, white);
+    part(-7.06, j * 1.12, 3.74, 0.25, 0.095, 1.36, white);
   for (let j = -2; j <= 2; j++)
     part(-5.17, j * 0.944, 5.66, 0.11, 0.09, 1.13, white);
   part(0.25, 0, 4.57, 14.88, 8.15, 0.37, white);

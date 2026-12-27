@@ -172,7 +172,8 @@ function figure(
     rod(at(-0.247, 1, 0.028), at(-0.256, 1.164, 0.025), 0.009 * scale, boot);
     rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
     for (let i = first + 9; i < vertices.length; i += 10)
-      if (vertices[i] === surface.steel) vertices[i] = surface.watch;
+      if (vertices[i] === surface.steel || vertices[i] === surface.enamel)
+        vertices[i] = surface.watch;
   }
 }
 export function riders(yard: Yard) {
