@@ -17,15 +17,25 @@ void main(){
  vec2 px=1./vec2(textureSize(frame,0));
  vec3 c=textureLod(frame,uv,0.).rgb;
  vec3 luma=vec3(.2126,.7152,.0722);
- float nw=dot(textureLod(frame,uv+px*vec2(-.65,.65),0.).rgb,luma);
- float ne=dot(textureLod(frame,uv+px*.65,0.).rgb,luma);
- float sw=dot(textureLod(frame,uv-px*.65,0.).rgb,luma);
- float se=dot(textureLod(frame,uv+px*vec2(.65,-.65),0.).rgb,luma);
- vec2 slope=vec2(nw+ne-sw-se,nw+sw-ne-se);
+ vec3 nw=textureLod(frame,uv+px*vec2(-.65,.65),0.).rgb;
+ vec3 ne=textureLod(frame,uv+px*.65,0.).rgb;
+ vec3 sw=textureLod(frame,uv-px*.65,0.).rgb;
+ vec3 se=textureLod(frame,uv+px*vec2(.65,-.65),0.).rgb;
+ vec2 slope=vec2(dot(nw+ne-sw-se,luma),dot(nw+sw-ne-se,luma));
  float span=length(slope);
  vec2 stepUV=.78*px*slope/max(span,.001);
  vec3 along=.5*(textureLod(frame,uv+stepUV,0.).rgb+textureLod(frame,uv-stepUV,0.).rgb);
+ // A thin strut or isolated pane can be much brighter than both
+ // sides. Reconstruct its coverage from the same four samples.
+ // On a straight step the difference from the mean equals a
+ // quarter of the axial slope. Discount that part so a sharp
+ // silhouette stays sharp and only the narrow ridge is filtered.
+ vec3 mean=.25*(nw+ne+sw+se);
+ float curvature=abs(dot(c-mean,luma));
+ float edge=.25*max(abs(slope.x),abs(slope.y));
+ float isolated=smoothstep(.009,.074,max(0.,curvature-edge));
  c=mix(c,along,.46*smoothstep(.08,.36,span));
+ c=mix(c,mean,.52*isolated);
  // Two scales of veiling light, plus a restrained local contrast curve.
  vec3 near=textureLod(frame,uv,2.4).rgb;
  vec3 wide=textureLod(frame,uv,5.7).rgb;

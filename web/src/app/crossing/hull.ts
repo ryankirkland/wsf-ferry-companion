@@ -1,4 +1,4 @@
-import { idleMotion, maxPeople } from "./idle";
+import { attention, idleMotion, maxPeople } from "./idle";
 import { galleryCut } from "./gallery";
 import { parking } from "./pier48";
 import { richPassage } from "./richPassage";
@@ -19,6 +19,7 @@ const vertex =
   common +
   `
 ${watch}
+${attention}
 ${watchMovement}
 ${idleMotion}
 layout(location=0) in vec3 position;
@@ -48,21 +49,21 @@ void main(){
  if(material==${surface.commuter}){
    // A small turn toward the dock, with both hands fixed to the rail.
    float neck=smoothstep(10.72,10.81,p.y);
-   float glance=smoothstep(.18,.86,sin(.64*time+.71*sin(time*.43)));
-   float turn=neck*(-.14+.69*glance+.065*sin(1.26*time));
+   vec2 glance=glanceAt(time,2.89);
+   float turn=neck*(.15+glance.x+.034*sin(1.26*time));
    // Settle onto one leg. The forward wrist stays fixed while the
    // shoulder drops, then follows the glance toward the dock.
    float free=1.-smoothstep(36.83,37.026,p.z);
    float lean=free*smoothstep(9.4,10.05,p.y);
-   float weight=.052*sin(.46*time+.6*sin(.31*time))-.018+.027*glance;
-   float drop=(p.x-10.05)*(.061+.13*glance)*smoothstep(10.31,10.6,p.y);
+   float weight=.041*loadShift(time,1.72)-.009+.028*glance.y;
+   float drop=(p.x-10.05)*(.095+.12*glance.y)*smoothstep(10.31,10.6,p.y);
    mat2 look=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
    vec2 pivot=vec2(10.05,36.776);
    p.xz=pivot+look*(p.xz-pivot);
    norm.xz=look*norm.xz;
    p.x+=lean*weight;
    p.y-=free*drop;
-   p.z+=lean*(.009*sin(time*1.36)+.038*glance)*smoothstep(10.16,10.72,p.y);
+   p.z+=lean*(.009*sin(time*1.36)+.031*glance.y)*smoothstep(10.16,10.72,p.y);
  }
  if(material==${surface.flag}){
   float u=-p.z-25.21;

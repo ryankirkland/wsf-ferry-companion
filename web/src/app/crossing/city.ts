@@ -166,6 +166,13 @@ const fragment =
   roofProjection +
   canyonLight +
   waitingRoom +
+  `
+// Project the pixel footprint into material space before branching on
+// individual piles and fittings. The shared noise texture has mipmaps.
+float surfaceNoise(vec2 uv,vec2 footprint){
+ return textureLod(noiseMap,uv/256.,log2(max(1.,max(footprint.x,footprint.y)))).r;
+}
+` +
   spanFinish +
   `
 centroid in vec3 detail;
@@ -179,6 +186,8 @@ out vec4 color;
 void main(){
  vec3 c=pigment;
  float kind=round(detail.z);
+ vec3 pixel=fwidth(world);
+ vec2 facePixel=vec2(pixel.x+pixel.z,pixel.y);
  bool downtown=world.x>20300.&&world.x<22950.&&abs(world.z+4950.)<1640.;
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
  float bounce=1.;
@@ -240,14 +249,14 @@ void main(){
    }
  }
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
-    c=spanSurface(world,c,wear);
+    c=spanSurface(world,c,wear,pixel);
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
  if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
    vec2 local=mat2(-.5549,.8319,-.8319,-.5549)*(world.xz-vec2(145.,37.));
    if(abs(local.x+16.)<28.8&&abs(local.y+13.)<9.73){
      float along=local.x+local.y;
-     float grain=n(vec2(along*25.,world.y*17.));
+     float grain=surfaceNoise(vec2(along*25.,world.y*17.),facePixel*vec2(25.,17.));
      float streak=n(vec2(along*5.9,world.y*.82));
      float dirty=smoothstep(.53,.97,.61*streak+.39*grain);
      float joint=1.-smoothstep(.019,.078,abs(mod(along+.53,3.)-1.5));
@@ -269,13 +278,13 @@ void main(){
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
-   float mottling=n(world.xz*3.4+world.y*.7);
+   float mottling=surfaceNoise(world.xz*3.4+world.y*.7,pixel.xz*3.4+pixel.y*.7);
    if(pavement==1){
      float tracks=abs(mod(slip,1.5)-.75+.12*(wear-.5));
-     float streak=n(world.xz*vec2(.17,7.));
+     float streak=surfaceNoise(world.xz*vec2(.17,7.),pixel.xz*vec2(.17,7.));
      c*=1.-(.052+.16*streak)*(.37+.79*n(world.xz*vec2(.12,.6)))*(1.-smoothstep(.07,.41,tracks));
      c*=.69+.31*smoothstep(.0,.54,abs(world.x-21457.));
-     float grit=n((world.xz-vec2(21457.,-4450.))*26.);
+     float grit=surfaceNoise((world.xz-vec2(21457.,-4450.))*26.,pixel.xz*26.);
      c*=(.89+.21*mottling)*(.84+.31*grit);
      c*=1.-.41*smoothstep(6.28,7.18,slip);
      // Paired tire paths and salt picked up at the apron hinge.
@@ -295,7 +304,7 @@ void main(){
    }else if(world.x<21476.&&slip>8.){
      float salt=smoothstep(.47,.86,mottling+.16*wear);
      c=mix(c,vec3(.28,.235,.191),salt*.37);
-     c*=.74+.38*n(world.xz*8.+.65*world.y);
+     c*=.74+.38*surfaceNoise(world.xz*8.+.65*world.y,pixel.xz*8.+.65*pixel.y);
      c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
    }
  }
@@ -305,9 +314,9 @@ void main(){
  if(world.x>=21438.99&&world.x<=21475.01&&world.y<9.55&&
     min(min(abs(world.z+4433.),abs(world.z+4480.)),min(abs(world.z+4518.),abs(world.z+4561.)))<1.23){
    vec2 uv=vec2(world.x+world.z,world.y);
-   float grain=n(uv*vec2(36.,1.9));
-   float scar=n(uv*vec2(5.,15.));
-   float pits=n(uv*64.);
+   float grain=surfaceNoise(uv*vec2(36.,1.9),facePixel*vec2(36.,1.9));
+   float scar=surfaceNoise(uv*vec2(5.,15.),facePixel*vec2(5.,15.));
+   float pits=surfaceNoise(uv*64.,facePixel*64.);
    float seam=abs(mod(world.x-21439.,6.)-3.);
    if(abs(world.y-8.)<.405&&pigment.r>pigment.b*1.4){
      float joint=1.-smoothstep(2.91,2.99,seam);
@@ -318,7 +327,7 @@ void main(){
    }else if(world.y>9.27){
      c=pigment*(.7+.36*scar+.19*grain);
    }else{
-     float wood=n(uv*vec2(8.,.47)+.19*grain);
+     float wood=surfaceNoise(uv*vec2(8.,.47)+.19*grain,facePixel*vec2(8.,.47));
      float tip=smoothstep(8.96,9.34,world.y);
      float wet=smoothstep(1.73,3.25,world.y+.35*grain);
      c=mix(vec3(.049,.071,.062),pigment*vec3(1.32,1.26,1.16),wet);
@@ -332,14 +341,14 @@ void main(){
    float across=min(min(abs(world.z+4433.),abs(world.z+4480.)),min(abs(world.z+4518.),abs(world.z+4561.)));
    if(across<1.12){
      vec2 uv=vec2(across,world.y-8.);
-     float grit=n(uv*88.);
+     float grit=surfaceNoise(uv*88.,facePixel*88.);
      vec2 delta=abs(uv)-vec2(.922,.231);
      float radius=length(delta);
      float ring=1.-smoothstep(.062,.081,radius);
      float hex=max(abs(delta.x),dot(abs(delta),vec2(.5,.866)));
      float nut=1.-smoothstep(.032,.046,hex);
      float rust=exp(-abs(delta.x+.013*(grit-.5))*22.)*(1.-smoothstep(.21,.36,uv.y));
-     c=pigment*(.76+.28*grit+.21*n(uv*11.));
+     c=pigment*(.76+.28*grit+.21*surfaceNoise(uv*11.,facePixel*11.));
      c*=1.-.32*smoothstep(.29,.38,abs(uv.y));
      c*=1.-vec3(.22,.45,.54)*rust;
      float shade=.3+.43*smoothstep(-.04,.053,delta.y*sign(uv.y));
@@ -359,7 +368,7 @@ void main(){
  if(world.y>1.99&&world.y<2.30&&abs(world.z+4528.)<9.2&&
     (abs(world.x-21399.)<13.2||abs(world.x-21434.)<5.3)){
    float salt=n(world.xz*.54);
-   float grit=n(world.xz*8.3);
+   float grit=surfaceNoise(world.xz*8.3,pixel.xz*8.3);
    vec2 span=world.x<21420.?vec2(13.,9.):vec2(5.,6.);
    vec2 edge=span-abs(world.xz-vec2(world.x<21420.?21399.:21434.,-4528.));
    float wet=smoothstep(.97,2.54,min(edge.x,edge.y)+.41*salt);
@@ -391,7 +400,7 @@ void main(){
     (abs(abs(world.z+4902.)-22.88)<.32||
      (abs(world.x-21242.)<.41&&abs(world.z+4902.)<22.5))))){
     float variation=n(vec2(floor((world.x+world.z)/3.),57.5));
-    float grain=n(vec2(world.x*23.+world.z*9.,world.y*.86));
+    float grain=surfaceNoise(vec2(world.x*23.+world.z*9.,world.y*.86),vec2(pixel.x*23.+pixel.z*9.,pixel.y*.86));
     float dry=smoothstep(.78,1.68,world.y+.52*variation+.25*grain);
     vec3 timber=mix(vec3(.058,.087,.064),vec3(.474,.372,.274),dry);
     float band=1.-smoothstep(.069,.12,abs(world.y-2.78));
@@ -417,8 +426,8 @@ void main(){
  // joints at the beam stations on the passenger pier.
  if(world.x>21471.&&world.x<21596.&&abs(world.z+4382.)<23.&&world.y<3.31){
    vec2 uv=vec2(world.x+world.z,world.y);
-   float grit=n(uv*36.);
-   float runoff=n(uv*vec2(13.,1.17))*.74+.26*grit;
+   float grit=surfaceNoise(uv*36.,facePixel*36.);
+   float runoff=surfaceNoise(uv*vec2(13.,1.17),facePixel*vec2(13.,1.17))*.74+.26*grit;
    float joint=abs(mod(world.x-21473.5+5.,10.)-5.);
    float dirt=1.-smoothstep(.04,.84,joint);
    c*=.91+.23*grit-.17*dirt-.31*smoothstep(.63,.92,runoff);
@@ -487,7 +496,7 @@ void main(){
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float angle=1.-abs(dot(normalize(world-eye).xz,wall));
    float glare=smoothstep(-.29,.15,ray.y+.13*wear);
-   float slat=.5+.5*sin(detail.x*65.);
+   float slat=.5+.5*sin(detail.x*65.)*(1.-smoothstep(.018,.085,facePixel.x));
    vec3 sky=mix(vec3(.18,.28,.32),mist,glare);
    c=mix(c*(.95+.21*wear+.09*slat),sky,.19+.41*angle);
    float head=.5*facade.y-detail.y;

@@ -41,8 +41,8 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  vec2 local=p.xz-origin;
  float h=p.y-2.92;
  float t=time+e*5.3;
- float glance=smoothstep(.34,.92,sin(.68*t+.51*sin(.53*t)));
- float scan=.72*glance-.32+.08*sin(t*1.37);
+ vec2 glance=glanceAt(t,4.91+2.44*e);
+ float scan=glance.x+.043*sin(t*1.37);
  float listen=smoothstep(.61,.94,cos(.49*t+.32*sin(.86*t)));
  vec4 left=footPose(e,0),rightBoot=footPose(e,1);
  vec4 stepPose=mix(left,rightBoot,foot);
@@ -55,7 +55,7 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  float stride=dot(patrol[0].xy-patrol[1].xy,watchRotation(belt.z)*watchFacing(e))*moving;
  listen*=1.-moving;
  float upper=smoothstep(.72,1.38,h);
- float shoulder=.38*scan+.18*sin(t*.51)-.36*stride;
+ float shoulder=.34*glance.y+.062*sin(t*.51)-.36*stride;
  float turn=gait+upper*shoulder;
  // Keep the radio aligned with the cheek while listening.
  if(part==${surface.watch})turn+=smoothstep(1.49,1.61,h)*(.74-.64*listen)*scan;
@@ -77,7 +77,7 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    p.y=2.92+.091+boot.y+max(.0,tip-stepPose.w);
  }
  p.y-=.038*walk*walk*smoothstep(.17,.87,h);
- float balance=smoothstep(-.72,.72,sin(.62*t+.41*sin(t*.91)))-.5;
+ float balance=.5*loadShift(t,2.3*e);
  vec2 sway=vec2(.092*balance,.016*cos(t*.82))*(1.-.75*moving);
  p.y+=upper*(.007*sin(t*1.53)-.018*abs(balance));
  if(part==${surface.freeArm}||part==${surface.sleeve}||part==${surface.handset}||part==${surface.radio}){
@@ -89,13 +89,17 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    vec3 arm=vec3(local.x,p.y-2.92,local.y)/size;
    arm.xz=vec2(dot(arm.xz,across),dot(arm.xz,facing));
    norm.xz=vec2(dot(norm.xz,across),dot(norm.xz,facing));
-   float lower=1.-listen;
+   // Lead with the upper arm, then bend the elbow and bring the
+   // handset to the cheek. Reverse that order on the way down.
+   float shoulderDrop=1.-smoothstep(.0,.82,listen);
+   float elbowDrop=1.-smoothstep(.09,.94,listen);
+   float wristDrop=1.-smoothstep(.18,1.,listen);
    if(part==${surface.freeArm}){
      hinge(arm,norm,vec2(.048,1.398),-.94*stride);
    }else{
-   if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.07*lower);
-   if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-1.53*lower);
-   hinge(arm,norm,vec2(.048,1.398),-.18*lower+.56*stride);
+   if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.07*wristDrop);
+   if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-1.53*elbowDrop);
+   hinge(arm,norm,vec2(.048,1.398),-.18*shoulderDrop+.56*stride);
    }
    norm.xz=norm.x*across+norm.z*facing;
    local=size*(arm.x*across+arm.z*facing);
