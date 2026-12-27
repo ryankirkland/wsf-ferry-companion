@@ -33,7 +33,7 @@ void main(){
  localPoint=position;
  vec3 p=position;
  vec3 norm=normal;
- if(parked==0&&material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}){
+ if(parked==0&&(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))){
    float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
    moveWatch(p,norm,material,foot);
    localPoint=p;
@@ -172,12 +172,13 @@ void main(){
        float f=float(foot);
        // The stern watchkeeper stands with the opposite foot forward.
        // Resolve the contact ellipse in the local axes of each boot.
-       vec2 facing=watchFacing(e);
-       vec2 relative=(delta-stationOffset(e,f))/watchScale(e);
+       vec4 stepPose=footPose(e,foot);
+       vec2 facing=watchRotation(stepPose.z)*watchFacing(e);
+       vec2 relative=(delta-stepPose.xy)/watchScale(e);
        vec2 sole=vec2(dot(relative,vec2(facing.y,-facing.x)),dot(relative,facing));
        sole-=vec2(.124,e>0.?.065:-.104)*(2.*f-1.)+vec2(e>0.?-.02582:.02582,.051);
        float heel=length(sole*vec2(1.,.5));
-       float lift=sin(3.14159265*length(stationOffset(e,f))/length(vec2(.49,-.29)));
+       float lift=stepPose.w/(e<0.?.058:.096);
        c*=1.-(.87-.68*lift)*(1.-smoothstep(.047,.117,heel));
        c*=.81+.19*smoothstep(.0,.57,length(sole));
      }

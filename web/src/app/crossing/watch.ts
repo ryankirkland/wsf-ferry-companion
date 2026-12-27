@@ -1,12 +1,22 @@
 import { surface } from "./shipyard";
-// Each boot moves once during the turn away from the ramp. The hips
+// Both watchkeepers receive the pose of each foot. Their hips
 // follow the planted foot. Use the same displacement in the sun pass,
 // the mirror, the main view and the deck's local contact shadow.
 export const watch = `
-vec2 stationOffset(float endSign,float foot){
- float stepTime=clamp((speed-1.94-.37*endSign)*11.,0.,1.);
- float phase=smoothstep(0.,.48,stepTime-.51*foot);
- return vec2(.49,-.29)*endSign*phase;
+uniform vec4 patrol[5];
+mat2 watchRotation(float yaw){
+ return mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw));
+}
+vec4 footPose(float e,int foot){
+ vec4 pose=patrol[(e<0.?0:2)+foot];
+ // Compensate the stagger of the standing stance once each boot
+ // turns into the line of travel. Otherwise one side always leads.
+ if(e<0.){
+   float aligned=smoothstep(.22,.84,max(pose.z,-pose.z-.69));
+   vec2 heading=watchRotation(pose.z)*vec2(.636537,-.771246);
+   pose.xy+=heading*(float(foot)-.5)*.208*.986*aligned;
+ }
+ return pose;
 }
 vec2 watchFacing(float e){
  return e*vec2(-.636537,.771246);
@@ -33,19 +43,41 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  float t=time+e*5.3;
  float scan=.36*sin(t*.71)+.21*sin(t*1.37);
  float listen=smoothstep(.61,.94,cos(.49*t+.32*sin(.86*t)));
+ vec4 left=footPose(e,0),rightBoot=footPose(e,1);
+ vec4 stepPose=mix(left,rightBoot,foot);
+ vec4 belt=(left+rightBoot)*.5;
+ float gait=mix(stepPose.z,belt.z,smoothstep(.13,.88,h));
+ if(e<0.)gait=mix(gait,patrol[4].y,smoothstep(.81,1.51,h));
+ float walk=abs(left.x-rightBoot.x);
+ // Suppress radio use throughout a walk, including double support.
+ float moving=smoothstep(.21,.77,max(belt.z,-belt.z-.69));
+ float stride=dot(patrol[0].xy-patrol[1].xy,watchRotation(belt.z)*watchFacing(e))*moving;
+ listen*=1.-moving;
  float upper=smoothstep(.72,1.38,h);
- float shoulder=.38*scan+.18*sin(t*.51);
- float turn=upper*shoulder;
+ float shoulder=.38*scan+.18*sin(t*.51)-.36*stride;
+ float turn=gait+upper*shoulder;
  // Keep the radio aligned with the cheek while listening.
  if(part==${surface.watch})turn+=smoothstep(1.49,1.61,h)*(.74-.64*listen)*scan;
  mat2 rot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
- vec2 leg0=stationOffset(e,0.),leg1=stationOffset(e,1.);
-
- vec2 slide=mix(leg0,leg1,foot);
- float rise=sin(3.14159265*length(slide)/length(vec2(.49,-.29)));
- vec2 hips=.5*(leg0+leg1);
+ vec2 slide=stepPose.xy;
+ if(e<0.)belt.x=patrol[4].x;
+ vec2 hips=belt.xy+watchRotation(belt.z)*vec2(-.771246,-.636537)*(left.w-rightBoot.w)*.54*moving;
+ float knee=max(0.,1.-abs(h-.48)*2.7);
+ local+=watchFacing(e)*(.88*stepPose.w*knee);
+ if(e<0.&&(part==${surface.leftLeg}||part==${surface.rightLeg})){
+   vec2 facing=watchFacing(e);
+   float along=dot(local,facing);
+   float pivot=(foot-.5)*(-.208)*watchScale(e);
+   float pitch=mix(patrol[4].z,patrol[4].w,foot)*(1.-smoothstep(.11,.29,h));
+   vec2 boot=watchRotation(pitch)*vec2(along-pivot,h-.091);
+   local+=facing*(boot.x+pivot-along);
+   // Raise the ankle only enough to clear the toe or heel.
+   float tip=max(.0,-.19*sin(pitch))+.09*max(.0,sin(pitch));
+   p.y=2.92+.091+boot.y+max(.0,tip-stepPose.w);
+ }
+ p.y-=.038*walk*walk*smoothstep(.17,.87,h);
  vec2 sway=vec2(.061*sin(t*1.17),.026*cos(t*.82));
- if(part==${surface.sleeve}||part==${surface.handset}||part==${surface.radio}){
+ if(part==${surface.freeArm}||part==${surface.sleeve}||part==${surface.handset}||part==${surface.radio}){
    // Compose the wrist, elbow and shoulder from the hand inward.
    // Pivots use the same body frame and scale as the two apron figures.
    float size=watchScale(e);
@@ -55,15 +87,19 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    arm.xz=vec2(dot(arm.xz,across),dot(arm.xz,facing));
    norm.xz=vec2(dot(norm.xz,across),dot(norm.xz,facing));
    float lower=1.-listen;
+   if(part==${surface.freeArm}){
+     hinge(arm,norm,vec2(.048,1.398),-.94*stride);
+   }else{
    if(part==${surface.radio})hinge(arm,norm,vec2(.207,1.48),1.07*lower);
    if(part!=${surface.sleeve})hinge(arm,norm,vec2(.092,1.146),-1.53*lower);
-   hinge(arm,norm,vec2(.048,1.398),-.18*lower);
+   hinge(arm,norm,vec2(.048,1.398),-.18*lower+.56*stride);
+   }
    norm.xz=norm.x*across+norm.z*facing;
    local=size*(arm.x*across+arm.z*facing);
    p.y=2.92+size*arm.y;
  }
  p.xz=origin+rot*local+mix(slide,hips,smoothstep(.13,.89,h))+upper*sway;
- p.y+=max(0.,rise)*.096*(1.-smoothstep(.1,.82,h));
+ p.y+=stepPose.w*(1.-smoothstep(.1,.82,h));
  norm.xz=rot*norm.xz;
 }
 `;
