@@ -268,7 +268,7 @@ void main(){
   // the roof atlas to estimate the short path from wave to facade.
   float pier=0.;
   if((length(p-vec2(80.,-150.))<580.||
-      (abs(p.x-21440.)<450.&&abs(p.y+4750.)<810.))&&clearance>0.){
+      (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.))&&clearance>0.){
     vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
     vec3 roofs=vec3(rooftop(district(p+along*5.)),
                     rooftop(district(p+along*14.)),
@@ -306,7 +306,7 @@ void main(){
   float bay=smoothstep(18100.,20400.,p.x)*(1.-contact)*
             (1.-smoothstep(900.,2050.,-coastDistance));
   if(bay>.001){
-    vec2 ripple=vec2(.017,.14)*(crossBand+chop*.28+longBand*.65);
+    vec2 ripple=vec2(.017,.19)*(crossBand+chop*.28+longBand*.65);
     vec2 sampleAt=mix(mid,uv,.56)+ripple*.77;
     vec4 broken=textureLod(mirror,sampleAt,1.42);
     float grey=dot(broken.rgb,vec3(.213,.715,.072));

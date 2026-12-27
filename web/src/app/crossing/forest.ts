@@ -176,6 +176,7 @@ void main(){
  vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
  vec2 parking=overflowPier(p);
  if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
+    all(lessThan(abs(p-vec2(20541.,-5618.)),vec2(94.,34.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
@@ -278,7 +279,11 @@ void main(){
  float light=max(0.,dot(sun.xz,right.xz)*x+.22);
  vec3 c=pine*shadow*(.45+.87*y)*(.44+1.46*leaf.r);
  c+=vec3(.234,.191,.088)*light*y*leaf.r*exposure;
- color=vec4(fog(c,dist),1.);
+ // Carry the reflected path as premultiplied alpha through the
+ // mirror mip chain. Distant canopy behind a low pier otherwise
+ // reflects more strongly than the building in front of it.
+ float cover=eye.y<0.?exp(-.0026*dist*max(0.,world.y)/max(.01,world.y-eye.y)):1.;
+ color=vec4(fog(c,dist)*cover,cover);
 }`;
 
 export type Apply = (

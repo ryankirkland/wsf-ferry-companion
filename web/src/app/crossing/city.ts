@@ -1,3 +1,4 @@
+import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { waitingRoom } from "./waiting";
 import { pier48 } from "./pier48";
@@ -336,7 +337,8 @@ void main(){
  float coverage=1.;
  if(eye.y<0.){
    float path=distanceToEye*max(0.,world.y)/max(.01,world.y-eye.y);
-   coverage=exp(-.00142*path);
+   // Low facades and piles retain more contrast than distant towers.
+   coverage=exp(-.00142*path*mix(.27,1.,smoothstep(12.,50.,world.y)));
  }
  color=vec4(fog(daylight(c*bounce,world),distanceToEye)*coverage,coverage);
 }`;
@@ -686,6 +688,7 @@ export function city(
   bremerton(district);
   departure(district);
   seattle(district);
+  edgewater(district, walls);
   alaskanWay(district);
   landmarks(add);
   // Shared offshore datum keeps both transfer spans and exits level.
