@@ -261,3 +261,21 @@ test("a cancelled-only vessel day shows the cancellation", async ({page}) => {
   await expect(page.getByTestId("vessel-schedule").getByTestId("departures")).toContainText(/cancel/i);
   await expect(page.getByTestId("schedule-empty")).toHaveCount(0);
 });
+
+test("a short phone can scroll expanded sailings and still close the vessel", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await interceptData(page, buildDay(Date.now()));
+  await page.goto("/?vessel=74");
+  const card = page.getByTestId("vessel-card");
+  await card.getByRole("button", { name: /Next sailings/ }).click();
+  await expect(card.getByTestId("date-strip")).toBeVisible();
+  const close = card.getByRole("button", { name: "Close vessel details" });
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => card.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  })).toBeGreaterThan(0);
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.click();
+  await expect(card).toHaveCount(0);
+});

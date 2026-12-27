@@ -600,7 +600,7 @@
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--card-line);
   border-radius: 0.55rem;
-  background: var(--paper);
+  background-color: var(--paper);
   color: var(--ink);
 }
 
@@ -661,3 +661,48 @@
   text-decoration: none;
 }
 .directory a:hover { text-decoration: underline; }
+
+.mobileChange { display: none; }
+.routeActions { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; font-size: .88rem; }
+.routeActions:empty { display: none; }
+@media (max-width: 1119px) {
+  .masthead { display: none; }
+  .column { padding-inline: clamp(.75rem, 4vw, 1.25rem); }
+  .pairTitle:has(.pairEnd) {
+    grid-template-columns: 1fr 1fr;
+    font-size: clamp(1rem, 4.8vw, 1.4rem);
+  }
+  .pairName { white-space: normal; overflow-wrap: anywhere; }
+  .pairArrow { float: right; }
+  .mobileChange { display: inline; }
+  .reverseLabel { display: none; }
+  .pairMeta { gap: 1.2rem; margin: .25rem 0; }
+  .swap, .pairMeta .mobileChange, .earlier, .allFares, .faresSummary, .faresToggle button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .pairMeta .swap {
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: .92rem;
+    font-weight: 700;
+  }
+  .routeActions { flex-wrap: wrap; gap: .4rem; margin: .55rem 0 .8rem; }
+  .routeActions .swap { flex: 1 1 auto; padding: .35rem; justify-content: center; border-radius: .75rem; }
+  .viewDate { margin: 0; font-size: .95rem; }
+  .dateStrip { padding-block: .35rem .7rem; gap: .35rem; }
+  .dateChip { min-height: 44px; font-size: .9rem; padding-inline: .8rem; }
+  .answer { margin: 0; padding: .85rem 1rem; border-radius: 1rem; }
+  .answerKicker { color: var(--accent); font-weight: 750; }
+  .alertBanner { margin-bottom: .65rem; padding: 0 .75rem; }
+  .alertSummary { min-height: 48px; padding-block: .55rem; align-items: center; }
+  .alertBody { padding-bottom: .7rem; }
+  .picker { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+  .yourRun { min-height: 44px; }
+  .picker select { padding-right: 2rem; min-height: 48px; font-size: 1rem; width: 100%; }
+  .faresSummary { width: 100%; flex-wrap: wrap; }
+  .faresToggle { display: flex; width: fit-content; }
+  .directory a { display: flex; align-items: center; min-height: 44px; }
+}

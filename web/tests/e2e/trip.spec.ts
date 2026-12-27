@@ -436,3 +436,26 @@ test("malformed sailing notes lead to an unavailable schedule with retry", async
   await page.goto(`/trip/${SLUG}/`);
   await expect(page.getByTestId("schedule-warning").getByRole("button",{name:"Retry"})).toBeVisible();
 });
+
+test("phone tabs keep their position, trip and date, with direct fare access", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await interceptTripData(page, Date.now());
+  await page.goto(`/trip/${SLUG}/`);
+  const tabs = page.getByRole("navigation", { name: "Quick links" });
+  const schedule = tabs.getByText("Schedule");
+  const position = await schedule.boundingBox();
+  expect(position?.y).toBeGreaterThan(480);
+  await page.getByRole("button", { name: "Fares", exact: true }).click();
+  const fares = page.getByTestId("fares-panel").locator("summary");
+  await expect(fares).toBeFocused();
+  await expect(fares).toBeInViewport();
+  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  const tomorrow = shiftYmd(soundToday(), 1);
+  await expect(page).toHaveURL(new RegExp(`date=${tomorrow}`));
+  await tabs.getByText("Alerts").click();
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  expect((await schedule.boundingBox())?.y).toEqual(position?.y);
+  await schedule.click();
+  await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));
+  await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected", "true");
+});

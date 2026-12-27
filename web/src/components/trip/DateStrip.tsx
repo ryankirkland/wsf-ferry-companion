@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { SOUND_TZ, TRIP_HORIZON_DAYS } from "@/config";
 import { shiftDate } from "@/lib/time/sound-time";
 import styles from "./trip.module.css";
@@ -31,6 +32,17 @@ export function DateStrip({
   selected: string;
   onSelect: (date: string) => void;
 }) {
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = strip.current;
+    const chip = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !chip) return;
+    // Keep the selected day in view without moving the whole page.
+    const left = chip.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    if (left < 0 || left + chip.offsetWidth > list.clientWidth) {
+      list.scrollLeft += left - (list.clientWidth - chip.offsetWidth) / 2;
+    }
+  }, [selected]);
   const dates = Array.from({ length: TRIP_HORIZON_DAYS }, (_, i) => shiftDate(today, i));
   return (
     <>
@@ -43,7 +55,7 @@ export function DateStrip({
         })}{" "}
         · Pacific time
       </p>
-      <div className={styles.dateStrip} role="tablist" aria-label="Travel date" data-testid="date-strip">
+      <div ref={strip} className={styles.dateStrip} role="tablist" aria-label="Travel date" data-testid="date-strip">
         {dates.map((d) => (
           <button
             key={d}

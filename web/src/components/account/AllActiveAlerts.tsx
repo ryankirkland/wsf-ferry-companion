@@ -19,6 +19,7 @@ export function AllActiveAlerts() {
   const fetchers = useMemo(() => makeTripFetchers(), []);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
   const [index, setIndex] = useState<PairsIndex | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function AllActiveAlerts() {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [fetchers]);
+  }, [fetchers, attempt]);
 
   // route_id -> "Seattle ↔ Bainbridge Island" from the first pair on it.
   const routeNames = useMemo(() => {
@@ -48,9 +49,30 @@ export function AllActiveAlerts() {
     return names;
   }, [index]);
 
-  if (!settled) return <p className={tripStyles.rangeNote}>Checking the wire…</p>;
+  function routeLabel(ids: number[]) {
+    if (!ids.length) return "All routes";
+    const named = ids.flatMap((id) => routeNames.get(id) ?? []);
+    const unknown = ids.length - named.length;
+    if (!unknown) return named.join(" · ");
+    if (!named.length) return ids.length === 1 ? "1 route" : `${ids.length} routes`;
+    return `${named.join(" · ")} and ${unknown} other route${unknown === 1 ? "" : "s"}`;
+  }
 
-  const items = alerts?.alerts ?? [];
+  if (!settled) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
+
+  if (!alerts) {
+    return (
+      <div className={styles.links}>
+        <p role="alert">We couldn’t load service alerts. Check again before traveling.</p>
+        <button type="button" onClick={() => {
+          setSettled(false);
+          setAttempt((n) => n + 1);
+        }}>Try again</button>
+      </div>
+    );
+  }
+
+  const items = alerts.alerts;
   if (items.length === 0) {
     return (
       <p className={tripStyles.rangeNote} data-testid="all-alerts-empty">
@@ -75,9 +97,7 @@ export function AllActiveAlerts() {
               <p key={detail}>{detail}</p>
             ))}
             <p className={styles.alertRoutes}>
-              {a.all_routes || a.route_ids.length === 0
-                ? "All routes"
-                : a.route_ids.map((id) => routeNames.get(id) ?? `route ${id}`).join(" · ")}
+              {a.all_routes ? "All routes" : routeLabel(a.route_ids)}
             </p>
           </article>
         );

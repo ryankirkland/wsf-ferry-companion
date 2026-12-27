@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CAPACITY_STALE_MS, TRIP_HORIZON_DAYS } from "@/config";
 import { useFleet } from "@/hooks/use-fleet";
 import { useNow } from "@/hooks/use-now";
@@ -30,6 +30,7 @@ import { capacityFor, indexCapacity, slotKeyFor } from "@/lib/stats/reliability"
 import { AlertBanner } from "./AlertBanner";
 import { AnswerLine } from "./AnswerLine";
 import { ScheduleWarning } from "./ScheduleWarning";
+import { useTripMemory } from "@/components/nav/TripMemory";
 import { DateStrip } from "./DateStrip";
 import { DepartureList, type DepartureItem } from "./DepartureList";
 import { DriveUpNote, hasDriveUpCount } from "./DriveUp";
@@ -61,6 +62,12 @@ export function TripView({ slug }: { slug: string }) {
         ? "Past sailings aren't browsable - showing today."
         : `Schedules are published ${TRIP_HORIZON_DAYS} days out - showing today.`
       : null;
+
+  const [, remember] = useTripMemory();
+  const selectedHref = `/trip/${slug}${date === today ? "" : "?date=" + date}`;
+  useEffect(() => {
+    remember(selectedHref);
+  }, [remember, selectedHref]);
 
   const trip = useTripData(entry, date);
   const fleet = useFleet();
@@ -162,6 +169,7 @@ export function TripView({ slug }: { slug: string }) {
     [matchedAlerts],
   );
 
+  const fareSection = useRef<HTMLDivElement>(null);
   const setDate = (d: string) =>
     router.replace(d === today ? `/trip/${slug}` : `/trip/${slug}?date=${d}`, { scroll: false });
 
@@ -172,9 +180,30 @@ export function TripView({ slug }: { slug: string }) {
     <>
         <div className={styles.pairMeta}>
           {entry.mate && (
-            <Link href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`} className={styles.swap}>
-              ⇄ {entry.arrName} → {entry.depName}
+            <Link aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`} href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`} className={styles.swap}>
+              <span className={styles.reverseLabel}>⇄ {entry.arrName} → {entry.depName}</span>
+              <span className={styles.mobileChange}>⇄ Swap</span>
             </Link>
+          )}
+          <Link href="/trip" className={`${styles.swap} ${styles.mobileChange}`}>Change route</Link>
+        </div>
+
+        <DateStrip today={today} selected={date} onSelect={setDate} />
+        {!isToday && matchedAlerts.length > 0 && (
+          <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
+        )}
+        <AlertBanner alerts={matchedAlerts} />
+        <ScheduleWarning trip={trip} />
+        <AnswerLine next={next} incomplete={!complete} />
+        <div className={styles.routeActions}>
+          {trip.fares && (
+            <button className={styles.swap} onClick={() => {
+              const panel = fareSection.current?.querySelector("details");
+              if (!panel) return;
+              panel.open = true;
+              panel.querySelector("summary")?.focus({ preventScroll: true });
+              panel.scrollIntoView({ block: "start" });
+            }}>Fares</button>
           )}
           {/* Crossing time is not badged here: every row already says
               "~ arrives". Reservations link straight to WSF's Save A Spot -
@@ -192,19 +221,12 @@ export function TripView({ slug }: { slug: string }) {
             </a>
           )}
           {indexPair?.route_id != null && (
-            <Link href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
-              Get alerts for this run
+            <Link aria-label="Get alerts for this run" href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
+              <span className={styles.reverseLabel}>Get alerts for this run</span>
+              <span className={styles.mobileChange}>Get alerts</span>
             </Link>
           )}
         </div>
-
-        <DateStrip today={today} selected={date} onSelect={setDate} />
-        {!isToday && matchedAlerts.length > 0 && (
-          <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
-        )}
-        <AlertBanner alerts={matchedAlerts} />
-        <ScheduleWarning trip={trip} />
-        <AnswerLine next={next} incomplete={!complete} />
         {/* Portals conditions chips onto the h1's terminal names - both
             ends at the viewed sailing's hour; today with nothing left
             still shows now. Outside the forecast horizon the slots stay
@@ -261,7 +283,7 @@ export function TripView({ slug }: { slug: string }) {
 
         <Reliability stats={stats.stats} yourSlot={yourSlot} settled={stats.settled} />
 
-        {trip.fares && <FaresPanel fares={trip.fares} viewDate={date} />}
+        {trip.fares && <div ref={fareSection}><FaresPanel fares={trip.fares} viewDate={date} /></div>}
 
         <p className={styles.footNote}>
           Times are Puget Sound local. Live positions update every few seconds; schedule data

@@ -6,7 +6,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useTripMemory } from "@/components/nav/TripMemory";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
 import styles from "./trip.module.css";
@@ -24,6 +25,8 @@ function readYourRun(): string | null {
 
 export function PairPicker() {
   const router = useRouter();
+  const [, remember] = useTripMemory();
+  useEffect(() => remember("/trip"), [remember]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);

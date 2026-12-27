@@ -158,10 +158,12 @@ export function VesselCard({
   return (
     <aside className={styles.card} data-testid="vessel-card" aria-label={fix.name}
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
+      <div className={styles.sheetHeader}>
       <button ref={closeButton} className={styles.close} onClick={onClose} aria-label="Close vessel details">
         ×
       </button>
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>
+      </div>
       {dim && <p className={styles.klass}>{dim.class} class</p>}
       {arrName ? (
         <div className={styles.route} data-testid="route-timing">

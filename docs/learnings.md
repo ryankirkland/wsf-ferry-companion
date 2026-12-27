@@ -198,6 +198,11 @@ populated responses separately, with fixtures matching the requested
 direction and service date. A completed fetch alone cannot establish
 the absence of service.
 
+**Check failure separately from zero results.** A simulated 503 from
+alerts.json led to a reassuring empty state because the UI defaulted
+the failed document to an empty list. Test unavailable, retry and
+successful empty responses in the same browser session.
+
 ## 4. Third-party API realities
 
 **Politeness is also strategy.** Every WSDOT request carries a

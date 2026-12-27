@@ -6,6 +6,8 @@
 
 import { usePathname } from "next/navigation";
 import type { VesselFix } from "@/lib/data/types";
+import { NavIcon } from "./NavIcon";
+import { useTripMemory } from "./TripMemory";
 import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
@@ -57,6 +59,7 @@ export function BoatFab({
 
   const dialog = useRef<HTMLDialogElement>(null);
   const path = usePathname();
+  const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
 
   return (
@@ -64,26 +67,26 @@ export function BoatFab({
       <div className={styles.dock}>
         <nav aria-label="Quick links" className={styles.quick}>
           <Link href="/" aria-current={path === "/" ? "page" : undefined} data-analytics-label="nav-map">
-            Map
+            <NavIcon name="map" />Map
           </Link>
           <Link
-            href="/trip"
+            href={path.startsWith("/trip") ? "/trip" : lastTrip}
             aria-current={path.startsWith("/trip") ? "page" : undefined}
             data-analytics-label="nav-trip"
           >
-            Schedule
+            <NavIcon name="schedule" />Schedule
           </Link>
           <Link
-            href="/alerts"
+            href="/alerts?view=active"
             aria-current={path.startsWith("/alerts") ? "page" : undefined}
             data-analytics-label="nav-alerts"
           >
-            Alerts
+            <NavIcon name="alerts" />Alerts
           </Link>
         </nav>
         <button
           className={styles.fab}
-          aria-label="Sailings and more"
+          aria-label="More destinations"
           aria-expanded={open}
           data-testid="boat-fab"
           onClick={() => {
@@ -92,6 +95,7 @@ export function BoatFab({
           }}
         >
           {boatGlyph}
+          <span className={styles.more}><NavIcon name="more" />More</span>
         </button>
       </div>
 

@@ -103,3 +103,20 @@ body:not(:has([data-live-map])) .footer {
   margin: 1rem auto;
   transform: none;
 }
+
+.briefSource { display: none; }
+@media (max-width: 1119px) {
+  .footer button, .invite button { min-height: 44px; }
+  .invite button + button { min-width: 44px; }
+  .invite, body:has([data-live-map]) .footer {
+    bottom: calc(var(--dock-height) + .75rem);
+    font-size: .86rem;
+    font-weight: 650;
+    left: 4.4rem;
+    transform: none;
+  }
+  body:has([data-live-map]) .fullSource, .greeting { display: none; }
+  body:has([data-live-map]) .briefSource { display: inline; }
+  body:has([data-live-map]) .invite + .footer { left: 13.5rem; }
+  body:has([data-live-map]) .footer button { padding-inline: .65rem; }
+}
