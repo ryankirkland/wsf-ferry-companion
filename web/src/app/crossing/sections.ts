@@ -30,7 +30,7 @@ export function extrude(
       g = ((paint >> 8) & 255) / 255,
       b = (paint & 255) / 255;
     const base = low || -6;
-    const type = glass ? 3 : material ? 4 : 1;
+    const type = material === "deck" ? 0 : glass ? 3 : material ? 4 : 1;
     function vertex(
       p: Point,
       h: number,

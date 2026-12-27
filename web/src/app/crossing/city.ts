@@ -1,3 +1,4 @@
+import { pier58 } from "./pier58";
 import { unionStreet } from "./unionStreet";
 import { serviceFloat } from "./pier57";
 import { overlook } from "./overlook";
@@ -367,6 +368,10 @@ export function city(
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
+    if (pier && x === 21332 && z === -4979) {
+      pier58(district, walls, plantings);
+      continue;
+    }
     // The passenger float already covers the inner end of this
     // diagonal gangway. Support the exposed segment on paired piles.
     if (pier && x === 21536 && z === -4367) {
