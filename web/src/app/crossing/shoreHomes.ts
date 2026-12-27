@@ -37,8 +37,10 @@ export function shoreHome(
     crossGable || x % 3 ? -0.99 : 0.78,
   );
 
+  let projection = 0;
   // A varied projecting bay beneath the eaves on wider homes.
   if (width > 9 && depthSize > 6 && x % 3) {
+    projection = 1.55;
     const radius = width * 0.21 * Math.sign(Math.sin(z));
     const a = x + Math.cos(angle) * radius,
       b = z + Math.sin(angle) * radius;
@@ -48,7 +50,7 @@ export function shoreHome(
       b,
       width * 0.42,
       height * 0.68 + 6,
-      depthSize + 3.1,
+      depthSize + 2 * projection,
       shade,
       angle,
       1,
@@ -66,6 +68,7 @@ export function shoreHome(
       0.74,
     );
   } else if (width > 7 && Math.cos(x) > -0.35) {
+    projection = 0.095 * depthSize;
     const shift = width * 0.21;
     add(
       x + shift * Math.cos(angle),
@@ -73,7 +76,7 @@ export function shoreHome(
       z + shift * Math.sin(angle),
       width * 0.32,
       height + 6,
-      depthSize * 1.19,
+      depthSize + 2 * projection,
       shade,
       angle,
       1,
@@ -94,7 +97,10 @@ export function shoreHome(
   if (width > 6 && depthSize > 5 && z % 3) {
     const level = floorRise + (height > 6.55 ? (height - floorRise) * 0.5 : 0);
     const span = width * (0.57 + 0.31 * Math.abs(Math.sin(x * 0.67)));
-    const reach = 1.82 + 0.88 * Math.abs(Math.cos(z * 0.31));
+    const reach = Math.max(
+      projection + 1.32,
+      1.82 + 0.88 * Math.abs(Math.cos(z * 0.31)),
+    );
     const c = Math.cos(angle),
       s = Math.sin(angle);
     const posts = Math.max(2, Math.ceil(span / 4.3));

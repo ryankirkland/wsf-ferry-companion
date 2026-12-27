@@ -34,3 +34,25 @@ test("house walls, projecting bays and porches share their footing on sloping lo
     }
   }
 });
+
+test("the porch rail clears the deep projecting bay on the 6957 lot", () => {
+  const yard = boxes();
+  const x = 6957,
+    z = -4678,
+    angle = 1.592;
+  shoreHome(yard.anchored(x, z), x, z, 23, 43, 8.1, 0xdcdcdc, angle);
+  const a = yard.data;
+  let wall = 0,
+    rails = 0;
+  for (let i = 0; i < a.length; i += 14) {
+    const v = Math.abs(
+      -(a[i]! - x) * Math.sin(angle) + (a[i + 2]! - z) * Math.cos(angle),
+    );
+    if (a[i + 10] === 1) wall = Math.max(wall, v + a[i + 5]! / 2);
+    if (a[i + 4] === 0.14) {
+      expect(v - a[i + 5]! / 2 - wall).toBeGreaterThan(0.8);
+      rails++;
+    }
+  }
+  expect(rails).toBe(2);
+});
