@@ -19,36 +19,39 @@ const white = 0xf7f5ed,
 type Yard = ReturnType<typeof shipyard>;
 function pilothouse({ plate, rod, quad }: Yard, end: number) {
   const z = 30 * end;
-  plate(0, 13.15, z, 8, 1.9, 6.9, white, 0, 7.5, 6.9);
+  // The base steps back from the sloping glass. Keep the nameboard
+  // on the projecting bridge fascia, above the observation salon.
+  const base = z - end * 0.22;
+  plate(0, 13.15, base, 8, 1.9, 5.56, white, 0, 7.5, 5.56);
   // The bridge projects beyond the salon. Give its deck an exposed
   // underside and perimeter coaming above the forward windows.
-  plate(0, 12.105, z, 8.35, 0.19, 7.15, 0x959e99);
-  plate(0, 12.204, z, 8.43, 0.14, 7.22, green);
+  plate(0, 12.105, base, 8.35, 0.19, 5.83, 0x959e99);
+  plate(0, 12.204, base, 8.43, 0.14, 5.91, green);
   for (const side of [-1, 1]) {
     rod(
-      [side * 3.94, 12.21, z + end * 3.46],
-      [side * 3.72, 14.1, z + end * 3.46],
+      [side * 3.94, 12.21, z + end * 2.57],
+      [side * 3.72, 14.1, z + end * 2.57],
       0.058,
       rail,
       10,
     );
-    plate(side * 4.08, 12.11, z + end * 1.8, 0.14, 0.15, 3.52, rail);
+    plate(side * 4.08, 12.11, z + end * 1.3, 0.14, 0.15, 2.72, rail);
   }
-  plate(0, 14.21, z, 9.64, 0.24, 7.1, white);
+  plate(0, 14.21, z, 8.68, 0.24, 6.32, white);
   plate(0, 14.64, z, 8.1, 0.73, 5.7, white);
   plate(0, 15.66, z, 8.1, 1.34, 5.7, glass, m.glass, 9.1, 6.48);
   for (const side of [-1, 1]) {
-    for (let i = -4; i <= 4; i++)
+    for (let i = -3.5; i <= 3.5; i++)
       rod(
-        [i * 0.98, 14.99, z + side * 2.87],
-        [i * 1.12, 16.34, z + side * 3.26],
-        0.057,
-        rail,
+        [(i * 8.1) / 7, 14.99, z + side * 2.87],
+        [(i * 9.1) / 7, 16.34, z + side * 3.26],
+        0.078,
+        white,
       );
-    for (let i = -2; i <= 2; i++)
+    for (let i = -1.5; i <= 1.5; i++)
       rod(
-        [side * 4.06, 14.99, z + i],
-        [side * 4.57, 16.34, z + i * 1.14],
+        [side * 4.06, 14.99, z + i * 1.14],
+        [side * 4.57, 16.34, z + i * 1.296],
         0.056,
         white,
       );
@@ -76,7 +79,7 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
       );
     }
     rod(
-      [side * 4.2, 14, z + end * 2.6],
+      [side * 4.2, 14.17, z + end * 2.6],
       [side * 4.2, 9.24, z + end * 3.48],
       0.092,
       rail,
@@ -102,8 +105,23 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
   }
   plate(0, 16.425, z, 10.44, 0.21, 7.8, green, 0, 9.86, 7.41);
   plate(0, 16.64, z, 9.86, 0.23, 7.4, white);
-  plate(0, 13.69, z + end * 3.49, 3.21, 0.61, 0.1, 0x543f27);
-  plate(0, 13.69, z + end * 3.55, 3.12, 0.53, 0.046, 0xd6a75e, m.name);
+  plate(0, 14.31, z + end * 3.19, 3.21, 0.61, 0.1, 0x543f27);
+  plate(0, 14.31, z + end * 3.25, 3.12, 0.53, 0.046, 0xd6a75e, m.name);
+  for (const side of [-1, 1]) {
+    rod(
+      [side * 1.31, 14.05, z + end * 2.53],
+      [side * 1.31, 14.05, z + end * 3.18],
+      0.055,
+      rail,
+    );
+    for (const h of [14.12, 14.5])
+      rod(
+        [side * 1.47, h, z + end * 3.25],
+        [side * 1.47, h, z + end * 3.29],
+        0.022,
+        rail,
+      );
+  }
   const mast = 24 * end;
   rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
   rod([0, 16.74, z], [0, 20, mast + end], 0.091, dark);

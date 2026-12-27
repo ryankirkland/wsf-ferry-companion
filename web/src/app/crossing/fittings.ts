@@ -11,17 +11,17 @@ function bridge({ rod, plate }: Yard, end: number) {
   const z = end * 30;
   // Pendulum wipers, pivots, bridge brow and roof service lights.
   for (let i = -3; i <= 3; i++) {
-    const x = i * 0.98;
+    const x = (i * 8.1) / 7;
     rod(
       [x, 15.02, z + end * 2.89],
-      [x * 0.996 + 0.27, 15.83, z + end * 3.145],
+      [x * 1.075 + 0.27, 15.83, z + end * 3.145],
       0.021,
       rubber,
       4,
     );
     rod(
-      [x + 0.152, 15.31, z + end * 2.994],
-      [x + 0.343, 16.14, z + end * 3.248],
+      [x * 1.03 + 0.152, 15.31, z + end * 2.994],
+      [x * 1.106 + 0.343, 16.14, z + end * 3.248],
       0.024,
       rubber,
       4,

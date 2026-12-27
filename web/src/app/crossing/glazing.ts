@@ -25,12 +25,16 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    tangent=normalize(beam*sign(p.x)*5.58-boat.zw*sign(p.z)*3.81);
    u=(abs(p.x)-4.34)*(4./5.58)-.5;
  }
- if(bridge)u=side?p.z-sign(p.z)*30.:p.x/(.98+.14*v);
+ // Seven front lights and five side lights widen with the rake.
+ // Keep the seals and reflections aligned with the physical mullions.
+ if(bridge)u=side?(p.z-sign(p.z)*30.)*5./mix(5.7,6.48,v):p.x*7./mix(8.1,9.1,v);
  float pane=n(vec2(floor(u+.5)*13.+.5,(side?1.5:6.5)+(bridge?21.:0.)+
    ((side?p.x:p.z)<0.?13.:0.)));
  vec2 edge=abs(vec2(fract(u+.5)-.5,v-.5));
- vec2 corner=edge-vec2(side?.336:.32,.355);
- float seal=.111-length(max(corner,0.));
+ bool forwardBay=!bridge&&abs(p.z)>27.5;
+ float radius=forwardBay?.156:.111;
+ vec2 corner=edge-vec2(side?.447:.431,.466)+radius;
+ float seal=radius-length(max(corner,0.));
  float aa=clamp(fwidth(seal)*.63,.003,.035);
  float incidence=clamp(abs(dot(view,normal)),.07,1.);
  vec2 look=vec2(dot(view.xz,tangent),view.y)/incidence;
@@ -48,6 +52,9 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  float upright=smoothstep(.025,.068,abs(fract(nearPlane.x*.52)-.5));
  float seating=1.-smoothstep(.16,.31,nearPlane.y+.096*abs(fract(nearPlane.x*2.)-.5));
  float strip=1.-smoothstep(.009,.038,abs(nearPlane.y-.874));
+ // At the observation bays use the salon ceiling grid in vessel
+ // coordinates. Each visible fixture crosses panes continuously.
+ if(forwardBay)strip=0.;
  vec3 interior=vec3(.026,.058,.063)+vec3(.32,.399,.393)*daylight;
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
  if(!bridge){
@@ -65,6 +72,16 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    float lightY=v-look.y*1.51;
    float fixture=(1.-smoothstep(.011,.04,abs(lightY-.89)))*
      (1.-smoothstep(.32,.45,abs(fract((u-look.x*1.51)*.77)-.5)));
+   if(forwardBay){
+     float depth=(11.82-p.y)/max(.02,-view.y);
+     vec2 hit=p.xz-depth*vec2(dot(view.xz,beam),dot(view.xz,boat.zw));
+     vec2 panel=abs(mod(hit+vec2(.61,1.525),vec2(3.66,3.05))-vec2(.61,1.525));
+     float soft=.055+.019*depth;
+     fixture=(1.-smoothstep(.54-soft,.58+soft,panel.x))*
+       (1.-smoothstep(.267-soft,.285+soft,panel.y))*
+       (1.-smoothstep(4.,11.,depth))*(1.-smoothstep(9.2,9.76,abs(hit.x)))*
+       (1.-smoothstep(30.3,30.9,abs(hit.y)));
+   }
    interior+=vec3(.84,.703,.49)*fixture;
  }
  interior*=mix(.31,1.,upright)*(1.-.63*seating);
@@ -142,7 +159,14 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
      c=mix(c,close,proximity);
    }
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
-   c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));
+   // The brow shades the room. Light reflected off the outer pane
+   // remains visible below it at the waterline and from above.
+   c*=1.-cover*(.076+.23*smoothstep(.52,1.,v));
+   if(forwardBay){
+     float shine=.066+.13*(1.-incidence)+.054*pane;
+     vec3 wash=mix(vec3(.34,.46,.45),env,.68);
+     c=mix(c,wash,shine+cover*.135);
+   }
    // The lower lip catches the sky while the upper reveal casts
    // a narrow shadow onto the recessed glass at oblique angles.
    float lip=seal-dot(look,vec2(sign(fract(u+.5)-.5),sign(v-.5)))*.039;
