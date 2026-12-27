@@ -34,8 +34,11 @@ ambient "frame on a wall" mode (`/ambient`) that runs unattended for days.
 - **Snapshot serving** makes viewer cost O(1): an ambient tab polling all
   day costs the same as none (CloudFront absorbs it); freshness p95 ~22 s
   at the edge against a 30 s SLO. Full trade study in ADR-0005.
-- **Write-dedup on TimeStamp** halves DynamoDB idle cost (~$0.98 vs $2.27
-  per month); validated by the `VesselsWritten` metric.
+- **One fleet request owns the next timer.** Returning to a visible
+  tab or coming online replaces the active request. Superseded requests
+  cannot change the displayed positions or restart polling. A 10 s
+  timeout counts as a failure. Two consecutive failures show an outage,
+  keeping the last good positions while retries back off to 60 s.
 - **Staleness is computed at ingest and carried everywhere** because
   out-of-service vessels keep positions up to 45 days old - a map that
   trusts row presence draws ghost ferries.

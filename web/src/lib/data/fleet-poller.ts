@@ -44,6 +44,7 @@ export class FleetPoller implements PollerLike {
     window.removeEventListener("online", this.onOnline);
     window.clearTimeout(this.timer);
     this.abort?.abort();
+    this.abort = null;
   }
 
   subscribe(listener: Listener): () => void {
@@ -63,7 +64,7 @@ export class FleetPoller implements PollerLike {
   private currentUpdate(): FleetUpdate {
     let feedState: FeedState = "live";
     if (!this.snapshot || this.failures >= 2) {
-      feedState = this.snapshot ? "down" : "down";
+      feedState = "down";
     } else {
       const genMs = Date.parse(this.snapshot.generated_at);
       if (Date.now() - genMs > FEED_STALE_MS) feedState = "stale";
@@ -87,18 +88,21 @@ export class FleetPoller implements PollerLike {
 
   private async poll(): Promise<void> {
     this.abort?.abort();
-    this.abort = new AbortController();
-    const timeout = window.setTimeout(() => this.abort?.abort(), 10_000);
+    const request = new AbortController();
+    this.abort = request;
+    const timeout = window.setTimeout(() => request.abort(), 10_000);
     try {
       // no-cache (not no-store): the browser revalidates with If-None-Match
       // and CloudFront answers 304 from the edge when unchanged.
       const res = await fetch(`${DATA_BASE}${FLEET_PATH}`, {
         cache: "no-cache",
-        signal: this.abort.signal,
+        signal: request.signal,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const body: unknown = await res.json();
       if (!isFleetSnapshot(body)) throw new Error("malformed snapshot");
+      if (this.abort !== request) return;
+      request.signal.throwIfAborted();
       this.snapshot = body;
       // The DATA's clock, never the fetch's: during the 2026-08-19 WSDOT
       // outage the snapshot file kept serving (stale) while its contents
@@ -108,12 +112,18 @@ export class FleetPoller implements PollerLike {
       this.lastGoodAt = Date.parse(body.generated_at) || Date.now();
       this.failures = 0;
     } catch (err) {
-      if ((err as Error).name !== "AbortError" || !this.running) this.failures += 1;
+      // A replacement or stop revokes ownership. A timeout still owns
+      // the request and counts towards outage detection and backoff.
+      if (this.abort !== request) return;
+      this.failures += 1;
       if (process.env.NODE_ENV !== "production") console.warn("fleet poll failed:", err);
     } finally {
       window.clearTimeout(timeout);
-      this.notify();
-      this.schedule();
+      if (this.abort === request) {
+        this.abort = null;
+        this.schedule();
+        this.notify();
+      }
     }
   }
 }

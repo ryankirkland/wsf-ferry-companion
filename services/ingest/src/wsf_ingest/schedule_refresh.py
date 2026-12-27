@@ -140,22 +140,19 @@ def _load_hashes(table) -> dict[str, str]:
 
 
 def _prune_item_hashes(hashes: dict[str, str], today: date) -> int:
-    """Drop pair-item gate entries for service dates now in the past.
-
-    Pair items are only ever written for today and tomorrow, so an entry
-    older than today can never gate anything again. Without this the map
-    grows every day inside ONE DynamoDB item and eventually trips the
-    400 KB limit, at which point publishing stops with a ValidationException.
-    """
+    """Bound both date-keyed gates in the single 400 KB DynamoDB item."""
     stale = []
     for key in hashes:
-        if not key.startswith(_ITEMS_PREFIX):
+        name = key.rsplit("/", 1)[-1]
+        if key.startswith("data/pairs/") and name.endswith(".json"):
+            name = name.removesuffix(".json")
+        elif not key.startswith(_ITEMS_PREFIX):
             continue
         try:
-            if date.fromisoformat(key.rsplit("/", 1)[-1]) < today:
+            if date.fromisoformat(name) < today:
                 stale.append(key)
-        except ValueError:  # unparseable: leave it rather than guess
-            continue
+        except ValueError:
+            continue  # Keep index.json and unknown keys.
     for key in stale:
         del hashes[key]
     return len(stale)
@@ -237,8 +234,8 @@ def lambda_handler(event, context):
         "FaresUnchanged": 0,
     }
     hashes = _load_hashes(table)
-    _prune_item_hashes(hashes, today)
     hashes_before = dict(hashes)
+    _prune_item_hashes(hashes, today)
 
     force = mode == "force-rebuild"
     schedule_token_moved = schedule_token != stored_sched_token

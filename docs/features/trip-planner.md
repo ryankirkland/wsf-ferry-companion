@@ -31,6 +31,11 @@ cannot; materialization keeps one serving pattern, edge latency inside the
 Times.DepartingTime` to the epoch millisecond; key (VesselID, ms), 6/6
 across 5 routes.**
 
+The refresher keeps content hashes in one DynamoDB item. It prunes
+dated S3 and item hashes before the upstream service date and persists
+that cleanup even on an idle run. This leaves the published files and
+the historical archive intact.
+
 ## Public contracts (all `"v": 1`)
 
 - `/data/pairs/index.json` - 38 pairs, terminals, crossing_min (null for
