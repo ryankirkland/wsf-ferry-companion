@@ -45,6 +45,11 @@ bool underPark(vec2 p){
  float wall=21334.+(p.y+4985.)*(p.y< -4985.?37./47.:38./60.);
  return p.x<wall;
 }
+// Remove the rectangular land fill beneath the gabled shed. The
+// shoreward end terminates on the timber retaining wall.
+bool underPier56(vec2 p){
+ return p.x>21238.&&p.x<21412.&&abs(p.y+4831.)<29.;
+}
 // Height and its two partial derivatives share the same dispersive
 // modes. Nearby wavelengths beat in and out of phase along each fetch.
 vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
@@ -198,7 +203,10 @@ void main(){
   // continuous where the opening meets the surrounding water.
   float parkWater=smoothstep(21260.,21292.,p.x)*(1.-smoothstep(21374.,21391.,p.x))
     *smoothstep(-5044.,-5032.,p.y)*(1.-smoothstep(-4925.,-4915.,p.y));
-  float coastDistance=mix(shore(p),-18.,parkWater);
+  float pierWater=smoothstep(21240.,21300.,p.x)*(1.-smoothstep(21412.,21426.,p.x))
+    *(1.-smoothstep(24.,43.,abs(p.y+4831.)));
+  float dockWater=max(parkWater,pierWater);
+  float coastDistance=mix(shore(p),-18.,dockWater);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
   vec2 upwind=vec2(.66,-.75);
@@ -338,7 +346,7 @@ void main(){
   // and white fringe out over the man-made terminal frontage.
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
-  beach*=1.-parkWater;
+  beach*=1.-dockWater;
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);

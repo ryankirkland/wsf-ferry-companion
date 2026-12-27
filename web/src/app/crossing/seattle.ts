@@ -221,6 +221,17 @@ export function seattle(district: District) {
           }
       }
       if (z === -4831) {
+        // End the terrain cut under the landward end of Pier 56.
+        add(21412, 1.07, mid, 1.26, 4.19, 58.5, 0x47403b);
+        for (let j = -6; j <= 6; j++) {
+          add(21411.24, 1.05, mid + 4.6 * j, 0.66, 4.27, 0.72, 0x34302c);
+        }
+        for (let j = 0; j < 12; j++) {
+          const station = x - w / 2 + 1 + j * 8.16;
+          add(station, 1.92, mid, 1.14, 0.65, d + 7.6, 0x574e42);
+          for (const v of [-12, -4, 4, 12])
+            add(station, 0.42, mid + v, 0.87, 3.25, 0.87, 0x39342f);
+        }
         // Raised clerestory with recessed lights and roof cap.
         add(x, 17.81, mid, w * 0.7, 2.43, 4.91, 0x33434a);
         add(x, 19.12, mid, w * 0.72, 0.42, 5.72, 0xc0c2b8);

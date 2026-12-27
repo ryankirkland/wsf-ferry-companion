@@ -118,7 +118,13 @@ void main(){
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
  float bounce=1.;
  if(downtown||length(world.xz-vec2(65.,-105.))<535.){
-   float shade=visibility(world+vec3(0.,1.,0.),sun);
+   // The moving depth map covers the nearby terminal, including
+   // gantry cables and railings. Fade in the coarser roof map at
+   // the same boundary where sunshine() fades its depth samples.
+   vec2 solar=abs(lightPosition(world).xy);
+   float distant=smoothstep(.82,1.,max(solar.x,solar.y));
+   float shade=1.;
+   if(distant>0.)shade=mix(1.,visibility(world+vec3(0.,1.,0.),sun),distant);
    bounce=.54+.46*shade;
    if(detail.z>.5){
      float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
@@ -345,7 +351,7 @@ void main(){
    // Low facades and piles retain more contrast than distant towers.
    coverage=exp(-.00142*path*mix(.27,1.,smoothstep(12.,50.,world.y)));
  }
- color=vec4(fog(daylight(c*bounce,world),distanceToEye)*coverage,coverage);
+ color=vec4(fog(daylight(c*bounce,world,pavement==1),distanceToEye)*coverage,coverage);
 }`;
 export function city(
   gl: WebGL2RenderingContext,

@@ -107,7 +107,7 @@ void main(){
  // At distance a single terrain triangle can span multiple blocks.
  // Clip inside the solid road and sidewalks even on the 160 m grid.
  if(p.x>21200.&&all(lessThan(northAvenue(p),vec2(10.9,173.99))))discard;
- if(outsideWall(p)||underPark(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(outsideWall(p)||underPark(p)||underPier56(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -193,7 +193,7 @@ void main(){
  // pedestrian forecourt and the overflow pier south of Colman Dock.
  vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
  vec2 parking=overflowPier(p);
- if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||underPark(p)||all(lessThan(terminal,vec2(61.,57.)))||
+ if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||underPark(p)||underPier56(p)||all(lessThan(terminal,vec2(61.,57.)))||
     all(lessThan(abs(p-vec2(20541.,-5618.)),vec2(94.,34.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;

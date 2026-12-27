@@ -1,3 +1,5 @@
+import { seattle } from "@/app/crossing/seattle";
+import { pier58 } from "@/app/crossing/pier58";
 import { aquarium } from "@/app/crossing/aquarium";
 import { overlook } from "@/app/crossing/overlook";
 import { richPassage } from "@/app/crossing/richPassage";
@@ -614,11 +616,12 @@ test("Bremerton fast ferry has raked twin bows, clear tunnel and stern gate", ()
   expect(top - water).toBeGreaterThan(1.25);
 });
 
-test("market and aquarium plantings root in the structures above the piers", () => {
+test("market, aquarium and park plantings root in the structures above the piers", () => {
   const district = boxes(),
     plants: number[] = [];
   aquarium(district, plants);
   overlook(district, plants);
+  pier58(district, [], plants);
   const { data } = district;
   expect(plants.length % 4).toBe(0);
   expect(plants.length).toBeGreaterThan(0);
@@ -659,4 +662,33 @@ test("long lenses keep the cabin visible when panned inboard", () => {
     }
   }
   expect(nearPlane(1, -0.46, 0, 0.075, 16 / 9)).toBeCloseTo(1.55);
+});
+
+test("Pier 56 crossbeams meet the underside of the deck and piles reach below water", () => {
+  const yard = boxes();
+  seattle(yard);
+  const members = [];
+  for (let i = 0; i < yard.data.length; i += 14) {
+    const [x, y, z, w, h, d] = yard.data.slice(i, i + 6) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (x < 21308 || x > 21410 || Math.abs(z + 4831) > 21 || y > 3) continue;
+    members.push({ x, z, w, d, bottom: y - h / 2, top: y + h / 2 });
+  }
+  const deck = members.find((m) => m.w > 120 && m.d > 40)!;
+  const beams = members.filter((m) => m.d > 35 && m.w < 2);
+  expect(beams.length).toBeGreaterThan(8);
+  for (const beam of beams) {
+    expect(beam.top).toBeGreaterThanOrEqual(deck.bottom);
+    const supports = members.filter(
+      (m) => m.x === beam.x && m.bottom < 0 && m.top >= beam.bottom,
+    );
+    expect(supports.some((m) => m.z < beam.z)).toBe(true);
+    expect(supports.some((m) => m.z > beam.z)).toBe(true);
+  }
 });
