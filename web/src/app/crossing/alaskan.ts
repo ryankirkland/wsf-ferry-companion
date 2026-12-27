@@ -4,10 +4,19 @@ type District = ReturnType<typeof boxes>;
 // The mapped northbound lanes bend northwest north of Colman Dock.
 // Use the street grid from Pier 54 to the Aquarium. Local +Z runs south.
 const angle = -Math.atan(0.62);
+const originX = 21510,
+  originZ = -4784;
+export const avenueFrame = `
+vec2 northAvenue(vec2 p){
+ vec2 along=normalize(vec2(.62,1.));
+ vec2 delta=p-vec2(${originX}.0,${originZ}.0);
+ return abs(vec2(dot(delta,vec2(along.y,-along.x)),dot(delta,along)));
+}
+`;
 export function avenuePoint(x: number, z: number) {
   return [
-    21510 + Math.cos(angle) * x - Math.sin(angle) * z,
-    -4784 + Math.sin(angle) * x + Math.cos(angle) * z,
+    originX + Math.cos(angle) * x - Math.sin(angle) * z,
+    originZ + Math.sin(angle) * x + Math.cos(angle) * z,
   ] as const;
 }
 export function waterfrontTraffic(anchored: District["anchored"]) {

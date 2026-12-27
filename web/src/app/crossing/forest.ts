@@ -1,3 +1,4 @@
+import { avenueFrame } from "./alaskan";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
 import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
@@ -22,6 +23,7 @@ export const relief =
   common +
   pier57 +
   `
+${avenueFrame}
 uniform sampler2D lots;
 uniform vec2 origin;
 uniform float stepSize;
@@ -49,6 +51,12 @@ float elevation(vec2 p,float d){
  vec2 parking=overflowPier(p);
  float pier=max(parking.x-134.,parking.y-79.);
  height=mix(min(height,3.12),height,smoothstep(41.,125.,pier));
+ // The diagonal apron is fixed at 3.60 m. Include the full
+ // diagonal of a 40 m terrain cell so neither triangle covers it.
+ if(p.x>21200.&&p.x<21810.&&p.y< -4400.&&p.y> -5200.){
+   vec2 curb=northAvenue(p)-vec2(11.,174.);
+   height=mix(min(height,3.51),height,smoothstep(57.,127.,max(curb.x,curb.y)));
+ }
  return height;
 }
 out vec3 world;
@@ -152,7 +160,7 @@ void main(){
  // pedestrian forecourt and the overflow pier south of Colman Dock.
  vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
  vec2 parking=overflowPier(p);
- if(outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
+ if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
