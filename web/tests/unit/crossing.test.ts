@@ -668,6 +668,25 @@ test("Pier 50 leaves open water under the shelter and connects to the float", ()
   }
 });
 
+test("Pier 50 railing spans meet posts and stop at the boarding opening", () => {
+  const { add, data } = boxes();
+  passengerPier(add);
+  for (const z of [-4404, -4359.8]) {
+    const posts = new Set<number>();
+    const spans: number[] = [];
+    for (let i = 0; i < data.length; i += 14) {
+      if (data[i + 2] !== z) continue;
+      if (data[i + 1] === 3.87) posts.add(data[i]!);
+      if (data[i + 1] === 4.42) spans.push(data[i]!);
+    }
+    expect(spans).toHaveLength(z === -4404 ? 30 : 25);
+    for (const center of spans) {
+      expect(posts.has(center - 2) && posts.has(center + 2)).toBe(true);
+      if (z === -4359.8) expect(Math.abs(center - 21524)).toBeGreaterThan(10);
+    }
+  }
+});
+
 test("Pier 50 ceiling lights meet their local roof panel", () => {
   const { add, data } = boxes();
   passengerPier(add);

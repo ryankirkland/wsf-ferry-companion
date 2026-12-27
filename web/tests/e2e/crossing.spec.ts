@@ -89,13 +89,22 @@ test.describe("retina presentation", () => {
     await page.addInitScript(() => {
       const frame = window.requestAnimationFrame.bind(window);
       let stamp = 0;
+      let reduced = false;
+      // Hold the simulated clock at the first complete fallback frame.
+      // Browser callbacks still run, but the engine avoids queuing more
+      // software-rendered frames while Playwright reads back GL state.
       window.requestAnimationFrame = (callback) =>
-        frame(() => callback((stamp += 175)));
+        frame(() => {
+          if (!reduced) stamp += 175;
+          callback(stamp);
+        });
       const gl = WebGL2RenderingContext.prototype;
       const viewport = gl.viewport;
       gl.viewport = function (x, y, w, h) {
-        if (this.canvas instanceof HTMLCanvasElement && w === 541 && h === 395)
+        if (this.canvas instanceof HTMLCanvasElement && w === 541 && h === 395) {
+          reduced = true;
           this.canvas.dataset.reduced = "true";
+        }
         return viewport.call(this, x, y, w, h);
       };
     });

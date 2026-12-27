@@ -258,6 +258,54 @@ void main(){
      c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
    }
  }
+ // Colman Dock wing walls. The yellow wale is pieced between
+ // splices, with worn paint around each through-bolt. Vary grain
+ // along a pile independently of the steel cap and tide stain.
+ if(world.x>=21438.99&&world.x<=21475.01&&world.y<9.55&&
+    min(min(abs(world.z+4433.),abs(world.z+4480.)),min(abs(world.z+4518.),abs(world.z+4561.)))<1.23){
+   vec2 uv=vec2(world.x+world.z,world.y);
+   float grain=n(uv*vec2(36.,1.9));
+   float scar=n(uv*vec2(5.,15.));
+   float pits=n(uv*64.);
+   float seam=abs(mod(world.x-21439.,6.)-3.);
+   if(abs(world.y-8.)<.405&&pigment.r>pigment.b*1.4){
+     float joint=1.-smoothstep(2.91,2.99,seam);
+     float lip=smoothstep(.295,.398,abs(world.y-8.));
+     float chips=smoothstep(.76,.98,.42*pits+.58*scar+.12*lip+.08*(1.-joint));
+     c=mix(pigment,vec3(.246,.192,.144),chips)*(.62+.29*joint+.19*grain+.16*(pits-.5));
+     c*=1.-.42*lip;
+   }else if(world.y>9.27){
+     c=pigment*(.7+.36*scar+.19*grain);
+   }else{
+     float wood=n(uv*vec2(8.,.47)+.19*grain);
+     float tip=smoothstep(8.96,9.34,world.y);
+     float wet=smoothstep(1.73,3.25,world.y+.35*grain);
+     c=mix(vec3(.049,.071,.062),pigment*vec3(1.32,1.26,1.16),wet);
+     c*=(.38+.66*wood+.48*grain+.17*pits)*(1.-.47*tip);
+     c*=.67+.33*smoothstep(0.,.53,abs(world.y-8.)-.39);
+   }
+ }
+ // Wale end plate. Shaded washers, hex heads and rusty trails on
+ // the exposed face use the same four fixing centers on every slip.
+ if(world.x>21438.87&&world.x<21438.99&&abs(world.y-8.)<.38){
+   float across=min(min(abs(world.z+4433.),abs(world.z+4480.)),min(abs(world.z+4518.),abs(world.z+4561.)));
+   if(across<1.12){
+     vec2 uv=vec2(across,world.y-8.);
+     float grit=n(uv*88.);
+     vec2 delta=abs(uv)-vec2(.922,.231);
+     float radius=length(delta);
+     float ring=1.-smoothstep(.062,.081,radius);
+     float hex=max(abs(delta.x),dot(abs(delta),vec2(.5,.866)));
+     float nut=1.-smoothstep(.032,.046,hex);
+     float rust=exp(-abs(delta.x+.013*(grit-.5))*22.)*(1.-smoothstep(.21,.36,uv.y));
+     c=pigment*(.76+.28*grit+.21*n(uv*11.));
+     c*=1.-.32*smoothstep(.29,.38,abs(uv.y));
+     c*=1.-vec3(.22,.45,.54)*rust;
+     float shade=.3+.43*smoothstep(-.04,.053,delta.y*sign(uv.y));
+     c=mix(c,vec3(.47,.49,.47)*shade,ring);
+     c=mix(c,vec3(.084,.072,.061)+.17*smoothstep(.018,.04,hex)*shade,nut);
+   }
+ }
  // White tubular members of the Great Wheel pick up diffuse skylight.
  if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
    bounce=max(bounce,.91);
@@ -294,6 +342,17 @@ void main(){
    float daylightEdge=smoothstep(.0,1.54,edge);
    c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
    bounce=max(bounce,.84*daylightEdge);
+ }
+ // Rough cast fascia, runoff beneath the cap blocks and expansion
+ // joints at the beam stations on the passenger pier.
+ if(world.x>21471.&&world.x<21596.&&abs(world.z+4382.)<23.&&world.y<3.31){
+   vec2 uv=vec2(world.x+world.z,world.y);
+   float grit=n(uv*36.);
+   float runoff=n(uv*vec2(13.,1.17))*.74+.26*grit;
+   float joint=abs(mod(world.x-21473.5+5.,10.)-5.);
+   float dirt=1.-smoothstep(.04,.84,joint);
+   c*=.91+.23*grit-.17*dirt-.31*smoothstep(.63,.92,runoff);
+   c*=.78+.22*smoothstep(.014,.082,joint);
  }
  if(detail.z==12.){
    // Smoked glass wraps around the corners of each suspended pod.

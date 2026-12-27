@@ -446,6 +446,8 @@ void main(){
   edge-=clamp((49.-station)*.36,0.,4.28);
   float bubbles=n(p*3.1-time)*.37+foamNoise*.38+n(p*.63+time)*.25;
   float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
+  float aeration=smoothstep(.24,.7,.61*foamNoise+.39*bubbles);
+  breaker*=mix(.17+.92*aeration,1.,smoothstep(42.,49.,station));
   c=mix(c,vec3(.25,.56,.53),breaker*.82);
   c=mix(c,vec3(.94,.975,.93),min(.98,(bow+breaker)*smoothstep(.2,.65,bubbles)));
   // Berthing thrust can be high even when vessel speed is low.

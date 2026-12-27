@@ -355,6 +355,14 @@ export function terminals(add: Add) {
   }
   // Pile-supported marshalling apron and holding lanes.
   add(21533, 2, -4498, 124, 2.96, 176, 0x686867);
+  // Exposed edge of the south apron seen across the wing wall.
+  for (let i = 0; i < 6; i++) {
+    const z = -4411 - 3.6 * i;
+    add(21470.72, 1.09, z, 0.63, 4.11, 0.78, 0x504943);
+    add(21470.62, 2.76, z, 0.91, 0.65, 1.21, 0x938c7e);
+    add(21470.46, 1.77, z, 0.16, 0.143, 0.86, 0x756a59);
+  }
+  add(21470.71, 3.241, -4420.5, 0.63, 0.46, 20.92, 0x9c988e);
   for (const z of [-4570, -4506, -4435])
     add(21589, 3.93, z, 1.21, 1.14, 26, 0xb3ac9a);
   for (let i = 0; i < 33; i++) {
@@ -399,8 +407,37 @@ export function terminals(add: Add) {
       add(x, 9.98, z, 0.09, 1.48, 0.09, 0x90958e);
     }
     for (const h of [2.5, 6.2, 9.65, 10.6])
-      add(21457, h, z, 35.5, 0.13, 1.62, 0x9d9181);
+      add(21457, h, z, 33.74, 0.13, 1.62, 0x9d9181);
     add(21457, 8, z, 36, 0.8, 2.3, 0xe4b458);
+    // End brackets below the overhanging wale.
+    for (const side of [-1, 1])
+      add(
+        21439.84,
+        7.276,
+        z + 0.62 * side,
+        1.28,
+        0.16,
+        0.14,
+        0x655644,
+        0,
+        -6,
+        -0.63,
+      );
+    // A galvanized shoe closes the end grain. Two strips of
+    // reflective tape sit between the four recessed fasteners.
+    add(21438.96, 8, z, 0.094, 0.74, 2.22, 0x766958);
+    for (const side of [-1, 1]) {
+      add(21438.904, 8, z + side * 0.54, 0.023, 0.186, 0.71, 0xd9c285);
+    }
+    // Paired through-bolts and backing plates on the wing-wall wale.
+    for (let i = 0; i < 16; i++) {
+      const x = 21441 + i * 2.09;
+      for (const side of [-1, 1]) {
+        add(x, 8, z + side * 1.16, 0.234, 0.62, 0.044, 0x906635);
+        for (const offset of [-0.19, 0.19])
+          add(x, 8 + offset, z + side * 1.194, 0.117, 0.113, 0.058, 0x584b3d);
+      }
+    }
   }
   for (const [slip, z] of [-4450, -4506, -4547].entries()) {
     add(21514, 3, z, 114, 1.1, 15, 0x63696a);

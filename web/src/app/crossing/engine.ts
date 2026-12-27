@@ -224,7 +224,7 @@ export function engine(
         gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
-        if (speed > 0.45) bowWave(apply);
+        if (speed > 0.45) bowWave(apply, speed);
         const hullSpray = speed > 1 && scale >= 0.75;
         const parkSpray = x < 1100;
         if (hullSpray || parkSpray)

@@ -216,11 +216,16 @@ export function passengerPier(add: Add) {
     }
   }
   for (const z of [-4404, -4359.8]) {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i <= 30; i++) {
       const x = 21474 + 4 * i;
-      if (z === -4359.8 && x > 21511 && x < 21532) continue;
+      // Keep a post at each end of the gangway opening.
+      if (z === -4359.8 && x > 21514 && x < 21534) continue;
       add(x, 3.87, z, 0.1, 1.19, 0.1, frame);
+      add(x, 3.345, z, 0.23, 0.107, 0.24, 0x656464);
+      if (i === 30 || (z === -4359.8 && x === 21514)) continue;
       add(x + 2, 4.42, z, 4.08, 0.1, 0.1, frame);
+      for (const h of [3.54, 3.89, 4.17])
+        add(x + 2, h, z, 4.04, 0.031, 0.031, 0x898985);
     }
   }
 }
