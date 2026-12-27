@@ -9,6 +9,10 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  vec2 tangent=side?boat.zw:beam;
  float v=bridge?(p.y-14.99)/1.34:(p.y-10.125)/1.37;
  float u=side?p.z/1.83:p.x/1.73;
+ if(!bridge && abs(p.z)>27.5 && abs(p.x)>4.32){
+   tangent=normalize(beam*sign(p.x)*5.58-boat.zw*sign(p.z)*3.81);
+   u=(abs(p.x)-4.34)*(4./5.58)-.5;
+ }
  if(bridge)u=side?p.z-sign(p.z)*30.:p.x/(.98+.14*v);
  float pane=n(vec2(floor(u+.5)*13.+.5,side?1.5:6.5));
  vec2 edge=abs(vec2(fract(u+.5)-.5,v-.5));
@@ -23,25 +27,66 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  vec2 farPlane=vec2(u,v)-look*(bridge?3.8:6.1);
  float daylight=1.-smoothstep(.34,.47,abs(fract(farPlane.x+.5)-.5));
  daylight*=1.-smoothstep(.26,.42,abs(farPlane.y-.53));
+ // The seats and window reveals share the near plane. A separate
+ // row of overhead strips recedes into the salon as the camera moves.
+ float bay=fract(nearPlane.x*1.34+.17)-.5;
+ float cushion=1.-smoothstep(.27,.37,abs(bay));
+ float fabric=cushion*(1.-smoothstep(.32,.42,nearPlane.y+bay*bay*.55));
  float upright=smoothstep(.025,.068,abs(fract(nearPlane.x*.52)-.5));
  float seating=1.-smoothstep(.16,.31,nearPlane.y+.096*abs(fract(nearPlane.x*2.)-.5));
  float strip=1.-smoothstep(.009,.038,abs(nearPlane.y-.874));
- vec3 interior=vec3(.026,.058,.063)+vec3(.19,.26,.273)*daylight;
+ vec3 interior=vec3(.026,.058,.063)+vec3(.32,.399,.393)*daylight;
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
+ if(!bridge){
+   interior=mix(interior,vec3(.09,.169,.181)*(.52+.69*pane),fabric);
+   float lightY=v-look.y*1.51;
+   float fixture=(1.-smoothstep(.011,.04,abs(lightY-.89)))*
+     (1.-smoothstep(.32,.45,abs(fract((u-look.x*1.51)*.77)-.5)));
+   interior+=vec3(.84,.703,.49)*fixture;
+ }
  interior*=mix(.31,1.,upright)*(1.-.63*seating);
+ // Watchkeeper behind the forward windscreen. The eye line and
+ // shoulders shift together relative to the outer glazing.
+ if(bridge&&!side&&p.z>32.){
+   vec2 q=vec2(p.x-.74,v-.48)-look*.71;
+   float head=length(q*vec2(8.,7.6));
+   float coat=length((q+vec2(0.,.42))*vec2(3.36,3.3));
+   float figure=1.-smoothstep(.86,1.08,min(head,coat));
+   interior=mix(interior,vec3(.017,.028,.036),figure);
+ }
  vec3 r=reflect(-view,normal);
  r.y+=.032*(pane-.5)+.006*sin(u*6.283);
  float coast=.051+.083*n(r.xz*9.)+.017*n(r.xz*136.);
  float clouds=n(r.xz*3./(.19+abs(r.y))+time*.006);
  vec3 horizon=mix(vec3(.25,.36,.42),vec3(.059,.131,.111),smoothstep(-.06,.01,r.y));
  vec3 env=mix(horizon,mix(vec3(.39,.56,.68),mist,clouds),smoothstep(coast-.014,coast+.014,r.y));
- float fresnel=.09+.79*pow(1.-incidence,4.);
+ float fresnel=.236+.67*pow(1.-incidence,4.);
  float glimmer=n(vec2(floor(u+.5)+.5,side?8.5:11.5));
  env+=vec3(.091,.126,.136)*glimmer*smoothstep(-.45,.05,r.y);
  interior+=vec3(.038,.063,.07)*pane+vec3(.174,.124,.066)*strip;
+ // Uneven salt film softens the reflected sky above each lower seal.
+ float residue=n(vec2(u*43.,v*3.1))*.41+n(vec2(u*14.,v*7.))*.59;
+ env+=vec3(.21,.225,.214)*residue*exp(-3.4*abs(v-.07));
  float brow=1.-smoothstep(.68,1.1,v+max(0.,r.y)*.65);
- vec3 c=mix(interior,env,sqrt(fresnel)*(.53+.47*brow));
+ vec3 c=mix(interior,env,sqrt(fresnel)*(.69+.31*brow)*(.75+.47*pane));
+ if(!bridge){
+   // Vertical window reflections are mostly water in an elevated shot.
+   // Broken shore light and gaps between seat backs keep the black glass
+   // from reading as a row of opaque panels.
+   float ripple=n(r.xz*72.+time*.27);
+   float water=(1.-smoothstep(-.19,.018,r.y))*(.37+.63*ripple);
+   float railReflection=1.-smoothstep(.012,.037,abs(v+r.y*1.34-.41));
+   c+=vec3(.18,.19,.19)*railReflection*water;
+   c+=vec3(.136,.184,.19)*water*(.54+.66*pane);
+   c+=vec3(.17,.192,.194)*smoothstep(.34,.77,pane)*(.25+.75*daylight);
+   c+=vec3(.23,.19,.118)*strip*upright;
+ }
  c+=vec3(.95,.76,.55)*pow(max(0.,dot(sun,normalize(r))),138.)*brow;
+ if(bridge){
+   float post=abs(fract(u)-.5);
+   c*=.65+.35*smoothstep(.0,.078,post);
+   c+=vec3(.114,.154,.128)*smoothstep(.38,.91,pane)*(.48+.52*daylight);
+ }
  if(!bridge){
    float cover=(1.-smoothstep(3.96,5.1,abs(p.x)))*smoothstep(26.,27.47,abs(p.z));
    c*=1.-cover*(.11+.35*smoothstep(.45,1.,v));

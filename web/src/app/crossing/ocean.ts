@@ -18,6 +18,18 @@ vec3 fog(vec3 c,float d){
  vec3 haze=vec3(.62,.699,.741)+vec3(.34,.204,.077)*pow(max(dot(forward,sun),0.),6.);
  return mix(haze,c,transmittance);
 }
+// Clip the coarse five-metre terrain at the hard edge of Harborside
+// Fountain Park. Match the four segments built by promenade().
+bool outsideWall(vec2 p){
+ if(p.y<8.||p.y>138.)return false;
+ float x=-42.+28.*clamp((p.y-8.)/41.,0.,1.)
+          -77.*clamp((p.y-59.)/74.,0.,1.)
+          -41.*clamp((p.y-133.)/5.,0.,1.);
+ return p.x>x-1.5&&p.x<140.;
+}
+float swellHeight(vec2 k){
+ return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+}
 vec4 project(vec3 p){
  if(lightCamera)return vec4(lightPosition(p),1.);
  vec3 a=p-eye;
@@ -38,6 +50,7 @@ export const ocean =
   `
 in vec2 uv;
 out vec4 color;
+uniform sampler2D ripples;
 float cloud(vec2 p){
  float a=.52,v=0.;
  for(int i=0;i<7;i++){
@@ -107,7 +120,7 @@ void main(){
   float nearWeight=1.-smoothstep(45.,240.,d);
   if(nearWeight>0.){
    vec2 k=hit.xz;
-   float swell=.087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
+   float swell=swellHeight(k);
    d+=swell*nearWeight/r.y;
    hit=eye+d*r;
   }
@@ -116,11 +129,11 @@ void main(){
   vec2 ab=hit.xz-boat.xy;
   float station=dot(ab,boat.zw);
   float beam=abs(dot(ab,vec2(-boat.w,boat.z)));
-  float ridgeDistance=beam-8.+.38*(station-50.);
+  float ridgeDistance=beam-7.6+.36*(station-48.);
   float pressure=smoothstep(27.,46.,station)*(1.-smoothstep(50.,54.,station))*smoothstep(1.,7.,speed);
   float bow=pressure*exp(-abs(ridgeDistance)*.58);
   float foamNoise=n(hit.xz*1.5-time*.91);
-  d+=bow*(.45+.39*foamNoise)/r.y;
+  d+=bow*(.28+.34*foamNoise)/r.y;
   hit=eye+d*r;
   vec2 p=hit.xz;
   vec4 clip=project(hit);
@@ -129,7 +142,13 @@ void main(){
   vec2 breeze=p*.021+vec2(.03,-.014)*time;
   float gust=.46+.83*n(breeze)+.28*n(p*.006);
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
-  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust;
+  // Filter by the projected footprint. Short waves travel independently
+  // across the larger swells, with a little refraction from each crest.
+  vec2 waveUV=p+.82*warp;
+  vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
+  vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
+  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust*.76;
+  g+=(.207*longBand+.184*shortBand)*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
   vec2 rel=p-boat.xy;
@@ -171,13 +190,30 @@ void main(){
   float cloudCover=n(skyPoint)*.62+n(skyPoint*2.2)*.24+n(skyPoint*4.3)*.14;
   reflected+=.3*(cloudCover-.5)*smoothstep(.05,.4,refl.y);
   reflected+=vec3(.17,.102,.035)*pow(max(0.,dot(refl,sun)),6.);
-  vec4 land=texture(mirror,uv+g*vec2(.066,.28));
-  reflected=reflected*(1.-land.a)+land.rgb;
-  float shallow=smoothstep(-37.,2.,shore(p));
+  // Keep the reflected waterline tight. Break distant facades into
+  // irregular bands using longer cross chop that survives mip filtering.
+  float reach=smoothstep(70.,480.,d);
+  vec2 chop=vec2(texture(noiseMap,(p*.117+warp-time*.21)/256.).r,texture(noiseMap,(p*.19+warp.yx+time*.17)/256.).r)-.5;
+  vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.24,.71),reach);
+  // Filter the reflected radiance before distorting it. At each
+  // footprint, integrate more slopes along the vertical screen axis.
+  float rough=smoothstep(14.,146.,d);
+  float lod=.48+1.44*rough+.64*reach;
+  vec2 blur=vec2(.0007,.0031)*exp2(lod);
+  vec2 mid=uv+scatter*(.76-.16*rough);
+  vec4 land=textureLod(mirror,mid,lod)*.4;
+  land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
+  land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
+  reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
+  // A vertical quay has no breaking beach. Fade the intertidal tint
+  // and white fringe out over the man-made terminal frontage.
+  float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
+               smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
+  float shallow=smoothstep(-37.,2.,shore(p))*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,.18+.82*fres);
+  c=mix(body,reflected,.18+(.82-.19*reach)*fres);
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);
@@ -193,12 +229,12 @@ void main(){
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
   float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
-  c=mix(c,vec3(.76,.8,.78),smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
+  c=mix(c,vec3(.76,.8,.78),beach*smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
   // Foam wraps the shoulders and trails off in aerated streaks.
   float front=max(station-49.,0.);
-  float edge=length(vec2(front,max(beam-7.,0.)))-1.4;
-  edge-=clamp((49.-station)*.37,0.,4.9);
+  float edge=length(vec2(front,max(beam-6.6,0.)))-1.18;
+  edge-=clamp((49.-station)*.36,0.,4.28);
   float bubbles=n(p*3.1-time)*.37+foamNoise*.38+n(p*.63+time)*.25;
   float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
   c=mix(c,vec3(.25,.56,.53),breaker*.82);

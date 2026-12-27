@@ -1,10 +1,11 @@
+import { pierVisitors } from "./riders";
 import { glazing } from "./glazing";
 import { queue } from "./vehicle";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
 import { kitsap } from "./kitsap";
-import { surface } from "./shipyard";
+import { surface, shipyard } from "./shipyard";
 
 const vertex =
   common +
@@ -14,7 +15,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
 uniform float heave;
-uniform bool parked;
+uniform highp int parked;
 out vec3 world,localPoint,pigment,direction;
 flat out int material;
 void main(){
@@ -22,7 +23,7 @@ void main(){
  localPoint=position;
  vec3 p=position;
  if(material==${surface.flag}){
-  float u=p.z+25.21;
+  float u=-p.z-25.21;
   p.x+=u*.14*sin(u*5.-time*3.+p.y*.53);
   p.y-=u*(.17+.053*cos(u*4.-time*2.7));
  }
@@ -32,7 +33,18 @@ void main(){
  direction=normal;
  direction.xz=basis*normal.xz;
  pigment=paint;
- if(parked){
+ if(parked==3){
+  world=position;
+  direction=normal;
+  localPoint=vec3(16.,position.y,37.);
+ }else if(parked==2){
+  mat2 quay=mat2(cos(.8),sin(.8),-sin(.8),cos(.8));
+  float lane=float(gl_InstanceID);
+  world.xz=vec2(-49.,-26.)+quay*vec2(-4.+p.z-lane*.83,-20.-lane*3.68+p.x);
+  world.y=p.y-.02;
+  direction.xz=quay*normal.zx;
+  localPoint.z=-36.;
+ }else if(parked==1){
   const float rows[6]=float[6](-4574.2,-4532.6,-4480.6,-4470.2,-4433.8,-4423.4);
   float lane=rows[gl_InstanceID];
   world=vec3(21497.-p.z+mod(lane,4.),p.y+.56,lane+p.x);
@@ -68,6 +80,7 @@ const fragment =
   `
 in vec3 pigment,world,direction;
 uniform sampler2D lettering;
+uniform highp int parked;
 ${glazing}
 out vec4 color;
 void main(){
@@ -120,22 +133,26 @@ void main(){
     if(abs(q.x)<.79&&abs(q.y-.13*sin(q.x*4.))<.092)c=vec3(.93);
    }
  }else if(material==${surface.flag}){
-   vec2 uv=vec2((p.z+25.21)/2.608,(21.14-y)/1.33);
+   vec2 uv=vec2((-p.z-25.21)/2.608,(21.14-y)/1.33);
    c=uv.x<.43&&uv.y<.54?vec3(.067,.13,.23):mix(vec3(.66,.072,.08),vec3(.96),mod(floor(uv.y*13.),2.));
  }else if(material==${surface.deck}){
    float grain=texture(noiseMap,p.xz*1.23).r;
    float grit=texture(noiseMap,p.xz*.122).r;
-   float post=length(vec2(mod(x+.865,1.73)-.865,z-33.76));
+   float edgeZ=z-3.32*smoothstep(2.4,9.2,x);
+   float post=length(vec2(mod(x+.865,1.73)-.865,edgeZ-33.76));
    float joint=abs(fract((x+.865)/1.73)-.5)*1.73;
-   float groove=1.-smoothstep(.003,.012,min(joint,abs(z-33.49)));
+   float groove=1.-smoothstep(.003,.012,min(joint,abs(edgeZ-33.49)));
    c*=.94+.235*(grain-.5)+.091*(grit-.5)-.32*groove;
+   float abrasion=n(p.xz*3.)*.54+n(p.xz*11.)*.28+.18*grain;
+   c*=.78+.34*smoothstep(.29,.68,abrasion);
+   c+=vec3(.13,.113,.084)*smoothstep(.56,.77,abrasion)*smoothstep(32.8,33.72,edgeZ);
    c*=.48+.52*smoothstep(.088,.215,post);
-   c*=.58+.42*smoothstep(.03,.32,33.92-z);
+   c*=.58+.42*smoothstep(.03,.32,33.92-edgeZ);
 
    // Resolve centimetre-scale railing shadows analytically. The general
    // shadow texture has 12.5 cm texels, wider than the tubes.
    float forwardSun=dot(sun.xz,boat.zw)*sign(p.z);
-   float travel=(33.76-z)/max(.01,forwardSun);
+   float travel=(33.76-edgeZ)/max(.01,forwardSun);
    float rayY=travel*sun.y;
    float rayX=p.x+travel*dot(sun.xz,vec2(-boat.w,boat.z));
    float rod=abs(mod(rayX+.865,1.73)-.865);
@@ -143,7 +160,7 @@ void main(){
    float occlusion=1.-smoothstep(.016,.046+travel*.004,rod);
    if(forwardSun>0.&&travel>0.&&rayY<1.08&&abs(rayX)<10.6)c*=1.-.34*occlusion;
 
-   c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(z-33.38))));
+   c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(edgeZ-33.38))));
    vec2 shoe=abs(vec2(x-4.2,z-33.48))-vec2(.23,.185);
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}){
@@ -163,7 +180,20 @@ void main(){
    if(material==${surface.windshield}){
      float rim=smoothstep(.17,.93,abs(normal.y));
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
-     environment=mix(environment,cloudsColor,.51+.38*rim);
+     environment=mix(environment,cloudsColor,.19+.36*rim);
+     if(parked==0){
+       // Reflected rays from the outer car lanes can meet the underside
+       // of the passenger gallery before reaching open sky.
+       float across=dot(reflected.xz,vec2(-boat.w,boat.z));
+       float along=dot(reflected.xz,boat.zw);
+       float ceiling=(7.74-p.y)/max(.001,r);
+       vec2 hit=p.xz+vec2(across,along)*ceiling;
+       float header=34.+3.32*smoothstep(2.4,9.2,abs(hit.x));
+       float covered=(1.-smoothstep(header-.38,header+.38,abs(hit.y)))*
+         (1.-smoothstep(9.6,10.3,abs(hit.x)))*smoothstep(.02,.12,r);
+       float strip=1.-smoothstep(.012,.069,abs(fract(hit.x*.32)-.5));
+       environment=mix(environment,vec3(.134,.16,.165)+vec3(.86,.79,.61)*strip,covered);
+     }
      float band=smoothstep(.045,.115,abs(reflected.y-.21));
      float tint=pigment.g;
      float horizonBand=smoothstep(.06,.35,reflected.y-.094*clouds);
@@ -174,26 +204,32 @@ void main(){
      environment*=1.-.19*(1.-smoothstep(.007,.043,defrost))*(1.-smoothstep(9.,22.,length(eye-world)));
      float pillar=1.-smoothstep(.024,.071,abs(fract((p.x+p.z)*.86+view.x*.23)-.5));
      room=(.23* pigment+vec3(.045,.061,.067)*rim)*(1.-.68*pillar);
-     fresnel=.107+.71*pow(1.-abs(dot(view,normal)),3.);
+     fresnel=.174+.72*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel));
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
  float ao=.83+.17*smoothstep(0.,5.,y);
- if(x<10.6&&y<8.&&z<34.5)ao*=.49+.32*smoothstep(25.,34.5,z);
+ // The mezzanine shadow ends inside the curved header, not on its face.
+ float underDeck=34.+3.32*smoothstep(2.4,9.2,x)-z;
+ float shelter=smoothstep(.09,3.6,underDeck)*(1.-smoothstep(9.98,10.72,x))*
+               (1.-smoothstep(7.37,7.89,y));
+ ao*=1.-shelter*(.26+.25*smoothstep(3.,9.,underDeck));
  if(y>9.16&&y<12.)ao*=.86+.14*smoothstep(0.,1.,12.-y);
  if(y<2.)ao*=.71+.29*smoothstep(-.1,.9,y);
  if(y<2.98&&y>2.81){
-   float lanes=abs(fract((x-3.43)/2.21+.5)-.5);
-   ao*=1.-.72*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
+   float lanes=abs(fract((x-3.43)/2.13+.5)-.5);
+   float outer=p.x*p.z>0.?6.25:8.38;
+   float occupied=1.-smoothstep(outer,outer+.39,x);
+   ao*=1.-.72*occupied*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
    // Soft chassis contact follows the three tapering apron lanes.
    float lane=clamp(floor(x/2.41),0.,2.);
    float flank=sign(p.x);
    float row=42.31-.21*lane+.24*flank+.25*sin(lane*2.+sign(p.x*p.z));
    vec2 local=abs(vec2(x-1.2-2.41*lane,z-row));
    float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
-   ao*=.21+.79*smoothstep(.06,.69,chassis);
+   if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
  if(material==${surface.enamel}){
     float scuff=n(p.xy*42.)*.55+n(p.xy*9.)*.45;
@@ -249,13 +285,27 @@ if(z>48.62&&z<49.2&&y>2.94){
     float wet=1.-smoothstep(.1,.96,y-.27*n(p.xz*.98));
     float scuff=texture(noiseMap,vec2(p.x+p.z,y)*vec2(.051,.014)).r;
     c*=.78+.24*scuff+.072*n(p.xz*3.7+y*.39);
+    float stainLine=1.-smoothstep(.05,.34,abs(y-.36-.27*scuff));
+    c=mix(c,vec3(.188,.194,.124),stainLine*.38*(.51+scuff));
     c+=wet*vec3(.036,.063,.073)*(.25+scuff);
     c+=vec3(.074,.055,.033)*smoothstep(.78,.95,scuff);
  }
  if(material==${surface.shell}||(material==${surface.steel}&&pigment.r>.88&&y>3.&&abs(normal.y)<.26)){
     float stain=n(vec2((p.z+p.x)*2.04,y*.31));
     float ripple=n(vec2((p.z+p.x)*.65,y*1.2));
-    c*=.953+.022*stain+.028*ripple;
+    float runoff=smoothstep(.35,.87,n(vec2((p.z+p.x)*6.,y*.19)));
+    float salt=exp(-abs(y-2.89)*.87);
+    c*=.917+.052*stain+.05*ripple;
+    c-=vec3(.068,.102,.123)*runoff*(salt+.36*exp(-abs(y-7.8)));
+    // Concentrate oxidized runs under scuppers and the rub rail,
+    // with finer chalk trails at the vertical plate joints.
+    float scupper=min(abs(z-37.2),abs(z-39.63));
+    float bleed=exp(-scupper*6.9)*smoothstep(2.73,2.87,y)*(1.-smoothstep(3.08,3.3,y));
+    float joint=abs(fract(z/2.18+.5)-.5);
+    float streak=exp(-joint*22.)*smoothstep(.31,.81,stain);
+    c-=vec3(.172,.334,.425)*bleed*(.61+.86*ripple);
+    c-=vec3(.042,.064,.093)*streak*(.25+.75*runoff);
+    c*=1.-.09*exp(-pow(abs(y-3.18)/.52,2.))*stain;
     float ridge=abs(fract(y/1.73)-.5);
     c*=.956+.044*smoothstep(.0,.022,ridge);
     normal=normalize(normal+vec3(.039*(stain-.5),.055*(ripple-.5),.029*(wear-.5)));
@@ -263,19 +313,39 @@ if(z>48.62&&z<49.2&&y>2.94){
     c+=vec3(.082,.119,.143)*pow(1.-min(1.,abs(dot(normal,view))),3.);
  }
  float lit=sunshine(world);
- c*=vec3(.678,.735,.781)*(.93+.15*normal.y)+vec3(.56,.467,.346)*facing*lit;
+ c*=vec3(.631,.696,.748)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
  float halfAngle=max(0.,dot(normal,normalize(sun+view)));
  if(material==${surface.clearcoat}||material==${surface.enamel}){
    vec3 ray=reflect(-view,normal);
    float rim=pow(1.-clamp(dot(view,normal),0.,1.),4.);
    float sky=smoothstep(.03,.19,ray.y);
    float gloss=material==${surface.clearcoat}?.19:.104;
+   if(material==${surface.clearcoat}){
+     // Reflect the dark band below the sky in curved side panels.
+     float belt=1.-smoothstep(.035,.19,abs(ray.y+.07));
+     c*=1.-.39*belt;
+     gloss*=.42+.78*smoothstep(-.06,.59,ray.y);
+     c+=vec3(.18,.207,.214)*exp(-abs(ray.y-.27)*41.);
+   }
    c=mix(c,vec3(.578,.702,.778),sky*(gloss+.26*rim));
    c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
    c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit;
  }
+ // Rolled enamel handrails retain a broad highlight, interrupted by
+ // fine chips and handling wear along the upper surface.
+ if(y>9.16&&y<10.38&&material==0&&(x>10.5||z>33.56)){
+   float fleck=n(vec2((p.x+p.z)*29.,y*53.));
+   float chalk=smoothstep(.74,.97,fleck)*smoothstep(.1,.81,normal.y);
+   c=mix(c,vec3(.49,.527,.465),chalk*.52);
+   c*=.86+.24*n(vec2((p.x+p.z)*3.1,y*9.));
+   c+=vec3(.153,.142,.109)*pow(halfAngle,15.)*lit;
+   halfAngle*=.938;
+ }
  float spec=pow(halfAngle,44.);
  c+=vec3(.32,.27,.2)*spec*lit;
+ // Preserve plating contrast on sunlit white paint above the display knee.
+ vec3 excess=max(c-.814,0.);
+ c=c-excess+excess/(1.+excess*4.3);
  color=vec4(fog(c,length(world-eye)),1.);
 }`;
 
@@ -333,9 +403,15 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(vertex, fragment);
   const vessel = kitsap(),
     cars = queue();
-  const mesh = new Float32Array(vessel.length + cars.length);
+  const passengers = shipyard();
+  pierVisitors(passengers, false);
+  const westCount = passengers.vertices.length;
+  pierVisitors(passengers, true);
+  const visitorStart = vessel.length + cars.length;
+  const mesh = new Float32Array(visitorStart + passengers.vertices.length);
   mesh.set(vessel);
   mesh.set(cars, vessel.length);
+  mesh.set(passengers.vertices, visitorStart);
   const vao = gl.createVertexArray(),
     buffer = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -351,21 +427,26 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
     gl.deleteVertexArray(vao);
     gl.deleteBuffer(buffer);
   });
-  return (apply: Apply, heave: number, shadow = false, nearSeattle = false) => {
+  return (apply: Apply, heave: number, shadow = false, east = 10000) => {
     const u = apply(shadow ? depth : use);
     gl.uniform1f(u.heave ?? null, heave);
     gl.uniform1i(u.lettering ?? null, 4);
     gl.bindVertexArray(vao);
     gl.uniform1i(u.parked ?? null, 0);
     gl.drawArrays(gl.TRIANGLES, 0, vessel.length / 10);
-    if (nearSeattle) {
-      gl.uniform1i(u.parked ?? null, 1);
+    if (east > 20000 || east < 1000) {
+      gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
       gl.drawArraysInstanced(
         gl.TRIANGLES,
         vessel.length / 10,
         cars.length / 10,
-        6,
+        east > 20000 ? 6 : 4,
       );
+      const first = east > 20000 ? westCount : 0;
+      const count =
+        east > 20000 ? mesh.length - visitorStart - westCount : westCount;
+      gl.uniform1i(u.parked ?? null, 3);
+      gl.drawArrays(gl.TRIANGLES, (visitorStart + first) / 10, count / 10);
     }
     gl.bindVertexArray(null);
   };

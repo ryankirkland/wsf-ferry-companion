@@ -1,9 +1,13 @@
+import { waveModes } from "@/app/crossing/ripples";
+import { extrude, type Sections } from "@/app/crossing/sections";
+import { departure } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
 import { boxes } from "@/app/crossing/boxes";
 import { wakeTrail } from "@/app/crossing/wake";
-import { shipyard } from "@/app/crossing/shipyard";
+import { kitsap } from "@/app/crossing/kitsap";
+import { shipyard, surface } from "@/app/crossing/shipyard";
 import { rescueLaunch } from "@/app/crossing/fittings";
 import { camera, shot, views } from "@/app/crossing/camera";
 import { course, duration, type Point } from "@/app/crossing/course";
@@ -173,4 +177,90 @@ test("a hillside porch samples the house elevation at every post", () => {
   expect(data).toHaveLength(4 * 14);
   for (let i = 0; i < data.length; i += 14)
     expect(data.slice(i + 12, i + 14)).toEqual([5666, -1369]);
+});
+
+test("Kitsap streams the ensign aft from its aft mast", () => {
+  const mesh = kitsap();
+  const z = [];
+  for (let i = 0; i < mesh.length; i += 10)
+    if (mesh[i + 9] === surface.flag) z.push(mesh[i + 2]!);
+  expect(Math.max(...z)).toBeCloseTo(-25.21);
+  expect(Math.min(...z)).toBeCloseTo(-27.818);
+});
+
+test("the Bremerton vehicle span stops just behind the stern at departure", () => {
+  const yard = boxes();
+  departure(yard);
+  const b = track.at(0);
+  let gap = Infinity;
+  for (let i = 0; i < yard.data.length; i += 14) {
+    const x = yard.data[i]!,
+      z = yard.data[i + 2]!,
+      w = yard.data[i + 3]!,
+      d = yard.data[i + 5]!,
+      a = yard.data[i + 9]!;
+    for (const u of [-w / 2, w / 2])
+      for (const v of [-d / 2, d / 2]) {
+        const dx = x + u * Math.cos(a) - v * Math.sin(a) - b.x;
+        const dz = z + u * Math.sin(a) + v * Math.cos(a) - b.z;
+        gap = Math.min(gap, -dx * b.dx - dz * b.dz - 50);
+      }
+  }
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(4);
+});
+
+test("the waterfront street atlas contains two distinct mapped districts", () => {
+  const roads = gunzipSync(readFileSync("public/crossing/streets.gz"));
+  expect(roads.length).toBe(4096 * 4096);
+  for (const start of [0, 2048]) {
+    let paved = 0;
+    for (let j = 0; j < 4096; j += 8)
+      for (let i = start; i < start + 2048; i += 8)
+        if (roads[j * 4096 + i]! > 200) paved++;
+    expect(paved).toBeGreaterThan(1000);
+    expect(paved).toBeLessThan(60000);
+  }
+});
+
+test("Seattle roof triangles cover the mapped footprint and walls have finite normals", () => {
+  const mesh: number[] = [];
+  for (const [key, parts] of Object.entries(
+    geography.sections as unknown as Sections,
+  )) {
+    const [x, z] = geography.blocks[Number(key)]!;
+    extrude(mesh, x!, z!, parts, 0x889999);
+    for (const [low, top, , , ring, indices] of parts) {
+      expect(low).toBeGreaterThanOrEqual(0);
+      expect(top).toBeGreaterThan(low);
+      const cross = (i: number, j: number) =>
+        ring[i]![0] * ring[j]![1] - ring[i]![1] * ring[j]![0];
+      let area = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const a = indices[i]!,
+          b = indices[i + 1]!,
+          c = indices[i + 2]!;
+        area += Math.abs(cross(a, b) + cross(b, c) + cross(c, a));
+      }
+      expect(area).toEqual(
+        ring.reduce((sum, _, i) => sum + cross(i, (i + 1) % ring.length), 0),
+      );
+    }
+  }
+  expect(mesh.length).toBeGreaterThan(0);
+  expect(mesh.length % (14 * 3)).toBe(0);
+  expect(mesh.every(Number.isFinite)).toBe(true);
+});
+
+test("the two wind bands wrap at the tile edges and advance at the deep-water rate", () => {
+  const modes = waveModes();
+  expect(modes).toHaveLength(32 * 4);
+  for (let i = 0; i < modes.length; i += 4) {
+    const x = modes[i]!,
+      z = modes[i + 1]!;
+    expect(Number.isInteger(x) && Number.isInteger(z)).toBe(true);
+    const k = (2 * Math.PI * Math.hypot(x, z)) / (i < 64 ? 57 : 8.6);
+    expect(k).toBeGreaterThan(0);
+    expect(modes[i + 2]! ** 2).toBeCloseTo(9.81 * k, 4);
+  }
 });

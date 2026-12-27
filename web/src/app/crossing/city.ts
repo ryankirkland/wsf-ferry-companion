@@ -1,3 +1,7 @@
+import { extrude, sectionVertex, type Sections } from "./sections";
+import { portBlock } from "./waterfront";
+import { alaskanWay, seattle } from "./seattle";
+import { bremerton, departure } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -35,7 +39,9 @@ void main(){
  }
  detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- if(shape.y< -1.5){
+ if(shape.y< -2.5){
+   p.xy=mat2(c,s,-s,c)*p.xy;
+ }else if(shape.y< -1.5){
    // Bend paired columns around the Needle's elevator core. Anchoring
    // every section to the same centre keeps the tripod level on sloping land.
    float t=clamp((center.y+p.y)/141.,0.,1.);
@@ -82,6 +88,11 @@ void main(){
      bounce*=1.-.24*smoothstep(0.,17.,obstruction);
    }
  }
+ // Cloud gaps span multiple blocks. Track the light field in world
+ // space so a pan does not move it across a stationary facade.
+ float cloudShade=n((world.xz-sun.xz*world.y/sun.y)*.0046+time*.0017);
+ float sunlight=smoothstep(.22,.72,cloudShade);
+ bounce*=.76+.34*sunlight;
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
@@ -104,14 +115,27 @@ void main(){
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
- vec2 grid=detail.xy/vec2(2.+facade.x*1.8,3.35+facade.x*.42);
+ bool ribbon=facade.x<.27&&facade.y>18.;
+ bool masonry=detail.z==4.||length(world.xz-vec2(22068.,-4450.))<24.;
+ if(masonry){ribbon=false;glassTower=0.;}
+ if(detail.z==3.)glassTower=1.;
+ bool curtain=glassTower>.5||ribbon;
+ vec2 grid=vec2(detail.x,world.y)/vec2(curtain?1.41:2.36+facade.x*2.1,3.31+facade.x*.51);
+ if(masonry&&facade.y>45.){
+   grid.x=detail.x/2.68;
+   // Stone and copper cladding pick up diffuse light from the sky.
+   c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.42)*.78;
+ }
+ if(curtain)grid.x+=.1*fract(world.y*.23);
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
- bool concourse=detail.z>1.5;
+ bool concourse=detail.z==2.;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
+ if(ribbon)frame=vec2(.018,.164);
+ else if(facade.x>.71&&facade.y<30.)frame=vec2(.215,.105);
  if(concourse)frame=vec2(.038,.051);
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
@@ -140,10 +164,32 @@ void main(){
  float mullion=smoothstep(.43-aa.x,.48+aa.x,abs(cell.x-.5));
  float band=smoothstep(.32-aa.y,.48+aa.y,abs(cell.y-.5));
  c*=1.-.24*band-.14*mullion;
- if(facade.y>32.){
+ if(facade.y>32.&&!masonry){
    if(facade.x<.29)pane*=1.-.52*band;
    else if(facade.x<.58)c*=.58+.57*mullion;
    else c*=.59+.61*band;
+ }
+ if(curtain){
+   float streak=n(vec2(floor(grid.x*.45),world.y*.026));
+   float reflected=clamp(.14+reflectedSky*(.48+.36*streak),0.,1.);
+   vec3 azure=mix(vec3(.12,.222,.289),vec3(.84,.867,.83),reflected);
+   vec3 film=mix(vec3(.65,.82,.92),vec3(1.05,.95,.82),smoothstep(.33,.71,facade.x));
+   if(facade.x<.2)film=vec3(.48,.65,.69);
+   if(detail.z==3.)film=mix(film,normalize(pigment+.04)*1.53,.62);
+   glass=mix(glass,azure,.35+.51*facade.x)*film;
+   float bay=fract((grid.x+.1)/5.);
+   if(facade.x>.6)glass*=.66+.36*smoothstep(.03,.13,bay);
+   if(facade.x<.39)glass*=.61+.43*smoothstep(.1,.25,cell.y);
+
+   glass*=.76+.32*floorLight+.096*variation;
+   glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
+   if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
+ }else if(!cottage){
+   float inset=smoothstep(.01,.11,cell.x)*smoothstep(.01,.14,1.-cell.y);
+   glass*=.54+.46*inset;
+   float sill=1.-smoothstep(.016,.056,abs(cell.y-frame.y));
+   c+=sill*vec3(.13,.12,.097);
+   if(facade.x<.46&&facade.y<45.)c*=vec3(1.05,.86,.75)*(.89+.16*n(floor(world.xy*vec2(2.,7.))));
  }
  if(concourse){
    // A second row of mullions and ceiling strips behind the curtain wall.
@@ -156,9 +202,10 @@ void main(){
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
- c=mix(c,glass,mix(pane,.46+.27*glassTower,far));
+ c=mix(c,glass,mix(pane,curtain?.76:.37,far));
+ if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
- c+=vec3(.15,.105,.04)*facade.z;
+ c+=vec3(.135,.093,.043)*facade.z*sunlight;
  }
  color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
 }`;
@@ -166,12 +213,17 @@ export function city(
   gl: WebGL2RenderingContext,
   device: Gpu,
   blocks: [number, number, number, number, number, number, number][],
+  sections: Sections = {},
 ) {
+  const walls: number[] = [];
+  const faces = device.program(sectionVertex, fragment);
+  const roof = device.program(sectionVertex, depthOnly);
   const use = device.program(vertex, fragment);
   const depth = device.program(vertex, depthOnly);
-  const { add, anchored, data } = boxes(),
+  const district = boxes(),
+    { add, anchored, data } = district,
     rand = random(417);
-  for (const [x, z, w, d, h, pier, angle] of blocks) {
+  for (const [id, [x, z, w, d, h, pier, angle]] of blocks.entries()) {
     if (pier && x < 300 && z < 120 && x > 0) {
       harbor(add, x, z, w, d, angle);
       continue;
@@ -197,8 +249,24 @@ export function city(
       continue;
     }
     if (x > 21480 && x < 21565 && z > -4585 && z < -4400) continue;
+    // The replacement Alaskan Way corridor includes both exit aprons.
+    if ((x === 21606 && z === -4534) || (x === 21616 && z === -4391)) continue;
     if (x === 20746 && z === -6505) continue;
-    if (x === 21335 && z === -4899) continue;
+    if (x === 243 && z === -308) continue;
+    if (
+      (x === 21335 && z === -4899) ||
+      (x === 21841 && z === -5222) ||
+      (x === 21378 && z === -4831) ||
+      (x === 21449 && z === -4758) ||
+      (x === 21475 && z === -4685) ||
+      (x === 21218 && z === -5049)
+    )
+      continue;
+    if (x < 500 && z > -1500 && z < 1200) {
+      if (w < d) portBlock(district, x, z, d, w, h, angle + Math.PI / 2);
+      else portBlock(district, x, z, w, d, h, angle);
+      continue;
+    }
     const home = x > 800 && x < 12500;
     const height = home
       ? Math.min(8.9, h || 3.3 + rand() * 4.72)
@@ -207,6 +275,15 @@ export function city(
       ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
       : [0xa4afb3, 0x8f9598, 0xc2b29c, 0x8a7470, 0xb7b9b3];
     const shade = palette[Math.floor(rand() * palette.length)]!;
+    if (x === 22069 && z === -4443) {
+      add(x, 34, z, w, 78, d, 0xddd4bf, angle, 1);
+      add(x, 73, z, w + 1, 1.4, d + 1, 0xf1e9dc, angle);
+      continue;
+    }
+    if (sections[id]) {
+      extrude(walls, x, z, sections[id], shade);
+      continue;
+    }
     const width = home ? w * 0.81 : w,
       depthSize = home ? d * 0.76 : d;
     add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
@@ -351,16 +428,49 @@ export function city(
       }
     }
     if (height > 48) {
-      for (let j = 1; j * 14 < height; j++)
-        add(x, j * 14, z, w + 0.7, 0.52, d + 0.7, 0x586168, angle);
+      // Share the foundation with the core, even for fins crossing a slope.
+      const tower = anchored(x, z);
+      const style = Math.abs(x * 23 + z * 13) % 5;
+      if (style === 0 || style === 3) {
+        for (const side of [-1, 1]) {
+          const shift = side * w * 0.37;
+          tower(
+            x + Math.cos(angle) * shift,
+            height * 0.46 - 1,
+            z + Math.sin(angle) * shift,
+            w * 0.21,
+            height * 0.92 + 2,
+            d + 2.6,
+            style === 0 ? 0xc9c3ad : 0x456475,
+            angle,
+            1,
+          );
+        }
+      } else if (style === 1) {
+        tower(
+          x,
+          height * 0.19 - 2,
+          z,
+          w + 0.9,
+          height * 0.38 + 4,
+          d + 1.3,
+          0x997f6b,
+          angle,
+          1,
+        );
+      }
+      const interval = [28, 11, 7, 36, 18][style]!;
+
+      for (let j = 1; j * interval < height; j++)
+        tower(x, j * interval, z, w + 0.7, 0.52, d + 0.7, 0x586168, angle);
       for (let j = -1; j <= 1; j++)
-        add(
+        tower(
           x + Math.cos(angle) * w * 0.18 * j,
-          height + 6,
+          height + 5.89,
           z + Math.sin(angle) * w * 0.18 * j,
-          4,
+          Math.min(w * 0.14, 4),
           3,
-          6,
+          Math.min(d * 0.4, 6),
           0xa4a5a1,
           angle,
         );
@@ -368,20 +478,34 @@ export function city(
     }
     if (height > 40) add(x, height + 2, z, w * 0.45, 6, d * 0.62, shade, angle);
   }
+  bremerton(district);
+  departure(district);
+  seattle(district);
+  alaskanWay(district);
   landmarks(add);
-  terminals(add);
+  // Shared offshore datum keeps both transfer spans and exits level.
+  terminals(anchored(340, 270));
   promenade(add);
   const draw = upload(gl, device, data);
+  const drawSections = upload(gl, device, walls, "triangles");
   skyline(gl, device, () => {
-    const u = depth();
-    gl.uniform1i(u.coast ?? null, 1);
-    gl.uniform1i(u.overhead ?? null, 1);
-    draw();
-    gl.uniform1i(u.overhead ?? null, 0);
+    for (const [program, render] of [
+      [depth, draw],
+      [roof, drawSections],
+    ] as const) {
+      const u = program();
+      gl.uniform1i(u.coast ?? null, 1);
+      gl.uniform1i(u.overhead ?? null, 1);
+      render();
+      gl.uniform1i(u.overhead ?? null, 0);
+    }
   });
   return (apply: Apply, shadow = false) => {
-    const u = apply(shadow ? depth : use);
-    gl.uniform1i(u.roofDepth ?? null, 8);
+    gl.uniform1i(apply(shadow ? depth : use).roofDepth ?? null, 8);
     draw();
+    if (walls.length) {
+      gl.uniform1i(apply(shadow ? roof : faces).roofDepth ?? null, 8);
+      drawSections();
+    }
   };
 }

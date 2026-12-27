@@ -1,3 +1,5 @@
+import { ripples } from "./ripples";
+import type { Sections } from "./sections";
 import { spray } from "./spray";
 import { lens } from "./lens";
 import { breaker } from "./breaker";
@@ -18,21 +20,27 @@ export async function geography(signal: AbortSignal) {
     if (!res.ok) throw Error(file);
     return res;
   };
-  const [data, field] = await Promise.all([
+  const unpack = async (file: string) =>
+    new Response(
+      (await get(file)).body!.pipeThrough(new DecompressionStream("gzip")),
+    ).arrayBuffer();
+  const [data, field, streets] = await Promise.all([
     get("course.json").then(
       (res) =>
         res.json() as Promise<{
           points: Point[];
+          sections?: Sections;
           blocks: [number, number, number, number, number, number, number][];
         }>,
     ),
-    get("sound.gz").then((res) =>
-      new Response(
-        res.body!.pipeThrough(new DecompressionStream("gzip")),
-      ).arrayBuffer(),
-    ),
+    unpack("sound.gz"),
+    unpack("streets.gz"),
   ]);
-  return { ...data, land: new Uint8Array(field) };
+  return {
+    ...data,
+    land: new Uint8Array(field),
+    streets: new Uint8Array(streets),
+  };
 }
 export function engine(
   canvas: HTMLCanvasElement,
@@ -61,12 +69,26 @@ export function engine(
     gl.TEXTURE_MIN_FILTER,
     gl.LINEAR_MIPMAP_LINEAR,
   );
+  device.texture(9, 4096, 4096, data.streets);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
   device.texture(1, 6400, 4800, data.land);
   const ship = ferry(gl, device),
     foam = wake(gl, device, track);
-  const towns = city(gl, device, data.blocks);
+  const towns = city(gl, device, data.blocks, data.sections);
   const terrain = forest(gl, device, data.blocks);
   const mirror = device.texture(2, 800, 450, null);
+  // Four reductions cover a 16-pixel footprint in the reflection pass.
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
   const target = gl.createFramebuffer();
   const depth = gl.createRenderbuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, target);
@@ -90,6 +112,7 @@ export function engine(
     gl.deleteRenderbuffer(depth);
   });
 
+  const waves = ripples(gl, device);
   const shadowPass = shadows(gl, device);
   const droplets = spray(gl, device);
   const bowWave = breaker(gl, device);
@@ -125,6 +148,7 @@ export function engine(
       c = Math.cos(pitch),
       s = Math.sin(pitch);
     const reduced = scale < 0.75 || w * h < 210000;
+    waves(time);
     for (const sign of [0, -1, 1]) {
       if (!sign) shadowPass();
       else {
@@ -142,6 +166,7 @@ export function engine(
         gl.uniform4f(u.boat ?? null, x, z, dx, dz);
         gl.uniform1f(u.time ?? null, time);
         gl.uniform1f(u.speed ?? null, speed);
+        gl.uniform1i(u.streets ?? null, 9);
         gl.uniform1i(u.coast ?? null, 1);
         gl.uniform1i(u.mirror ?? null, 2);
         gl.uniform1i(u.lightCamera ?? null, sign === 0 ? 1 : 0);
@@ -151,14 +176,19 @@ export function engine(
       if (!sign) {
         terrain.shadow(apply, x, z, reduced);
         towns(apply, true);
-        ship(apply, heave, true, x > 20000);
+        ship(apply, heave, true, x);
         continue;
       }
       terrain.draw(apply, ex, ez, reduced);
       towns(apply);
-      ship(apply, heave, false, x > 20000);
-      if (sign > 0) {
-        apply(water);
+      ship(apply, heave, false, x);
+      if (sign < 0) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, mirror);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } else {
+        gl.uniform1i(apply(water).ripples!, 10);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);

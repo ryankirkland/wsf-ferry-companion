@@ -1,0 +1,244 @@
+import { deckEdge } from "./ends";
+import type { shipyard } from "./shipyard";
+type V = [number, number, number];
+type Yard = ReturnType<typeof shipyard>;
+const navy = 0x182436,
+  boot = 0x262526,
+  tape = 0xdde5c4;
+
+// Local axes follow each person's stance. Arms terminate on a rail or
+// at a jacket pocket. Keep figures out of the two fixed camera positions.
+function figure(
+  { rod, skin }: Yard,
+  base: V,
+  angle: number,
+  scale: number,
+  coat: number,
+  hair: number,
+  skinTone: number,
+  watch = false,
+  radio = false,
+) {
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  function at(x: number, y: number, z: number): V {
+    return [
+      base[0] + scale * (c * x - s * z),
+      base[1] + y * scale,
+      base[2] + scale * (s * x + c * z),
+    ];
+  }
+  function body(sections: [number, number, number, number][], paint: number) {
+    skin(
+      sections.map(([y, w, d, z]) =>
+        Array.from({ length: 10 }, (_, j) => {
+          const a = (-j * Math.PI) / 5;
+          return at(w * Math.cos(a), y, z + d * Math.sin(a));
+        }),
+      ),
+      paint,
+      0,
+    );
+  }
+  const shift = 0.026 * Math.sin(angle * 7);
+  for (const k of [-1, 1]) {
+    const x = k * 0.124 + shift,
+      z = k * 0.065;
+    rod(
+      at(x, 0.073, z - 0.04),
+      at(x + 0.024 * k, 0.058, z + 0.16),
+      scale * 0.072,
+      boot,
+    );
+    rod(at(x, 0.1, z), at(k * 0.1, 0.5, z + 0.036), scale * 0.087, navy, 8);
+    rod(
+      at(k * 0.1, 0.5, z + 0.036),
+      at(k * 0.094, 0.92, 0),
+      scale * 0.106,
+      navy,
+      8,
+    );
+    const elbow = at(0.247 * k, 1.146, 0.092);
+    rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
+    const raised = k === 1 && (radio || (!watch && angle < -0.8));
+    const hand = at(
+      k * 0.16,
+      raised ? 1.48 : watch ? 1.09 : 1.04,
+      raised ? 0.207 : watch ? 0.359 : 0.207,
+    );
+    if (raised && radio) rod(hand, at(0.157, 1.64, 0.207), 0.035 * scale, boot);
+    rod(elbow, hand, 0.067 * scale, coat, 8);
+    rod(
+      hand,
+      at(
+        k * 0.144,
+        raised ? 1.55 : watch ? 1.085 : 1.041,
+        raised ? 0.24 : watch ? 0.414 : 0.24,
+      ),
+      scale * 0.048,
+      skinTone,
+    );
+  }
+  body(
+    [
+      [0.816, 0.159, 0.119, 0],
+      [0.87, 0.213, 0.15, 0],
+      [1.12, 0.187, 0.14, 0.015],
+      [1.38, 0.236, 0.153, 0.05],
+      [1.46, 0.18, 0.118, 0.06],
+      [1.49, 0.084, 0.1, 0.066],
+    ],
+    coat,
+  );
+  rod(at(0, 1.454, 0.066), at(0, 1.568, 0.09), scale * 0.074, skinTone, 9);
+  body(
+    [
+      [1.526, 0.055, 0.074, 0.121],
+      [1.58, 0.094, 0.107, 0.104],
+      [1.661, 0.102, 0.12, 0.1],
+      [1.71, 0.088, 0.09, 0.087],
+      [1.746, 0.01, 0.01, 0.083],
+    ],
+    skinTone,
+  );
+  body(
+    [
+      [1.618, 0.099, 0.076, 0.044],
+      [1.679, 0.11, 0.129, 0.086],
+      [1.737, 0.089, 0.103, 0.084],
+      [1.766, 0.003, 0.002, 0.085],
+    ],
+    hair,
+  );
+  if (watch) {
+    body(
+      [
+        [0.88, 0.22, 0.158, 0.0],
+        [1.22, 0.22, 0.165, 0.044],
+        [1.4, 0.239, 0.162, 0.056],
+        [1.45, 0.153, 0.136, 0.06],
+      ],
+      0xe88820,
+    );
+    for (const y of [0.99, 1.098])
+      body(
+        [
+          [y, 0.223, 0.169, 0.026],
+          [y + 0.041, 0.223, 0.169, 0.028],
+        ],
+        tape,
+      );
+    for (const k of [-1, 1])
+      rod(
+        at(k * 0.122, 1.12, -0.102),
+        at(k * 0.14, 1.42, -0.072),
+        0.027 * scale,
+        tape,
+      );
+    rod(at(0, 1.682, 0.103), at(0, 1.701, 0.24), 0.048 * scale, navy);
+  }
+}
+export function riders(yard: Yard) {
+  figure(yard, [-7.98, 2.93, 40.56], -0.21, 1.021, navy, navy, 0xab795c, true);
+  figure(yard, [7.94, 2.93, -41.04], 3.41, 0.986, navy, navy, 0xe0b090, true);
+  figure(
+    yard,
+    [-6.11, 9.21, deckEdge(6.11) - 0.55],
+    -0.54,
+    0.965,
+    0x843a2a,
+    0x53321d,
+    0xd9a078,
+  );
+  figure(
+    yard,
+    [-6.96, 9.21, deckEdge(6.96) - 0.62],
+    -0.93,
+    1.024,
+    0x273642,
+    0x2b2420,
+    0xbb805d,
+  );
+  figure(
+    yard,
+    [7.68, 9.21, -deckEdge(7.68) + 0.6],
+    2.59,
+    0.958,
+    0x33434a,
+    0x544128,
+    0xbb8859,
+  );
+  figure(yard, [10.34, 9.21, -17.45], -1.46, 1, 0x4b6354, 0x392923, 0xe5b986);
+  figure(yard, [-10.34, 9.21, 14.3], 1.44, 0.93, 0x956640, 0x352521, 0xb67754);
+}
+
+// Small groups waiting at the two passenger piers. Use the same metric
+// scale as the people on Kitsap so the gangway reads at a distance.
+export function pierVisitors(yard: Yard, seattle: boolean) {
+  // Ramp attendants face the approaching vessel from outside the
+  // running lanes. Place their boots on the transfer span, not the apron.
+  function attendant(
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    radio = false,
+  ) {
+    figure(
+      yard,
+      [x, y, z],
+      angle,
+      1 + 0.03 * Math.sin(z),
+      navy,
+      navy,
+      0xbd8c69,
+      true,
+      radio,
+    );
+  }
+  if (seattle) {
+    attendant(21461, 3.55, -4443.7, 1.52, true);
+    attendant(21467, 3.55, -4456.24, 1.8);
+    attendant(21478, 3.55, -4443.97, 1.42);
+    attendant(21483, 3.55, -4512.3, 0.91);
+  } else {
+    for (const [u, v] of [
+      [-5, 6.64],
+      [-7, -6.5],
+      [-16, 6.19],
+    ] as const) {
+      attendant(
+        -3 + Math.cos(0.84) * u - Math.sin(0.84) * v,
+        2.93,
+        34 + Math.sin(0.84) * u + Math.cos(0.84) * v,
+        u === -5 ? -1.09 : u === -7 ? -0.29 : -0.83,
+        u === -5,
+      );
+    }
+  }
+  const coats = [
+    0x354359, 0x20212a, 0xb95229, 0x737641, 0xd8c9be, 0x305c64, 0x763a40,
+  ];
+  const tones = [0xd5a37a, 0x825a44, 0xd7ac8d, 0xb47854];
+  const a = seattle ? 0 : -2.159,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  for (let i = 0; i < 19; i++) {
+    const u = seattle ? -48 + i * 4.4 : -17 + i * 1.31;
+    const v = seattle
+      ? 13 + 3 * Math.sin(i * 5.2)
+      : -18 + 1.56 * Math.cos(i * 2.13);
+    const x = (seattle ? 21547 : 145) + u * c - v * s;
+    const z = (seattle ? -4382 : 37) + u * s + v * c;
+    const angle = a + (seattle ? 0 : Math.PI) + 0.84 * Math.sin(i * 1.6);
+    figure(
+      yard,
+      [x, seattle ? 3.295 : 3, z],
+      angle,
+      0.96 + 0.092 * Math.sin(i * 4.2),
+      coats[(i * 5) % 7]!,
+      i % 3 ? 0x281b14 : 0x856240,
+      tones[i % 4]!,
+    );
+  }
+}

@@ -4,6 +4,19 @@ import type { Gpu } from "./gpu";
 
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
+uniform sampler2D streets;
+vec2 roadUV(vec2 p){
+ return (p.x>10000.?p-vec2(18432.,-6800.):p+vec2(1380.,2048.))/4096.;
+}
+bool inTown(vec2 p){
+ return (p.x>20482.&&p.x<22525.&&p.y> -6795.&&p.y< -2706.)||
+        (p.x> -1376.&&p.x<665.&&abs(p.y)<2043.);
+}
+float holdingLaneDistance(vec2 p){
+ vec2 local=mat2(cos(.8),-sin(.8),sin(.8),cos(.8))*(p+vec2(49.,26.));
+ vec2 outside=abs(local+vec2(26.,25.5))-vec2(26.,10.);
+ return max(outside.x,outside.y);
+}
 bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
 `;
 export const relief =
@@ -18,7 +31,18 @@ float elevation(vec2 p,float d){
  float rise=.11+.23*n(p*.002)+.085*n(p*.018);
  float city=smoothstep(20200.,21400.,p.x)+1.-smoothstep(200.,1200.,length(p));
  float hills=(1.-exp(-max(0.,d-10.)*.003))*rise*360.;
- return min(d*.14,1.4)+hills*mix(1.,.39,city);
+ float height=min(d*.14,1.4)+hills*mix(1.,.39,city);
+ // Suppress random lumps under the city. Downtown climbs east
+ // from the waterfront, with a flatter apron south of Pioneer Square.
+ if(inTown(p)){
+   float streetRise=max(0.,p.x-21610.-min(0.,p.y+4500.)*.45);
+   float cityHeight=3.51+min(66.,streetRise*.086)*(1.-smoothstep(-4400.,-3650.,p.y));
+   if(p.x<1000.)cityHeight=2.9+min(31.,max(0.,d-30.)*.091);
+   vec2 border=p.x>10000.?vec2(1020.,2042.)-abs(p-vec2(21504.,-4752.)):vec2(1020.,2042.)-abs(p-vec2(-356.,0.));
+   float coastBlend=smoothstep(0.,18.,d);
+   height=mix(height,cityHeight,coastBlend*smoothstep(0.,360.,min(border.x,border.y)));
+ }
+ return height;
 }
 out vec3 world;
 centroid out vec3 detail;
@@ -32,7 +56,16 @@ void main(){
  vec2 grid=vec2(i%span,i/span+gl_VertexID%2);
  vec2 p=origin+grid*stepSize;
  float d=shore(p);
- world=vec3(p.x,elevation(p,d)+max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d),p.y);
+ float height=elevation(p,d)+(inTown(p)?0.:1.)*max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ // Meet the fixed decks at their landward seams. Fade out the
+ // procedural relief across the surrounding blocks.
+ // Include both neighboring vertices on the coarsest 40 m grid.
+ float road=max(abs(p.x-21600.)-40.,abs(p.y+4498.)-105.);
+ height=mix(3.51,height,smoothstep(0.,32.,road));
+ vec2 apron=abs(mat2(.696707,-.717356,.717356,.696707)*(p-vec2(-49.,-26.)));
+ float edge=max(apron.x-60.,apron.y-56.);
+ height=mix(min(height,2.86),height,smoothstep(0.,16.,edge));
+ world=vec3(p.x,height,p.y);
  detail=vec3(d,stepSize/qualityStep,0.);
  gl_Position=project(world);
 }`;
@@ -46,7 +79,7 @@ centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(pier57(p)||world.y<0.||(p.x>21430.&&p.x<21565.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(outsideWall(p)||pier57(p)||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -62,6 +95,15 @@ void main(){
   float paving=1.-smoothstep(1.5,2.,min(abs(path.x+64.),abs(path.y-5.)));
   vec3 turf=trees*vec3(2.16,1.66,1.06)*(.88+.56*n(p*.083)+.24*n(p*4.3));
   c=mix(beach*.64,mix(turf,quay,paving),smoothstep(0.,6.,d+rocky*4.));
+ }
+ if(inTown(p)&&d>1.){
+   float road=texture(streets,roadUV(p)).r;
+   float joint=min(abs(fract(p.x*.32)-.5),abs(fract(p.y*.32)-.5));
+   vec3 paving=vec3(.44,.454,.45)*(.84+.31*rocky)*(.84+.16*smoothstep(.0,.033,joint));
+   if(p.x>20000.||p.x< -210.)c=mix(paving*.84,trees,.56*smoothstep(.55,.77,n(p*.044)));
+   c=mix(c,paving,smoothstep(.03,.31,road));
+   c=mix(c,vec3(.176,.19,.207)*(.81+.34*rocky),smoothstep(.47,.84,road));
+   c+=vec3(.24,.21,.15)*smoothstep(.68,.8,road)*(1.-smoothstep(.81,.92,road));
  }
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
@@ -79,14 +121,16 @@ void main(){
  vec2 tile=origin+vec2(gl_InstanceID%side,gl_InstanceID/side)*stepSize;
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
- float city=max(smoothstep(20400.,21300.,p.x),1.-smoothstep(370.,1100.,length(p)));
+ float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
+ if(outsideWall(p)||holdingLaneDistance(p)<1.)parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
+ if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
  bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
- if(pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||density<.13||
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
@@ -97,7 +141,7 @@ void main(){
  h*=1.-parcel;
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
- if(urban)h=max(h*.51,8.)*(1.-smoothstep(3650.,4400.,dist));
+ if(urban)h=max(h*(.39+.25*seed),6.4)*(1.-smoothstep(3650.,4400.,dist));
  // Mix younger shoreline growth with isolated emergent crowns.
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
@@ -146,6 +190,9 @@ void main(){
  vec3 pine=mix(vec3(.039,.087,.082),vec3(.164,.201,.124),.52*seed+.48*grove);
  if(broad)pine=mix(vec3(.105,.156,.082),vec3(.28,.31,.15),grove);
  float shadow=(.57+.72*n(world.xz*.003+time*.01))*exposure;
+ float depth=n(vec2(seed*45.+x*3.,y*6.));
+ float crownShade=clamp(.5+.58*y+.29*depth-.12*abs(x),.42,1.21);
+ shadow*=crownShade;
  float variety=n(vec2(seed*155.,31.));
  pine*=mix(vec3(.79,.99,1.11),vec3(1.36,1.15,.82),variety);
  float slash=n(world.xz*.17+world.y*.16);

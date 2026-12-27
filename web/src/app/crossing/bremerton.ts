@@ -1,0 +1,228 @@
+import { shipyardCranes } from "./waterfront";
+import type { boxes } from "./boxes";
+type Yard = ReturnType<typeof boxes>;
+const steel = 0x929da1,
+  dark = 0x465056,
+  concrete = 0xb7afa2;
+
+// Use a common sea-level datum for structures spanning land and water.
+export function bremerton({ anchored }: Yard) {
+  const add = anchored(340, 270);
+  // Manette Bridge, from the mapped abutments. Deepen each girder
+  // over its support with short stepped haunches.
+  const a = Math.atan2(-152, 433),
+    span = Math.hypot(433, 152) / 6;
+  for (let i = 0; i <= 6; i++) {
+    const x = 147 + (i * 433) / 6,
+      z = -808 - (i * 152) / 6;
+    add(x, 14, z, 4.7, 31, 11, concrete, a);
+    add(x, 27, z, 9, 3, 16, concrete, a);
+    for (const sign of [-1, 1]) {
+      add(x, 29, z + sign * 5, 26, 3.7, 2.2, concrete, a);
+      add(x, 33, z + sign * 7, 0.25, 6, 0.24, dark);
+    }
+    if (i === 6) break;
+    const mid = x + 433 / 12,
+      at = z - 152 / 12;
+    add(mid, 31, at, span + 0.2, 3, 16, concrete, a);
+    for (const side of [-1, 1])
+      add(mid, 33, at + side * 7.5, span, 1, 0.32, concrete, a);
+  }
+  // USS Turner Joy. A low, fine bow, two stacks, stepped bridge,
+  // foremast yards and enclosed mounts replace its building envelope.
+  const ship = (
+    u: number,
+    y: number,
+    w: number,
+    h: number,
+    d: number,
+    color: number,
+    taper = 0,
+  ) => add(243 + u, y, -308 + u * 0.047, w, h, d, color, 0.047, 0, taper);
+  ship(0, 1.6, 110, 5.1, 13, dark);
+  ship(0, 4, 108, 1.45, 13.4, steel);
+  for (let i = 0; i < 6; i++)
+    for (const side of [-1, 1])
+      ship(side * (55 + i * 2), 2, 2.1, 5.6, 12 - 1.91 * i, steel);
+  ship(-3, 6.1, 72, 3.2, 11, steel);
+  ship(16, 9, 19, 5.7, 9, steel, 0.12);
+  ship(19, 11.6, 11, 1.5, 11, 0x35414a);
+  ship(19, 12.6, 12, 0.6, 11.6, steel);
+  for (const u of [-19, 2]) {
+    ship(u, 11, 6, 9, 5, steel, 0.2);
+    ship(u, 15.6, 5, 1.1, 4, dark);
+  }
+  for (const u of [-45, -30, 41]) {
+    const h = u === -30 ? 10 : 7;
+    ship(u, h, 6, 4, 6, steel, 0.33);
+    ship(u + Math.sign(u) * 5, h, 6, 0.48, 0.48, dark);
+  }
+  ship(10, 20, 3, 24, 3, dark, 0.92);
+  for (let j = 0; j < 4; j++)
+    ship(10, 18 + j * 3, 14 - 2 * j, 0.42, 0.51, dark);
+  ship(10, 32, 4, 1.1, 1.4, steel);
+  // Shipyard dry dock walls, a grey hull and the Hammer Head crane.
+  for (const x of [-888, -568, -294]) {
+    for (const s of [-1, 1]) {
+      add(x + 24 * s, 1, 297, 12, 6, 410, 0x726e65);
+      add(x + 24 * s, 4.3, 297, 11, 0.7, 409, concrete);
+      for (let j = 0; j < 15; j++)
+        add(x + 18 * s, 2, 110 + j * 26, 2.4, 5, 3, dark);
+    }
+  }
+  // Tapered bow and stern, boot stripe, island, platforms and aerials.
+  add(-568, 3, 310, 31, 10, 178, dark);
+  add(-568, 8.3, 310, 32, 3, 180, steel);
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 9; i++) {
+      const beam = 31 - i * 3.34;
+      add(-568, 3, 310 + sign * (91 + i * 2.67), beam, 10, 2.76, dark);
+      add(-568, 8.51, 310 + sign * (91 + i * 2.67), beam + 0.7, 3, 2.79, steel);
+    }
+  for (const z of [272, 314]) {
+    add(-568, 30.4, z, 16, 7.2, 11, 0x5c656b);
+    add(-568, 36, z, 13, 4, 9, 0xb5b9b7);
+    add(-568, 47, z, 4, 21, 4, steel, 0, 0, 0.92);
+    for (const y of [40, 44, 50]) add(-568, y, z, 10, 0.51, 13, dark);
+  }
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 8; i++) {
+      add(-568 + sign * 14.6, 13, 245 + 17 * i, 3, 1.4, 11, dark);
+      add(-568 + sign * 14, 16, 245 + 17 * i, 2.6, 1.5, 8, 0xd7d9d1);
+    }
+  add(-568, 12, 310, 27, 7, 197, steel);
+  add(-568, 21, 291, 24, 12, 68, steel, 0, 0, 0.3);
+  add(-568, 35, 278, 2, 23, 2, dark);
+  add(-401, 1, 436, 47, 6, 38, concrete);
+  add(-401, 1, 277, 15, 5, 315, concrete);
+  for (const s of [-1, 1]) {
+    for (const k of [-1, 1]) {
+      add(-401 + s * 8, 18, 436 + k * 7, 1.8, 36, 1.8, 0x556e63);
+      add(-401 + s * 8, 16, 436 + k * 7, 4, 3, 3.1, 0x698179);
+    }
+    for (let j = 0; j < 4; j++)
+      add(
+        -401 + s * 8,
+        6 + j * 7,
+        436,
+        0.72,
+        0.83,
+        16,
+        0x66877a,
+        j % 2 ? 0.46 : -0.46,
+        -1,
+      );
+    add(-401, 36 + s * 4, 436, 96, 1.3, 15, 0x537869);
+  }
+  for (let i = -6; i <= 6; i++)
+    add(-401 + i * 7.6, 36, 436, 0.81, 8, 14, 0x426657);
+  add(-431, 38, 436, 19, 12, 17, 0x777b77);
+  add(-365, 26, 436, 0.55, 18, 0.56, dark);
+  shipyardCranes(add);
+  // Diagonal ties articulate the open truss of the hammerhead.
+  for (let i = -6; i < 6; i++)
+    for (const side of [-1, 1])
+      add(
+        -401 + (i + 0.5) * 7.6,
+        36,
+        436 + side * 7,
+        11,
+        0.83,
+        0.85,
+        dark,
+        i % 2 ? 0.82 : -0.82,
+        -3,
+      );
+  for (let i = 0; i < 4; i++)
+    for (const side of [-1, 1])
+      add(
+        -401,
+        6 + i * 7,
+        436 + side * 7,
+        17.5,
+        1,
+        1,
+        steel,
+        i % 2 ? 0.41 : -0.41,
+        -3,
+      );
+  // Five sculpted fountain heads along Harborside Fountain Park.
+  for (let i = 0; i < 5; i++) {
+    const x = -52 - i * 12,
+      z = 42 + i * 14;
+    add(x, 2.4, z, 14, 1.6, 15, concrete, 0.71);
+    add(x, 3.27, z, 11, 0.2, 12, 0x477577, 0.71);
+    for (let j = 0; j < 3; j++) {
+      const angle = (j * Math.PI) / 6;
+      add(x, 5.1, z, 3.7, 3.6, 3.7, 0x775646, angle, 0, 0.53);
+      add(x, 7, z, 2.3, 0.66, 2.3, 0x4f4942, angle, 0, 0.54);
+    }
+  }
+}
+
+// Align the vehicle span with the simulated departure heading. The
+// center of Kitsap's stern is west of the first course point on the bend.
+export function departure({ anchored }: Yard) {
+  const add = anchored(340, 270);
+  const a = 0.84,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    paint: number,
+  ) {
+    add(-3 + c * u - s * v, y, 34 + s * u + c * v, w, h, d, paint, a);
+  }
+  place(-26, 0, 2.41, 47, 15.6, 1.04, 0x504d47);
+  // Underhung longitudinal girders, articulated lip and hinge barrels.
+  for (let j = -4; j <= 4; j++) {
+    place(-13, j * 1.67, 1.55, 20, 0.28, 0.89, 0x35383a);
+    place(-13, j * 1.67, 1.12, 20, 0.49, 0.14, 0x726e67);
+  }
+  for (let j = -7; j <= 7; j++) {
+    place(-2.42, j * 0.94, 2.83, 1.61, 0.92, 0.21, 0x888883);
+    place(-1.66, j * 0.94, 2.92, 0.17, 0.89, 0.07, 0xddad45);
+    place(-3.23, j * 0.94, 2.9, 0.32, 0.74, 0.21, 0x4f5959);
+    for (const side of [-1, 1])
+      place(-2.1, j * 0.94 + side * 0.29, 2.95, 0.09, 0.09, 0.05, 0x4b4b44);
+  }
+  for (let j = -2; j <= 2; j++) {
+    place(-26.5, j * 3, 2.95, 46, 0.106, 0.035, 0xddd7ac);
+    for (let i = 0; i < 12; i++)
+      place(-51.5 - 4 * i, j * 3, 2.921, 3, 0.12, 0.037, 0xddd7ac);
+  }
+  for (const u of [-9, -15, -21]) {
+    place(u, 0, 1.03, 0.84, 15.9, 0.63, 0x4f5452);
+  }
+  for (const v of [-6.97, 6.97]) {
+    for (const u of [-4, -9, -14]) {
+      place(u, v, 3.48, 0.24, 0.21, 1.07, 0xd58520);
+      place(u, v, 3.79, 0.25, 0.22, 0.14, 0xe4ddc1);
+    }
+    for (const h of [3.46, 3.96]) place(-9, v, h, 10, 0.085, 0.071, 0xb8bfbc);
+    place(-11.6, v, 4.07, 1.21, 0.86, 2.2, 0x517273);
+    place(-11.6, v, 5.26, 1.35, 1.02, 0.22, 0xf4ebd4);
+  }
+  for (const side of [-1, 1]) {
+    place(-26, 7.65 * side, 3.31, 47, 0.46, 0.94, 0x71908a);
+    place(-26, 7.6 * side, 3.86, 47, 0.43, 0.16, 0xf1c56f);
+    for (const v of [8, 10]) {
+      place(-11, v * side, 7.7, 1.2, 1.1, 17, 0x72908f);
+      for (let i = 0; i < 6; i++)
+        place(-11, v * side, 4 + i * 2, 1.7, 1.6, 0.22, 0xc0cebd);
+    }
+    for (const u of [-14, -10, -6]) {
+      place(u, side * 10, 3, 2.8, 3, 8, 0x363837);
+      place(u, side * 10, 7.2, 2.91, 3.16, 0.49, 0xe7dfcf);
+    }
+    place(-11, side * 9, 15.36, 3, 4, 2.27, 0x46696b);
+    place(-11, side * 9, 17.06, 0.46, 0.46, 1.15, 0xe3753d);
+  }
+  place(-11, 0, 14.89, 2, 21, 1.18, 0x94b1ad);
+  place(-11, 0, 15.64, 2.9, 22, 0.43, 0x3f6568);
+}

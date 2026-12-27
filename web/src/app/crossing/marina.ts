@@ -1,0 +1,217 @@
+import type { boxes } from "./boxes";
+type Place = ReturnType<typeof boxes>["add"];
+
+// All dimensions are relative to the float. The flybridge, glass and
+// cockpit follow the waterline length, leaving a narrow walk aft.
+export function mooring(
+  add: Place,
+  x: number,
+  z: number,
+  heading: number,
+  seed: number,
+) {
+  const sail = seed % 5 < 2;
+  const length = 8 + (seed % 9) * 0.54;
+  const beam = 2.64 + (length - 8) * 0.19;
+  const canvas = [0x2e4359, 0x535c5a, 0x394f61, 0x66483e][seed % 4]!;
+  const paint = 0xedece3;
+  function part(
+    u: number,
+    y: number,
+    l: number,
+    h: number,
+    b: number,
+    color: number,
+    taper = 0,
+  ) {
+    add(
+      x + u * Math.cos(heading),
+      y,
+      z + u * Math.sin(heading),
+      l,
+      h,
+      b,
+      color,
+      heading,
+      0,
+      taper,
+    );
+  }
+  const freeboard = sail ? 0.94 : 1.34;
+  part(
+    -length * 0.09,
+    (freeboard - 0.37) / 2,
+    length * 0.82,
+    freeboard + 0.37,
+    beam,
+    seed % 4 ? paint : canvas,
+  );
+  part(-length * 0.09, 0.28, length * 0.823, 0.13, beam + 0.06, 0x293840);
+  for (let i = 0; i < 5; i++) {
+    const w = beam * (1 - ((i + 0.45) / 5) ** 1.45);
+    part(
+      length * (0.337 + i * 0.036),
+      freeboard * 0.5,
+      length * 0.039,
+      freeboard + 0.08,
+      w,
+      seed % 4 ? paint : canvas,
+    );
+  }
+  part(
+    -0.04 * length,
+    freeboard + 0.14,
+    0.74 * length,
+    0.32,
+    beam * 0.93,
+    paint,
+  );
+  part(0, freeboard + 0.45, 0.46 * length, 0.46, beam * 0.83, paint, 0.14);
+  part(0, freeboard + 0.77, 0.392 * length, 0.39, beam * 0.75, 0x273d48, 0.17);
+  part(0, freeboard + 0.98, 0.37 * length, 0.13, beam * 0.73, paint);
+  if (sail) {
+    const mast = length * 1.24;
+    part(
+      0.104 * length,
+      freeboard + 0.99 + mast / 2,
+      0.125,
+      mast + 0.12,
+      0.125,
+      paint,
+    );
+    part(-0.081 * length, freeboard + 1.87, length * 0.38, 0.23, 0.19, canvas);
+    for (const t of [0.45, 0.72])
+      part(
+        0.104 * length,
+        freeboard + 1 + mast * t,
+        0.09,
+        0.09,
+        beam * 0.87,
+        paint,
+      );
+  } else {
+    part(
+      -length * 0.295,
+      freeboard + 0.62,
+      0.22 * length,
+      0.89,
+      beam * 0.85,
+      canvas,
+      0.13,
+    );
+    part(
+      0.038 * length,
+      freeboard + 1.22,
+      0.22 * length,
+      0.44,
+      beam * 0.6,
+      canvas,
+      0.11,
+    );
+    part(
+      0.038 * length,
+      freeboard + 1.48,
+      0.24 * length,
+      0.13,
+      beam * 0.65,
+      paint,
+    );
+    part(0, freeboard + 1.72, 0.39, 0.44, 0.36, paint);
+  }
+}
+
+// Rich Passage 1's published 72 by 28 foot envelope, alongside the
+// passenger float. The berth and equipment layout are illustrative.
+export function fastFerry(add: Place) {
+  const a = -2.159,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  const white = 0xe5e8e4,
+    navy = 0x18374b,
+    glass = 0x253b41,
+    blue = 0x2b7292;
+  function part(
+    u: number,
+    v: number,
+    y: number,
+    l: number,
+    w: number,
+    h: number,
+    paint: number,
+    taper = 0,
+  ) {
+    const x = u - 24,
+      z = v - 28;
+    add(
+      145 + x * c - z * s,
+      y,
+      37 + x * s + z * c,
+      l,
+      h,
+      w,
+      paint,
+      a,
+      0,
+      taper,
+    );
+  }
+  for (const side of [-1, 1]) {
+    const v = side * 3.24;
+    part(2, v, 0.5, 17.9, 1.94, 2.45, navy);
+    for (let j = 0; j < 8; j++) {
+      const width = 1.94 * (1 - (j / 8) ** 1.54);
+      part(
+        -7.18 - j * 0.49,
+        v,
+        0.52 + j * 0.043,
+        0.51,
+        width,
+        2.45 + j * 0.086,
+        blue,
+      );
+    }
+    part(0.52, side * 4.16, 1.9, 19.4, 0.19, 0.46, blue);
+    part(0, side * 4.11, 2.17, 19.84, 0.22, 0.14, navy);
+    for (let j = 0; j < 10; j++) {
+      const u = -5.96 + j * 1.32;
+      part(u, side * 3.87, 3.67, 1.23, 0.15, 1.12, glass);
+      part(u, side * 3.91, 2.87, 1.34, 0.16, 0.22, blue);
+    }
+    if (side < 0) {
+      for (let j = 0; j < 5; j++) {
+        part(7.39 + j * 0.74, side * 3.98, 2.8, 0.07, 0.07, 1.15, white);
+      }
+      for (const h of [2.71, 3.35])
+        part(8.9, side * 3.98, h, 3.12, 0.08, 0.08, white);
+    } else {
+      for (const u of [7.31, 10.06])
+        part(u, 3.98, 2.8, 0.07, 0.07, 1.15, white);
+      for (const h of [2.71, 3.35])
+        part(10.32, 3.98, h, 0.55, 0.08, 0.08, white);
+    }
+    part(-3, side * 2.09, 5.65, 3.9, 0.09, 1, glass);
+    part(0.8, side * 1.07, 6.74, 0.11, 0.11, 4.1, navy);
+    part(1, side * 1.07, 8.18, 1.27, 0.32, 0.2, white);
+    part(3, side * 2.5, 5.15, 4, 1.25, 0.86, 0x9ba8a5, 0.33);
+  }
+  part(0.82, 0, 1.94, 19.6, 8.32, 0.64, white);
+  part(0.13, 0, 3.3, 14.15, 7.69, 2.19, white);
+  part(0.25, 0, 4.57, 14.88, 8.15, 0.37, white);
+  part(-7, 0, 3.74, 0.17, 7.56, 1.12, glass);
+  part(-3, 0, 5.41, 4.19, 4.16, 1.46, white);
+  part(-5.1, 0, 5.66, 0.14, 4.14, 1, glass);
+  part(-3.03, 0, 6.26, 4.87, 4.63, 0.29, white);
+  part(-2.3, 0, 6.61, 0.73, 0.76, 0.48, 0xd3d6d3);
+  // Short transition from the 2.26 m aft deck to the 3 m pier.
+  // Overlap successive treads so the pier lip never blocks the opening.
+  for (let i = 0; i <= 20; i++) {
+    const v = 4 + i * 0.113,
+      h = 2.26 + (0.74 * i) / 20;
+    part(8.65, v, h - 0.103, 2.41, 0.13, 0.206, 0x97a19d);
+    for (const side of [-1, 1]) {
+      const u = 8.65 + side * 1.12;
+      if (i % 5 === 0) part(u, v, h + 0.49, 0.07, 0.07, 1.03, 0x647071);
+      part(u, v, h + 1, 0.089, 0.13, 0.09, 0xd7c68d);
+    }
+  }
+}
