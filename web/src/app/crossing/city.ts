@@ -1,3 +1,4 @@
+import { shoreHome, floorRise } from "./shoreHomes";
 import { uploadDistricts } from "./districts";
 import type { Frustum } from "./groves";
 import { marinaRows } from "./marinaRows";
@@ -227,7 +228,13 @@ void main(){
    grid.y=world.y/(3.32+.22*mod(module,3.));
  }
  bool cottage=world.x>800.&&world.x<12500.;
- if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
+ if(cottage){
+   // Index floors down from the eaves so embedded foundations
+   // do not leave half windows cut off by the roof line.
+   float storeys=facade.y>12.55?2.:1.;
+   grid=vec2((detail.x+facade.x*4.)/(2.4+facade.x*2.8),
+     (detail.y-.5*facade.y)*storeys/max(3.1,facade.y-${6 + floorRise}));
+ }
  bool hall=detail.z==5.;
  bool concourse=detail.z==2.||hall;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
@@ -260,7 +267,17 @@ void main(){
  float pane=panes.x*panes.y;
  float variation=n(floor(grid)+facade.x*87.);
  if(cottage){
-   pane*=smoothstep(.19,.38,variation);
+   vec2 margin=mix(vec2(.145,.17),vec2(.31,.24),facade.x);
+   panes=smoothstep(margin-aa,margin+aa,.5-abs(cell-.5));
+   pane=panes.x*panes.y*smoothstep(.19,.38,variation)*step(${6 + floorRise},detail.y+.5*facade.y);
+   float eave=.5*facade.y-detail.y;
+   c*=.58+.42*smoothstep(.32,1.24,eave);
+   float base=detail.y+.5*facade.y;
+   float joint=smoothstep(.01,.075,abs(fract(detail.x*.44)-.5));
+   vec3 stem=mix(vec3(.38,.34,.29),vec3(.59,.57,.52),facade.x);
+   stem*=(.72+.33*wear+.16*variation)*(.84+.16*joint);
+   stem*=.66+.34*smoothstep(.0,.31,abs(base-7.19));
+   c=mix(stem,c,smoothstep(7.19,7.43,base));
    c*=.77+.23*smoothstep(.0,.15,fract(detail.y*3.));
  }
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
@@ -284,6 +301,12 @@ void main(){
  glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
  float blinds=smoothstep(.56,.71,variation)*smoothstep(.32,.6,cell.y);
  glass=mix(glass,vec3(.61,.57,.49),blinds*.37);
+ if(cottage){
+   float glint=.22+.28*variation+.26*smoothstep(-.3,.21,ray.y);
+   glass=mix(glass,mix(vec3(.18,.31,.36),skyTint,.44+.34*cloud),glint);
+   float sash=1.-smoothstep(.01,.05+aa.x,abs(cell.x-.5));
+   glass=mix(glass,pigment,.53*sash*step(.24,variation));
+ }
  float mullion=smoothstep(.43-aa.x,.48+aa.x,abs(cell.x-.5));
  float band=smoothstep(.32-aa.y,.48+aa.y,abs(cell.y-.5));
  c*=1.-.24*band-.14*mullion;
@@ -506,7 +529,7 @@ export function city(
     }
     const home = x > 800 && x < 12500;
     const height = home
-      ? Math.min(8.9, h || 3.3 + rand() * 4.72)
+      ? floorRise + Math.min(8.9, h || 3.3 + rand() * 4.72)
       : h || 6 + rand() * Math.min(27, w * 0.55);
     const palette = home
       ? [0xfaf7e8, 0xbebcb8, 0xa5795b, 0x879d9d, 0xe7e8db]
@@ -562,135 +585,13 @@ export function city(
       terraces(district, x, z, w, d, h, angle);
       continue;
     }
-    const width = home ? w * 0.81 : w,
-      depthSize = home ? d * 0.76 : d;
-    add(x, height * 0.5 - 3, z, width, height + 6, depthSize, shade, angle, 1);
-    add(
-      x,
-      home ? height + 1.55 + 0.735 * Math.sin(x) : height + 0.6,
-      z,
-      width + 1,
-      home ? 3.5 + 1.47 * Math.sin(x) : 1.2,
-      depthSize + 1,
-      home
-        ? [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!
-        : 0x686f72,
-      angle,
-      0,
-      home ? (x % 3 ? -0.99 : 0.78) : 0,
-    );
     if (home) {
-      const attach = anchored(x, z);
-      // A varied projecting bay beneath the eaves on wider homes.
-      if (width > 9 && depthSize > 6 && x % 3) {
-        const radius = width * 0.21 * Math.sign(Math.sin(z));
-        const a = x + Math.cos(angle) * radius,
-          b = z + Math.sin(angle) * radius;
-        attach(
-          a,
-          height * 0.34 - 1,
-          b,
-          width * 0.42,
-          height * 0.68 + 2,
-          depthSize + 3.1,
-          shade,
-          angle,
-          1,
-        );
-        attach(
-          a,
-          height * 0.68 + 0.66,
-          b,
-          width * 0.45,
-          1.42,
-          depthSize + 3.6,
-          0x494844,
-          angle,
-          0,
-          0.74,
-        );
-      } else if (width > 7 && Math.cos(x) > -0.35) {
-        const shift = width * 0.21;
-        attach(
-          x + shift * Math.cos(angle),
-          height * 0.49,
-          z + shift * Math.sin(angle),
-          width * 0.32,
-          height + 1,
-          depthSize * 1.19,
-          shade,
-          angle,
-          1,
-        );
-        attach(
-          x + shift * Math.cos(angle),
-          height + 1.56,
-          z + shift * Math.sin(angle),
-          depthSize * 1.23,
-          3.4,
-          width * 0.36,
-          0x484745,
-          angle + Math.PI / 2,
-          0,
-          -0.99,
-        );
-      }
-      if (width > 6 && depthSize > 5 && z % 3) {
-        const extent = depthSize * 0.5 + 0.84;
-        const level = height > 6 ? 2.87 : 1.14;
-        for (const edge of [-1, 1]) {
-          const dx = -Math.sin(angle) * edge,
-            dz = Math.cos(angle) * edge;
-          attach(
-            x + dx * extent,
-            level,
-            z + dz * extent,
-            width * 0.84,
-            0.33,
-            2.18,
-            0x706355,
-            angle,
-          );
-          attach(
-            x + dx * (extent + 1),
-            level + 0.94,
-            z + dz * (extent + 1),
-            width * 0.84,
-            0.14,
-            0.14,
-            0x978f80,
-            angle,
-          );
-          for (const post of [-0.39, 0, 0.39]) {
-            const u = x + dx * (extent + 1) + Math.cos(angle) * post * width;
-            const v = z + dz * (extent + 1) + Math.sin(angle) * post * width;
-            attach(
-              u,
-              level * 0.5 - 10,
-              v,
-              0.18,
-              level + 22,
-              0.18,
-              0x5f5547,
-              angle,
-            );
-          }
-        }
-      }
-      const tx = x + Math.cos(angle) * w * 0.27,
-        tz = z + Math.sin(angle) * w * 0.27;
-      attach(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
-      attach(
-        x,
-        height - 0.38,
-        z,
-        width + 0.85,
-        0.32,
-        depthSize + 0.85,
-        0xece7de,
-        angle,
-      );
-    } else if (w > 8 && d > 8) {
+      shoreHome(anchored(x, z), x, z, w, d, height, shade, angle);
+      continue;
+    }
+    add(x, height * 0.5 - 3, z, w, height + 6, d, shade, angle, 1);
+    add(x, height + 0.6, z, w + 1, 1.2, d + 1, 0x686f72, angle);
+    if (w > 8 && d > 8) {
       add(x, height + 1.38, z, w * 0.46, 1.4, d * 0.4, 0x777871, angle);
       for (const sign of [-1, 1]) {
         add(
