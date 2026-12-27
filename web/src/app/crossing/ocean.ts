@@ -41,13 +41,21 @@ bool outsideWall(vec2 p){
 // Height and its two partial derivatives share the same dispersive
 // modes. Nearby wavelengths beat in and out of phase along each fetch.
 vec3 swellMode(vec2 p,vec2 k,float amplitude,float phase){
- float angle=dot(p,k)+time*sqrt(9.81*length(k))+phase;
- return amplitude*vec3(sin(angle),k*cos(angle));
+ float omega=sqrt(9.81*length(k));
+ float angle=dot(p,k)+time*omega+phase;
+ // Each train occupies a moving packet. The longitudinal envelope
+ // travels at half the phase velocity in deep water. Offset its axis
+ // across the crests, and include its derivative in the normal.
+ vec2 group=.18*k+(.43+.19*cos(phase))*vec2(-k.y,k.x);
+ float modulation=dot(p,group)+.09*omega*time+phase*7.;
+ float envelope=.79+.51*sin(modulation);
+ return amplitude*vec3(envelope*sin(angle),
+   envelope*k*cos(angle)+.51*group*cos(modulation)*sin(angle));
 }
 vec3 swellField(vec2 p){
  return swellMode(p,vec2(.44,.17),.027,1.1)
-       +swellMode(p,vec2(.58,.34),.021,4.3)
-       +swellMode(p,vec2(.39,.39),.018,2.6)
+       +swellMode(p,vec2(.21,.61),.021,4.3)
+       +swellMode(p,vec2(-.42,.34),.018,2.6)
        +swellMode(p,vec2(.59,-.41),.023,.2)
        +swellMode(p,vec2(.38,-.78),.019,1.9)
        +swellMode(p,vec2(.96,-.28),.014,3.7)
