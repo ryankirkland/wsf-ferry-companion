@@ -245,3 +245,59 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* Keep the ferry visible above the controls in a short landscape view. */
+@media (min-width: 44rem) and (max-height: 44rem) {
+  .bar {
+    width: min(96vw, 51rem);
+    bottom: max(0.4rem, env(safe-area-inset-bottom));
+    padding: 0.4rem 0.65rem;
+    font-size: 0.78rem;
+  }
+  .bar header,
+  .bar div {
+    gap: 0.34rem;
+  }
+  .bar header select {
+    flex: 0 1 9rem;
+  }
+  .bar input {
+    height: 1.35rem;
+    margin: 0;
+  }
+  .bar div {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+  .bar select,
+  .bar button {
+    padding: 0.31rem;
+  }
+  .bar footer,
+  .bar small {
+    margin-top: 0.23rem;
+    font-size: 0.7rem;
+  }
+  .bar footer button {
+    padding: 0.2rem 0.55rem;
+  }
+}
+@media (min-width: 22rem) and (max-width: 34rem) {
+  .bar:has(input:disabled) div {
+    grid-template-columns: 0.8fr 1.2fr 1fr;
+  }
+  .bar:has(input:disabled) select {
+    font-size: 0.75rem;
+  }
+}
+@media (min-width: 44rem) and (max-height: 44rem) {
+  .bar header select {
+    min-height: 2rem;
+    height: 2rem;
+  }
+  .bar input:disabled {
+    height: 0.5rem;
+    margin: 0.25rem 0;
+    display: block;
+  }
+}
