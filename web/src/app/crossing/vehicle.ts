@@ -10,6 +10,7 @@ export function car(
   z: number,
   body: number,
   suv: boolean,
+  pickup = false,
 ) {
   const first = vertices.length;
   // Both ends unload in the same direction.
@@ -60,6 +61,7 @@ export function car(
     body,
     m.clearcoat,
   );
+  const cabStart = vertices.length;
   const top = ring(suv ? 0.97 : 0.875, 0.735, suv ? 1.57 : 1.06, 0.294, -0.198);
   skin(
     [
@@ -83,9 +85,10 @@ export function car(
     body,
     m.clearcoat,
   );
+  const cabEnd = vertices.length;
   plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
 
-  if (suv && body % 3 !== 0)
+  if (suv && !pickup && body % 3 !== 0)
     plate(
       x,
       y + crown + 0.009,
@@ -100,7 +103,7 @@ export function car(
   for (let i = 0; i < 3; i++)
     plate(x, y - 0.116 + i * 0.061, z + 2.37, 1.14, 0.018, 0.012, 0x878c89);
   for (const side of [-1, 1]) {
-    if (suv && body % 4 !== 0) {
+    if (suv && !pickup && body % 4 !== 0) {
       for (const j of [-1, 1])
         plate(
           x + side * 0.559,
@@ -132,9 +135,9 @@ export function car(
     );
     plate(x + side * 0.656, y + 0.104, z - 2.371, 0.255, 0.023, 0.01, 0xead4ac);
     const sx = side * 0.84;
-    const pillar = suv ? 1.52 : 1.04;
+    const pillar = pickup ? 0.44 : suv ? 1.52 : 1.04;
     rod(
-      [x + sx, y + 0.32, z - (suv ? 1.84 : 1.59)],
+      [x + sx, y + 0.32, z - (pickup ? 0.68 : suv ? 1.84 : 1.59)],
       [x + side * 0.692, y + crown - 0.09, z - (pillar + 0.136)],
       0.085,
       body,
@@ -213,7 +216,28 @@ export function car(
     plate(x, y + 0.27, z - 2.08, 1.04, 0.053, 0.094, body, m.clearcoat);
     plate(x, y + 0.359, z - 1.66, 0.42, 0.042, 0.048, 0xab392b);
   }
-  if (suv) {
+  if (pickup) {
+    // Bed liner, side rails, tailgate latch and high stop lamp.
+    plate(x, y + 0.344, z - 1.44, 1.56, 0.059, 1.42, dark);
+    for (const side of [-1, 1]) {
+      plate(
+        x + side * 0.78,
+        y + 0.37,
+        z - 1.42,
+        0.126,
+        0.22,
+        1.54,
+        body,
+        m.clearcoat,
+      );
+      plate(x + side * 0.78, y + 0.49, z - 1.42, 0.135, 0.035, 1.55, dark);
+    }
+    for (let i = -5; i <= 5; i++)
+      plate(x + i * 0.125, y + 0.38, z - 1.44, 0.048, 0.027, 1.38, 0x353837);
+    plate(x, y + 0.322, z - 2.17, 1.61, 0.25, 0.13, body, m.clearcoat);
+    plate(x, y + 0.322, z - 2.249, 0.29, 0.078, 0.036, dark);
+    plate(x, y + crown - 0.088, z - 0.63, 0.37, 0.06, 0.097, 0xa72319);
+  } else if (suv) {
     plate(x, y + crown - 0.082, z - 1.785, 1.4, 0.065, 0.17, body, m.clearcoat);
     plate(x, y + crown - 0.102, z - 1.876, 0.51, 0.032, 0.023, 0x81221e);
     rod(
@@ -228,10 +252,20 @@ export function car(
   // Fit compact cars into the same lane. Scale the entire assembly
   // around the pavement so that mirrors, tires and lights stay attached.
   const size = Math.abs(Math.sin(x * 19 + z * 3.47));
-  const length = suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
+  const length = pickup ? 1.094 : suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
   const width = 0.91 + 0.09 * size;
-  const height = 0.9 + 0.115 * size;
+  const height = pickup ? 1.08 : 0.9 + 0.115 * size;
+  const roofScale = pickup ? 1.01 : 0.86 + 0.2 * ((body % 11) / 10);
   for (let i = first; i < vertices.length; i += 10) {
+    const cab = i >= cabStart && i < cabEnd;
+    if (cab && pickup && vertices[i + 2]! < z - 0.32) {
+      vertices[i + 2] = z - 0.32 + (vertices[i + 2]! - z + 0.32) * 0.215;
+      vertices[i + 5] = vertices[i + 5]! / 0.215;
+    }
+    if (vertices[i + 1]! > y + 0.32) {
+      vertices[i + 1] = y + 0.32 + (vertices[i + 1]! - y - 0.32) * roofScale;
+      vertices[i + 4] = vertices[i + 4]! / roofScale;
+    }
     vertices[i] = x + (vertices[i]! - x) * width;
     vertices[i + 1] = 2.92 + (vertices[i + 1]! - 2.92) * height;
     vertices[i + 2] = z + (vertices[i + 2]! - z) * length;

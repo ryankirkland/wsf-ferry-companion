@@ -105,11 +105,11 @@ export function mezzanine({ loft, rod, plate }: Yard, end: number) {
 export function endHardware({ plate, rod, quad }: Yard, end: number) {
   const light = 0xcbd0c9;
   for (const side of [-1, 1]) {
-    const z = end * 34.06;
+    const z = end * (deckEdge(8.37) + 0.04);
     const x = side * 8.37;
     plate(x, 8.39, z, 0.52, 0.34, 0.19, 0x5e6967);
     plate(x, 8.37, z + end * 0.105, 0.41, 0.22, 0.04, 0xeee0b0);
-    rod([side * 9.6, 7.84, z], [side * 10.92, 6.2, z], 0.14, light);
+    rod([side * 9.6, 7.32, z], [side * 10.98, 6.2, end * 37.56], 0.14, light);
     for (const h of [5.31, 5.48, 5.65]) {
       rod(
         [side * 11.05, h, end * 31],
@@ -119,7 +119,7 @@ export function endHardware({ plate, rod, quad }: Yard, end: number) {
       );
     }
     for (const u of [37.2, 39.63]) {
-      const at = side * (11.32 - (u - 36) * 0.19);
+      const at = side * (11.86 - (u - 36) * 0.198);
       plate(at, 3.19, u * end, 0.29, 0.41, 0.61, 0x536260);
       plate(at + side * 0.15, 3.2, u * end, 0.11, 0.24, 0.42, 0x273132);
     }
@@ -127,7 +127,7 @@ export function endHardware({ plate, rod, quad }: Yard, end: number) {
   const face = (x: number, y: number): [number, number, number] => [
     end * x,
     y,
-    end * 34.09,
+    end * (deckEdge(x) + 0.02),
   ];
   quad(
     face(1.2, 7.81),
@@ -138,4 +138,96 @@ export function endHardware({ plate, rod, quad }: Yard, end: number) {
   );
   rod(face(1.2, 7.81), face(4.8, 7.24), 0.057, light);
   plate(end * 2.1, 8.37, end * 34.105, 1.05, 0.27, 0.067, 0xb9954a);
+}
+
+// The observation deck projects farther over the outer lanes. Build its
+// face, soffit, walking surface and toe rail from the same curved edge.
+export function deckEdge(x: number) {
+  const t = Math.min(1, Math.max(0, (Math.abs(x) - 2.4) / 6.8));
+  return 34 + 3.32 * t * t * (3 - 2 * t);
+}
+export function deckWings({ rod, quad }: Yard, end: number) {
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 18; i++) {
+      const x0 = side * (2.4 + i * 0.48),
+        x1 = x0 + side * 0.48;
+      const a = end === side ? x0 : x1,
+        b = end === side ? x1 : x0;
+      const point = (
+        x: number,
+        y: number,
+        front = true,
+      ): [number, number, number] => [
+        x,
+        y,
+        end * (front ? deckEdge(x) : 33.98),
+      ];
+      const bottom = (x: number) =>
+        7.81 - 0.58 * Math.min(1, (Math.abs(x) - 2.4) / 2.45);
+      quad(
+        point(a, bottom(a)),
+        point(b, bottom(b)),
+        point(b, 9.2),
+        point(a, 9.2),
+        white,
+      );
+      quad(
+        point(a, 9.2),
+        point(b, 9.2),
+        point(b, 9.2, false),
+        point(a, 9.2, false),
+        0x717a7b,
+        surface.deck,
+      );
+      quad(
+        point(a, bottom(a), false),
+        point(b, bottom(b), false),
+        point(b, bottom(b)),
+        point(a, bottom(a)),
+        0x989c94,
+      );
+      if (i === 17) {
+        const y = bottom(x1);
+        const forward = side === end;
+        quad(
+          point(x1, y, forward),
+          point(x1, y, !forward),
+          point(x1, 9.2, !forward),
+          point(x1, 9.2, forward),
+          white,
+        );
+      }
+      if (i % 4 === 1)
+        rod(
+          point(x0, bottom(x0) - 0.055, false),
+          point(x0, bottom(x0) - 0.055),
+          0.096,
+          0x777f7b,
+        );
+    }
+    const x = side * 10.61,
+      last = deckEdge(x) - 0.24;
+    for (let i = 1; i <= 2; i++)
+      rod(
+        [x, 9.2, end * (33.76 + 1.66 * i)],
+        [x, 10.24, end * (33.76 + 1.66 * i)],
+        0.04,
+        white,
+      );
+    for (let i = 0; i < 4; i++) {
+      const h = 9.46 + i * 0.26;
+      rod(
+        [x, h, end * 33.76],
+        [x, h, end * last],
+        i === 3 ? 0.046 : 0.027,
+        i === 3 ? green : white,
+      );
+    }
+    rod(
+      [side * 10.98, 7.35, end * 36.91],
+      [side * 10.7, 3, end * 39.5],
+      0.125,
+      white,
+    );
+  }
 }

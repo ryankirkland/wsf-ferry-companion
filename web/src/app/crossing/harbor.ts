@@ -1,3 +1,4 @@
+import { mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -54,14 +55,28 @@ export function harbor(
     place(0, 0.53, 0, w, 0.56, Math.max(1.25, d), 0x9b8d79);
     for (let i = 1; i < w; i += 11)
       place(i - w / 2, 1.56, 0, 0.48, 4, 0.48, timber);
+    // Keep the same side of each finger even when the mapped line reverses.
     if (w >= 17 && w < 29 && z < -42) {
-      const h = 11 + Math.abs(x % 8);
-      place(1, 0.67, 3.8, 10, 1.5, 3.25, white, 0.13);
-      place(1, 1.44, 3.8, 9.5, 0.33, 3, 0x243b44);
-      place(1, 1.89, 3.8, 5, 0.75, 2.7, white, 0.14);
-      place(1, 2.32, 3.8, 4, 0.47, 2.28, 0x405662);
-      place(0, 2.2 + h / 2, 3.8, 0.21, h, 0.21, white);
-      place(2, 3.6, 3.8, 4, 0.21, 0.21, white);
+      const side = c > 0 ? 1 : -1;
+      mooring(add, x - side * 3.16 * s, z + side * 3.16 * c, a, x);
+    }
+    // Lay out the inner rows parallel to each other, perpendicular to
+    // the long floats. Leave the gangway and outer turning basin clear.
+    if ((x === 238 && z === -160) || (x === 243 && z === -261)) {
+      for (let i = -9; i <= 9; i++) {
+        const u = i * 7.1;
+        const side = -1;
+        if ((i + x) % 7 === 0) continue;
+        place(u - 3, 0.56, side * 5.5, 1, 0.44, 10.1, 0x988d76);
+        place(u - 3, 1.39, side * 10, 0.41, 3.8, 0.41, timber);
+        mooring(
+          add,
+          x + u * c - side * 8 * s,
+          z + u * s + side * 8 * c,
+          a + (side * Math.PI) / 2,
+          i + x,
+        );
+      }
     }
     return;
   }

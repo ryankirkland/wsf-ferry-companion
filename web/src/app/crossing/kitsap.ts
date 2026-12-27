@@ -1,5 +1,11 @@
 import { riders } from "./riders";
-import { observationBay, mezzanine, endHardware } from "./ends";
+import {
+  deckEdge,
+  deckWings,
+  observationBay,
+  mezzanine,
+  endHardware,
+} from "./ends";
 import { fittings, rescueLaunch } from "./fittings";
 import { car } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
@@ -376,10 +382,10 @@ export function kitsap() {
     rod([side * 10.2, 13.45, -28], [side * 10.2, 13.45, 28], 0.054, rail);
     for (let j = -3; j <= 3; j++)
       rod([j * 2, 1.89, side * 50], [j * 2, 2.82, side * 50], 0.21, black);
-    plate(0, 9.25, side * 33.88, 21.45, 0.139, 0.094, green);
+    deckWings(yard, side);
     for (let j = -6; j <= 6; j++) {
       const x = j * 1.73,
-        z = side * 33.76;
+        z = side * (deckEdge(x) - 0.24);
       plate(x, 9.221, z, 0.194, 0.032, 0.192, 0x9fa8a6);
       rod([x, 9.234, z], [x, 9.281, z], 0.071, rail, 12);
       for (const i of [-1, 1])
@@ -402,14 +408,20 @@ export function kitsap() {
         );
       }
     }
-    for (let j = 0; j < 4; j++)
-      rod(
-        [-10.64, 9.46 + j * 0.26, side * 33.76],
-        [10.64, 9.46 + j * 0.26, side * 33.76],
-        j === 3 ? 0.046 : 0.027,
-        j === 3 ? green : rail,
-        12,
-      );
+    for (let k = 0; k < 48; k++) {
+      const a = -10.61 + (k * 21.22) / 48,
+        b = a + 21.22 / 48;
+      for (let j = -1; j < 4; j++) {
+        const y = j < 0 ? 9.25 : 9.46 + j * 0.26;
+        const setback = j < 0 ? 0.08 : 0.24;
+        rod(
+          [a, y, side * (deckEdge(a) - setback)],
+          [b, y, side * (deckEdge(b) - setback)],
+          j < 0 ? 0.085 : j === 3 ? 0.046 : 0.027,
+          j < 0 || j === 3 ? green : rail,
+        );
+      }
+    }
     for (let j = -4; j <= 4; j++)
       rod(
         [j * 1.7, 2.92, side * 48.9],
@@ -475,6 +487,7 @@ export function kitsap() {
               0.25 * Math.sin(j * 2 + side * end)),
           paints[(j * 3 + (side > 0 ? 4 : 0) + (end < 0 ? 2 : 0)) % 8]!,
           j === (side * end > 0 ? 1 : 0),
+          j === 0 && side !== end,
         );
       for (let j = 0; j < 4; j++) {
         plate(

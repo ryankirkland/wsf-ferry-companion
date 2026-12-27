@@ -125,17 +125,18 @@ void main(){
  }else if(material==${surface.deck}){
    float grain=texture(noiseMap,p.xz*1.23).r;
    float grit=texture(noiseMap,p.xz*.122).r;
-   float post=length(vec2(mod(x+.865,1.73)-.865,z-33.76));
+   float edgeZ=z-3.32*smoothstep(2.4,9.2,x);
+   float post=length(vec2(mod(x+.865,1.73)-.865,edgeZ-33.76));
    float joint=abs(fract((x+.865)/1.73)-.5)*1.73;
-   float groove=1.-smoothstep(.003,.012,min(joint,abs(z-33.49)));
+   float groove=1.-smoothstep(.003,.012,min(joint,abs(edgeZ-33.49)));
    c*=.94+.235*(grain-.5)+.091*(grit-.5)-.32*groove;
    c*=.48+.52*smoothstep(.088,.215,post);
-   c*=.58+.42*smoothstep(.03,.32,33.92-z);
+   c*=.58+.42*smoothstep(.03,.32,33.92-edgeZ);
 
    // Resolve centimetre-scale railing shadows analytically. The general
    // shadow texture has 12.5 cm texels, wider than the tubes.
    float forwardSun=dot(sun.xz,boat.zw)*sign(p.z);
-   float travel=(33.76-z)/max(.01,forwardSun);
+   float travel=(33.76-edgeZ)/max(.01,forwardSun);
    float rayY=travel*sun.y;
    float rayX=p.x+travel*dot(sun.xz,vec2(-boat.w,boat.z));
    float rod=abs(mod(rayX+.865,1.73)-.865);
@@ -143,7 +144,7 @@ void main(){
    float occlusion=1.-smoothstep(.016,.046+travel*.004,rod);
    if(forwardSun>0.&&travel>0.&&rayY<1.08&&abs(rayX)<10.6)c*=1.-.34*occlusion;
 
-   c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(z-33.38))));
+   c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(edgeZ-33.38))));
    vec2 shoe=abs(vec2(x-4.2,z-33.48))-vec2(.23,.185);
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}){

@@ -1,3 +1,4 @@
+import { deckEdge } from "./ends";
 import type { shipyard } from "./shipyard";
 type V = [number, number, number];
 type Yard = ReturnType<typeof shipyard>;
@@ -58,11 +59,20 @@ function figure(
     );
     const elbow = at(0.247 * k, 1.146, 0.092);
     rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
-    const hand = at(k * 0.16, watch ? 1.09 : 1.04, watch ? 0.359 : 0.207);
+    const raised = !watch && angle < -0.8 && k === 1;
+    const hand = at(
+      k * 0.16,
+      raised ? 1.48 : watch ? 1.09 : 1.04,
+      watch ? 0.359 : 0.207,
+    );
     rod(elbow, hand, 0.067 * scale, coat, 8);
     rod(
       hand,
-      at(k * 0.144, watch ? 1.085 : 1.041, watch ? 0.414 : 0.24),
+      at(
+        k * 0.144,
+        raised ? 1.55 : watch ? 1.085 : 1.041,
+        watch ? 0.414 : 0.24,
+      ),
       scale * 0.048,
       skinTone,
     );
@@ -129,17 +139,33 @@ function figure(
 export function riders(yard: Yard) {
   figure(yard, [-7.98, 2.93, 40.56], -0.21, 1.021, navy, navy, 0xab795c, true);
   figure(yard, [7.94, 2.93, -41.04], 3.41, 0.986, navy, navy, 0xe0b090, true);
-  figure(yard, [-6.11, 9.21, 33.57], 0.22, 0.965, 0x843a2a, 0x53321d, 0xd9a078);
   figure(
     yard,
-    [-6.96, 9.21, 33.47],
-    -0.53,
+    [-6.11, 9.21, deckEdge(6.11) - 0.55],
+    -0.54,
+    0.965,
+    0x843a2a,
+    0x53321d,
+    0xd9a078,
+  );
+  figure(
+    yard,
+    [-6.96, 9.21, deckEdge(6.96) - 0.62],
+    -0.93,
     1.024,
     0x273642,
     0x2b2420,
     0xbb805d,
   );
-  figure(yard, [7.68, 9.21, -33.47], 3.48, 0.958, 0x33434a, 0x544128, 0xbb8859);
+  figure(
+    yard,
+    [7.68, 9.21, -deckEdge(7.68) + 0.6],
+    2.59,
+    0.958,
+    0x33434a,
+    0x544128,
+    0xbb8859,
+  );
   figure(yard, [10.34, 9.21, -17.45], -1.46, 1, 0x4b6354, 0x392923, 0xe5b986);
   figure(yard, [-10.34, 9.21, 14.3], 1.44, 0.93, 0x956640, 0x352521, 0xb67754);
 }
