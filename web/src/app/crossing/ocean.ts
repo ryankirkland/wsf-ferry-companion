@@ -260,7 +260,7 @@ void main(){
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,.18+(.82-.19*reach)*fres+waterfront*.16*land.a);
+  c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+waterfront*.16*land.a));
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);

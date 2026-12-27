@@ -281,7 +281,16 @@ void main(){
  c+=vec3(.214,.151,.081)*facade.z*sunlight;
  c*=.73+.41*facade.z+.17*glare;
  }
- color=vec4(fog(daylight(c*bounce,world),length(world-eye)),1.);
+ // A distant tower may reflect off a wave near the ferry. Its
+ // contrast depends on the distance from that wave to the tower,
+ // independently of the local hull. Premultiply before mipmapping.
+ float distanceToEye=length(world-eye);
+ float coverage=1.;
+ if(eye.y<0.){
+   float path=distanceToEye*max(0.,world.y)/max(.01,world.y-eye.y);
+   coverage=exp(-.0019*path);
+ }
+ color=vec4(fog(daylight(c*bounce,world),distanceToEye)*coverage,coverage);
 }`;
 export function city(
   gl: WebGL2RenderingContext,
