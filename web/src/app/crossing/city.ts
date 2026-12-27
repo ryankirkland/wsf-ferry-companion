@@ -59,9 +59,12 @@ void main(){
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  vec2 grid=detail.xy/vec2(2.+facade.x*1.8,3.35+facade.x*.42);
+ bool concourse=detail.z>1.5;
+ if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  vec2 cell=fract(grid);
  vec2 aa=min(vec2(.47),.5*fwidth(grid)+.01);
  vec2 frame=mix(vec2(.15,.18),vec2(.044,.075),glassTower);
+ if(concourse)frame=vec2(.038,.051);
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
  float variation=n(floor(grid)+facade.x*87.);
@@ -86,7 +89,17 @@ void main(){
    else if(facade.x<.58)c*=.58+.57*mullion;
    else c*=.59+.61*band;
  }
-  float far=smoothstep(670.,2150.,length(world-eye));
+ if(concourse){
+   // A second row of mullions and ceiling strips behind the curtain wall.
+   float inner=fract(grid.x+ray.z*4.9);
+   float opening=smoothstep(.04,.12,inner)*(1.-smoothstep(.87,.97,inner));
+   float tint=smoothstep(.32,.48,cell.y+.16*ray.y+.055*variation);
+   vec3 reflection=mix(vec3(.095,.174,.191),vec3(.46,.568,.61),tint);
+   glass=reflection*(.48+.33*variation+.24*opening);
+   glass+=vec3(.69,.48,.22)*opening*smoothstep(.51,.84,floorLight+variation*.3)*(1.-smoothstep(.014,.046,abs(cell.y-.69+ray.y)));
+   c=vec3(.71,.73,.694);
+ }
+ float far=smoothstep(670.,2150.,length(world-eye));
  c=mix(c,glass,mix(pane,.46+.27*glassTower,far));
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.15,.105,.04)*facade.z;

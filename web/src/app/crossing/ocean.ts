@@ -62,10 +62,18 @@ vec3 sky(vec3 r){
  float cover=smoothstep(.39,.68,f);
  c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
  c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
- for(int i=0;i<3;i++){
+ if(h<.13)for(int i=0;i<3;i++){
  float j=float(i);
  float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
- c=mix(c,mix(vec3(.79,.807,.8)+gold*.14*glow,vec3(.315,.406,.49),.12+j*.124),1.-smoothstep(ridge-.001,ridge+.001,h));
+ vec3 peak=mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
+ float depth=max(0.,ridge-h);
+ vec2 spur=r.xz*72.+j*30.+vec2(h*26.,-h*18.);
+ float relief=n(spur)*.54+n(spur*2.87)*.29+n(spur*7.3)*.17;
+ float snow=smoothstep(.041,.068,h+.038*(relief-.5))*(1.-smoothstep(.002,.016,depth));
+ peak+=(relief-.5)*.103+snow*vec3(.12,.101,.087);
+ float vaporBand=exp(-h*60.)*(.19+.39*n(spur*.29+time*.004));
+ peak=mix(peak,mist,vaporBand);
+ c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
  }
  float horizon=exp(-h*6.);
  c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));

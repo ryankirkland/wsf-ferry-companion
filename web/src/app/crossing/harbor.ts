@@ -167,9 +167,9 @@ export function terminals(add: Add) {
     add(21589, h, -4498, 0.14, 0.12, 174, 0x727879);
   for (const z of [-4450, -4506, -4547]) {
     for (const sign of [-1, 1]) {
-      add(21563, 4.45, z + sign * 6, 6.2, 2.1, 2.26, 0xb9b5a3);
-      add(21563, 6.13, z + sign * 6, 5.9, 1.32, 2.19, 0x41565f);
-      add(21563, 7.29, z + sign * 6, 0.38, 2.84, 0.38, 0xe3dbbf);
+      add(21563, 4.45, z + sign * 7.89, 6.2, 2.1, 2.26, 0xb9b5a3);
+      add(21563, 6.13, z + sign * 7.89, 5.9, 1.32, 2.19, 0x41565f);
+      add(21563, 7.29, z + sign * 7.89, 0.38, 2.84, 0.38, 0xe3dbbf);
     }
     add(21563, 8.38, z, 9, 0.88, 18, 0x536969);
     add(21558, 7.99, z, 0.51, 0.81, 18, 0xc7c4b8);
@@ -189,8 +189,26 @@ export function terminals(add: Add) {
   for (const z of [-4450, -4506, -4547]) {
     add(21514, 3, z, 114, 1.1, 15, 0x63696a);
     for (let lane = -2; lane <= 2; lane++)
-      for (let j = 0; j < 14; j++)
+      for (let j = 0; j < 12; j++)
         add(21460 + 8 * j, 3.57, z + lane * 3, 4.7, 0.032, 0.14, 0xe7d6a8);
+    const paint = 0xebe6cc;
+    add(21568.6, 3.588, z, 0.58, 0.036, 13.64, paint);
+    for (const sign of [-1, 1]) {
+      const lane = z + sign * 2.57;
+      add(21560, 3.59, lane, 5.2, 0.04, 0.37, paint);
+      add(21562.46, 3.59, lane + sign * 0.96, 0.37, 0.04, 2.13, paint);
+      for (const arm of [-1, 1])
+        add(
+          21562.46 + arm * 0.43,
+          3.59,
+          lane + sign * 1.68,
+          1.32,
+          0.04,
+          0.33,
+          paint,
+          -sign * arm * 0.73,
+        );
+    }
     for (const edge of [-1, 1]) {
       add(21516, 4.02, z + edge * 7.24, 108, 0.92, 0.47, 0x999890);
       add(21473, 9.6, z + edge * 6.83, 1.4, 2.2, 0.66, 0x272d30);
@@ -234,7 +252,7 @@ export function terminals(add: Add) {
   }
   // Passenger concourse set behind the three vehicle transfer spans.
   add(21508, 9.43, -4498, 39, 0.76, 172, 0xa6a196);
-  add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 1);
+  add(21508, 12, -4498, 32, 4.5, 165, 0xd1cabb, 0, 2);
   add(21508, 14.61, -4498, 39, 0.85, 173, 0xebe9dc);
   add(21508, 15.36, -4498, 38, 0.72, 173, 0x4b5659);
   for (let j = -14; j <= 14; j++) {
@@ -244,7 +262,7 @@ export function terminals(add: Add) {
       add(21490, 5.5, z, 1.39, 0.65, 1.33, 0xe3dcd2);
     }
     add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);
-    add(21491, 12.94, z, 1.1, 1.31, 5.75, 0xb5884a);
+    add(21491, 13.71, z, 1.1, 0.61, 5.75, 0xb5884a);
   }
   for (const h of [9.4, 10.8, 13.9])
     add(21489, h, -4498, 0.41, 0.35, 169, 0xf1ecda);
