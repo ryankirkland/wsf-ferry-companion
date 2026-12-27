@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { brand } from "@/components/chrome/Brand";
 import styles from "./nav.module.css";
 
 const LINKS = [
@@ -23,9 +24,7 @@ export function SideNav() {
   const pathname = usePathname();
   return (
     <nav className={styles.sideNav} aria-label="Site">
-      <Link href="/" className={`display ${styles.sideNavBrand}`}>
-        Sound <span>Ferries</span>
-      </Link>
+      <Link href="/">{brand}</Link>
       <Link href="/" className={styles.sideNavBack}>
         ← Back to map
       </Link>

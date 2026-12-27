@@ -89,16 +89,6 @@ body:has(.drawer[open]) { overflow: hidden; }
   justify-content: space-between;
 }
 
-.drawerTitle {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.drawerTitle span {
-  color: var(--accent);
-}
-
 .close {
   border: none;
   background: none;
@@ -173,16 +163,6 @@ body:has(.drawer[open]) { overflow: hidden; }
     background: var(--card);
     color: var(--ink);
     font-weight: 600;
-  }
-
-  .sideNavBrand {
-    font-size: 1.25rem;
-    color: var(--ink) !important;
-    margin-bottom: 0.1rem;
-  }
-
-  .sideNavBrand span {
-    color: var(--accent);
   }
 
   .sideNavBack {

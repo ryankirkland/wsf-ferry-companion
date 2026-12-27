@@ -18,15 +18,7 @@
 }
 
 .wordmark {
-  font-size: 1.35rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  text-shadow: 0 1px 10px var(--halo);
-  white-space: nowrap;
-}
-
-.wordmark span {
-  color: var(--accent);
+  filter: drop-shadow(0 1px 5px var(--halo));
 }
 
 .controls {
@@ -153,7 +145,6 @@
     background: var(--card);
     border-bottom: 1px solid var(--card-line);
   }
-  .wordmark { font-size: 1.15rem; }
   .controls { flex-direction: row-reverse; gap: .4rem; }
   .clock { font-size: .9rem; }
   .palette { display: grid; place-items: center; width: 44px; height: 44px; color: var(--accent); }

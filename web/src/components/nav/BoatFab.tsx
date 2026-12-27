@@ -13,6 +13,7 @@ import { Suspense, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
+import { brand } from "@/components/chrome/Brand";
 import styles from "./nav.module.css";
 
 // Session presence WITHOUT the Cognito SDK: the SDK persists the signed-in
@@ -108,9 +109,7 @@ export function BoatFab({
         }}
       >
         <div className={styles.drawerHead}>
-          <span className={`display ${styles.drawerTitle}`}>
-            Sound <span>Ferries</span>
-          </span>
+          {brand}
           <button className={styles.close} aria-label="Close" onClick={close}>
             ×
           </button>
