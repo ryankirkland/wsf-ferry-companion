@@ -1,5 +1,32 @@
 import type { boxes } from "./boxes";
 
+// One group per vehicle in the terminal queue. A group gets at
+// most five bays per row, so all six rows fit in 30 transforms.
+export function parking(angle: number) {
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const rows = Array.from({ length: 6 }, () => [] as number[]);
+  for (let row = 0; row < 6; row++) {
+    for (let i = 0; i < 28; i++) {
+      if (Math.sin(53 * i + row * 17) < 0.45) continue;
+      const u = 23.6 + i * 3.21 + 0.17 * Math.sin(i * 3 + row);
+      const v = 15 + row * 9.4 + 0.29 * Math.cos(i * 6.1 + row);
+      const yaw =
+        angle +
+        0.064 * Math.sin(i + row) +
+        (Math.cos(i * 1.31 + row) < 0 ? Math.PI : 0);
+      const model = (i * 5 + row) % 6;
+      rows[model]!.push(
+        21606 + c * u - s * v,
+        -4239 + s * u + c * v,
+        Math.cos(yaw),
+        Math.sin(yaw),
+      );
+    }
+  }
+  return rows.map((row) => new Float32Array(row));
+}
+
 // Mapped footprint, with illustrative overflow parking and timber bents.
 // Set the deck from one offshore datum so its edge stays level over the tide.
 export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
@@ -54,17 +81,20 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
     }
   }
   part(132, 0, 3.55, 0.87, 156, 0.41, 0xc5c3b1);
-  const paint = [0xe1e2e1, 0x374351, 0x878580, 0x872f24, 0xb4b2b0, 0x343333];
-  for (let row = 0; row < 6; row++) {
-    const v = 15 + row * 9.4;
-    for (let i = 0; i < 29; i++) {
-      const u = 22 + i * 3.21;
-      part(u, v, 3.38, 0.11, 5.9, 0.03, 0xcebf92);
-      if (i === 28 || Math.sin(53 * i + row * 17) < 0.45) continue;
-      const color = paint[(i * 5 + row) % paint.length]!;
-      part(u + 1.6, v, 3.94, 1.92, 4.68, 1.09, color);
-      part(u + 1.6, v, 4.73, 1.81, 3.04, 0.61, 0x34454f, 0.18);
-      part(u + 1.6, v, 5.06, 1.51, 2.41, 0.1, color);
-    }
-  }
+  for (let row = 0; row < 6; row++)
+    for (let i = 0; i <= 28; i++)
+      part(22 + i * 3.21, 15 + row * 9.4, 3.38, 0.11, 5.9, 0.03, 0xcebf92);
+  // Short contact shadows under parked cars beyond the ship shadow map.
+  for (const group of parking(angle))
+    for (let j = 0; j < group.length; j += 4)
+      add(
+        group[j]!,
+        3.372,
+        group[j + 1]!,
+        1.85,
+        0.018,
+        4.15,
+        0x2a2927,
+        Math.atan2(group[j + 3]!, group[j + 2]!),
+      );
 }

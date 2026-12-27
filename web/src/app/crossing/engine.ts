@@ -79,7 +79,10 @@ export function engine(
     gl.LINEAR_MIPMAP_LINEAR,
   );
   device.texture(1, 6400, 4800, data.land);
-  const ship = ferry(gl, device),
+  const overflow = data.blocks.find(
+    ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
+  );
+  const ship = ferry(gl, device, overflow?.[6]),
     foam = wake(gl, device, track);
   const plantings: number[] = [];
   const towns = city(gl, device, data.blocks, data.sections, plantings);
