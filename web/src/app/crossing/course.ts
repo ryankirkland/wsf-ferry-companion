@@ -32,11 +32,47 @@ export function course(points: Point[]) {
   // A symmetric acceleration ramp leaves time for both terminal manoeuvres.
   const ramp = 240,
     cruise = length / (duration - ramp);
-  function at(seconds: number) {
+  let motion: { reverse: boolean; speed: number } | undefined;
+  function orient(next?: typeof motion) {
+    motion = next;
+  }
+  function secondsAt(distance: number) {
+    const d = Math.max(0, Math.min(distance, length - distance));
+    const u =
+      d < (cruise * ramp) / 2
+        ? Math.sqrt((2 * ramp * d) / cruise)
+        : d / cruise + ramp / 2;
+    return distance > length / 2 ? duration - u : u;
+  }
+  function project(x: number, z: number) {
+    let error = Infinity,
+      along = 0;
+    for (let i = 1; i < points.length; i++) {
+      const [a, b] = points[i - 1]!,
+        [c, e] = points[i]!;
+      const segment = distances[i]! - distances[i - 1]!;
+      if (!segment) continue;
+      const f = clamp(
+        ((x - a) * (c - a) + (z - b) * (e - b)) / (segment * segment),
+      );
+      const delta = Math.hypot(x - a - f * (c - a), z - b - f * (e - b));
+      if (delta < error) {
+        error = delta;
+        along = distances[i - 1]! + f * segment - 50;
+      }
+    }
+    return { error, distance: clamp(along / length) * length };
+  }
+  function at(seconds: number, age = 0) {
     const t = duration * clamp(seconds / duration);
     const u = Math.min(t, duration - t);
     const d = cruise * (u < ramp ? (u * u) / (2 * ramp) : u - ramp / 2);
-    const s = t > duration / 2 ? length - d : d;
+    const travelled = Math.max(
+      0,
+      (t > duration / 2 ? length - d : d) - age * (motion?.speed ?? 0),
+    );
+    const sign = motion?.reverse ? -1 : 1;
+    const s = motion?.reverse ? length - travelled : travelled;
     const [x, z] = sample(s),
       [a, b] = sample(s - 85),
       [c, e] = sample(s + 85);
@@ -45,11 +81,19 @@ export function course(points: Point[]) {
     return {
       x: x + (a + c - 2 * x) * w,
       z: z + (b + e - 2 * z) * w,
-      dx: (c - a) / l,
-      dz: (e - b) / l,
-      speed: cruise * clamp(u / ramp),
-      s,
+      dx: (sign * (c - a)) / l,
+      dz: (sign * (e - b)) / l,
+      speed: motion?.speed ?? cruise * clamp(u / ramp),
+      s: travelled,
     };
   }
-  return { at, length };
+  return {
+    at,
+    length,
+    orient,
+    project,
+    secondsAt,
+    past: (seconds: number, age: number) =>
+      motion ? at(seconds, age) : at(seconds - age),
+  };
 }

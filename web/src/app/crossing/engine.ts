@@ -1,3 +1,4 @@
+import type { Mode } from "@/lib/time/sound-time";
 import { jointFloats, solveGait } from "./gait";
 import { apronFloats, apronPose, bowStep, patrolFloats } from "./patrol";
 import { clouds } from "./clouds";
@@ -58,7 +59,9 @@ function createScene(
     gl.TEXTURE_MIN_FILTER,
     gl.LINEAR_MIPMAP_LINEAR,
   );
-  clouds(gl, device);
+  const sky = clouds(gl, device);
+  let lastLight: Mode | undefined;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   device.texture(9, 4096, 4096, data.streets);
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(
@@ -123,7 +126,15 @@ function createScene(
     rotation: Rotation,
     density: number,
     seeking = false,
+    light: Mode = "day",
+    motion?: { reverse: boolean; speed: number },
   ) {
+    if (light !== lastLight) {
+      device.setLight(light);
+      sky();
+      lastLight = light;
+    }
+    track.orient(motion);
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     // Change the internal viewport under load. Resizing the display

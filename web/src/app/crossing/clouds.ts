@@ -1,8 +1,7 @@
 import type { Gpu } from "./gpu";
 import { plane, common } from "./ocean";
 
-// Integrate a marine cloud bank once, when the other procedural maps
-// are built. Store premultiplied scattered light and optical coverage.
+// Integrate a marine cloud bank once per change of light. Store premultiplied scattered light and optical coverage.
 // Each azimuth sees the same 3D density field, including across north.
 const fragment =
   common +
@@ -39,7 +38,7 @@ void main(){
     float density=smoothstep(limit-.03,limit+.096,base+.19*(curl-.5));
     float shadow=bulk(p+.23*sun);
     float scatter=clamp(.59+2.8*(base-shadow)+.44*h-.29*density,0.,1.);
-    vec3 vapor=mix(vec3(.39,.47,.579),vec3(1.,.974,.901),scatter);
+    vec3 vapor=mix((dusk?vec3(.245,.209,.324):vec3(.39,.47,.579)), (dusk?vec3(1.15,.596,.36):vec3(1.,.974,.901)),scatter);
     float opacity=1.-exp(-density*.36/(ray.y+.21));
     color+=vec4(vapor,1.)*opacity*(1.-color.a);
     if(color.a>.995)break;
@@ -59,10 +58,14 @@ export function clouds(gl: WebGL2RenderingContext, device: Gpu) {
     map,
     0,
   );
-  gl.viewport(0, 0, 2048, 512);
-  gl.disable(gl.DEPTH_TEST);
-  gl.uniform1i(draw().noiseMap!, 0);
-  gl.drawArrays(gl.TRIANGLES, 0, 3);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  gl.deleteFramebuffer(target);
+  device.cleanup.push(() => gl.deleteFramebuffer(target));
+  return () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, 2048, 512);
+    gl.disable(gl.DEPTH_TEST);
+    gl.uniform1i(draw().noiseMap!, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.enable(gl.DEPTH_TEST);
+  };
 }

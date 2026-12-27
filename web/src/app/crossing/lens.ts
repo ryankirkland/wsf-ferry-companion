@@ -5,7 +5,7 @@ const fragment = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D frame;
-uniform bool grade;
+uniform bool grade,dusk;
 out vec4 color;
 void main(){
  if(!grade){
@@ -45,7 +45,9 @@ void main(){
  c+=.042*(c-near)+.071*(c-wide);
  c=mix(c,c*c*(3.-2.*c),.155);
  c+=vec3(.012,.022,.031)*(1.-c)*(1.-c);
- c+=haze*vec3(1.,.93,.84);
+ if(dusk){c+=haze*vec3(1.,.84,.61)*1.4;
+ c=mix(c*vec3(.765,.824,.986)+vec3(.017,.003,.014),c*vec3(1.115,.946,.85),smoothstep(.08,.67,dot(c,luma)));
+ c+=vec3(.096,.023,.005)*smoothstep(.44,.88,c.r);}else{c+=haze*vec3(1.,.93,.84);}
  c*=1.-.24*dot(uv-.5,uv-.5);
  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  color=vec4(c+(grain-.5)*.013,1.);

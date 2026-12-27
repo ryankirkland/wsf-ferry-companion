@@ -1,3 +1,6 @@
+import type { Mode as Light } from "@/lib/time/sound-time";
+import { advance, type Sailing } from "./live";
+import { course, type Point } from "./course";
 import { orbit } from "./orbit";
 import { geography } from "./geography";
 import { illustrate } from "./Sound";
@@ -13,6 +16,7 @@ export function playback(
   illustration: SVGSVGElement,
   report: (mode: Mode) => void,
   choose: (view: number) => void,
+  points: Point[],
 ) {
   const params = new URLSearchParams(location.search);
   let seconds = clamp((Number(params.get("t")) || 0) / duration) * duration;
@@ -26,16 +30,47 @@ export function playback(
     }
   });
   let seeking = false;
+  const route = course(points);
+  let light: Light = "day";
+  let fix: Sailing | null | undefined;
+  let motion: { reverse: boolean; speed: number } | undefined;
+  let distance: number | undefined;
+  let saved = seconds;
   const control = {
+    setLight(next: Light) {
+      if (light !== next) previous = -1;
+      light = next;
+    },
+    follow(next?: Sailing | null) {
+      if (next === undefined) {
+        if (fix !== undefined) control.seek(saved);
+        motion = undefined;
+      } else if (fix === undefined) {
+        saved = seconds;
+        motion = { reverse: false, speed: 0 };
+      }
+      if (
+        next?.id !== fix?.id ||
+        next?.reverse !== fix?.reverse ||
+        next?.docked !== fix?.docked
+      ) {
+        distance = undefined;
+        seeking = true;
+      }
+      fix = next;
+    },
     get view() {
       return view;
     },
-    set view(value: number) {
+    setView(value: number) {
       view = value;
       rotation.reset();
     },
     reset: rotation.reset,
     retry: start,
+    setSpeed(value: number) {
+      control.speed = value;
+    },
     speed: params.get("pause") === "1" ? 0 : 1,
     seek(value: number) {
       seeking = true;
@@ -151,12 +186,31 @@ export function playback(
     if (scene ? !pace.due(now, !last) : last && elapsed < 48) return;
     last = now;
     const dt = elapsed / 1000;
-    if (control.speed && running) {
-      seconds = (seconds + dt * control.speed) % duration;
+    if (control.speed && (running || (scene && fix))) {
+      if (fix === undefined)
+        seconds = (seconds + dt * control.speed) % duration;
+      else if (fix) {
+        const step = advance(
+          fix,
+          Date.now(),
+          dt,
+          dt && wasPlaying ? distance : undefined,
+        );
+        distance = Math.min(route.length, step.distance);
+        seconds = route.secondsAt(distance);
+        motion = {
+          reverse: fix.reverse,
+          speed: distance === route.length ? 0 : step.speed,
+        };
+      } else if (motion) motion.speed = 0;
       time += dt;
     }
+    if (!scene) wasPlaying = !!control.speed;
+
     if (!scene) {
       if (running && (control.speed || dirty)) {
+        illustration.style.transform = motion?.reverse ? "scaleX(-1)" : "";
+        illustration.toggleAttribute("data-stopped", motion?.speed === 0);
         if (!loading) illustrate(illustration, seconds, time);
         progress.value = String(seconds);
         dirty = false;
@@ -200,7 +254,9 @@ export function playback(
       previous = seconds;
       previousView = control.view;
       const { view, fade } = shot(seconds, control.view);
-      canvas.style.opacity = String(control.speed ? fade : 1);
+      canvas.style.opacity = String(
+        control.speed && fix === undefined ? fade : 1,
+      );
       progress.value = String(seconds);
       scene.draw(
         seconds,
@@ -210,6 +266,8 @@ export function playback(
         rotation.current,
         density,
         seeking,
+        light,
+        motion,
       );
       seeking = false;
 

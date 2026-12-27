@@ -531,7 +531,7 @@ export function wakeTrail(track: ReturnType<typeof course>) {
           seconds,
           i <= 12 ? 0 : 0.12 * (i - 12) + 0.0147 * (i - 12) ** 2,
         ),
-        p = age ? track.at(seconds - age) : b,
+        p = age ? track.past(seconds,age) : b,
         ahead = 48 - Math.min(i, 12) * 8;
       // Continue the distance coordinate under the hull without a seam.
       history.set([p.dx, p.dz, p.s + ahead + 48, age], 4 * i);

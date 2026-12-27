@@ -3,7 +3,8 @@ import type { Gpu } from "./gpu";
 // Share the same projection between the depth-only pass and its receivers.
 // Snap the origin to shadow texels to keep dock edges still as the vessel moves.
 export const sunProjection = `
-const vec3 sun=normalize(vec3(-.745,.497,.666));
+uniform vec3 sun;
+uniform bool dusk,night;
 uniform bool lightCamera;
 vec3 lightPosition(vec3 p){
  vec3 across=normalize(vec3(-sun.z,0.,sun.x));
@@ -35,7 +36,7 @@ float sunshine(vec3 world,bool horizontal){
 }
 float sunshine(vec3 world){return sunshine(world,false);}
 vec3 daylight(vec3 color,vec3 world,bool horizontal){
- return color*mix(vec3(.58,.69,.8),vec3(1.065,1.046,1.),sunshine(world,horizontal));
+ return color*mix((dusk?vec3(.41,.49,.66):vec3(.58,.69,.8)), (dusk?vec3(1.24,.814,.53):vec3(1.065,1.046,1.)),sunshine(world,horizontal));
 }
 vec3 daylight(vec3 color,vec3 world){return daylight(color,world,false);}
 `;
