@@ -11,59 +11,44 @@ export function googleAllowed() {
     && readStorage(GOOGLE_CONSENT_KEY) === "1";
 }
 
-declare global {
-  interface Window {
-    dataLayer?: IArguments[];
-    [key: `ga-disable-${string}`]: boolean;
-  }
-}
-
-// gtag consumes the arguments object, including commands queued before load.
-function tag(...args: unknown[]) {
-  const layer = (window.dataLayer ??= []);
-  // eslint-disable-next-line prefer-rest-params
-  if (args.length) layer.push(arguments);
-}
-
-let loaded = false;
-let lastPath = "";
+// The stream can automatically read the document URL even when given an
+// explicit page_location. Give it a fresh, query-free document per view.
+// This is same-origin, not a security sandbox for untrusted scripts.
+let current: HTMLIFrameElement | undefined;
 
 export function googlePageview(pathname: string) {
   const path = pathname.replace(/\/?$/, "/");
   const pair = path.match(/^\/trip\/([a-z-]+)\/$/)?.[1];
   const eligible = googleAllowed() && location.origin === origin &&
     (["/", "/trip/", "/stats/", "/crossing/"].includes(path) || (pair && Object.hasOwn(PAIRS, pair)));
-  if (!eligible) {
-    lastPath = "";
-    if (loaded) window[`ga-disable-${id}`] = true;
-    return;
-  }
-  if (lastPath === path) return;
-  window[`ga-disable-${id}`] = false;
-  const referrer = document.referrer ? new URL(document.referrer).origin : "";
-  if (!loaded) {
-    tag("consent", "default", {
-      analytics_storage: "granted", ad_storage: "denied",
-      ad_user_data: "denied", ad_personalization: "denied",
-    });
-    tag("js", new Date());
-    tag("config", id, {
-      send_page_view: false,
+  if (eligible && current?.dataset.path === path) return;
+  current?.remove();
+  current = undefined;
+  if (!eligible) return;
+
+  const frame = document.createElement("iframe");
+  current = frame;
+  frame.hidden = true;
+  frame.title = "Analytics";
+  frame.dataset.path = path;
+  frame.referrerPolicy = "no-referrer";
+  frame.src = "/measurement.html";
+  frame.onload = () => {
+    const view = frame.contentWindow;
+    if (!view || frame !== current || !googleAllowed()) return;
+    if (view.location.pathname !== "/measurement.html") return;
+    view.history.replaceState(null, "", path);
+    view.document.title = document.title;
+    const tagWindow = view as Window & { gtag?: (...args: unknown[]) => void };
+    if (!tagWindow.gtag) return;
+    tagWindow.gtag("config", id, {
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
-      page_location: origin + path,
-      page_referrer: referrer,
     });
-    const script = document.createElement("script");
-    script.async = true;
+    const script = view.document.createElement("script");
     script.referrerPolicy = "no-referrer";
     script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
-    document.head.append(script);
-    loaded = true;
-  }
-  tag("event", "page_view", {
-    page_location: origin + path,
-    page_referrer: lastPath ? origin + lastPath : referrer,
-  });
-  lastPath = path;
+    view.document.head.append(script);
+  };
+  document.body.append(frame);
 }

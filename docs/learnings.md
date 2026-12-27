@@ -384,3 +384,12 @@ Track several patches at the same screen height over the same frames to
 control for perspective. Compare the center jet against the edges, then
 repeat farther aft. Keep the simulated release time and position with
 each sample so a camera change or seek preserves the flow.
+
+## Verify analytics at the network boundary
+
+A clean GA dataLayer did not guarantee a clean request. In a production-origin
+browser test the Google loader included a synthetic query in the outgoing
+page view despite explicit page_location. Intercept collection before it
+leaves the browser, inspect the actual dl and dr fields and count hits across
+client navigation. Repeat after stream configuration changes. For Sound Ferries
+the tag gets a separate document with a clean URL and no referrer.

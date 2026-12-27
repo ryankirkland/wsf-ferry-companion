@@ -6,16 +6,25 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it("requires separate permission, strips referrers and limits manual views to public routes", async () => {
+it("only loads the tag in a clean document with permission on a public route", async () => {
   vi.stubEnv("NEXT_PUBLIC_GA_ID", "G-TEST123456");
   const storage = new Map([["wsf_analytics_consent_seen", "1"]]);
   const append = vi.fn();
-  const dataLayer: IArguments[] = [];
-  vi.stubGlobal("window", { localStorage: { getItem: (key: string) => storage.get(key) }, dataLayer });
-  vi.stubGlobal("document", {
-    head: { append }, createElement: () => ({}), referrer: "https://example.org/private?token=test",
-  });
-  vi.stubGlobal("location", { origin: "https://soundferries.com" });
+  const load = vi.fn();
+  const replaceState = vi.fn();
+  const remove = vi.fn();
+  const frame = {
+    dataset: {}, remove, onload: () => {}, referrerPolicy: "",
+    contentWindow: {
+      location: { pathname: "/measurement.html" },
+      history: { replaceState },
+      document: { head: { append: load }, createElement: () => ({}) },
+      gtag: vi.fn(),
+    },
+  };
+  vi.stubGlobal("window", { localStorage: { getItem: (key: string) => storage.get(key) } });
+  vi.stubGlobal("document", { body: { append }, createElement: () => frame });
+  vi.stubGlobal("location", { origin: "https://soundferries.com", search: "?private=secret" });
   const { googlePageview } = await import("@/lib/analytics/google");
   googlePageview("/");
   expect(append).not.toHaveBeenCalled();
@@ -26,13 +35,19 @@ it("requires separate permission, strips referrers and limits manual views to pu
   expect(append).not.toHaveBeenCalled();
   googlePageview("/trip");
   googlePageview("/trip/");
-  googlePageview("/trip/seattle-bremerton/");
   expect(append).toHaveBeenCalledTimes(1);
-  expect(dataLayer.filter(args => args[1] === "page_view")).toHaveLength(2);
-  expect(JSON.stringify(dataLayer)).not.toContain("private");
+  expect(frame.referrerPolicy).toBe("no-referrer");
+  frame.onload();
+  expect(replaceState).toHaveBeenCalledWith(null, "", "/trip/");
+  expect(load).toHaveBeenCalledTimes(1);
   googlePageview("/account/");
-  expect(window["ga-disable-G-TEST123456"]).toBe(true);
+  expect(remove).toHaveBeenCalledOnce();
+  googlePageview("/trip/seattle-bremerton/");
+  expect(append).toHaveBeenCalledTimes(2);
   storage.set("wsf_analytics_optout", "1");
+  frame.onload();
+  expect(load).toHaveBeenCalledTimes(1);
   googlePageview("/");
-  expect(window["ga-disable-G-TEST123456"]).toBe(true);
+  expect(remove).toHaveBeenCalledTimes(2);
+  expect(append).toHaveBeenCalledTimes(2);
 });
