@@ -166,12 +166,12 @@ export function engine(
       if (!sign) {
         terrain.shadow(apply, x, z, reduced);
         towns(apply, true);
-        ship(apply, heave, true, x > 20000);
+        ship(apply, heave, true, x);
         continue;
       }
       terrain.draw(apply, ex, ez, reduced);
       towns(apply);
-      ship(apply, heave, false, x > 20000);
+      ship(apply, heave, false, x);
       if (sign > 0) {
         apply(water);
         gl.drawArrays(gl.TRIANGLES, 0, 3);

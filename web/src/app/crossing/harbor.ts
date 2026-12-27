@@ -1,4 +1,4 @@
-import { mooring } from "./marina";
+import { fastFerry, mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -37,6 +37,7 @@ export function harbor(
       taper,
     );
   }
+  if (x === 145 && z === 37) fastFerry(add);
   const timber = 0x554942,
     white = 0xf1eee1;
   if (w < 10 && d > 2) {
@@ -92,11 +93,27 @@ export function harbor(
   for (const side of [-1, 1]) {
     const edge = side * (d / 2 - 0.35);
     place(0, 2.6, edge, w, 0.45, 1.02, timber);
-    for (let i = 0; i < 3; i++)
-      place(0, 3.18 + i * 0.4, edge, w, 0.075, 0.09, 0xc2c6b7);
-    for (let j = 1; j < w; j += 3.1)
-      place(j - w / 2, 3.52, edge, 0.11, 1.1, 0.11, white);
+    const boarding = x === 145 && z === 37 && side === -1;
+    const rail = (start: number, end: number) => {
+      for (let i = 0; i < 3; i++)
+        place(
+          (start + end) / 2,
+          3.18 + i * 0.4,
+          edge,
+          end - start,
+          0.075,
+          0.09,
+          0xc2c6b7,
+        );
+      for (let u = start + 0.4; u < end; u += 3.1)
+        place(u, 3.52, edge, 0.11, 1.1, 0.11, white);
+    };
+    if (boarding) {
+      rail(-w / 2, -16.86);
+      rail(-13.84, w / 2);
+    } else rail(-w / 2, w / 2);
     for (let j = 2; j < w; j += 7) {
+      if (boarding && Math.abs(j - w / 2 + 15.35) < 2) continue;
       place(j - w / 2, 1, edge, 1.1, 4, 1, timber);
       place(j - w / 2, 2.25, edge + side * 0.53, 0.92, 3.9, 0.64, 0x28282a);
       place(j - w / 2, 4.27, edge + side * 0.53, 0.94, 0.24, 0.68, 0xdfaa51);
@@ -165,6 +182,33 @@ export function terminals(add: Add) {
   ] as const) {
     add(x, x < 0 ? 1.9 : 2, z, 120, 2, 112, 0x736e67, a);
     if (x > 0) continue;
+    // Holding lanes beside the passenger concourse. The vehicle
+    // instances in hull.ts use this same terminal frame.
+    const c = Math.cos(a),
+      s = Math.sin(a);
+    const onApron = (
+      u: number,
+      v: number,
+      y: number,
+      l: number,
+      w: number,
+      h: number,
+      color: number,
+    ) => {
+      add(x + c * u - s * v, y, z + s * u + c * v, l, h, w, color, a);
+    };
+    for (let i = 0; i <= 4; i++)
+      onApron(-26, -18.16 - i * 3.68, 2.933, 51, 0.14, 0.04, 0xe8dfbf);
+    for (let j = 0; j < 6; j++)
+      onApron(-2, -19.5 - j * 2.3, 2.937, 3.7, 1.16, 0.05, 0xe4e1d4);
+    for (let i = -3; i <= 3; i++) {
+      onApron(-16 + i * 4.1, -16.7, 3.63, 0.24, 0.24, 1.5, 0xedb64b);
+      onApron(-16 + i * 4.1, -16.7, 4.11, 0.28, 0.28, 0.18, 0xf1eee3);
+    }
+    for (let i = -4; i <= 4; i++) {
+      onApron(10 * i, 0, 15.31, 4.62, 3.08, 0.68, 0x8c9896);
+      onApron(10 * i, 0, 15.71, 4.85, 3.3, 0.18, 0xbac0bc);
+    }
     // Leave an open drive-through under the passenger level.
     add(x, 11, z, 85, 4, 32, 0xc1bdb1, a, 2);
     add(x, 8.7, z, 87, 0.62, 34, 0x9a9d98, a);

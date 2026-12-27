@@ -12,6 +12,11 @@ bool inTown(vec2 p){
  return (p.x>20482.&&p.x<22525.&&p.y> -6795.&&p.y< -2706.)||
         (p.x> -1376.&&p.x<665.&&abs(p.y)<2043.);
 }
+float holdingLaneDistance(vec2 p){
+ vec2 local=mat2(cos(.8),-sin(.8),sin(.8),cos(.8))*(p+vec2(49.,26.));
+ vec2 outside=abs(local+vec2(26.,25.5))-vec2(26.,10.);
+ return max(outside.x,outside.y);
+}
 bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
 `;
 export const relief =
@@ -120,11 +125,12 @@ void main(){
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
  vec2 path=mat2(.72,.694,-.694,.72)*p;
+ if(holdingLaneDistance(p)<1.)parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
  if(inTown(p)&&textureLod(streets,roadUV(p),0.).r>.14)parcel=1.;
  bool distant=stepSize>30.*qualityStep;
  bool shrubs=city<.55&&(d<16.+seed*11.||parcel>.28);
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.77)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.61||density<.13||
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||density<.13||
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
@@ -135,7 +141,7 @@ void main(){
  h*=1.-parcel;
  h*=.59+.51*n(p*.023)+.31*n(p*.0015);
  if(!urban&&broad)h*=.57;
- if(urban)h=max(h*.51,8.)*(1.-smoothstep(3650.,4400.,dist));
+ if(urban)h=max(h*(.39+.25*seed),6.4)*(1.-smoothstep(3650.,4400.,dist));
  // Mix younger shoreline growth with isolated emergent crowns.
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
@@ -184,6 +190,9 @@ void main(){
  vec3 pine=mix(vec3(.039,.087,.082),vec3(.164,.201,.124),.52*seed+.48*grove);
  if(broad)pine=mix(vec3(.105,.156,.082),vec3(.28,.31,.15),grove);
  float shadow=(.57+.72*n(world.xz*.003+time*.01))*exposure;
+ float depth=n(vec2(seed*45.+x*3.,y*6.));
+ float crownShade=clamp(.5+.58*y+.29*depth-.12*abs(x),.42,1.21);
+ shadow*=crownShade;
  float variety=n(vec2(seed*155.,31.));
  pine*=mix(vec3(.79,.99,1.11),vec3(1.36,1.15,.82),variety);
  float slash=n(world.xz*.17+world.y*.16);

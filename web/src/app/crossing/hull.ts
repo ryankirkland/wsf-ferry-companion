@@ -14,7 +14,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
 uniform float heave;
-uniform bool parked;
+uniform int parked;
 out vec3 world,localPoint,pigment,direction;
 flat out int material;
 void main(){
@@ -32,7 +32,14 @@ void main(){
  direction=normal;
  direction.xz=basis*normal.xz;
  pigment=paint;
- if(parked){
+ if(parked==2){
+  mat2 quay=mat2(cos(.8),sin(.8),-sin(.8),cos(.8));
+  float lane=float(gl_InstanceID);
+  world.xz=vec2(-49.,-26.)+quay*vec2(-4.+p.z-lane*.83,-20.-lane*3.68+p.x);
+  world.y=p.y-.02;
+  direction.xz=quay*normal.zx;
+  localPoint.z=-36.;
+ }else if(parked==1){
   const float rows[6]=float[6](-4574.2,-4532.6,-4480.6,-4470.2,-4433.8,-4423.4);
   float lane=rows[gl_InstanceID];
   world=vec3(21497.-p.z+mod(lane,4.),p.y+.56,lane+p.x);
@@ -295,6 +302,16 @@ if(z>48.62&&z<49.2&&y>2.94){
    c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
    c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit;
  }
+ // Rolled enamel handrails retain a broad highlight, interrupted by
+ // fine chips and handling wear along the upper surface.
+ if(y>9.16&&y<10.38&&material==0&&(x>10.5||z>33.56)){
+   float fleck=n(vec2((p.x+p.z)*29.,y*53.));
+   float chalk=smoothstep(.74,.97,fleck)*smoothstep(.1,.81,normal.y);
+   c=mix(c,vec3(.49,.527,.465),chalk*.52);
+   c*=.86+.24*n(vec2((p.x+p.z)*3.1,y*9.));
+   c+=vec3(.153,.142,.109)*pow(halfAngle,15.)*lit;
+   halfAngle*=.938;
+ }
  float spec=pow(halfAngle,44.);
  c+=vec3(.32,.27,.2)*spec*lit;
  // Preserve plating contrast on sunlit white paint above the display knee.
@@ -375,20 +392,20 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
     gl.deleteVertexArray(vao);
     gl.deleteBuffer(buffer);
   });
-  return (apply: Apply, heave: number, shadow = false, nearSeattle = false) => {
+  return (apply: Apply, heave: number, shadow = false, east = 10000) => {
     const u = apply(shadow ? depth : use);
     gl.uniform1f(u.heave ?? null, heave);
     gl.uniform1i(u.lettering ?? null, 4);
     gl.bindVertexArray(vao);
     gl.uniform1i(u.parked ?? null, 0);
     gl.drawArrays(gl.TRIANGLES, 0, vessel.length / 10);
-    if (nearSeattle) {
-      gl.uniform1i(u.parked ?? null, 1);
+    if (east > 20000 || east < 1000) {
+      gl.uniform1i(u.parked ?? null, east > 20000 ? 1 : 2);
       gl.drawArraysInstanced(
         gl.TRIANGLES,
         vessel.length / 10,
         cars.length / 10,
-        6,
+        east > 20000 ? 6 : 4,
       );
     }
     gl.bindVertexArray(null);
