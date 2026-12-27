@@ -387,7 +387,8 @@ export function city(
   departure(district);
   seattle(district);
   landmarks(add);
-  terminals(add);
+  // Shared offshore datum keeps both transfer spans and exits level.
+  terminals(anchored(340, 270));
   promenade(add);
   const draw = upload(gl, device, data);
   skyline(gl, device, () => {

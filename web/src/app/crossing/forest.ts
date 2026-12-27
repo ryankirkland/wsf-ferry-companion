@@ -32,7 +32,15 @@ void main(){
  vec2 grid=vec2(i%span,i/span+gl_VertexID%2);
  vec2 p=origin+grid*stepSize;
  float d=shore(p);
- world=vec3(p.x,elevation(p,d)+max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d),p.y);
+ float height=elevation(p,d)+max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ // Meet the fixed decks at their landward seams. Fade out the
+ // procedural relief across the surrounding blocks.
+ float road=max(abs(p.x-21601.)-19.,abs(p.y+4498.)-90.);
+ height=mix(3.51,height,smoothstep(0.,32.,road));
+ vec2 apron=abs(mat2(.696707,-.717356,.717356,.696707)*(p-vec2(-49.,-26.)));
+ float edge=max(apron.x-60.,apron.y-56.);
+ height=mix(min(height,2.86),height,smoothstep(0.,16.,edge));
+ world=vec3(p.x,height,p.y);
  detail=vec3(d,stepSize/qualityStep,0.);
  gl_Position=project(world);
 }`;
@@ -46,7 +54,7 @@ centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
- if(pier57(p)||world.y<0.||(p.x>21430.&&p.x<21565.&&p.y> -4585.&&p.y< -4400.))discard;
+ if(pier57(p)||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);

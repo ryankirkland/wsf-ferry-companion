@@ -140,7 +140,7 @@ export function terminals(add: Add) {
     [21531, -4466, 0],
     [-49, -26, 0.8],
   ] as const) {
-    add(x, 2, z, 120, 2, 112, 0x736e67, a);
+    add(x, x < 0 ? 1.9 : 2, z, 120, 2, 112, 0x736e67, a);
     if (x > 0) continue;
     // Leave an open drive-through under the passenger level.
     add(x, 11, z, 85, 4, 32, 0xc1bdb1, a, 2);
