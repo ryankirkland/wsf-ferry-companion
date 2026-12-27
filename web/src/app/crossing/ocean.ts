@@ -49,6 +49,14 @@ bool underPark(vec2 p){
  float wall=21334.+(p.y+4985.)*(p.y< -4985.?37./47.:38./60.);
  return p.x<wall;
 }
+// Delineate Pier 54 and the fireboat basin at Pier 53.
+bool underWharf(vec2 p){
+ if(p.x<=21362.||p.x>=21594.||p.y<= -4713.5||p.y>= -4586.)return false;
+ // Cut beneath the station slabs as well. Even a level road can
+ // intersect a large terrain triangle at the outer edge of a block.
+ float edge=p.y< -4691.5?21536.:p.y< -4656.5?21570.:p.y< -4636.?21584.:21594.;
+ return p.x<edge;
+}
 // Remove the rectangular land fill beneath the gabled shed. The
 // shoreward end terminates on the timber retaining wall.
 bool underPier56(vec2 p){
@@ -487,6 +495,34 @@ void main(){
     vec3 aerated=mix(vec3(.146,.302,.303),vec3(.79,.845,.83),film);
     aerated*=dockLight*(.58+.25*speck+.22*direct);
     c=mix(c,aerated,min(.92,plume*(.39+1.22*clouds+.31*edgeAir)));
+  }
+  // At Colman the braking jet meets the ramp and divides. Measure
+  // travel around the bow, then along the straight sides. The spent
+  // current broadens and slows as it runs back between the dolphins.
+  if(boat.x>21376.&&station>1.&&station<62.&&beam<23.){
+    float across=dot(ab,vec2(-boat.w,boat.z));
+    float turn=max(0.,station-43.);
+    float tail=max(0.,43.-station);
+    float path=11.6*atan(beam,turn+.001)+tail;
+    float radial=length(vec2(turn,beam))-11.6;
+    float side=sign(across);
+    float travel=path+.008*path*path;
+    // A slower return stream carries the outer bubbles past the
+    // fender. Give the two streams independent packet phases.
+    float drift=.115*tail+1.42*sin(.42*path-1.02*time+side*1.8);
+    vec2 uvJet=vec2(radial-drift+37.*side,(travel-2.55*time)*.66);
+    vec2 rolls=vec2(n(uvJet*.29),n(uvJet*.218+11.))-.5;
+    uvJet+=rolls*2.7+vec2(.32,.85)*n(uvJet*.74);
+    float boil=.56*n(uvJet*.61)+.3*n(uvJet*1.68)+.14*n(uvJet*4.3);
+    float spread=(radial-drift+rolls.x*3.8)/(2.1+.09*path);
+    float backflow=exp(-spread*spread)*smoothstep(2.,13.,path)*(1.-smoothstep(22.,59.,path));
+    backflow*=1.-smoothstep(20.,23.,beam);
+    backflow*=smoothstep(21376.,21401.,boat.x)*(.6+.4*smoothstep(.0,.42,speed));
+    float rim=1.-smoothstep(.006,.051,abs(boil-.55));
+    float spray=n(uvJet*12.);
+    float air=clamp(.13+smoothstep(.49,.78,boil+.24*(spray-.5))+.41*rim*spray,0.,1.);
+    vec3 churn=mix(vec3(.14,.355,.35),vec3(.86,.91,.87),air);
+    c=mix(c,churn*dockLight*(.65+.24*direct+.18*spray),backflow*(.31+.65*boil));
   }
   c=fog(c,d*.62);
  }

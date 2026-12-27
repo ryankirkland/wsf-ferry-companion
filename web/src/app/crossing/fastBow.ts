@@ -23,7 +23,7 @@ export function fastBow({ skin, rod, plate }: Yard) {
         const a = (i * Math.PI) / 8,
           t = (1 + Math.cos(a)) * 0.5;
         return [
-          -w * Math.sin(a) * (0.105 + 1.08 * t),
+          -w * Math.sin(a) * (0.26 + 2.94 * t * (1 - t)),
           bottom + (2.29 - bottom) * t,
           z,
         ];
@@ -42,7 +42,7 @@ export function fastBow({ skin, rod, plate }: Yard) {
         4.01 + 6.35 * u,
       ];
     };
-    for (let i = 0; i < 14; i++) rod(arch(i), arch(i + 1), 0.105, white, 8);
+    for (let i = 0; i < 14; i++) rod(arch(i), arch(i + 1), 0.139, white, 10);
     const x = side * 3.19;
     for (const dz of [-0.51, 0.51]) {
       plate(x, 2.46, 7.5 + dz, 0.73, 0.42, 0.11, band);

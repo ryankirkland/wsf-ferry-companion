@@ -1,3 +1,4 @@
+import { fireStation } from "./fireStation";
 import { dockFrontage } from "./dockFrontage";
 import { lumenField } from "./lumen";
 import { passengerPier } from "./pier50";
@@ -396,6 +397,7 @@ export function alaskanWay({ anchored }: District) {
   passengerPier(add);
   dockFrontage(anchored);
   waterfrontTraffic(anchored);
+  fireStation(add);
   for (let i = 0; i < 22; i += 2) {
     const z = -4610 + i * 10.3;
     if (Math.min(Math.abs(z + 4470), Math.abs(z + 4540)) < 10) continue;

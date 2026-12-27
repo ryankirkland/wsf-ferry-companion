@@ -34,6 +34,34 @@ export function waterfrontTraffic(anchored: District["anchored"]) {
     add(east, y, south, w, h, d, color, angle);
   }
   part(0, 0, 3.11, 17.5, 348, 0.98, 0x4b5052);
+  // Rotate the short transition between the two street tangents.
+  add(21603.84, 3.1, -4627.1, 22.2, 0.91, 24, 0x87847e, -0.233);
+  add(21603.84, 3.564, -4627.1, 17.35, 0.063, 24, 0x494d4f, -0.233);
+  for (const side of [-1, 1]) {
+    add(
+      21603.84 + side * 8.98,
+      3.65,
+      -4627.1 - side * 2.13,
+      1.1,
+      0.16,
+      18.7 + side * 0.82,
+      0xb8b5ab,
+      -0.233,
+    );
+    add(
+      21603.84 + side * 0.205,
+      3.614,
+      -4627.1,
+      0.15,
+      0.028,
+      19.3,
+      0xe8bf65,
+      -0.233,
+    );
+  }
+  // Continue the landside paving below the bend and the crosswalk.
+  part(-17.8, 139, 3.21, 15, 70, 0.62, 0xaba89d);
+  add(21590, 3.2, -4634, 14, 0.61, 11, 0xaba89d);
   const crossings = [-131, -42, 43, 139];
   for (const at of crossings) {
     for (let k = -7; k <= 7; k++)

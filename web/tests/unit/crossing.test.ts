@@ -1,10 +1,16 @@
+import { fireStation } from "@/app/crossing/fireStation";
 import { centerDolphin } from "@/app/crossing/dolphin";
 import { uphillBlocks, uphillPoint, junctions } from "@/app/crossing/uphill";
 import { galleryLevels, galleryReturns } from "@/app/crossing/gallery";
 import { dockFrontage } from "@/app/crossing/dockFrontage";
 import { apronPose, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
-import { apronQueue, galleryVehicle, queue } from "@/app/crossing/vehicle";
+import {
+  holdingLanes,
+  apronQueue,
+  galleryVehicle,
+  queue,
+} from "@/app/crossing/vehicle";
 import { strand } from "@/app/crossing/stones";
 import { serviceRoof } from "@/app/crossing/roofscape";
 import { fountainPark } from "@/app/crossing/fountainPark";
@@ -888,6 +894,7 @@ test("Bremerton fast ferry has raked twin bows, suspended center bow and two ope
   expect(v.every(Number.isFinite)).toBe(true);
   const c = Math.cos(-2.159),
     s = Math.sin(-2.159);
+  const sidelights = new Set<number>();
   let top = -Infinity,
     water = -Infinity,
     stern = Infinity,
@@ -898,6 +905,16 @@ test("Bremerton fast ferry has raked twin bows, suspended center bow and two ope
       y = v[i + 1]!;
     const across = -s * x + c * z + 28,
       along = -(c * x + s * z + 24);
+    const paint =
+      Math.round(v[i + 6]! * 255) * 65536 +
+      Math.round(v[i + 7]! * 255) * 256 +
+      Math.round(v[i + 8]! * 255);
+    if (paint === 0x158064 || paint === 0xaa2316) {
+      expect(across * (paint === 0x158064 ? -1 : 1)).toBeGreaterThan(2.4);
+      expect(y).toBeGreaterThan(6);
+      expect(y).toBeLessThan(6.4);
+      sidelights.add(paint);
+    }
     stern = Math.min(stern, along);
     top = Math.max(top, along);
     if (y < 0.1) water = Math.max(water, along);
@@ -909,6 +926,7 @@ test("Bremerton fast ferry has raked twin bows, suspended center bow and two ope
     if (y > 2.32 && y < 4.27 && across > 3.88 && Math.abs(along + 8.65) < 1.1)
       throw Error("Blocked gate");
   }
+  expect(sidelights.size).toBe(2);
   expect(center).toBeCloseTo(0.48);
   expect(top - stern).toBeCloseTo(21.95, 1);
   expect(top - water).toBeGreaterThan(1.25);
@@ -1216,6 +1234,24 @@ test("recentring the shoreline cache preserves stones in the visible overlap", (
   expect(visible(x + 150)).toEqual(before);
 });
 
+test("Colman queues fit between the stripes and outside all three loading corridors", () => {
+  const { vertices } = queue();
+  let reach = 0,
+    width = 0;
+  for (let i = 0; i < vertices.length; i += 10) {
+    reach = Math.max(reach, -vertices[i + 2]!);
+    width = Math.max(width, Math.abs(vertices[i]!));
+  }
+  expect(width).toBeLessThan(2.5);
+  for (const [x, z] of holdingLanes) {
+    const stripe = (z + 4582) / 5.2;
+    expect(stripe % 1).toBeCloseTo(0.5);
+    expect(x + reach).toBeLessThan(21570);
+    for (const slip of [-4547, -4506, -4450])
+      expect(Math.abs(z - slip) - width).toBeGreaterThan(9);
+  }
+});
+
 test("Pier 48 reuses complete queue vehicles within painted parking bays", () => {
   const angle = geography.blocks.find(
     ([x, z]) => x === 21606 && z === -4239,
@@ -1461,4 +1497,36 @@ test("gallery vehicles clear the overhead beams, guard rails and next car", () =
       }
     }
   }
+});
+
+test("the Pier 53 gangway meets both decks through the rail opening", () => {
+  const { data, add } = boxes();
+  fireStation(add);
+  let slope = false;
+  for (let i = 0; i < data.length; i += 14) {
+    const [x, y, z, w, h, d] = data.slice(i, i + 6) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (Math.abs(z + 4633) < d / 2 + 1.4 && Math.abs(x - 21534) < w / 2 + 0.5) {
+      if (data[i + 10] === -3) {
+        slope = true;
+        const angle = data[i + 9]!;
+        for (const sign of [-1, 1]) {
+          const dx = (sign * w) / 2;
+          expect(
+            x + dx * Math.cos(angle) - (h / 2) * Math.sin(angle),
+          ).toBeCloseTo(21521.5 + 12.5 * sign);
+          expect(
+            y + dx * Math.sin(angle) + (h / 2) * Math.cos(angle),
+          ).toBeCloseTo(3.18 + 0.38 * sign);
+        }
+      } else expect(y + h / 2).toBeLessThanOrEqual(3.561);
+    }
+  }
+  expect(slope).toBe(true);
 });

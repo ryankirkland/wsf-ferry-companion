@@ -255,6 +255,16 @@ void main(){
      c*=mix(vec3(.46,.62,.55),vec3(1.),stain);
    }
  }
+ // Soft contact falloff where the low firehouse meets the promenade.
+ // The tower stands at the landward corner, down-sun of the roof.
+ if(abs(world.z+4622.)<36.&&abs(world.x-21553.)<39.&&world.y<4.1){
+   vec2 q=abs(world.xz-vec2(21553.,-4622.))-vec2(13.5,12.5);
+   float edge=length(max(q,0.));
+   bounce*=.52+.48*smoothstep(.0,2.27,edge+max(0.,world.y-3.56));
+   vec2 slab=abs(fract((world.xz-vec2(21534.,-4622.))/3.)-.5);
+   float joint=smoothstep(.448,.498,max(slab.x,slab.y))*(1.-smoothstep(135.,415.,length(world-eye)));
+   c*=.93+.09*n(world.xz*1.73)-.18*joint;
+ }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
@@ -799,6 +809,7 @@ export function city(
     }
     if (pier && pier56Walk(district, x, z, w, d, angle)) continue;
     if (pier) {
+      const add = x===21492 && z===-4633 ? anchored(20700,-4500) : district.add;
       if (w * d > 410) add(x, 3.08, z, w, 0.55, d, 0x575d5b, angle);
       add(x, 2, z, w, 1.6, d, 0x918b7f, angle);
       for (const i of [-1, 1])
