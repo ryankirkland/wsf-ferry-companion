@@ -13,6 +13,7 @@ import osmium
 from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 from shapely import LineString, Point, box, line_merge, polygonize, union_all
+from shapely.affinity import rotate
 
 # East and south in local metres around 47.56 N. WSF relation 5516442.
 bounds = box(-4000, -14000, 28000, 10000)
@@ -85,6 +86,9 @@ distance = distance_transform_edt(land) - distance_transform_edt(1 - land)
 (out / "sound.gz").write_bytes(
     gzip.compress(np.clip(distance + 64, 0, 255).astype("uint8").tobytes(), mtime=0)
 )
+# Oriented envelopes can extend past real pier edges. Preserve 5 m
+# clearance beyond the 12 m half-beam through bends and both berths.
+lane = track.buffer(17)
 filtered = []
 for x, z, w, d, h, pier, angle in blocks:
     dist = track.distance(Point(x, z))
@@ -96,6 +100,10 @@ for x, z, w, d, h, pier, angle in blocks:
     )
     if dist > 2600 or not (pier or h > 24 or w * d > 650 or house):
         continue
+    if pier:
+        envelope = box(x - w / 2, z - d / 2, x + w / 2, z + d / 2)
+        if lane.intersects(rotate(envelope, angle, use_radians=True)):
+            continue
     filtered.append([x, z, w, d, h, pier, angle])
 (out / "course.json").write_text(
     json.dumps(dict(points=list(track.coords), blocks=filtered), separators=(",", ":"))

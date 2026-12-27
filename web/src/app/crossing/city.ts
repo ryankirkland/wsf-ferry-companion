@@ -23,7 +23,8 @@ void main(){
  p.xz*=1.-shape.z*max(0.,corner.y);
  detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- p.xz=mat2(c,s,-s,c)*p.xz;
+ if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
+ else p.xz=mat2(c,s,-s,c)*p.xz;
  float y=max(0.,elevation(center.xz,shore(center.xz)));
  world=p+center+vec3(0.,y,0.);
  pigment=paint*(face>=2&&face<4?.94:face<2?.79:.62);
@@ -102,9 +103,9 @@ export function city(
   // Columbia Center's stepped dark volumes and the Space Needle's flared saucer.
   for (let j = 0; j < 3; j++)
     add(
-      22290 + j * 14,
+      22138 + j * 14,
       137 - j * 9,
-      -4645 + j * 12,
+      -4749 + j * 12,
       39,
       279 - j * 18,
       38,
@@ -133,6 +134,32 @@ export function city(
         taper,
       );
   }
+  // Smith Tower lantern and the Great Wheel on Pier 57. Negative facade
+  // values rotate a strut in the vertical plane instead of in plan.
+  add(22068, 84, -4450, 19, 45, 19, 0xe1d7c4, 0.97, 1);
+  add(22068, 122, -4450, 21, 32, 21, 0xe1d7c4, 0.97, 0, 0.95);
+  const steel = 0xe3e4e0;
+  for (let j = 0; j < 42; j++) {
+    const angle = (j * Math.PI) / 21;
+    const dy = Math.sin(angle),
+      dz = Math.cos(angle);
+    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 2.2, 2.2, 2.2, steel);
+    add(21258, 30 + 25 * dy, -4910 + 25 * dz, 0.72, 4.1, 0.7, steel, angle, -1);
+    if (j % 2 === 0)
+      add(
+        21258,
+        30 + 12.5 * dy,
+        -4910 + 12.5 * dz,
+        0.36,
+        0.36,
+        25,
+        steel,
+        angle,
+        -1,
+      );
+  }
+  for (const side of [-1, 1])
+    add(21258, 15, -4910 + side * 6, 2, 32, 1.8, steel, side * 0.38, -1);
   // Terminal sheds, aprons, transfer spans and timber dolphins.
   for (const [x, z, a] of [
     [21531, -4466, 0],
@@ -145,6 +172,17 @@ export function city(
   for (const z of [-4480, -4433, -4518, -4561]) {
     for (let j = 0; j < 5; j++) add(21441 + j * 8, 4, z, 2, 10, 2, 0x555046);
     add(21457, 8, z, 36, 0.8, 2.3, 0xe4b458);
+  }
+  for (const z of [-4450, -4506, -4547]) {
+    add(21487, 3, z, 60, 1.1, 15, 0x63696a);
+    for (const sign of [-1, 1]) {
+      add(21472, 8.5, z + sign * 8.3, 2.4, 15, 1.9, 0x809d9b);
+      add(21476, 4.1, z + sign * 7.7, 40, 0.46, 0.36, 0xf3ba56);
+      for (let j = 0; j < 6; j++)
+        add(21473, 3.6 + j * 2, z + sign * 8.3, 0.7, 0.17, 2.4, 0xc6cccd);
+    }
+    add(21472, 15, z, 2, 1.9, 19, 0x85a9a9);
+    add(21472, 16.4, z, 3, 0.35, 22, 0x425f64);
   }
   const draw = upload(gl, device, data);
   return (apply: Apply) => {

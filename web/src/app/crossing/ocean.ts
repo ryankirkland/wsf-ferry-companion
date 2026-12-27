@@ -9,7 +9,12 @@ const vec3 sun=vec3(.79,.325,-.519);
 const vec3 mist=vec3(.744,.805,.835);
 float n(vec2 p){return textureLod(noiseMap,p/256.,0.).r;}
 float shore(vec2 p){return (textureLod(coast,(p+vec2(4000,14000))/vec2(32000,24000),0.).r*255.-64.)*5.;}
-vec3 fog(vec3 c,float d){return mix(mist,c,exp(-d*.000185));}
+// Shorter blue wavelengths attenuate faster along the sight line.
+// Blend distant surfaces toward the same horizon value as the foothills.
+vec3 fog(vec3 c,float d){
+ vec3 transmittance=exp(-d*vec3(.000127,.000146,.000165));
+ return mix(vec3(.607,.689,.749),c,transmittance);
+}
 vec4 project(vec3 p){
  vec3 a=p-eye;
  float d=dot(a,forward);
@@ -52,7 +57,7 @@ vec3 sky(vec3 r){
  for(int i=0;i<3;i++){
  float j=float(i);
  float ridge=(cloud(r.xz*14.+j*30.)-.22)*(.13-j*.034);
- c=mix(c,mix(mist,vec3(.39,.51,.61),.18+j*.135),1.-smoothstep(ridge-.001,ridge+.001,h));
+ c=mix(c,mix(mist,vec3(.39,.51,.61),.12+j*.10),1.-smoothstep(ridge-.001,ridge+.001,h));
  }
  return c;
 }

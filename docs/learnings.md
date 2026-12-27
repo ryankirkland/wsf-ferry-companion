@@ -333,3 +333,7 @@ pass a unit test while the DynamoDB item keeps growing.
 Aborting a browser fetch still runs its cleanup. Only the current
 request should rearm a polling timer. Test a wake event in the middle
 of a request and a true network timeout separately.
+
+### Scenic crossing - check clearance across the full hull
+
+A route can be wholly inside the water polygon while simplified pier rectangles still cut through a vessel. Check the swept half-beam with turn clearance against the final oriented footprints. Keep camera-transition opacity independent of frame caching so pausing on a fade always reveals the frame.

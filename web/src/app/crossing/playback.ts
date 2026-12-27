@@ -69,6 +69,9 @@ export function playback(
           seconds = (seconds + dt * control.speed) % duration;
           time += dt;
         }
+        // A pause during a cut must reveal the last frame even if it is cached.
+        if (!control.speed && canvas.style.opacity !== "1")
+          canvas.style.opacity = "1";
         if (
           control.speed === 0 &&
           previous === seconds &&

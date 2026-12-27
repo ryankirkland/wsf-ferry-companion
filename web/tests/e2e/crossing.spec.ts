@@ -41,6 +41,7 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   await expect(
     page.getByRole("button", { name: "Play", exact: true }),
   ).toBeVisible();
+  await expect(page.locator("canvas")).toHaveCSS("opacity", "1");
   expect(fleet).toEqual([]);
   expect(errors).toEqual([]);
 });
