@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
+import { shipyard } from "@/app/crossing/shipyard";
+import { rescueLaunch } from "@/app/crossing/fittings";
 import { camera, shot, views } from "@/app/crossing/camera";
 import { course, duration, type Point } from "@/app/crossing/course";
 import geography from "../../public/crossing/course.json";
@@ -112,5 +114,17 @@ test("the stern lens faces the departing track and zoom keeps its eye fixed", ()
     });
     expect(tele).toMatchObject({ x: wide.x, z: wide.z, height: wide.height });
     expect(tele.fov).toBeCloseTo(wide.fov / 6);
+  }
+});
+
+test("each rescue launch stays with its davits", () => {
+  for (const side of [-1, 1]) {
+    const yard = shipyard();
+    rescueLaunch(yard, side);
+    let extent = 0;
+    for (let i = 2; i < yard.vertices.length; i += 10)
+      extent = Math.max(extent, Math.abs(yard.vertices[i]! - side * 29.7));
+    expect(extent).toBeGreaterThan(2);
+    expect(extent).toBeLessThan(3);
   }
 });

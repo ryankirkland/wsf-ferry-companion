@@ -47,7 +47,9 @@ flat in int material;
 bool opening(){
  if(material==${surface.mesh}){
     vec2 wire=abs(fract(localPoint.xy*12.)-.5);
-    return min(wire.x,wire.y)>.047;
+    // Thin each wire family as its spacing drops below four pixels.
+    vec2 width=.047*(1.-smoothstep(vec2(.17),vec2(.38),fwidth(localPoint.xy)*12.));
+    return all(greaterThanEqual(wire,width));
  }
  float station=abs(localPoint.z);
  float y=localPoint.y;
