@@ -245,8 +245,8 @@ export function fittings(yard: Yard) {
 // Inflate the collar around a recessed footwell. Short lifting strops
 // meet at the blocks so the launch hangs clear of the promenade.
 export function rescueLaunch({ loft, rod, plate }: Yard, side: number) {
-  const x = side * 9.73,
-    z = side * 29.7,
+  const x = side * 9.86,
+    z = side * 30.53,
     orange = 0xd94a16;
   loft(
     [

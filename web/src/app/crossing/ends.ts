@@ -79,13 +79,13 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   }
   // Return the deckhead over each recessed launch. The curved knee
   // supports the outboard lip beyond the end of the cabin.
-  const x = end * 10.39;
+  const x = end * 10.8;
   // The roof runs from the wheelhouse wall down toward the rail.
   // Its four lights face forward across the angled observation bay.
   const roof = (u: number, t: number, offset = 0): [number, number, number] => [
     end * u,
     13.46 - 0.067 * (u - 4) - 0.69 * t - 0.35 * t * t + offset,
-    end * (28.53 + 3.2 * t),
+    end * (27.58 + 4.56 * t),
   ];
   for (let i = 0; i < 12; i++) {
     const a = i / 12,
@@ -93,19 +93,19 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
     const rim = (u: number, t: number): [number, number, number] => [
       end * u,
       11.82,
-      end * (28.53 + 3.2 * t),
+      end * (27.58 + 4.56 * t),
     ];
-    quad(roof(4, a), roof(4, b), roof(10.53, b), roof(10.53, a), white);
-    quad(rim(10.53, a), roof(10.53, a), roof(10.53, b), rim(10.53, b), white);
+    quad(roof(4, a), roof(4, b), roof(10.94, b), roof(10.94, a), white);
+    quad(rim(10.94, a), roof(10.94, a), roof(10.94, b), rim(10.94, b), white);
     quad(rim(4, b), roof(4, b), roof(4, a), rim(4, a), white);
-    quad(rim(4, a), rim(10.53, a), rim(10.53, b), rim(4, b), 0xb6b9b3);
+    quad(rim(4, a), rim(10.94, a), rim(10.94, b), rim(4, b), 0xb6b9b3);
   }
   for (const t of [0, 1]) {
-    const a = t ? 4 : 10.53,
-      b = t ? 10.53 : 4;
+    const a = t ? 4 : 10.94,
+      b = t ? 10.94 : 4;
     quad(
-      [end * a, 11.82, end * (28.53 + 3.2 * t)],
-      [end * b, 11.82, end * (28.53 + 3.2 * t)],
+      [end * a, 11.82, end * (27.58 + 4.56 * t)],
+      [end * b, 11.82, end * (27.58 + 4.56 * t)],
       roof(b, t),
       roof(a, t),
       white,
@@ -126,12 +126,17 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
     ] as const)
       rod(p, q, 0.043, 0xb7bbb3, 8);
   }
+  // Wrap the aft edge into the salon and carry the lower coaming
+  // under the launch. The opening stays clear of the moving davits.
+  plate(end * 10.48, 10.56, end * 27.54, 0.92, 2.58, 0.17, white);
+  plate(end * 10.48, 9.41, end * 30.27, 0.88, 0.36, 5.53, white);
+  plate(end * 10.48, 9.608, end * 30.27, 0.91, 0.045, 5.55, green);
   const knee = (k: number): [number, number, number] => {
     const angle = (k * Math.PI) / 18;
     return [
       x,
       10.89 + 0.99 * Math.cos(angle),
-      end * (31.54 + 0.99 * Math.sin(angle)),
+      end * (31.98 + 0.99 * Math.sin(angle)),
     ];
   };
   for (let j = 0; j < 9; j++) {
@@ -146,7 +151,7 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
     quad(a, lip(a), lip(b), b, white);
     rod(lip(a), lip(b), 0.074, white, 8);
   }
-  plate(x, 10.07, end * 32.59, 0.24, 1.79, 0.31, white);
+  plate(x, 10.07, end * 33.03, 0.24, 1.79, 0.31, white);
   for (const side of [-1, 1]) {
     const point = (t: number, y: number): [number, number, number] => [
       side * (4.34 + 5.58 * t),

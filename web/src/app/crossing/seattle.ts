@@ -1,3 +1,4 @@
+import { federalOffice } from "./federal";
 import { waterfrontTraffic } from "./alaskan";
 import { pier54 } from "./pier54";
 import type { boxes } from "./boxes";
@@ -5,7 +6,9 @@ type District = ReturnType<typeof boxes>;
 
 // Several mapped roof heights describe only the podium. Keep the base
 // and build a distinct crown on the same terrain sample.
-export function seattle({ anchored }: District) {
+export function seattle(district: District) {
+  const { anchored } = district;
+  federalOffice(district);
   const glass = 0x547382,
     steel = 0x61757d;
   thirdAvenue(anchored(21731, -5023));
