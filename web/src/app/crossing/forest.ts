@@ -36,6 +36,10 @@ float elevation(vec2 p,float d){
  float rise=.11+.23*n(p*.002)+.085*n(p*.018);
  float city=smoothstep(20200.,21400.,p.x)+1.-smoothstep(200.,1200.,length(p));
  float hills=(1.-exp(-max(0.,d-10.)*.003))*rise*360.;
+ #ifdef EAGLE_HARBOR
+ // Low benches around Winslow, with a gradual climb inland.
+ hills*=mix(.38,1.,smoothstep(250.,840.,length(p-vec2(8510.,-6820.))));
+ #endif
  float height=min(d*.14,1.4)+hills*mix(1.,.39,city);
  // Suppress random lumps under the city. Downtown climbs east
  // from the waterfront, with a flatter apron south of Pioneer Square.
@@ -71,6 +75,13 @@ float elevation(vec2 p,float d){
  }
  return height;
 }
+#ifdef EAGLE_HARBOR
+float terminalGrade(vec2 p){
+ vec2 q=abs(mat2(.91,-.414,.414,.91)*(p-vec2(8550.,-6780.)));
+ vec2 road=abs(mat2(.758,-.652,.652,.758)*(p-vec2(8445.,-6837.)));
+ return smoothstep(0.,83.,min(max(q.x-112.,q.y-60.),max(road.x-59.,road.y-19.)));
+}
+#endif
 float bankLevel(vec2 p,float d){
  float detailHeight=max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
  if(p.x>800.&&p.x<12500.){
@@ -84,7 +95,11 @@ float bankLevel(vec2 p,float d){
    detailHeight=mix(detailHeight,.035*d-.14*min(10.,d),shelf);
    detailHeight*=1.-smoothstep(.16,.82,plot);
  }
- return elevation(p,d)+(inTown(p)?0.:detailHeight);
+ float h=elevation(p,d)+(inTown(p)?0.:detailHeight);
+ #ifdef EAGLE_HARBOR
+ h=mix(min(2.83,h),h,terminalGrade(p));
+ #endif
+ return h;
 }
 // Interpolate the actual land triangle under small plants. Sampling
 // relief at the stem alone can bury a crown between two high vertices.
@@ -322,6 +337,9 @@ void main(){
  }
  vec2 p=tile+stepSize*vec2(n(tile*.75),n(tile*.72+7.));
  float d=shore(p),seed=n(p*.77),dist=length(eye.xz-p);
+ #ifdef EAGLE_HARBOR
+ if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
+ #endif
  // Dense ground cover occurs in pockets along the upper beach.
  // Skip open water and inland cells before sampling the parcel map.
  if(stepSize<6.){

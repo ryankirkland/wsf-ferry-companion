@@ -534,7 +534,7 @@ void main(){
    grid.x=detail.x/(1.17+.28*mod(module,4.));
    grid.y=world.y/(3.32+.22*mod(module,3.));
  }
- bool cottage=world.x>800.&&world.x<12500.;
+ bool cottage=world.x>800.&&world.x<12500.&&kind==1.;
  if(cottage){
    // Index floors down from the eaves so embedded foundations
    // do not leave half windows cut off by the roof line.
@@ -828,7 +828,9 @@ export function city(
   blocks: [number, number, number, number, number, number, number][],
   sections: Sections = {},
   plantings: number[] = [],
+  harborScene?: typeof import("./eagleHarbor").eagleHarbor,
 ) {
+  const island = !!harborScene;
   const walls: number[] = [];
   const faces = device.program(sectionVertex, fragment);
   const roof = device.program(sectionVertex, depthOnly);
@@ -847,7 +849,8 @@ export function city(
       pier &&
       ((x === 21399 && z === -4528) || (x === 21434 && z === -4528))
     ) {
-      centerDolphin(anchored(20700, -4500), x, z, w, d, angle);
+      // Keep both faces of the divider clear of the larger Bainbridge hull.
+      centerDolphin(anchored(20700, -4500), x, island ? -4526 : z, w, island && x === 21399 ? 10 : d, angle);
       continue;
     }
     if (pier && x === 21332 && z === -4979) {
@@ -1017,6 +1020,14 @@ export function city(
       terraces(district, x, z, w, d, h, angle);
       continue;
     }
+    if (island && home && z < -4500 && w * d > 580) {
+      const pad = anchored(x, z);
+      const rise = h || 7 + rand() * 6;
+      pad(x, rise / 2 - 4, z, w, rise + 8, d, shade, angle, 10);
+      pad(x, rise + 0.23, z, w + 0.52, 0.46, d + 0.52, 0x555c5d, angle);
+      pad(x, rise + 0.88, z, 4, 1.04, 3, 0x9a9d96, angle);
+      continue;
+    }
     if (home) {
       shoreHome(anchored(x, z), x, z, w, d, height, shade, angle, !h);
       continue;
@@ -1156,12 +1167,13 @@ export function city(
       0x514239,
     );
   }
+  harborScene?.(district, plantings);
   edgewater(district, walls);
   alaskanWay(district);
   landmarks(add);
   serviceFloat(district.anchored(20700, -4500));
   // Shared offshore datum keeps both transfer spans and exits level.
-  terminals(anchored(340, 270));
+  terminals(anchored(340, 270), island);
   promenade(anchored(340, 270));
   const draw = uploadDistricts(gl, device, data);
   const drawSections = upload(gl, device, walls, "triangles");

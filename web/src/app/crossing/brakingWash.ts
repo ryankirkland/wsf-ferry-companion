@@ -19,6 +19,9 @@ void main(){
  // between hull and lip can carry a free jet. At departure in
  // Bremerton the working screw is at the opposite end.
  float room=boat.x>20000.?21457.-boat.x-48.*hullScale.y:48.;
+ #ifdef EAGLE_HARBOR
+ if(boat.x<9000.)room=dot(boat.xy-vec2(8698.49,-6726.92),vec2(.981,.195))-48.*hullScale.y;
+ #endif
  float stop=1.-smoothstep(room-1.8,room+1.,d);
  float power=smoothstep(.025,.67,speed)*(1.-smoothstep(1.8,4.2,speed));
  float spread=1.+.042*d;

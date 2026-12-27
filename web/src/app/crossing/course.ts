@@ -2,7 +2,18 @@ export type Point = [number, number];
 export const duration = 3600;
 export const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
-export function course(points: Point[]) {
+export type Motion = {
+  reverse: boolean;
+  speed: number;
+  east?: number;
+  south?: number;
+};
+const defaultDuration = duration;
+export function course(
+  points: Point[],
+  duration = defaultDuration,
+  westbound = false,
+) {
   const distances = [0];
   for (let i = 1; i < points.length; i++) {
     distances.push(
@@ -32,7 +43,7 @@ export function course(points: Point[]) {
   // A symmetric acceleration ramp leaves time for both terminal manoeuvres.
   const ramp = 240,
     cruise = length / (duration - ramp);
-  let motion: { reverse: boolean; speed: number } | undefined;
+  let motion: Motion | undefined;
   let extra = 0;
   function orient(next?: typeof motion, longitudinal = 1) {
     extra = 50 * (longitudinal - 1);
@@ -63,7 +74,9 @@ export function course(points: Point[]) {
         along = distances[i - 1]! + f * segment - 50;
       }
     }
-    return { error, distance: clamp(along / length) * length };
+    const distance = clamp(along / length) * length;
+    const [px, pz] = sample(distance);
+    return { error, distance, east: x - px, south: z - pz };
   }
   function at(seconds: number, age = 0) {
     const t = duration * clamp(seconds / duration);
@@ -73,8 +86,8 @@ export function course(points: Point[]) {
       0,
       (t > duration / 2 ? length - d : d) - age * (motion?.speed ?? 0),
     );
-    const sign = motion?.reverse ? -1 : 1;
-    const s = motion?.reverse ? length - travelled : travelled;
+    const sign = (motion?.reverse ?? westbound) ? -1 : 1;
+    const s = sign < 0 ? length - travelled : travelled;
     const [x, z] = sample(s),
       [a, b] = sample(s - 85),
       [c, e] = sample(s + 85);
@@ -84,8 +97,9 @@ export function course(points: Point[]) {
     // the correction to zero before joining the main channel.
     const offset = extra * (clamp(1 - s / 155) - clamp(1 - (length - s) / 155));
     return {
-      x: x + (offset * (c - a)) / l + (a + c - 2 * x) * w,
-      z: z + (offset * (e - b)) / l + (b + e - 2 * z) * w,
+      x: x + (motion?.east ?? 0) + (offset * (c - a)) / l + (a + c - 2 * x) * w,
+      z:
+        z + (motion?.south ?? 0) + (offset * (e - b)) / l + (b + e - 2 * z) * w,
       dx: (sign * (c - a)) / l,
       dz: (sign * (e - b)) / l,
       speed: motion?.speed ?? cruise * clamp(u / ramp),
@@ -94,6 +108,7 @@ export function course(points: Point[]) {
   }
   return {
     at,
+    westbound,
     length,
     orient,
     project,

@@ -267,7 +267,7 @@ export function promenade(add: Add) {
   }
 }
 
-export function terminals(add: Add) {
+export function terminals(add: Add, island = false) {
   // Terminal sheds, aprons, transfer spans and timber dolphins.
   for (const [x, z, a] of [
     [21531, -4466, 0],
@@ -398,7 +398,7 @@ export function terminals(add: Add) {
     add(21563, 8.38, z, 9, 0.88, 18, 0x536969);
     add(21558, 7.99, z, 0.51, 0.81, 18, 0xc7c4b8);
   }
-  for (const z of [-4480, -4433, -4518, -4561]) {
+  for (const z of [-4480, -4433, -4518, island ? -4564 : -4561]) {
     for (let j = 0; j < 5; j++) add(21441 + j * 8, 4, z, 2, 10, 2, 0x555046);
     for (let i = 0; i < 16; i++) {
       const x = 21441 + i * 2.09;

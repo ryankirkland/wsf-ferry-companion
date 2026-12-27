@@ -47,6 +47,10 @@
 .bar small {
   color: #bdd0d6;
 }
+.bar header a {
+  margin-left: auto;
+  font-size: 0.83em;
+}
 .bar small {
   display: block;
   margin-top: 0.8rem;

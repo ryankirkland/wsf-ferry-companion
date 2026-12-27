@@ -33,19 +33,19 @@ export function modelFor(id: number) {
 export const kitsapModel = modelFor(18)!;
 
 // Map entry points and the renderer share the route eligibility check.
-export function onScenicRoute(fix: VesselFix) {
+export function onScenicRoute(fix: VesselFix, west: 3 | 4 = 4) {
   const { dep, arr, state, routes } = fix;
   if (
     !fix.insvc ||
     (state !== "docked" && state !== "underway") ||
-    (dep !== 4 && dep !== 7)
+    (dep !== west && dep !== 7)
   )
     return false;
   return (
-    arr === (dep === 4 ? 7 : 4) ||
+    arr === (dep === west ? 7 : west) ||
     (state === "docked" &&
       arr === null &&
       Array.isArray(routes) &&
-      routes.includes("sea-br"))
+      routes.includes(west === 3 ? "sea-bi" : "sea-br"))
   );
 }

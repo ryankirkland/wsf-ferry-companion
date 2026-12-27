@@ -38,6 +38,7 @@ notice keeps its own choice. No tutorial step can change that choice.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
+The More drawer and sitemap also list both scenic pages at `/crossing/` and `/crossing/bainbridge/`.
 Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS

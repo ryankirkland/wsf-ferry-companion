@@ -1,7 +1,7 @@
 import { modelFor, onScenicRoute } from "@/lib/data/ferry-models";
 import { STALE_S } from "@/config";
 import { FEED_STALE_MS, type FleetUpdate } from "@/lib/data/fleet-poller";
-import { type course } from "./course";
+import { clamp, type course } from "./course";
 
 type Track = ReturnType<typeof course>;
 export type Sailing = {
@@ -12,12 +12,15 @@ export type Sailing = {
   distance: number;
   reported: number;
   docked: boolean;
+  east: number;
+  south: number;
 };
 
 export function sailings(
   track: Track,
   update: FleetUpdate,
   now: number,
+  west: 3 | 4 = 4,
 ): Sailing[] {
   const { snapshot, feedState } = update;
   if (!snapshot || feedState !== "live") return [];
@@ -30,7 +33,7 @@ export function sailings(
     if (modelFor(id)?.name !== name) continue;
     const reverse = dep === 7,
       docked = state === "docked";
-    if (!onScenicRoute(vessel)) continue;
+    if (!onScenicRoute(vessel, west)) continue;
     const reported = generated - age_s * 1000;
     if (
       !Number.isFinite(reported) ||
@@ -43,13 +46,23 @@ export function sailings(
       continue;
     // Local metre grid used by tools/crossing/extract.py. Project onto
     // the sailing line so GPS jitter cannot put the hull through a pier.
-    const { distance, error } = track.project(
-      (lon + 122.625) * 75250,
+    const x = (lon + 122.625) * 75250;
+    const { distance, error, east, south } = track.project(
+      x,
       (47.562 - lat) * 111180,
     );
     const along = reverse ? track.length - distance : distance;
     if (error > 800 || (docked && along > 450)) continue;
+    // Keep the reported cross-track position in open Sound. Blend into
+    // the modeled channel before rounding the spit or entering the slips.
+    const t =
+      west === 3 && !docked
+        ? clamp(Math.min((x - 10300) / 950, (21400 - x) / 1300))
+        : 0;
+    const weight = t * t * (3 - 2 * t);
     list.push({
+      east: east * weight,
+      south: south * weight,
       id,
       name,
       reverse,
@@ -60,7 +73,10 @@ export function sailings(
     });
   }
   const rank = (v: Sailing) =>
-    Number(v.docked) * 4 + Number(v.name !== "Kitsap") * 2 + Number(v.reverse);
+    Number(v.docked) * 4 +
+    (west === 3
+      ? Number(!v.reverse)
+      : Number(v.name !== "Kitsap") * 2 + Number(v.reverse));
   return list.sort((a, b) => rank(a) - rank(b));
 }
 
