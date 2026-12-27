@@ -95,7 +95,8 @@ void main(){
  float arm=abs(crossWake-width*(.77+.42*pulse+.13*handed));
  float prop=exp(-arm/(1.36+age*.18));
  float jet=exp(-pow(crossWake/width,2.));
- float wash=stern*(.19*jet+1.58*prop)*exp(-travel*.123);
+ float thrust=1.45*exp(-travel*.31);
+ float wash=stern*((.28+thrust)*jet+1.45*prop)*exp(-travel*.123);
  float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.-min(4.,d*.36)-d*.24;
@@ -112,7 +113,7 @@ void main(){
  float filaments=(lace*.67+threads*.65)*(.34+speck*.75+.38*micro);
  float mass=clamp(white*(.38+tuft*.51)+.21*(cells-.5),0.,.91);
  float breaks=smoothstep(.31,.74,cells*.6+field*.4);
- float foam=clamp(mass*(.21+.84*breaks)+density*filaments*.81,0.,1.);
+ float foam=clamp(mass*(.34+.78*breaks)+density*filaments*.81,0.,1.);
  foam=foam*(.46+.89*micro+.13*speck)+.55*spray;
  foam*=1.-.38*breaking;
  foam+=density*.48*smoothstep(.47,.73,boil*.43+micro*.57);
@@ -120,9 +121,11 @@ void main(){
  // the bubbles below visible where the opaque surface film ruptures.
  float pockets=stern*exp(-age*.33)*smoothstep(.22,.71,core)*
      smoothstep(.32,.69,.6*froth(bubbles*.83+roll)+.4*speck);
- foam*=1.-.74*pockets;
+ foam*=1.-.47*pockets;
  float suspended=(drift*.59+white*.39)*(.39+tuft*.68)*(1.-.27*pockets);
- float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*load;
+ // A screw under load stirs the slip before the vessel reaches cruise.
+ float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
+ float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
  vec3 oxygen=mix(vec3(.048,.182,.192),vec3(.264,.509,.475),tuft);
  vec3 caps=vec3(.681,.772,.796)+.155*speck+.119*micro+.074*tuft;

@@ -1,3 +1,5 @@
+import { seattle } from "./seattle";
+import { bremerton } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -156,7 +158,8 @@ void main(){
    c=vec3(.71,.73,.694);
  }
  float far=smoothstep(670.,2150.,length(world-eye));
- c=mix(c,glass,mix(pane,.46+.27*glassTower,far));
+ c=mix(c,glass,mix(pane,.38+.25*glassTower,far));
+ if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.15,.105,.04)*facade.z;
  }
@@ -169,7 +172,8 @@ export function city(
 ) {
   const use = device.program(vertex, fragment);
   const depth = device.program(vertex, depthOnly);
-  const { add, anchored, data } = boxes(),
+  const district = boxes(),
+    { add, anchored, data } = district,
     rand = random(417);
   for (const [x, z, w, d, h, pier, angle] of blocks) {
     if (pier && x < 300 && z < 120 && x > 0) {
@@ -198,7 +202,16 @@ export function city(
     }
     if (x > 21480 && x < 21565 && z > -4585 && z < -4400) continue;
     if (x === 20746 && z === -6505) continue;
-    if (x === 21335 && z === -4899) continue;
+    if (x === 243 && z === -308) continue;
+    if (
+      (x === 21335 && z === -4899) ||
+      (x === 21841 && z === -5222) ||
+      (x === 21378 && z === -4831) ||
+      (x === 21449 && z === -4758) ||
+      (x === 21475 && z === -4685) ||
+      (x === 21218 && z === -5049)
+    )
+      continue;
     const home = x > 800 && x < 12500;
     const height = home
       ? Math.min(8.9, h || 3.3 + rand() * 4.72)
@@ -368,6 +381,8 @@ export function city(
     }
     if (height > 40) add(x, height + 2, z, w * 0.45, 6, d * 0.62, shade, angle);
   }
+  bremerton(district);
+  seattle(district);
   landmarks(add);
   terminals(add);
   promenade(add);

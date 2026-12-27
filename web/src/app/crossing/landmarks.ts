@@ -4,12 +4,12 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
   for (let j = 0; j < 3; j++)
     add(
       22138 + j * 14,
-      137 - j * 9,
+      146 - j * 6,
       -4749 + j * 12,
       39,
-      279 - j * 18,
+      294 - j * 12,
       38,
-      0x253441,
+      0x152331,
       0.97,
       1,
     );

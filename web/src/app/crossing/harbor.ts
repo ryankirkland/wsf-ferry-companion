@@ -54,7 +54,7 @@ export function harbor(
     place(0, 0.53, 0, w, 0.56, Math.max(1.25, d), 0x9b8d79);
     for (let i = 1; i < w; i += 11)
       place(i - w / 2, 1.56, 0, 0.48, 4, 0.48, timber);
-    if (w >= 19 && w < 26 && z < -42) {
+    if (w >= 17 && w < 29 && z < -42) {
       const h = 8 + Math.abs(x % 8);
       place(1, 0.67, 3.8, 10, 1.5, 3.25, white, 0.13);
       place(1, 1.44, 3.8, 9.5, 0.33, 3, 0x243b44);

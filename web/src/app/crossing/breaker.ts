@@ -16,9 +16,9 @@ void main(){
  float radius=length(vec2(lateral,max(station-48.,0.)));
  float edge=radius-2.6-min(6.3,max(0.,48.-station)*.47);
  float chop=n(p*1.14-time*.6)*.64+n(p*3.9+time)*.36;
- float force=smoothstep(.45,7.,speed)*smoothstep(28.,45.,station);
+ float force=smoothstep(.45,5.6,speed)*smoothstep(28.,45.,station);
  float surge=n(p*.42+time*.12);
- float lift=exp(-abs(edge+.83-chop-surge)*.77)*force*(.42+.76*surge);
+ float lift=exp(-abs(edge+.83-chop-surge)*.77)*force*(.66+.89*surge);
  float height=(.41+chop*.61)*lift-.055;
  surface=vec3(p.x,height,p.y);
  gl_Position=project(surface);

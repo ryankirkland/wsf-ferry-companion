@@ -22,7 +22,7 @@ void main(){
  localPoint=position;
  vec3 p=position;
  if(material==${surface.flag}){
-  float u=p.z+25.21;
+  float u=-p.z-25.21;
   p.x+=u*.14*sin(u*5.-time*3.+p.y*.53);
   p.y-=u*(.17+.053*cos(u*4.-time*2.7));
  }
@@ -120,7 +120,7 @@ void main(){
     if(abs(q.x)<.79&&abs(q.y-.13*sin(q.x*4.))<.092)c=vec3(.93);
    }
  }else if(material==${surface.flag}){
-   vec2 uv=vec2((p.z+25.21)/2.608,(21.14-y)/1.33);
+   vec2 uv=vec2((-p.z-25.21)/2.608,(21.14-y)/1.33);
    c=uv.x<.43&&uv.y<.54?vec3(.067,.13,.23):mix(vec3(.66,.072,.08),vec3(.96),mod(floor(uv.y*13.),2.));
  }else if(material==${surface.deck}){
    float grain=texture(noiseMap,p.xz*1.23).r;

@@ -3,7 +3,8 @@ import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
 import { boxes } from "@/app/crossing/boxes";
 import { wakeTrail } from "@/app/crossing/wake";
-import { shipyard } from "@/app/crossing/shipyard";
+import { kitsap } from "@/app/crossing/kitsap";
+import { shipyard, surface } from "@/app/crossing/shipyard";
 import { rescueLaunch } from "@/app/crossing/fittings";
 import { camera, shot, views } from "@/app/crossing/camera";
 import { course, duration, type Point } from "@/app/crossing/course";
@@ -173,4 +174,13 @@ test("a hillside porch samples the house elevation at every post", () => {
   expect(data).toHaveLength(4 * 14);
   for (let i = 0; i < data.length; i += 14)
     expect(data.slice(i + 12, i + 14)).toEqual([5666, -1369]);
+});
+
+test("Kitsap streams the ensign aft from its aft mast", () => {
+  const mesh = kitsap();
+  const z = [];
+  for (let i = 0; i < mesh.length; i += 10)
+    if (mesh[i + 9] === surface.flag) z.push(mesh[i + 2]!);
+  expect(Math.max(...z)).toBeCloseTo(-25.21);
+  expect(Math.min(...z)).toBeCloseTo(-27.818);
 });

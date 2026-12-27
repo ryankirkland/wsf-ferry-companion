@@ -171,13 +171,18 @@ void main(){
   float cloudCover=n(skyPoint)*.62+n(skyPoint*2.2)*.24+n(skyPoint*4.3)*.14;
   reflected+=.3*(cloudCover-.5)*smoothstep(.05,.4,refl.y);
   reflected+=vec3(.17,.102,.035)*pow(max(0.,dot(refl,sun)),6.);
-  vec4 land=texture(mirror,uv+g*vec2(.066,.28));
+  // Keep the reflected waterline tight. Break distant facades into
+  // irregular bands using longer cross chop that survives mip filtering.
+  float reach=smoothstep(70.,480.,d);
+  vec2 chop=vec2(n(p*.117+warp-time*.21),n(p*.19+warp.yx+time*.17))-.5;
+  vec2 scatter=(g+.16*reach*chop)*mix(vec2(.079,.31),vec2(.29,.83),reach);
+  vec4 land=texture(mirror,uv+scatter);
   reflected=reflected*(1.-land.a)+land.rgb;
   float shallow=smoothstep(-37.,2.,shore(p));
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
   body*=.66+.38*n(p*.009+time*.016);
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
-  c=mix(body,reflected,.18+.82*fres);
+  c=mix(body,reflected,.18+(.82-.19*reach)*fres);
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);
