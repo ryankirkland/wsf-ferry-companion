@@ -558,6 +558,25 @@ test("Pier 50 ceiling lights meet their local roof panel", () => {
   }
 });
 
+test("both hands of the forward commuter meet the upper rail", () => {
+  const yard = shipyard();
+  riders(yard);
+  const contact = [Infinity, Infinity];
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    if (yard.vertices[i + 9] !== surface.commuter) continue;
+    const side = yard.vertices[i]! < 10.05 ? 0 : 1;
+    const distance = Math.hypot(
+      yard.vertices[i + 1]! - 10.24,
+      yard.vertices[i + 2]! - 37.08,
+    );
+    contact[side] = Math.min(contact[side]!, distance);
+  }
+  for (const radius of contact) {
+    expect(radius).toBeGreaterThan(0.032);
+    expect(radius).toBeLessThan(0.052);
+  }
+});
+
 test("deck passengers leave the default forward sightline open", () => {
   const yard = shipyard();
   riders(yard);

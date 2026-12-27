@@ -35,6 +35,16 @@ void main(){
    moveWatch(p,norm,material,foot);
    localPoint=p;
  }
+ if(material==${surface.commuter}){
+   // A small turn toward the dock, with both hands fixed to the rail.
+   float neck=smoothstep(10.72,10.81,p.y);
+   float turn=neck*(.12+.38*sin(.61*time+.46*sin(time*.33)));
+   mat2 look=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+   vec2 pivot=vec2(10.05,36.776);
+   p.xz=pivot+look*(p.xz-pivot);
+   norm.xz=look*norm.xz;
+   p.z+=.009*sin(time*1.36)*smoothstep(10.4,10.72,p.y);
+ }
  if(material==${surface.flag}){
   float u=-p.z-25.21;
   p.x+=u*.14*sin(u*5.-time*3.+p.y*.53);
@@ -292,6 +302,11 @@ void main(){
    if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
  if(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}){
+   if(material==${surface.commuter}&&p.y>10.83){
+     vec2 brim=p.xz-vec2(10.05,36.77);
+     float knit=atan(brim.y,brim.x)*56.;
+     c*=1.+.13*cos(knit)*(1.-smoothstep(1.,3.,fwidth(knit)));
+   }
    float fabric=n(vec2(p.x+p.z,p.y)*97.);
    float fold=n(vec2((p.x-p.z)*11.,p.y*39.));
    c*=.8+.19*fabric+.22*fold;
@@ -443,7 +458,7 @@ if(z>48.62&&z<49.2&&y>2.94){
    c+=vec3(.153,.142,.109)*pow(halfAngle,15.)*lit;
    halfAngle*=.88;
  }
- float spec=pow(halfAngle,44.);
+ float spec=pow(halfAngle,44.)*(material==${surface.commuter}?.07:1.);
  c+=vec3(.32,.27,.2)*spec*lit;
  // Preserve plating contrast on sunlit white paint above the display knee.
  vec3 excess=max(c-.814,0.);

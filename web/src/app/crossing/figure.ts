@@ -1,3 +1,4 @@
+import { commuterGear } from "./commuter";
 import { surface, type shipyard } from "./shipyard";
 type V = [number, number, number];
 type Yard = ReturnType<typeof shipyard>;
@@ -17,8 +18,9 @@ export function figure(
   skinTone: number,
   watch = false,
   radio = false,
-  stance: "ready" | "rest" | "hip" = "ready",
+  stance: "ready" | "rest" | "hip" | "commuter" = "ready",
 ) {
+  const commuter = stance === "commuter";
   const first = vertices.length;
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -33,10 +35,11 @@ export function figure(
     sections: [number, number, number, number, number?][],
     paint: number,
   ) {
+    const count = commuter ? 20 : 10;
     skin(
       sections.map(([y, w, d, z, x = 0]) =>
-        Array.from({ length: 10 }, (_, j) => {
-          const a = (-j * Math.PI) / 5;
+        Array.from({ length: count }, (_, j) => {
+          const a = (-2 * j * Math.PI) / count;
           return at(x + w * Math.cos(a), y, z + d * Math.sin(a));
         }),
       ),
@@ -49,7 +52,7 @@ export function figure(
     const legStart = vertices.length;
     const x = k * (stance === "hip" ? 0.172 : 0.124) + shift,
       z = k * (stance === "rest" ? -0.104 : 0.065);
-    if (watch) {
+    if (watch || commuter) {
       // A continuous trouser leg follows the knee and bunches at the boot.
       body(
         [
@@ -103,7 +106,7 @@ export function figure(
       ? at(0.392, 1.17, -0.014)
       : at(0.247 * k, 1.146, down ? -0.032 : 0.092);
     const sleeveStart = vertices.length;
-    if (watch && !hip) {
+    if ((watch || commuter) && !hip) {
       const ez = down ? -0.032 : 0.092;
       body(
         [
@@ -126,8 +129,8 @@ export function figure(
         ? at(k * 0.26, 0.871, 0.064)
         : at(
             k * 0.16,
-            raised ? 1.48 : watch ? 1.09 : 1.04,
-            raised ? 0.207 : watch ? 0.359 : 0.207,
+            raised ? 1.48 : watch || commuter ? 1.09 : 1.04,
+            raised ? 0.207 : watch || commuter ? 0.359 : 0.207,
           );
     const armStart = vertices.length;
     const speaking = watch && raised && radio;
@@ -146,7 +149,10 @@ export function figure(
         ],
         coat,
       );
-    else rod(elbow, hand, 0.067 * scale, coat, 8);
+    else if (commuter) {
+      rod(elbow, at(k * 0.18, 1.11, 0.304), 0.071, coat, 16);
+      rod(at(k * 0.184, 1.11, 0.291), hand, 0.055, 0x502d35, 16);
+    } else rod(elbow, hand, 0.067 * scale, coat, 8);
     const wristStart = vertices.length;
     if (speaking) {
       // VHF case, battery, speaker grille, channel knob and flexible aerial.
@@ -214,6 +220,14 @@ export function figure(
         0.015 * scale,
         skinTone,
       );
+    } else if (commuter) {
+      // The upper rail is 46 mm in radius. Fingers curl over its far edge.
+      rod(hand, at(k * 0.159, 1.101, 0.416), 0.03, skinTone, 12);
+      for (let i = -1.5; i <= 1.5; i++) {
+        const x = k * (0.159 + i * 0.016);
+        rod(at(x, 1.102, 0.405), at(x, 1.066, 0.439), 0.009, skinTone);
+        rod(at(x, 1.066, 0.439), at(x, 1.035, 0.445), 0.009, skinTone);
+      }
     } else
       rod(
         hand,
@@ -233,6 +247,12 @@ export function figure(
       for (let i = armStart + 9; i < vertices.length; i += 10)
         vertices[i] = i < wristStart ? surface.handset : surface.radio;
     }
+  }
+  if (commuter) {
+    commuterGear(body, at, rod, coat, hair, skinTone);
+    for (let i = first + 9; i < vertices.length; i += 10)
+      vertices[i] = surface.commuter;
+    return;
   }
   body(
     [
