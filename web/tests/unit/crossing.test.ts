@@ -1494,6 +1494,34 @@ test("knees stay connected, soles clear the deck and each landing has support", 
   }
 });
 
+test("the stern boots leave room for each other during pivots", () => {
+  const joints = new Float32Array(jointFloats);
+  for (const start of [13, 18.21, 36, 41.21]) {
+    for (let frame = 0; frame <= 82; frame++) {
+      solveGait(apronPose(start + frame / 60, 1), joints);
+      // Find a separating axis for the two oval boot profiles.
+      let gap = -Infinity;
+      for (let axis = 0; axis < Math.PI; axis += Math.PI / 60) {
+        let separation = 0,
+          radii = 0;
+        for (const j of [4, 12]) {
+          const angle = axis - 3.83159 - joints[j + 7]!;
+          const forward = Math.sin(angle);
+          const centre =
+            joints[j]! * Math.cos(axis) +
+            joints[j + 2]! * Math.sin(axis) +
+            0.986 * 0.051 * forward;
+          separation += j === 4 ? centre : -centre;
+          radii += 0.986 * Math.hypot(0.072 * Math.cos(angle), 0.14 * forward);
+        }
+        gap = Math.max(gap, Math.abs(separation) - radii);
+      }
+      if (!(gap > 0.005))
+        throw Error("Boots overlap at " + (start + frame / 60));
+    }
+  }
+});
+
 test("alternates landings while the stern watch keeps moving through each step", () => {
   for (const start of [13, 36]) {
     const direction = start === 13 ? -1 : 1;

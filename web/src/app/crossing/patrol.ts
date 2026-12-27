@@ -7,7 +7,7 @@ const distance = 3.44;
 const steps = 6;
 const cadence = 0.55;
 const pivot = 0.34;
-const duration = 4 * pivot + (steps + 1) * cadence + 2 * pivot;
+const turnStart = 4 * pivot + (steps + 1) * cadence;
 
 function ease(t: number) {
   const x = Math.min(1, Math.max(0, t));
@@ -32,7 +32,7 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       const phase = ease(t - foot) + ease(t - 2 - foot);
       yaw += 0.5 * phase * (facing - start);
       lift = 0.037 * Math.sin(Math.PI * phase) ** 2;
-    } else if (elapsed < duration - 2 * pivot) {
+    } else if (elapsed < turnStart) {
       yaw = facing;
       const t = (elapsed - 4 * pivot) / cadence - foot;
       // Every other beat is a planted foot. The first and last
@@ -57,9 +57,10 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       }
     } else {
       travel = 1;
-      const phase = ease((elapsed - duration) / pivot + 1 + foot);
+      const u = (elapsed - turnStart) / pivot + foot - 1;
+      const phase = returning ? ease(u) : 0.5 * (ease(u) + ease(u - 2));
       yaw = facing + phase * (end - facing);
-      lift = 0.044 * Math.sin(Math.PI * phase);
+      lift = 0.044 * Math.sin(Math.PI * phase * (returning ? 1 : 2)) ** 2;
     }
     output[4 * i] = -distance * (returning ? 1 - travel : travel);
     output[4 * i + 1] = 0;
@@ -83,7 +84,9 @@ export function patrolPose(time: number, output = new Float32Array(8)) {
       start +
       (facing - start) * ease((elapsed + 0.14) / (4 * pivot)) +
       (end - facing) *
-        ease((elapsed - duration + 2 * pivot + 0.2) / (2 * pivot + 0.14));
+        ease(
+          (elapsed - turnStart + 0.2) / ((returning ? 2 : 4) * pivot + 0.14),
+        );
   }
   return output;
 }

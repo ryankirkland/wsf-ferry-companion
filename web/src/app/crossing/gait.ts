@@ -41,13 +41,15 @@ export function solveGait(pose: Float32Array, out: Float32Array) {
       const turn = pose[j + 2]!;
       const c = Math.cos(heading + turn),
         s = Math.sin(heading + turn);
-      const aligned = stern
-        ? smooth((Math.max(turn, -turn - 0.69) - 0.22) / 0.62)
-        : 0;
-      const width =
-        k * (0.124 - 0.042 * aligned) +
-        0.026 * Math.sin(heading * 7) * (1 - aligned);
-      const stagger = k * (stern ? -0.104 : 0.065) * (1 - aligned);
+      // Pivot around the middle of the sole. Leave space for the
+      // other boot to turn before narrowing to the walking stance.
+      const aligned = smooth(
+        (Math.max(turn / 0.881, (-turn - 0.69) / 1.571) - 0.63) / 0.36,
+      );
+      const width = stern
+        ? k * (0.17 - 0.088 * aligned)
+        : k * 0.124 + 0.026 * Math.sin(heading * 7);
+      const stagger = stern ? -0.051 + 0.021 * aligned : k * 0.065;
       const pitch = stern ? pose[18 + foot]! : 0;
       // Roll about the toe on push-off, then about the heel on landing.
       const edge = pitch < 0 ? 0.186 : -0.084;
