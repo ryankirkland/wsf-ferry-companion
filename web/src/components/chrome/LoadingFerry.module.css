@@ -1,11 +1,5 @@
 .loader {
   width: min(70vw, 20rem);
-  text-align: center;
-  color: var(--ink);
-  font-weight: 700;
-  font-size: .8rem;
-  text-transform: uppercase;
-  letter-spacing: .17em;
 }
 
 .vessel { transform-origin: 50% 90%; }
@@ -24,7 +18,7 @@
 .wake {
   display: block;
   width: 116%;
-  margin: -.7rem -8% .45rem;
+  margin: -.7rem -8% 0;
   overflow: hidden;
   fill: none;
   stroke: var(--accent);
