@@ -1,3 +1,4 @@
+import { spray } from "./spray";
 import { lens } from "./lens";
 import { breaker } from "./breaker";
 import { shadows } from "./sunlight";
@@ -90,6 +91,7 @@ export function engine(
   });
 
   const shadowPass = shadows(gl, device);
+  const droplets = spray(gl, device);
   const bowWave = breaker(gl, device);
   const expose = lens(gl, device);
   const water = device.program(plane, ocean);
@@ -158,6 +160,7 @@ export function engine(
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);
+        if (speed > 1 && scale >= 0.75) droplets(apply, h / (2 * fov));
         if (scale >= 0.75 && w * h >= 210000) expose(w, h);
       }
     }

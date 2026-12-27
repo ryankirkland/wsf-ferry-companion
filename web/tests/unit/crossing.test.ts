@@ -26,7 +26,7 @@ test("Kitsap clears the coast throughout the eastbound sailing", () => {
   expect(track.at(duration).speed).toBe(0);
   expect(track.at(duration).x).toBeGreaterThan(21300);
 });
-test("all five cameras remain finite and shore shots retain a fixed eye", () => {
+test("all six cameras remain finite and shore shots retain a fixed eye", () => {
   for (let t = 0; t < duration; t += 120) {
     for (let i = 0; i < views.length; i++) {
       const eye = camera(track, land, t, 0, i);
@@ -95,4 +95,22 @@ test("rotating down and around at either berth stays above the piers", () => {
     }
   }
   expect(camera(track, land, 830, 0, 2).height).toBeLessThan(3);
+});
+
+test("the stern lens faces the departing track and zoom keeps its eye fixed", () => {
+  const b = track.at(830);
+  const eye = camera(track, land, 830, 0, 5);
+  expect((eye.x - b.x) * b.dx + (eye.z - b.z) * b.dz).toBeCloseTo(-34.15);
+  expect(Math.cos(eye.yaw) * b.dx + Math.sin(eye.yaw) * b.dz).toBeCloseTo(-1);
+  expect(eye.pitch).toBeLessThan(0);
+  for (let view = 0; view < views.length; view++) {
+    const wide = camera(track, land, 830, 0, view);
+    const tele = camera(track, land, 830, 0, view, {
+      yaw: 0,
+      tilt: 0,
+      zoom: 6,
+    });
+    expect(tele).toMatchObject({ x: wide.x, z: wide.z, height: wide.height });
+    expect(tele.fov).toBeCloseTo(wide.fov / 6);
+  }
 });

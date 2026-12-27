@@ -5,86 +5,159 @@ const glass = 0x294551,
   dark = 0x192427,
   rail = 0xdde3df;
 export function car(
-  { plate, rod, loft }: Yard,
+  { plate, rod, skin }: Yard,
   x: number,
   z: number,
   body: number,
   suv: boolean,
 ) {
-  const end = Math.sign(z);
-  const y = suv ? 3.79 : 3.57;
-  // Taper the nose, shoulders and waist separately from the greenhouse.
-  loft(
+  // Both ends unload in the same direction.
+  const y = (suv ? 3.735 : 3.57) + 0.014 * (body % 6);
+  // Rounded horizontal sections from rocker panel to roof crown.
+  // Keep the long axis in vessel coordinates even for the stern row.
+  function ring(h: number, w: number, l: number, r: number, shift = 0) {
+    return Array.from({ length: 16 }, (_, i): [number, number, number] => {
+      const quadrant = Math.floor(i / 4);
+      const theta = (quadrant + (i % 4) / 3) * Math.PI * 0.5;
+      return [
+        x +
+          (quadrant === 0 || quadrant === 3 ? w - r : r - w) +
+          Math.cos(theta) * r,
+        y + h,
+        z + shift + (quadrant < 2 ? r - l : l - r) - Math.sin(theta) * r,
+      ];
+    });
+  }
+  const waist = ring(0.32, 0.86, suv ? 1.97 : 1.68, 0.27);
+  skin(
     [
-      [-2.33, 0.72, -0.27, 0.05],
-      [-2.15, 0.86, -0.31, 0.19],
-      [-1.6, 0.91, -0.32, 0.27],
-      [-0.97, 0.93, -0.32, 0.34],
-      [1.46, 0.92, -0.32, 0.35],
-      [2.16, 0.86, -0.31, 0.27],
-      [2.3, 0.79, -0.26, 0.18],
-    ].map(([t, w, b, h]) => [z + t!, w!, y + b!, y + h!]),
+      ring(-0.31, 0.79, 2.19, 0.28),
+      ring(-0.25, 0.887, 2.302, 0.315),
+      ring(0.045, 0.926, 2.343, 0.337),
+      ring(0.18, 0.902, 2.286, 0.34),
+      ring(0.246, 0.885, 2.14, 0.34),
+      waist,
+    ],
     body,
-    0.07,
-    x,
+    m.clearcoat,
   );
-  plate(x, 3.19, z, 1.54, 0.24, 3.98, black);
-  plate(x, 2.927, z, 1.91, 0.011, 4.44, 0x27292a);
-  plate(
-    x,
-    y + 0.63,
-    z,
-    1.69,
-    0.65,
-    suv ? 3.94 : 3.19,
+  const top = ring(suv ? 0.97 : 0.875, 0.735, suv ? 1.57 : 1.06, 0.294, -0.198);
+  skin(
+    [waist, ring(0.42, 0.843, suv ? 1.933 : 1.61, 0.256, -0.038), top],
     glass,
-    m.glass,
-    1.45,
-    suv ? 3.24 : 2.06,
-    -end * 0.21,
+    m.windshield,
   );
-  plate(
-    x,
-    y + 0.989,
-    z - 0.21 * end,
-    1.49,
-    0.109,
-    suv ? 3.28 : 2.13,
+  const crown = suv ? 1.086 : 0.988;
+  skin(
+    [
+      top,
+      ring(crown - 0.068, 0.701, suv ? 1.52 : 0.997, 0.26, -0.2),
+      ring(crown - 0.014, 0.585, suv ? 1.41 : 0.862, 0.214, -0.2),
+      ring(crown, 0.36, suv ? 0.89 : 0.65, 0.166, -0.2),
+      ring(crown + 0.008, 0.001, 0.001, 0.0004, -0.2),
+    ],
     body,
-    0,
-    1.28,
-    suv ? 2.68 : 1.78,
+    m.clearcoat,
   );
-  plate(x, y - 0.017, z + end * 2.321, 1.42, 0.25, 0.09, black);
+  plate(x, 3.28, z, 1.59, 0.39, 3.98, black);
+  plate(x, 2.927, z, 1.91, 0.011, 4.44, 0x27292a);
+  if (suv && body % 3 !== 0)
+    plate(
+      x,
+      y + crown + 0.009,
+      z + 0.2,
+      1.01,
+      0.018,
+      1.19,
+      glass,
+      m.windshield,
+    );
+  plate(x, y - 0.017, z + 2.321, 1.42, 0.25, 0.09, black);
   for (let i = 0; i < 3; i++)
     plate(
       x,
       y - 0.116 + i * 0.061,
-      z + end * 2.37,
+      z + 2.37,
       1.14,
       0.018,
       0.012,
       0x878c89,
     );
   for (const side of [-1, 1]) {
-    if (suv)
+    if (suv) {
+      for (const j of [-1, 1])
+        plate(
+          x + side * 0.559,
+          y + 1.076,
+          z + j * 1.06 - 0.2,
+          0.094,
+          0.102,
+          0.17,
+          dark,
+        );
       rod(
-        [x + side * 0.59, y + 1.076, z - 1.35],
-        [x + side * 0.59, y + 1.076, z + 1.35],
+        [x + side * 0.559, y + 1.133, z - 1.13 - 0.2],
+        [x + side * 0.559, y + 1.133, z + 1.13 - 0.2],
         0.037,
         dark,
       );
+    }
+    plate(
+      x + side * 0.637,
+      y + 0.089,
+      z - 2.316,
+      0.405,
+      0.124,
+      0.092,
+      0x9b231e,
+      m.clearcoat,
+      0.31,
+      0.086,
+    );
+    plate(
+      x + side * 0.656,
+      y + 0.104,
+      z - 2.371,
+      0.255,
+      0.023,
+      0.01,
+      0xead4ac,
+    );
     const sx = side * 0.84;
+    const pillar = suv ? 1.52 : 1.04;
     rod(
-      [x + sx, y + 0.31, z + end * (suv ? 1.95 : 1.6)],
-      [x + side * 0.716, y + 0.96, z + end * (suv ? 1.41 : 0.82)],
+      [x + sx, y + 0.32, z - (suv ? 1.84 : 1.59)],
+      [x + side * 0.692, y + crown - 0.09, z - (pillar + 0.136)],
+      0.085,
+      body,
+    );
+    rod(
+      [x + sx, y + 0.33, z],
+      [x + side * 0.729, y + crown - 0.114, z - 0.125],
+      0.056,
+      black,
+    );
+    for (const j of [-1, 1]) {
+      plate(
+        x + side * 0.911,
+        y + 0.089,
+        z + j * 0.84,
+        0.044,
+        0.042,
+        0.213,
+        rail,
+      );
+    }
+    rod(
+      [x + sx, y + 0.31, z + (suv ? 1.95 : 1.6)],
+      [x + side * 0.716, y + crown - 0.118, z + (suv ? 1.27 : 0.76)],
       0.052,
       body,
     );
     plate(
       x + side * 0.965,
       y + 0.5,
-      z + end * 0.93,
+      z + 0.93,
       0.236,
       0.118,
       0.19,
@@ -105,23 +178,41 @@ export function car(
         [x + side * 0.94, 3.27, z + j * 1.41],
         [x + side * 0.951, 3.27, z + j * 1.41],
         0.189,
-        0xa9acaa,
+        0x383939,
         10,
       );
+      const rim = x + side * 0.954;
+      for (let k = 0; k < 5; k++) {
+        const angle = (2 * Math.PI * k) / 5;
+        rod(
+          [rim, 3.27, z + j * 1.41],
+          [
+            rim,
+            3.27 + 0.17 * Math.cos(angle),
+            z + j * 1.41 + 0.17 * Math.sin(angle),
+          ],
+          0.028,
+          0xb9bdbd,
+          4,
+        );
+      }
     }
-    plate(
-      x + side * 0.61,
-      y + 0.06,
-      z + 2.35 * end,
-      0.46,
-      0.134,
-      0.082,
-      end > 0 ? 0xbabdb5 : 0xb42f24,
-    );
-    plate(x + side * 0.79, y + 0.62, z, 0.115, 0.71, 0.112, body);
+    plate(x + side * 0.61, y + 0.06, z + 2.35, 0.46, 0.134, 0.082, 0xbabdb5);
   }
-  plate(x, y - 0.21, z + 2.33 * end, 1.79, 0.13, 0.08, dark);
-  plate(x, y + 0.029, z + 2.39 * end, 0.48, 0.22, 0.052, rail);
+  plate(x, y + 0.052, z - 2.357, 0.363, 0.147, 0.028, rail);
+  plate(x, y - 0.176, z - 2.289, 1.53, 0.114, 0.102, dark);
+  if (suv) {
+    plate(x, y + crown - 0.082, z - 1.785, 1.4, 0.065, 0.17, body, m.clearcoat);
+    plate(x, y + crown - 0.102, z - 1.876, 0.51, 0.032, 0.023, 0x81221e);
+    rod(
+      [x - 0.08, y + 0.42, z - 1.977],
+      [x + 0.57, y + 0.492, z - 1.972],
+      0.02,
+      dark,
+    );
+  }
+  plate(x, y - 0.21, z + 2.33, 1.79, 0.13, 0.08, dark);
+  plate(x, y + 0.029, z + 2.39, 0.48, 0.22, 0.052, rail);
 }
 
 // One queue is repeated at selected holding lanes with an instance offset.

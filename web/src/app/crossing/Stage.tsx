@@ -148,7 +148,9 @@ export function Stage() {
           </button>
         </div>
         <footer>
-          <span id="orbit-help">Drag or use arrow keys to rotate</span>
+          <span id="orbit-help">
+            Drag or use arrows to rotate. Pinch, scroll or press + / - to zoom.
+          </span>
           <button onClick={() => controls.current?.reset()}>Reset view</button>
         </footer>
         <small>

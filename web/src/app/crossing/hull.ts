@@ -45,6 +45,10 @@ const shell = `
 in vec3 localPoint;
 flat in int material;
 bool opening(){
+ if(material==${surface.mesh}){
+    vec2 wire=abs(fract(localPoint.xy*12.)-.5);
+    return min(wire.x,wire.y)>.047;
+ }
  float station=abs(localPoint.z);
  float y=localPoint.y;
  if(material!=${surface.shell}||station>28.33|| (y>5.4&&abs(station-6.54)<1.03))return false;
@@ -64,15 +68,44 @@ void main(){
  vec3 p=localPoint;
  float z=abs(p.z),x=abs(p.x),y=p.y;
  vec3 view=normalize(eye-world);
- vec3 normal=direction;
+ vec3 normal=normalize(direction);
  float facing=max(0.,dot(normal,sun));
  vec3 c=pigment;
- if(material==${surface.name}||material==${surface.operator}){
+ if(material==${surface.port}){
+    float u=.5+(z-44.5)*sign(p.x*p.z)/4.6;
+    float v=(2.71-y)/.65;
+    float ink=texture(lettering,vec2(u,(v+2.)/3.)).r;
+    c=mix(vec3(.94,.928,.87),c,ink);
+ }else if(material==${surface.apron}){
+   float track=abs(mod(x+1.32,2.64)-1.32);
+   float tire=(1.-smoothstep(.027,.321,abs(track-.78+.084*n(p.xz*.63))))*(.31+.56*n(p.xz*.69));
+   float scuff=texture(noiseMap,p.xz*vec2(.139,.013)).r;
+   float grain=texture(noiseMap,p.xz*.424).r;
+   c*=.88+.24*(grain-.5)+.21*(scuff-.5)-tire*(.22-.12*scuff);
+   c*=.79+.21*smoothstep(.0,.031,abs(fract(z*.43)-.5));
+   c*=.57+.43*smoothstep(.1,.56,abs(z-48.91));
+   c*=.54+.46*smoothstep(.31,1.23,length(vec2(x-7.48,z-46.35)));
+   c*=.49+.51*smoothstep(.18,.56,length(vec2(x-6.86,z-48.91)));
+   float coneZ=46.18+.34*sign(p.x);
+   for(int i=0;i<2;i++){
+     vec2 offset=vec2(x-6.45-.51*float(i)-sign(p.x*p.z)*.11,z-coneZ-.25*float(i));
+     c*=.53+.47*smoothstep(.12,.36,max(abs(offset.x),abs(offset.y)));
+   }
+ }else if(material==${surface.roof}){
+   float trays=abs(x-4.65);
+   float seam=min(abs(fract(x*.5)-.5),abs(fract(z*.25)-.5));
+   c*=.84+.16*smoothstep(.001,.016,seam);
+   c*=.44+.56*smoothstep(.02,.84,trays);
+   c*=.54+.46*smoothstep(0.,1.62,max(x-5.,z-4.7));
+   c*=.55+.45*smoothstep(.04,.93,max(abs(x-5.9)-1.62,abs(z-20.)-3.06));
+   if(z>6.2&&z<18.1)c*=.43+.57*smoothstep(.28,1.12,abs(x-8.7));
+   c*=.91+.14*n(p.xz*1.16);
+ }else if(material==${surface.name}||material==${surface.operator}){
    bool side=material==${surface.operator};
    float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/5.);
    float v=side?(y-8.37)/.78:(y-13.39)/1.06;
    if(!side&&x>11.){u=(p.z-sign(p.z)*32.)*sign(p.x)/5.66;v=(y-6.57)/1.16;}
-   float ink=texture(lettering,vec2(.5+u,(side?.75:.25)-v*.5)).r;
+   float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
    c=mix(vec3(.012,.125,.099),c,ink);
  }else if(material==${surface.funnel}&&x>3.9){
    vec2 q=vec2(p.z,y-14.56);
@@ -83,7 +116,31 @@ void main(){
  }else if(material==${surface.flag}){
    vec2 uv=vec2((p.z+25.21)/2.608,(21.14-y)/1.33);
    c=uv.x<.43&&uv.y<.54?vec3(.067,.13,.23):mix(vec3(.66,.072,.08),vec3(.96),mod(floor(uv.y*13.),2.));
- }else if(material==${surface.glass}){
+ }else if(material==${surface.deck}){
+   float grain=texture(noiseMap,p.xz*1.23).r;
+   float grit=texture(noiseMap,p.xz*.122).r;
+   float post=length(vec2(mod(x+.865,1.73)-.865,z-33.76));
+   float joint=abs(fract((x+.865)/1.73)-.5)*1.73;
+   float groove=1.-smoothstep(.003,.012,min(joint,abs(z-33.49)));
+   c*=.94+.235*(grain-.5)+.091*(grit-.5)-.32*groove;
+   c*=.48+.52*smoothstep(.088,.215,post);
+   c*=.58+.42*smoothstep(.03,.32,33.92-z);
+
+   // Resolve centimetre-scale railing shadows analytically. The general
+   // shadow texture has 12.5 cm texels, wider than the tubes.
+   float forwardSun=dot(sun.xz,boat.zw)*sign(p.z);
+   float travel=(33.76-z)/max(.01,forwardSun);
+   float rayY=travel*sun.y;
+   float rayX=p.x+travel*dot(sun.xz,vec2(-boat.w,boat.z));
+   float rod=abs(mod(rayX+.865,1.73)-.865);
+   if(rayY>.14)rod=min(rod,abs(mod(rayY-.125,.26)-.13));
+   float occlusion=1.-smoothstep(.016,.046+travel*.004,rod);
+   if(forwardSun>0.&&travel>0.&&rayY<1.08&&abs(rayX)<10.6)c*=1.-.34*occlusion;
+
+   c=mix(c,vec3(.77,.618,.28),.72*(1.-smoothstep(.022,.026,abs(z-33.38))));
+   vec2 shoe=abs(vec2(x-4.2,z-33.48))-vec2(.23,.185);
+   c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
+ }else if(material==${surface.glass}||material==${surface.windshield}){
    bool bridge=y>14.;
    bool salon=y>9.&&y<12.;
    float pane=n(floor(vec2(p.x,p.z)*.58+19.));
@@ -105,8 +162,25 @@ void main(){
     room+=vec3(.09,.143,.153)*through*(.34+pane);
     room+=vec3(.18,.136,.083)*smoothstep(.68,.93,pane)*through;
    }
+   if(material==${surface.windshield}){
+     float rim=smoothstep(.17,.93,abs(normal.y));
+     vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
+     environment=mix(environment,cloudsColor,.51+.38*rim);
+     float band=smoothstep(.045,.115,abs(reflected.y-.21));
+     environment*=.68+.32*band;
+     float defrost=abs(fract(y*15.)-.5);
+     environment*=1.-.19*(1.-smoothstep(.007,.043,defrost))*(1.-smoothstep(9.,22.,length(eye-world)));
+     room=vec3(.027,.045,.054)+vec3(.065,.074,.077)*rim;
+     fresnel=.107+.71*pow(1.-abs(dot(view,normal)),3.);
+   }
    c=mix(room,environment,sqrt(fresnel));
-   if(salon)c*=.42+.58*smoothstep(.008,.045,frame);
+   if(salon){
+    float pick=n(vec2(floor(u+.5)*7.+.5,8.5));
+    float skyline=smoothstep(.036,.143,reflected.y+.18*(pick-.5));
+    c+=vec3(.097,.143,.158)*skyline+vec3(.032,.046,.051)*pick;
+    c+=vec3(.28,.21,.125)*(1.-smoothstep(.009,.039,abs(v-.798+view.y*.32)))*pick;
+    c*=.34+.66*smoothstep(.008,.042,frame);
+   }
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
@@ -118,10 +192,19 @@ void main(){
    float lanes=abs(fract((x-3.43)/2.21+.5)-.5);
    ao*=1.-.64*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(42.,45.,z));
  }
- if(y>9.23&&y<10.4&&z>33.6){
+ if(material==${surface.enamel}){
     float scuff=n(p.xy*42.)*.55+n(p.xy*9.)*.45;
-    c*=.87+.24*scuff;
-    c+=vec3(.15,.16,.18)*pow(abs(normal.y),6.);
+    c*=.94+.116*scuff;
+    c*=.85+.21*normal.y;
+ }
+if(z>48.62&&z<49.2&&y>2.94){
+   vec2 uv=vec2(p.x+p.z,y);
+   float chip=texture(noiseMap,uv*.21).r;
+   float salt=texture(noiseMap,uv*.034).r;
+   float hinge=min(abs(x-6.8),x);
+   float dirt=exp(-hinge*3.2)+exp(-max(0.,y-3.07)*9.);
+   c=mix(c,vec3(.255,.201,.146),smoothstep(.73,.96,chip*.6+salt*.4+dirt*.1)*.87);
+   c*=.85+.19*salt-.151*dirt;
  }
  float wear=n(vec2(p.z+p.x,y)*vec2(3.,.35));
  if(material==${surface.shell}){
@@ -129,12 +212,12 @@ void main(){
    c*=.76+.24*railLine;
    float seam=abs(fract((p.z+.3)/4.36)-.5);
    c*=.94+.06*smoothstep(.002,.023,seam);
-   c*=.912+.09*smoothstep(.13,.92,wear);
+   c*=.991+.009*smoothstep(.13,.92,wear);
    float stain=pow(n(vec2(p.z*9.,y*.36)),4.)*smoothstep(3.,7.,y);
-   c-=vec3(.075,.096,.12)*stain;
+   c-=vec3(.03,.044,.06)*stain;
    ao*=.93+.07*smoothstep(.1,.5,8.-y);
  }
- c*=ao*(.938+.074*wear);
+ c*=ao*(.989+.012*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
    c+=vec3(.08,.103,.107)*max(0.,normal.y)*smoothstep(3.32,4.23,y);
    c*=.48+.52*smoothstep(3.,3.65,y);
@@ -142,7 +225,17 @@ void main(){
  if(y<2.75)c*=.83+.22*n(p.xz*3.7+y*.39);
  float lit=sunshine(world);
  c*=vec3(.678,.735,.781)*(.93+.15*normal.y)+vec3(.56,.467,.346)*facing*lit;
- float spec=pow(max(0.,dot(normal,normalize(sun+view))),44.);
+ float halfAngle=max(0.,dot(normal,normalize(sun+view)));
+ if(material==${surface.clearcoat}||material==${surface.enamel}){
+   vec3 ray=reflect(-view,normal);
+   float rim=pow(1.-clamp(dot(view,normal),0.,1.),4.);
+   float sky=smoothstep(.03,.19,ray.y);
+   float gloss=material==${surface.clearcoat}?.19:.104;
+   c=mix(c,vec3(.578,.702,.778),sky*(gloss+.26*rim));
+   c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
+   c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit;
+ }
+ float spec=pow(halfAngle,44.);
  c+=vec3(.32,.27,.2)*spec*lit;
  color=vec4(fog(c,length(world-eye)),1.);
 }`;
@@ -150,25 +243,42 @@ void main(){
 // Rasterize type locally so the name stays sharp at close range.
 function markings(gl: WebGL2RenderingContext, device: Gpu) {
   const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 384;
+  canvas.width = 2048;
+  canvas.height = 1152;
   const ctx = canvas.getContext("2d")!;
+  ctx.scale(2, 2);
   ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, 1024, 384);
+  ctx.fillRect(0, 0, 1024, 576);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "black";
   ctx.font = "bold 164px sans-serif";
   ctx.fillText("K I T S A P", 512, 99, 920);
-  ctx.font = "bold 76px sans-serif";
+  ctx.font = "bold 68px sans-serif";
   ctx.save();
   ctx.scale(1, 2.2);
   ctx.fillText("WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
   ctx.restore();
+  ctx.font = "bold 114px sans-serif";
+  ctx.fillText("K I T S A P", 512, 442, 784);
+  ctx.font = "bold 61px sans-serif";
+  ctx.fillText("SEATTLE WA", 512, 537);
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, texture);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  const anisotropic = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (anisotropic)
+    gl.texParameterf(
+      gl.TEXTURE_2D,
+      anisotropic.TEXTURE_MAX_ANISOTROPY_EXT,
+      Math.min(8, gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT)),
+    );
   gl.generateMipmap(gl.TEXTURE_2D);
   device.cleanup.push(() => gl.deleteTexture(texture));
 }

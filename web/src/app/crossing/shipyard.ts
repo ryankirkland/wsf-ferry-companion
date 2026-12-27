@@ -10,9 +10,31 @@ export const surface = {
   flag: 4,
   name: 5,
   operator: 6,
+  enamel: 7,
+  clearcoat: 8,
+  deck: 9,
+  windshield: 10,
+  mesh: 11,
+  port: 12,
+  apron: 13,
+  roof: 14,
 };
 export function shipyard() {
   const vertices: number[] = [];
+  function point(p: V, normal: V, paint: number, kind: number) {
+    vertices.push(
+      ...p,
+      ...normal,
+      (paint >> 16) / 255,
+      ((paint >> 8) & 255) / 255,
+      (paint & 255) / 255,
+      kind,
+    );
+  }
+  function unit(x: number, y: number, z: number): V {
+    const length = Math.hypot(x, y, z) || 1;
+    return [x / length, y / length, z / length];
+  }
   function quad(a: V, b: V, c: V, d: V, paint: number, kind = 0) {
     const u = b.map((p, i) => p - a[i]!),
       v = d.map((p, i) => p - a[i]!);
@@ -21,17 +43,42 @@ export function shipyard() {
       nz = u[0]! * v[1]! - u[1]! * v[0]!;
     const l = Math.hypot(nx, ny, nz);
     if (!l) return;
-    for (const p of [a, b, c, a, c, d])
-      vertices.push(
-        ...p,
-        nx / l,
-        ny / l,
-        nz / l,
-        (paint >> 16) / 255,
-        ((paint >> 8) & 255) / 255,
-        (paint & 255) / 255,
-        kind,
-      );
+    const normal: V = [nx / l, ny / l, nz / l];
+    for (const p of [a, b, c, a, c, d]) point(p, normal, paint, kind);
+  }
+  function skin(rings: V[][], paint: number, kind: number) {
+    // Derivatives along and across the profile give each shared vertex
+    // a continuous highlight, including across the wrap of the ring.
+    const normals = rings.map((ring, i) =>
+      ring.map((p, j) => {
+        const next = ring[(j + 1) % ring.length]!,
+          prev = ring[(j + ring.length - 1) % ring.length]!;
+        const above = rings[i + 1]?.[j] ?? p,
+          below = rings[i - 1]?.[j] ?? p;
+        const ax = next[0] - prev[0],
+          ay = next[1] - prev[1],
+          az = next[2] - prev[2];
+        const bx = above[0] - below[0],
+          by = above[1] - below[1],
+          bz = above[2] - below[2];
+        return unit(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx);
+      }),
+    );
+    function emit(i: number, j: number) {
+      point(rings[i]![j]!, normals[i]![j]!, paint, kind);
+    }
+    for (let i = 1; i < rings.length; i++) {
+      const count = rings[i]!.length;
+      for (let j = 0; j < count; j++) {
+        const k = (j + 1) % count;
+        emit(i - 1, j);
+        emit(i - 1, k);
+        emit(i, k);
+        emit(i - 1, j);
+        emit(i, k);
+        emit(i, j);
+      }
+    }
   }
   function connect(a: V[], b: V[], color: number, kind: number) {
     for (let i = 0; i < a.length; i++) {
@@ -64,7 +111,13 @@ export function shipyard() {
     quad(lower[3]!, lower[2]!, lower[1]!, lower[0]!, color, kind);
     quad(upper[0]!, upper[1]!, upper[2]!, upper[3]!, color, kind);
   }
-  function loft(stations: Section[], paint: number, flare = 0, x = 0) {
+  function loft(
+    stations: Section[],
+    paint: number,
+    flare = 0,
+    x = 0,
+    kind = 0,
+  ) {
     const section = ([z, w, b, t]: Section): V[] => [
       [x - w + flare, b, z],
       [x + w - flare, b, z],
@@ -73,7 +126,7 @@ export function shipyard() {
     ];
     const rings = stations.map(section);
     for (let i = 1; i < rings.length; i++)
-      connect(rings[i - 1]!, rings[i]!, paint, 0);
+      connect(rings[i - 1]!, rings[i]!, paint, kind);
     for (const ring of [rings[0]!.slice().reverse(), rings.at(-1)!])
       quad(ring[0]!, ring[1]!, ring[2]!, ring[3]!, paint);
   }
@@ -99,9 +152,9 @@ export function shipyard() {
     }
     const base = ring(a),
       top = ring(b);
-    connect(base, top, color, 0);
+    skin([base, top], color, surface.enamel);
     for (let i = 1; i < segments - 1; i++)
       quad(top[0]!, top[i]!, top[i + 1]!, top[i + 1]!, color);
   }
-  return { plate, rod, loft, quad, vertices };
+  return { plate, rod, loft, quad, skin, vertices };
 }

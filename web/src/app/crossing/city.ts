@@ -80,6 +80,23 @@ void main(){
  }
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
+ // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
+ if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
+   float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
+   float mottling=n(world.xz*3.4+world.y*.7);
+   if(slip<7.6&&world.y<4.2){
+     float tracks=abs(mod(slip,1.5)-.75+.12*(wear-.5));
+     float streak=n(world.xz*vec2(.17,7.));
+     c*=1.-(.17+.26*streak)*(1.-smoothstep(.07,.41,tracks));
+     c*=.69+.31*smoothstep(.0,.54,abs(world.x-21457.));
+     c*=.72+.36*mottling;
+   }else if(world.x<21476.){
+     float salt=smoothstep(.47,.86,mottling+.16*wear);
+     c=mix(c,vec3(.28,.235,.191),salt*.37);
+     c*=.74+.38*n(world.xz*8.+.65*world.y);
+     c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
+   }
+ }
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);

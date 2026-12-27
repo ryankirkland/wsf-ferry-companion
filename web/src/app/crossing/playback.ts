@@ -72,7 +72,8 @@ export function playback(
       let previous = -1,
         previousView = -1,
         previousYaw = 0,
-        previousTilt = 0;
+        previousTilt = 0,
+        previousZoom = 1;
       function frame(now: number) {
         id = requestAnimationFrame(frame);
         if (document.hidden) {
@@ -84,7 +85,7 @@ export function playback(
         last = now;
         const dt = elapsed / 1000;
         rotation.step(dt);
-        const { yaw, tilt } = rotation.current;
+        const { yaw, tilt, zoom } = rotation.current;
         const density = Math.max(
           1,
           Math.min(
@@ -107,12 +108,14 @@ export function playback(
           previousView === control.view &&
           previousYaw === yaw &&
           previousTilt === tilt &&
+          previousZoom === zoom &&
           canvas.width === Math.round(canvas.clientWidth * resolution) &&
           canvas.height === Math.round(canvas.clientHeight * resolution)
         )
           return;
         previousYaw = yaw;
         previousTilt = tilt;
+        previousZoom = zoom;
         previous = seconds;
         previousView = control.view;
         const { view, fade } = shot(seconds, control.view);

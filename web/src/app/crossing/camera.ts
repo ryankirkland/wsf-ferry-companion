@@ -6,6 +6,7 @@ export const views = [
   "Waterline",
   "Aerial",
   "Shore",
+  "Stern wake",
 ];
 type Track = ReturnType<typeof course>;
 export function camera(
@@ -18,6 +19,7 @@ export function camera(
   aspect = 16 / 9,
 ) {
   const b = track.at(seconds);
+  const zoom = rotation.zoom ?? 1;
   const heave = 0.105 * Math.sin(time * 0.85) + 0.042 * Math.sin(time * 1.27);
   const bearing = Math.atan2(b.dz, b.dx);
   let ahead = -168,
@@ -34,6 +36,13 @@ export function camera(
     pitch = -0.081;
     yaw = bearing;
     fov = 0.45;
+  } else if (view === 5) {
+    ahead = -34.15;
+    side = 0;
+    height = 11.38 + heave;
+    pitch = -0.379;
+    yaw = bearing + Math.PI;
+    fov = 0.435;
   } else if (view === 2) {
     ahead = 91 * terminal;
     side = 94 - 58 * terminal;
@@ -83,13 +92,13 @@ export function camera(
         height: 12,
         pitch: -Math.atan2(5, range) + rotation.tilt,
         yaw: Math.atan2(b.z - z, b.x - x) + rotation.yaw,
-        fov: Math.min(0.5, 100 / Math.max(1, range)),
+        fov: Math.min(0.5, 100 / Math.max(1, range)) / zoom,
         heave,
       };
     }
   }
   yaw += rotation.yaw;
-  if (view === 1) pitch += rotation.tilt;
+  if (view === 1 || view === 5) pitch += rotation.tilt;
   else {
     // Orbit around a point on the passenger deck. Preserve the preset's
     // framing offset so a horizontal drag never moves the ship off screen.
@@ -110,6 +119,10 @@ export function camera(
     side = radius * Math.cos(elevation) * Math.sin(azimuth);
     height = 8 + radius * Math.sin(elevation);
     pitch += alt - elevation;
+    // Gradually bring the ship to the optical axis for long lenses.
+    pitch += (-elevation - pitch) * (1 - 1 / zoom);
+    const offset = bearing + Math.atan2(-side, -ahead) - yaw;
+    yaw += Math.atan2(Math.sin(offset), Math.cos(offset)) * (1 - 1 / zoom);
     fov = Math.max(fov, Math.min(0.92, 63 / (range * aspect)));
   }
   return {
@@ -118,7 +131,7 @@ export function camera(
     height,
     pitch,
     yaw,
-    fov,
+    fov: fov / zoom,
     heave,
   };
 }
