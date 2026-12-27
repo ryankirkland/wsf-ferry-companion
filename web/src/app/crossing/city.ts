@@ -1,3 +1,4 @@
+import { serviceRoof } from "./roofscape";
 import { spanFinish } from "./spanFinish";
 import { fountainPark } from "./fountainPark";
 import { shoreHome, floorRise } from "./shoreHomes";
@@ -40,6 +41,7 @@ layout(location=4) in vec2 foundation;
 out vec3 pigment;
 flat out vec3 facade;
 flat out vec2 wall;
+flat out float tangentSign;
 flat out int pavement;
 const int order[6]=int[6](0,1,2,2,1,3);
 void main(){
@@ -113,6 +115,7 @@ void main(){
    slope=normal.y;
  }
  wall=vec2(facing,slope);
+ tangentSign=face<2?side:-side;
  float light=max(0.,dot(sun.xz,vec2(facing,slope)));
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
@@ -131,6 +134,7 @@ in vec3 world;
 in vec3 pigment;
 flat in vec3 facade;
 flat in vec2 wall;
+flat in float tangentSign;
 flat in int pavement;
 out vec4 color;
 void main(){
@@ -150,6 +154,10 @@ void main(){
    if(detail.z>.5){
      float obstruction=rooftop(district(exterior.xz+wall*6.))-world.y;
      bounce*=1.-.24*smoothstep(0.,17.,obstruction);
+     if(downtown&&world.y<70.){
+       float opposite=rooftop(district(exterior.xz+wall*29.))-world.y;
+       bounce*=1.-.38*smoothstep(0.,36.,opposite)*(1.-smoothstep(38.,70.,world.y));
+     }
    }
  }
  // Cloud gaps span multiple blocks. Track the light field in world
@@ -316,7 +324,14 @@ void main(){
  }
  vec2 panes=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5));
  float pane=panes.x*panes.y;
+ // Sample the noise texel at its centre. Filtering four adjacent
+ // offices together suppresses dark rooms and fully deployed blinds.
+ vec2 office=floor(grid)+floor(vec2(87.,153.)*facade.x);
  float variation=n(floor(grid)+facade.x*87.);
+ if(downtown){
+   float suite=n(floor(office/vec2(3.,1.))+.5);
+   variation=mix(variation,.57*n(office+.5)+.43*suite,.84);
+ }
  if(cottage){
    vec2 margin=mix(vec2(.145,.17),vec2(.31,.24),facade.x);
    panes=smoothstep(margin-aa,margin+aa,.5-abs(cell-.5));
@@ -333,6 +348,12 @@ void main(){
  }
  float floorLight=n(vec2(floor(grid.y),facade.x*92.));
  vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
+ if(downtown&&curtain){
+   // Small installation differences between panels bend reflected
+   // rooflines. Keep the offsets fixed to the building during an orbit.
+   float tilt=n(office.yx+vec2(17.5,43.5))-.5;
+   ray=normalize(ray+vec3(wall.y*tilt,variation-.5,-wall.x*tilt)*.026);
+ }
  float exposure=smoothstep(-.06,.22,ray.y+.07*facade.x);
  vec2 cloudPoint=ray.xz*3./(.18+abs(ray.y))+time*.006;
  float cloud=n(cloudPoint)*.68+n(cloudPoint*3.1)*.32;
@@ -352,6 +373,16 @@ void main(){
  glass+=vec3(.56,.392,.209)*smoothstep(.89,.99,variation);
  float blinds=smoothstep(.56,.71,variation)*smoothstep(.32,.6,cell.y);
  glass=mix(glass,vec3(.61,.57,.49),blinds*.37);
+ if(shops){
+   // Project the back of the masonry opening onto the front plane.
+   // The visible thickness of the jamb grows at an oblique angle.
+   vec3 view=normalize(eye-world);
+   float depth=(.065+.05*facade.x)/max(.28,dot(view.xz,wall));
+   vec2 shift=vec2(tangentSign*dot(view.xz,vec2(wall.y,-wall.x)),view.y)*depth;
+   vec2 back=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5-shift));
+   float head=1.-smoothstep(.0,.21,1.-frame.y-cell.y);
+   glass=mix(c*.39,glass*(.93-.41*head),back.x*back.y);
+ }
  if(cottage){
    float glint=.22+.28*variation+.26*smoothstep(-.3,.21,ray.y);
    glass=mix(glass,mix(vec3(.18,.31,.36),skyTint,.44+.34*cloud),glint);
@@ -398,16 +429,22 @@ void main(){
    if(module==2.||module==5.)glass=mix(glass,pigment*.79,.73*rib);
    if(module==3.)glass*=.65+.35*smoothstep(.09,.17,fract(grid.y*.25));
    float grouping=floor(grid.x/(2.+mod(module,5.)));
-   float tenants=n(vec2(grouping+43.*facade.x,floor(grid.y)));
+   float tenants=n(vec2(grouping+floor(43.*facade.x),floor(grid.y))+.5);
+   tenants=mix(tenants,floorLight,.28);
    float shadeBottom=.89-.78*smoothstep(.44,.84,tenants);
    float shade=smoothstep(shadeBottom-aa.y,shadeBottom+aa.y,cell.y);
-   glass=mix(glass,vec3(.55,.52,.46)*(.42+.39*floorLight),shade*.49);
+   float officeLight=.66+.31*floorLight+.22*tenants;
+   glass=mix(glass*officeLight,vec3(.55,.52,.46)*(.54+.47*floorLight),shade*.52);
+   if(downtown){
+     float transmittance=(1.-shade)*(.36+.64*variation);
+     glass*=1.-.38*transmittance*(1.-.76*reflectedSky);
+   }
    glass*=.55+.46*floorLight+.182*variation;
    if(module==1.||module==6.){
      float piers=1.-smoothstep(.061-aa.x*.22,.067+aa.x*.22,abs(fract(grid.x*.25)-.5));
      glass=mix(glass,pigment*(.74+.34*facade.z),piers);
    }
-   glass+=vec3(.46,.32,.18)*smoothstep(.91,.98,variation)*smoothstep(.54,.7,floorLight);
+   glass+=vec3(.32,.23,.13)*smoothstep(.84,.98,variation)*smoothstep(.54,.7,floorLight);
    if(ribbon)c=mix(c,vec3(.245,.246,.229),.43);
  }else if(!cottage){
    float inset=smoothstep(.01,.11,cell.x)*smoothstep(.01,.14,1.-cell.y);
@@ -439,7 +476,7 @@ void main(){
  c=mix(c,glass,mix(pane,curtain?.82:.37,far*.78));
  if(world.y>18.&&length(world.xz-vec2(22153.,-4736.))<47.)c*=vec3(.48,.56,.6);
  c*=.7+.3*smoothstep(2.,32.,world.y);
- c+=vec3(.214,.151,.081)*facade.z*sunlight;
+ c+=vec3(.214,.151,.081)*facade.z*sunlight*(1.-(downtown?.68:.0)*pane);
  c*=.73+.41*facade.z+.17*glare;
  }
  // A distant tower may reflect off a wave near the ferry. Its
@@ -640,6 +677,16 @@ export function city(
       shoreHome(anchored(x, z), x, z, w, d, height, shade, angle);
       continue;
     }
+    const mechanical =
+      x > 21600 &&
+      x < 22100 &&
+      z < -4000 &&
+      z > -5050 &&
+      Math.min(w, d) > 15 &&
+      height > 10 &&
+      height < 46;
+    if (mechanical)
+      serviceRoof(anchored(x, z), x, z, w, d, height + 1.2, angle);
     if (x > 21760 && x < 22055 && z > -4420 && z < -4000 && height < 40) {
       // Pioneer Square masonry warehouses. Cap the brick face with a
       // projecting cornice and recessed parapet on the same foundation.
@@ -654,14 +701,15 @@ export function city(
         add(x, height - 0.19, z, w + 0.38, 0.37, d + 0.38, 0x856555, angle);
       add(x, height + 0.77, z, w, 0.72, d, brick, angle);
       add(x, height + 1.15, z, w + 0.14, 0.13, d + 0.14, 0x6b6760, angle);
-      if (w > 13 && d > 13)
+      if (!mechanical && w > 13 && d > 13)
         add(x, height + 1.81, z, w * 0.23, 1.26, d * 0.21, 0x645c52, angle);
       continue;
     }
     add(x, height * 0.5 - 3, z, w, height + 6, d, shade, angle, 1);
     add(x, height + 0.6, z, w + 1, 1.2, d + 1, 0x686f72, angle);
     if (w > 8 && d > 8) {
-      add(x, height + 1.38, z, w * 0.46, 1.4, d * 0.4, 0x777871, angle);
+      if (!mechanical)
+        add(x, height + 1.38, z, w * 0.46, 1.4, d * 0.4, 0x777871, angle);
       const parapet = anchored(x, z);
       for (const sign of [-1, 1]) {
         parapet(

@@ -195,12 +195,12 @@ export function engine(
       if (!sign) {
         terrain.shadow(apply, x, z, reduced);
         towns(apply, frustum, { x, z });
-        ship(apply, heave, true, x);
+        ship.draw(apply, heave, true, x);
         continue;
       }
       terrain.draw(apply, frustum, reduced);
       towns(apply, frustum);
-      ship(apply, heave, false, x);
+      ship.draw(apply, heave, false, x);
       if (sign < 0) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.activeTexture(gl.TEXTURE2);
@@ -218,6 +218,7 @@ export function engine(
         const parkSpray = x < 1100;
         if (hullSpray || parkSpray)
           droplets(apply, h / (2 * fov), hullSpray, parkSpray);
+        ship.screen(apply, heave);
         const grade = scale / density >= 0.75 && w * h >= 210000;
         if (grade || w !== outputWidth || h !== outputHeight)
           expose(w, h, grade);
