@@ -41,7 +41,7 @@ export function bakeSkylight(
   shell: string,
   count: number,
 ) {
-  const use = device.program(
+  const activate = device.program(
     `#version 300 es
  precision highp float;
  layout(location=0) in vec3 position;
@@ -86,7 +86,7 @@ export function bakeSkylight(
   gl.readBuffer(gl.NONE);
   gl.enable(gl.DEPTH_TEST);
   gl.clear(gl.DEPTH_BUFFER_BIT);
-  const u = use();
+  const u = activate();
   for (let i = 0; i < 9; i++) {
     gl.viewport((i % 3) * w, Math.floor(i / 3) * h, w, h);
     gl.uniform1i(u.tile ?? null, i);
