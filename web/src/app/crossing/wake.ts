@@ -48,7 +48,7 @@ out vec2 point;
 out vec3 slope;
 out float relief;
 float displacement(float x,float d,float distanceAtRelease,float age,float load){
- float energy=smoothstep(92.,100.,d)*exp(-age*.245-x*x/115.);
+ float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
  // Outside the jet, retain the bow term without evaluating six
  // turbulence samples for each of the five normal taps.
  float bowLift=.32*load*exp(-d*.035);
@@ -125,7 +125,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float crown=exp(-boilFront*boilFront*35.);
  float lee=smoothstep(.02,.24,boilFront);
  lift=lift*(1.-.69*breaker*lee)+breaker*crown*(.24+.13*ridge+.28*shatter);
- lift=lift/(1.+.33*lift*lift);
+ // The pressure face rises faster than the back of the roller.
+ // Keep its steep side short so the cap breaks at separate points.
+ float rising=smoothstep(-.19,.04,front)*(1.-smoothstep(.04,.14,front));
+ lift+=collapse*feed*source.w*(.22*rising-.13*hollow)*(.71+.64*shatter);
+ lift=max(0.,lift)/(1.+.26*lift*lift);
  // Crest collapse also cuts through the outer skin of the jet,
  // where neighbouring lateral plumes meet. Limit the length of
  // uninterrupted ridges by breaking their span at weak points.
@@ -180,7 +184,7 @@ void main(){
    slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
  }
  relief=rise;
- float energy=smoothstep(92.,100.,a.z)*exp(-age*.245-x*x/115.);
+ float energy=smoothstep(92.,100.,a.z)*exp(-age*.185-x*x/115.);
  // Keep the foam film above the same swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
  float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
@@ -203,6 +207,20 @@ out vec4 color;
 // across the pixel footprint, including at grazing angles.
 float froth(vec2 p){
  return texture(noiseMap,p/256.).r;
+}
+// Backtrace through staggered counter-rotating eddies. Radius is
+// bounded by the release interval so neither edge switches abruptly.
+vec2 windBack(vec2 parcel,float age,float bank){
+ float station=parcel.y+bank*8.5;
+ float interval=bank>0.?31.:35.;
+ float index=floor(station/interval);
+ float seed=n(vec2(index+17.,29.+bank));
+ vec2 delta=vec2(parcel.x-bank*(4.+6.*seed),
+                 mod(station,interval)-interval*(.42+.16*seed));
+ float weight=1.-smoothstep(1.4,12.8,length(delta));
+ float angle=bank*weight*(1.23+2.3*seed)*smoothstep(1.,11.,age);
+ float c=cos(angle),s=sin(angle);
+ return parcel+mat2(c,s,-s,c)*delta-delta;
 }
 void main(){
  float d=wave.y, aft=max(0.,d-96.), side=wave.x;
@@ -243,8 +261,14 @@ void main(){
  // Lateral entrainment accumulates downstream. Coherent patches
  // share a drift, while opposite banks sample independent eddies.
  float old=smoothstep(1.6,12.,travel);
- float transport=froth(bubbles*vec2(.049,.025)+curl*.39+23.);
- float distorted=lateral+curl.x*(2.2+min(age*.63,9.))+roll.y*.92+
+ vec2 rolled=windBack(windBack(bubbles,travel,1.),travel,-1.);
+ float transport=froth(rolled*vec2(.049,.025)+curl*.39+23.);
+ // Near the screw the mixing length is small. Shear stretches these
+ // smaller billows along the flow before the broad eddies take over.
+ float early=stern*smoothstep(.12,1.7,travel)*exp(-travel*.21);
+ float billow=froth(flow*vec2(.28,.17)+.51*curl+.39*roll)-.5;
+ float distorted=lateral+(rolled.x-side)*.89+curl.x*(2.2+min(age*.63,9.))+roll.y*.92+
+   early*(6.32*billow+3.71*gradient.y)+
    (transport-.5)*min(16.,travel*.86)*old;
  float crossWake=abs(distorted);
  float width=3.34+min(16.8,travel*(.52+old*(.19+.63*curl.y)));
@@ -397,17 +421,26 @@ void main(){
     smoothstep(.34,.72,surge+.32*curl.y+.22*roll.x);
  // As the fast jet slows, its margins roll inwards and overlap.
  // Accumulate torn foam on the upstream face of these eddies.
- float convergence=old*stern*exp(-age*.048)*core*
-    smoothstep(.32,.68,transport+.46*curl.x-.26*gradient.y);
- float bend=froth(bubbles*vec2(.16,.11)+2.3*curl+.43*roll);
+ // Backtraced ribbons shear toward the centre as their momentum
+ // drops. Open intermittent gaps on the outward-moving side.
+ float slack=stern*smoothstep(2.,8.,travel)*exp(-age*.038);
+ float fold=froth(rolled*vec2(.082,.058)+.5*curl);
+ float ribbon=exp(-abs(rolled.x+7.2*(fold-.5))/(3.2+.32*age));
+ foam*=1.-slack*.83*smoothstep(.46,.79,fold+.24*roll.x);
+ float convergence=slack*ribbon*
+    smoothstep(.21,.61,1.-fold+.23*curl.x-.22*gradient.y);
+ float bend=froth(rolled*vec2(.19,.123)+1.12*curl+.43*roll);
  float eddyEdge=1.-smoothstep(.011,.144,abs(bend-.53));
- foam+=convergence*(.22+.6*eddyEdge)*(.33+.81*threads+.6*lace+.77*tuft);
+ foam+=convergence*(.54+1.28*eddyEdge)*(.33+.81*threads+.6*lace+.77*tuft);
+ float inner=early*core*smoothstep(.03,.36,billow+.52*gradient.x+.17*curl.x);
+ foam+=inner*(.51+.87*seam+.53*threads+.82*lace);
  float frothy=clamp(.19+.54*threads+.36*lace+.81*vein+.32*seam,0.,1.);
  foam+=tongue*frothy*(.37+.82*tuft);
  float suspended=.16*convergence+.23*tongue+.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
+ strength*=1.-.47*smoothstep(14.,36.,age);
  float filmEdge=smoothstep(5.,12.,crossWake)*fresh;
  float veil=1.-jetZone*(.29+.38*hole);
  float alpha=clamp(foam*.89+suspended*veil,0.,.96)*strength*(1.-filmEdge*.68);
@@ -474,6 +507,14 @@ void main(){
  float scatterLight=nearJet*(.37*tongue+.56*split)*frothy;
  scatterLight+=(1.-scatterLight)*roller*(.39+.61*vein)*(.32+.68*tuft);
  c=mix(c,spindrift,scatterLight);
+ // Steep backs occlude the low sun. Newly exposed lips retain
+ // a broken line of bubbles above the shaded trough.
+ float curlLight=nearJet*smoothstep(.09,.37,relief);
+ float crestRim=curlLight*smoothstep(.34,.74,normal.y+.27*(cells-.5));
+ c=mix(c,spindrift,crestRim*(.29+.33*threads+.25*vein));
+ float leeShade=curlLight*(1.-smoothstep(.02,.69,sunward));
+ c=mix(c,deep,leeShade*(.42-.21*vein));
+ c=mix(c,spindrift,curlLight*smoothstep(.38,.82,.62*tuft+.41*vein+.26*threads));
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;

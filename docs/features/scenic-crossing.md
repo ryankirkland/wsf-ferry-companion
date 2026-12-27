@@ -52,6 +52,8 @@ Six Alaskan Way façades share the graded street level. Shop bays, awnings, an i
 
 A small persistent bias in the simulated propeller stream lets one side shed a broader band of bubbles. Individual surges can reverse the imbalance. The raised surface follows the same lateral meander as the foam, with intermittent tongues of aerated water crossing the center. The bias approximates the asymmetric wash in the reference footage and is not a measurement of Kitsap’s shaft rotation.
 
+Foam is traced back through two staggered rows of opposing eddies attached to the recorded release positions. Short billows disturb the edges near the screw. As the jet slows, larger curls pull broken bands across the centre and the film gradually disperses. This approximates mixing without running a fluid solver or synchronizing the wake to a single wave phase.
+
 Short pressure fronts cross the accelerated centre of the propeller wash. A crest traps air, then exposes a darker trough as it collapses. The outer streaks vary in width and strength with each release. At low speeds the separate berthing plume inherits the shade and ambient occlusion beneath the terminal. Compare the ramp at 20 seconds with the open wake at 830 seconds.
 
 At the forward rail a passenger shifts weight and turns toward shore. The hand contact stays fixed as the shoulders move. Inspect the quilting, knit cap, side pocket and bottle by rotating toward Pier 50 and zooming in near 3570 seconds.
