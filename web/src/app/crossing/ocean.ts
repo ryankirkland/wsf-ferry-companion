@@ -60,7 +60,8 @@ bool underWharf(vec2 p){
 // Remove the rectangular land fill beneath the gabled shed. The
 // shoreward end terminates on the timber retaining wall.
 bool underPier56(vec2 p){
- return p.x>21238.&&p.x<21412.&&abs(p.y+4831.)<29.;
+ if(p.x<=21238.||p.y<= -4860.||p.y>= -4775.)return false;
+ return p.x<(p.y< -4812.?21412.:21446.);
 }
 // Height and its two partial derivatives share the same dispersive
 // modes. Nearby wavelengths beat in and out of phase along each fetch.
@@ -231,7 +232,9 @@ void main(){
     *smoothstep(-5044.,-5032.,p.y)*(1.-smoothstep(-4925.,-4915.,p.y));
   float pierWater=smoothstep(21240.,21300.,p.x)*(1.-smoothstep(21412.,21426.,p.x))
     *(1.-smoothstep(24.,43.,abs(p.y+4831.)));
-  float dockWater=max(parkWater,pierWater);
+  float basin=smoothstep(21350.,21410.,p.x)*(1.-smoothstep(21445.,21456.,p.x))
+    *smoothstep(-4819.,-4810.,p.y)*(1.-smoothstep(-4776.,-4765.,p.y));
+  float dockWater=max(basin,max(parkWater,pierWater));
   float coastDistance=mix(shore(p),-18.,dockWater);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
@@ -447,7 +450,8 @@ void main(){
     // The roof map has two-metre texels. Resolve the hard edge
     // separately under the exposed timber piles at Miners Landing.
     vec2 inside=vec2(81.,22.5)-abs(p-vec2(21323.,-4902.));
-    float cover=smoothstep(-.34,2.38,min(inside.x,inside.y));
+    vec2 shed=vec2(69.5,20.5)-abs(p-vec2(21378.,-4831.));
+    float cover=smoothstep(-.34,2.38,max(min(inside.x,inside.y),min(shed.x,shed.y)));
     direct*=1.-cover;
     c*=dockLight*(1.-.76*cover);
   }

@@ -368,9 +368,19 @@ void main(){
  c*=stain;
  // Sun reaches the outboard faces of the timber piles. Separate
  // bleached grain, galvanized bands and the dark tidal zone.
- if(world.y<4.15&&world.x>21241.&&world.x<21405.&&
+ if(world.x>21444.4&&world.x<21445.92&&world.z> -4807.6&&world.z< -4775.&&world.y<3.82){
+   float wet=smoothstep(.45,1.75,world.y+.48*wear);
+   float edge=1.-smoothstep(.48,.78,world.x-21444.6);
+   c*=mix(vec3(.33,.51,.45),vec3(1.),wet)*(.8+.38*wear);
+   bounce=max(bounce,.64+.27*edge);
+ }
+ bool walkPile=world.x>21336.&&world.x<21446.&&abs(world.z+4807.68-.011*(world.x-21391.))<.31;
+ bool outer56=world.x>21308.&&world.x<21448.&&
+    (abs(abs(world.z+4831.)-20.84)<.30||
+     (abs(world.x-21308.4)<.35&&abs(world.z+4831.)<20.5));
+ if(world.y<4.15&&(walkPile||outer56||(world.x>21241.&&world.x<21405.&&
     (abs(abs(world.z+4902.)-22.88)<.32||
-     (abs(world.x-21242.)<.41&&abs(world.z+4902.)<22.5))){
+     (abs(world.x-21242.)<.41&&abs(world.z+4902.)<22.5))))){
     float variation=n(vec2(floor((world.x+world.z)/3.),57.5));
     float grain=n(vec2(world.x*23.+world.z*9.,world.y*.86));
     float dry=smoothstep(.78,1.68,world.y+.52*variation+.25*grain);
@@ -378,6 +388,13 @@ void main(){
     float band=1.-smoothstep(.069,.12,abs(world.y-2.78));
     c=mix(timber,vec3(.52,.56,.52),band)*(.68+.34*variation+.29*grain);
     bounce=max(.71+.15*variation,bounce);
+ }
+ // Water bounce reaches the diagonal braces before the deeper bents.
+ if(world.x>21308.56&&world.x<21310.4&&abs(world.z+4831.)<20.5&&world.y<2.48){
+   float light=smoothstep(.21,1.88,world.y+.23*wear);
+   float stain=n(vec2(world.z*11.,world.y*.84));
+   c=mix(vec3(.051,.083,.069),pigment,light)*(.54+.31*stain);
+   bounce=max(.74,bounce);
  }
  // Daylight reaches the exposed perimeter of the passenger pier.
  // Avoid applying the timber undercroft shadow to its pale caps.
@@ -398,7 +415,27 @@ void main(){
    c*=.91+.23*grit-.17*dirt-.31*smoothstep(.63,.92,runoff);
    c*=.78+.22*smoothstep(.014,.082,joint);
  }
- if(detail.z==12.){
+ // The restaurant reflects low across the Sound. Behind the upper
+ // glass, roller blinds share a setting within a single office.
+ if(detail.z==14.){
+   vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
+   float along=abs(wall.x)>.5?world.z+4831.:world.x-21315.5;
+   float unit=floor(along/2.404);
+   float office=n(vec2(floor(unit*.25)+.5,77.5));
+   float pane=n(vec2(unit+.5,38.5));
+   float blind=smoothstep(.58,.8,office)*
+     smoothstep(.26,.38,detail.y/facade.y+.62*office+.11*pane);
+   float horizon=smoothstep(-.053,.081,ray.y+.04*(pane-.5));
+   float fresnel=pow(1.-clamp(abs(dot(wall,ray.xz)),0.,1.),3.);
+   vec3 reflected=mix(vec3(.135,.206,.237),vec3(.51,.62,.68),horizon);
+   float room=n(vec2((along+2.*dot(ray.xz,vec2(wall.y,-wall.x)))*.94,world.y*.73));
+   vec3 behind=mix(vec3(.082,.115,.109)+.17*room,vec3(.62,.585,.49),blind);
+   if(world.y<8.)behind+=vec3(.41,.247,.092)*smoothstep(.61,.81,room)*smoothstep(.37,.85,pane);
+   c=mix(behind,reflected,.32+.44*fresnel+.14*pane);
+   if(world.y>11.5)c=mix(c,vec3(.56,.687,.736),.26+.21*pane);
+   c*=.73+.26*smoothstep(.0,.52,.5*facade.y-detail.y);
+   bounce=max(.86,bounce);
+ }else if(detail.z==12.){
    // Smoked glass wraps around the corners of each suspended pod.
    float bend=tangentSign*clamp(detail.x*.51,-.53,.53);
    vec3 normal=normalize(vec3(wall.x+bend*wall.y,detail.y*.53,wall.y-bend*wall.x));

@@ -163,6 +163,13 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       }
     }
     for (const [x, z, count] of [
+      [21317, -4812, 3],
+      [21333, -4811.8, 2],
+      [21346, -4812, 4],
+      [21361, -4811.9, 2],
+      [21385, -4812, 3],
+      [21310, -4844, 3],
+      [21310, -4821, 2],
       [21294, -4978, 4],
       [21312, -4989, 3],
       [21304, -4948, 2],
@@ -179,7 +186,11 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         const angle = i * 2.1 + x;
         figure(
           yard,
-          [x + i * 0.91, z < -4926 ? 3.54 : 3.35, z + 0.56 * Math.cos(angle)],
+          [
+            x + i * 0.91,
+            z > -4850 ? 3.23 : z < -4926 ? 3.54 : 3.35,
+            z + 0.56 * Math.cos(angle),
+          ],
           angle,
           0.94 + 0.11 * Math.sin(angle),
           coats[(x + i) % 7]!,
