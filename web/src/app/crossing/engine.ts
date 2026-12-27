@@ -82,6 +82,13 @@ export function engine(
   const towns = city(gl, device, data.blocks, data.sections);
   const terrain = forest(gl, device, data.blocks);
   const mirror = device.texture(2, 800, 450, null);
+  // Four reductions cover a 16-pixel footprint in the reflection pass.
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
   const target = gl.createFramebuffer();
   const depth = gl.createRenderbuffer();
   gl.bindFramebuffer(gl.FRAMEBUFFER, target);
@@ -175,7 +182,12 @@ export function engine(
       terrain.draw(apply, ex, ez, reduced);
       towns(apply);
       ship(apply, heave, false, x);
-      if (sign > 0) {
+      if (sign < 0) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, mirror);
+        gl.generateMipmap(gl.TEXTURE_2D);
+      } else {
         gl.uniform1i(apply(water).ripples!, 10);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);

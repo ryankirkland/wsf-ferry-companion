@@ -301,3 +301,46 @@ export function rescueLaunch({ loft, rod, plate }: Yard, side: number) {
       rod([x, 11.12, davit], [x + k * 0.53, 10.52, davit], 0.019, rubber);
   }
 }
+
+// Two clips carry the buoy on the outboard face of the rail.
+// The grab line droops between the four retroreflective bands.
+export function lifeRing(
+  { rod }: Yard,
+  end: number,
+  x: number,
+  z: number,
+  slope: number,
+) {
+  const cos = 1 / Math.hypot(1, slope);
+  function point(
+    a: number,
+    r: number,
+    offset: number,
+  ): [number, number, number] {
+    const u = r * Math.cos(a);
+    return [
+      x + cos * (u - offset * slope),
+      9.63 + r * Math.sin(a),
+      end * (z + cos * (u * slope + offset)),
+    ];
+  }
+  for (let i = 0; i < 48; i++) {
+    const a = (i * Math.PI) / 24,
+      b = ((i + 1) * Math.PI) / 24;
+    const tape = i % 12 >= 4 && i % 12 <= 6;
+    rod(
+      point(a, 0.286, 0.139),
+      point(b, 0.286, 0.139),
+      tape ? 0.081 : 0.079,
+      tape ? white : 0xcb3819,
+      12,
+    );
+    const line = (t: number) =>
+      point(t, 0.361 + 0.047 * Math.cos(2 * t) ** 2, 0.139);
+    rod(line(a), line(b), 0.009, 0xc2b695);
+  }
+  for (const a of [Math.PI * 0.25, Math.PI * 0.75]) {
+    rod(point(a, 0.292, 0), point(a, 0.292, 0.145), 0.023, metal);
+    rod(point(a, 0.292, 0), point(a, 0.495, 0), 0.02, green);
+  }
+}

@@ -142,6 +142,9 @@ void main(){
    float joint=abs(fract((x+.865)/1.73)-.5)*1.73;
    float groove=1.-smoothstep(.003,.012,min(joint,abs(edgeZ-33.49)));
    c*=.94+.235*(grain-.5)+.091*(grit-.5)-.32*groove;
+   float abrasion=n(p.xz*3.)*.54+n(p.xz*11.)*.28+.18*grain;
+   c*=.78+.34*smoothstep(.29,.68,abrasion);
+   c+=vec3(.13,.113,.084)*smoothstep(.56,.77,abrasion)*smoothstep(32.8,33.72,edgeZ);
    c*=.48+.52*smoothstep(.088,.215,post);
    c*=.58+.42*smoothstep(.03,.32,33.92-edgeZ);
 
@@ -176,7 +179,18 @@ void main(){
    if(material==${surface.windshield}){
      float rim=smoothstep(.17,.93,abs(normal.y));
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
-     environment=mix(environment,cloudsColor,.51+.38*rim);
+     environment=mix(environment,cloudsColor,.19+.36*rim);
+     // Reflected rays from the outer car lanes can meet the underside
+     // of the passenger gallery before reaching open sky.
+     float across=dot(reflected.xz,vec2(-boat.w,boat.z));
+     float along=dot(reflected.xz,boat.zw);
+     float ceiling=(7.74-p.y)/max(.001,r);
+     vec2 hit=p.xz+vec2(across,along)*ceiling;
+     float header=34.+3.32*smoothstep(2.4,9.2,abs(hit.x));
+     float covered=(1.-smoothstep(header-.38,header+.38,abs(hit.y)))*
+       (1.-smoothstep(9.6,10.3,abs(hit.x)))*smoothstep(.02,.12,r);
+     float strip=1.-smoothstep(.012,.069,abs(fract(hit.x*.32)-.5));
+     environment=mix(environment,vec3(.134,.16,.165)+vec3(.86,.79,.61)*strip,covered);
      float band=smoothstep(.045,.115,abs(reflected.y-.21));
      float tint=pigment.g;
      float horizonBand=smoothstep(.06,.35,reflected.y-.094*clouds);
@@ -187,7 +201,7 @@ void main(){
      environment*=1.-.19*(1.-smoothstep(.007,.043,defrost))*(1.-smoothstep(9.,22.,length(eye-world)));
      float pillar=1.-smoothstep(.024,.071,abs(fract((p.x+p.z)*.86+view.x*.23)-.5));
      room=(.23* pigment+vec3(.045,.061,.067)*rim)*(1.-.68*pillar);
-     fresnel=.107+.71*pow(1.-abs(dot(view,normal)),3.);
+     fresnel=.174+.72*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel));
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
@@ -303,6 +317,13 @@ if(z>48.62&&z<49.2&&y>2.94){
    float rim=pow(1.-clamp(dot(view,normal),0.,1.),4.);
    float sky=smoothstep(.03,.19,ray.y);
    float gloss=material==${surface.clearcoat}?.19:.104;
+   if(material==${surface.clearcoat}){
+     // Reflect the dark band below the sky in curved side panels.
+     float belt=1.-smoothstep(.035,.19,abs(ray.y+.07));
+     c*=1.-.39*belt;
+     gloss*=.42+.78*smoothstep(-.06,.59,ray.y);
+     c+=vec3(.18,.207,.214)*exp(-abs(ray.y-.27)*41.);
+   }
    c=mix(c,vec3(.578,.702,.778),sky*(gloss+.26*rim));
    c+=vec3(.24,.262,.273)*pow(1.-min(1.,abs(ray.y-.146)),28.)*(.5+rim);
    c+=vec3(.67,.53,.38)*pow(halfAngle,166.)*lit;

@@ -6,7 +6,7 @@ import {
   mezzanine,
   endHardware,
 } from "./ends";
-import { fittings, rescueLaunch } from "./fittings";
+import { fittings, lifeRing, rescueLaunch } from "./fittings";
 import { car } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
 const white = 0xf7f5ed,
@@ -276,7 +276,7 @@ export function kitsap() {
     for (const end of [-1, 1]) {
       // Follow the narrowing sheer instead of cantilevering beyond it.
       const edge = (t: number, y: number): [number, number, number] => [
-        side * (11.79 - (y > 7 ? 0.88 : 1.8) * t),
+        side * (11.79 - (y > 7 ? 0.88 : 1.98) * t),
         y,
         end * (35.98 + (y > 7 ? 4.94 : 9.03) * t),
       ];
@@ -288,14 +288,14 @@ export function kitsap() {
         };
         const a = side * end * (offset === 0 ? 1 : -1) > 0 ? 1 : 0;
         yard.quad(
-          corner(a, 2.77),
-          corner(1 - a, 2.77),
+          corner(a, 2.92),
+          corner(1 - a, 2.92),
           corner(1 - a, 7.98),
           corner(a, 7.98),
           white,
         );
       }
-      for (const y of [2.78, 7.98]) {
+      for (const y of [2.92, 7.98]) {
         const start = y > 7 === (side === end) ? 1 : 0;
         const a = edge(start, y),
           b = edge(1 - start, y);
@@ -307,7 +307,7 @@ export function kitsap() {
           white,
         );
       }
-      const toe = edge(1, 2.77),
+      const toe = edge(1, 2.92),
         cap = edge(1, 7.98);
       const [bottom, top] = side === end ? [toe, cap] : [cap, toe];
       yard.quad(
@@ -389,7 +389,7 @@ export function kitsap() {
       const x = j * 1.73,
         z = side * (deckEdge(x) - 0.24);
       plate(x, 9.221, z, 0.194, 0.032, 0.192, 0x9fa8a6);
-      rod([x, 9.234, z], [x, 9.281, z], 0.071, rail, 12);
+      rod([x, 9.234, z], [x, 9.281, z], 0.071, green, 12);
       for (const i of [-1, 1])
         for (const k of [-1, 1])
           rod(
@@ -398,14 +398,14 @@ export function kitsap() {
             0.014,
             0x788683,
           );
-      rod([x, 9.24, z], [x, 10.24, z], 0.037, rail, 12);
+      rod([x, 9.24, z], [x, 10.24, z], 0.037, green, 12);
       for (let k = 0; k < 4; k++) {
         const y = 9.46 + k * 0.26;
         rod(
           [x - 0.057, y, z],
           [x + 0.057, y, z],
           k === 3 ? 0.054 : 0.034,
-          k === 3 ? green : rail,
+          green,
           12,
         );
       }
@@ -413,6 +413,19 @@ export function kitsap() {
     for (let k = 0; k < 48; k++) {
       const a = -10.61 + (k * 21.22) / 48,
         b = a + 21.22 / 48;
+      const net = (x: number, y: number): [number, number, number] => [
+        x,
+        y,
+        side * (deckEdge(x) - 0.218),
+      ];
+      yard.quad(
+        net(a, 9.25),
+        net(b, 9.25),
+        net(b, 9.98),
+        net(a, 9.98),
+        green,
+        m.mesh,
+      );
       for (let j = -1; j < 4; j++) {
         const y = j < 0 ? 9.25 : 9.46 + j * 0.26;
         const setback = j < 0 ? 0.036 : 0.24;
@@ -420,10 +433,18 @@ export function kitsap() {
           [a, y, side * (deckEdge(a) - setback)],
           [b, y, side * (deckEdge(b) - setback)],
           j < 0 ? 0.085 : j === 3 ? 0.046 : 0.027,
-          j < 0 || j === 3 ? green : rail,
+          green,
         );
       }
     }
+    const center = 6.055;
+    lifeRing(
+      yard,
+      side,
+      center,
+      deckEdge(center) - 0.24,
+      (deckEdge(center + 0.1) - deckEdge(center - 0.1)) / 0.2,
+    );
     for (let j = -4; j <= 4; j++)
       rod(
         [j * 1.7, 2.92, side * 48.9],

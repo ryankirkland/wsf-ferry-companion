@@ -186,11 +186,15 @@ void main(){
   float reach=smoothstep(70.,480.,d);
   vec2 chop=vec2(texture(noiseMap,(p*.117+warp-time*.21)/256.).r,texture(noiseMap,(p*.19+warp.yx+time*.17)/256.).r)-.5;
   vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.24,.71),reach);
-  vec4 land=texture(mirror,uv+scatter);
-  // A rough facet sees a wider reflection footprint in open water.
-  // Average premultiplied shore color and coverage with the same weights.
-  vec2 blur=vec2(.012,.058)*reach;
-  land=land*.46+.27*(texture(mirror,uv+scatter+blur)+texture(mirror,uv+scatter-blur));
+  // Filter the reflected radiance before distorting it. At each
+  // footprint, integrate more slopes along the vertical screen axis.
+  float rough=smoothstep(14.,146.,d);
+  float lod=.48+1.44*rough+.64*reach;
+  vec2 blur=vec2(.0007,.0031)*exp2(lod);
+  vec2 mid=uv+scatter*(.76-.16*rough);
+  vec4 land=textureLod(mirror,mid,lod)*.4;
+  land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
+  land+=.06*(textureLod(mirror,mid+2.*blur,lod)+textureLod(mirror,mid-2.*blur,lod));
   reflected+= (land.rgb-reflected*land.a)*(1.-.76*smoothstep(65.,940.,d));
   float shallow=smoothstep(-37.,2.,shore(p));
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);

@@ -121,6 +121,11 @@ void main(){
  if(detail.z==3.)glassTower=1.;
  bool curtain=glassTower>.5||ribbon;
  vec2 grid=vec2(detail.x,world.y)/vec2(curtain?1.41:2.36+facade.x*2.1,3.31+facade.x*.51);
+ if(masonry&&facade.y>45.){
+   grid.x=detail.x/2.68;
+   // Stone and copper cladding pick up diffuse light from the sky.
+   c=mix(c,vec3(dot(c,vec3(.25,.65,.1))),.42)*.78;
+ }
  if(curtain)grid.x+=.1*fract(world.y*.23);
  bool cottage=world.x>800.&&world.x<12500.;
  if(cottage)grid=(detail.xy+vec2(facade.x*4.,0.))/vec2(2.4+facade.x*3.2,3.54);
@@ -184,7 +189,7 @@ void main(){
    glass*=.54+.46*inset;
    float sill=1.-smoothstep(.016,.056,abs(cell.y-frame.y));
    c+=sill*vec3(.13,.12,.097);
-   if(facade.x<.46)c*=vec3(1.05,.86,.75)*(.89+.16*n(floor(world.xy*vec2(2.,7.))));
+   if(facade.x<.46&&facade.y<45.)c*=vec3(1.05,.86,.75)*(.89+.16*n(floor(world.xy*vec2(2.,7.))));
  }
  if(concourse){
    // A second row of mullions and ceiling strips behind the curtain wall.

@@ -27,11 +27,23 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  vec2 farPlane=vec2(u,v)-look*(bridge?3.8:6.1);
  float daylight=1.-smoothstep(.34,.47,abs(fract(farPlane.x+.5)-.5));
  daylight*=1.-smoothstep(.26,.42,abs(farPlane.y-.53));
+ // The seats and window reveals share the near plane. A separate
+ // row of overhead strips recedes into the salon as the camera moves.
+ float bay=fract(nearPlane.x*1.34+.17)-.5;
+ float cushion=1.-smoothstep(.27,.37,abs(bay));
+ float fabric=cushion*(1.-smoothstep(.32,.42,nearPlane.y+bay*bay*.55));
  float upright=smoothstep(.025,.068,abs(fract(nearPlane.x*.52)-.5));
  float seating=1.-smoothstep(.16,.31,nearPlane.y+.096*abs(fract(nearPlane.x*2.)-.5));
  float strip=1.-smoothstep(.009,.038,abs(nearPlane.y-.874));
  vec3 interior=vec3(.026,.058,.063)+vec3(.32,.399,.393)*daylight;
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
+ if(!bridge){
+   interior=mix(interior,vec3(.09,.169,.181)*(.52+.69*pane),fabric);
+   float lightY=v-look.y*1.51;
+   float fixture=(1.-smoothstep(.011,.04,abs(lightY-.89)))*
+     (1.-smoothstep(.32,.45,abs(fract((u-look.x*1.51)*.77)-.5)));
+   interior+=vec3(.84,.703,.49)*fixture;
+ }
  interior*=mix(.31,1.,upright)*(1.-.63*seating);
  // Watchkeeper behind the forward windscreen. The eye line and
  // shoulders shift together relative to the outer glazing.
@@ -63,6 +75,8 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    // from reading as a row of opaque panels.
    float ripple=n(r.xz*72.+time*.27);
    float water=(1.-smoothstep(-.19,.018,r.y))*(.37+.63*ripple);
+   float railReflection=1.-smoothstep(.012,.037,abs(v+r.y*1.34-.41));
+   c+=vec3(.18,.19,.19)*railReflection*water;
    c+=vec3(.136,.184,.19)*water*(.54+.66*pane);
    c+=vec3(.17,.192,.194)*smoothstep(.34,.77,pane)*(.25+.75*daylight);
    c+=vec3(.23,.19,.118)*strip*upright;
