@@ -90,7 +90,7 @@ export function bakeSkylight(
   for (let i = 0; i < 9; i++) {
     gl.viewport((i % 3) * w, Math.floor(i / 3) * h, w, h);
     gl.uniform1i(u.tile ?? null, i);
-    gl.drawArrays(gl.TRIANGLES, 0, count);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.deleteFramebuffer(target);

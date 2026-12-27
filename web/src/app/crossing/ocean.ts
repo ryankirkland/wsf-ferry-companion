@@ -6,7 +6,12 @@ precision highp float;
 uniform vec3 eye,right,up,forward;
 uniform vec2 lens;
 uniform float time,speed,clipNear;
-uniform sampler2D noiseMap, coast, mirror;
+uniform sampler2D noiseMap, mirror;
+#ifdef TILED_COAST
+uniform highp sampler2DArray coast;
+#else
+uniform sampler2D coast;
+#endif
 uniform vec4 boat;
 uniform sampler2D skyTexture;
 vec4 skyBank(vec3 r){
@@ -22,7 +27,17 @@ ${sunProjection}
 ${lighting}
 const vec3 mist=vec3(.744,.805,.835);
 float n(vec2 p){return textureLod(noiseMap,p/256.,0.).r;}
-float shore(vec2 p){return (textureLod(coast,(p+vec2(4000,14000))/vec2(32000,24000),0.).r*255.-64.)*5.;}
+float shore(vec2 p){
+ vec2 uv=(p+vec2(4000,14000))/vec2(32000,24000);
+#ifdef TILED_COAST
+ vec2 pixel=uv*vec2(6400,4800);
+ vec2 tile=step(vec2(3200,2400),pixel);
+ vec3 coord=vec3((pixel-tile*vec2(3199,2399))/vec2(3201,2401),tile.x+tile.y*2.);
+#else
+ vec2 coord=uv;
+#endif
+ return (textureLod(coast,coord,0.).r*255.-64.)*5.;
+}
 // Shorter blue wavelengths attenuate faster along the sight line.
 // Blend distant surfaces toward the same horizon value as the foothills.
 vec3 fog(vec3 c,float d){
