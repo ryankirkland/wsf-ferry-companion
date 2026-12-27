@@ -1,3 +1,4 @@
+import { centerDolphin } from "@/app/crossing/dolphin";
 import { uphillBlocks, uphillPoint, junctions } from "@/app/crossing/uphill";
 import { galleryLevels, galleryReturns } from "@/app/crossing/gallery";
 import { dockFrontage } from "@/app/crossing/dockFrontage";
@@ -693,6 +694,36 @@ test("Pier 55 cruiser lies alongside its float and clear of the shed", () => {
   expect(Math.min(...coord(0, boat, 2))).toBeGreaterThan(
     Math.max(...coord(boat, yard.vertices.length, 2)),
   );
+});
+
+test("both center dolphins face the slips with their rubbing strips parallel to the approach", () => {
+  const floats = geography.blocks.filter(
+    ([x, z]) => z === -4528 && (x === 21399 || x === 21434),
+  );
+  expect(floats).toHaveLength(2);
+  for (const row of floats) {
+    const [x, z, w, d, , , angle] = row as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    const { add, data } = boxes();
+    centerDolphin(add, x, z, w, d, angle);
+    let strips = 0;
+    for (let i = 0; i < data.length; i += 14) {
+      if (data[i + 4] !== 2.67) continue;
+      const axis = data[i + 9]!;
+      expect(Math.abs(Math.sin(axis))).toBeLessThan(0.03);
+      const run = Math.abs(Math.cos(angle)) > 0.7 ? w : d;
+      expect(data[i + 3]!).toBeCloseTo(run - 0.79);
+      strips++;
+    }
+    expect(strips).toBe(2);
+  }
 });
 
 test("Pier 50 leaves open water under the shelter and connects to the float", () => {

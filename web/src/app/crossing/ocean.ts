@@ -412,14 +412,27 @@ void main(){
     vec2 foot=p+g*3.1+chop*1.24;
     vec2 at=district(foot);
     float coverage=roofCoverage(at,.27,1.55);
-    float shade=visibility(vec3(foot.x,.17,foot.y),sun);
+    // Compare each corner of the roof texel to the ray before
+    // interpolating. A nearest depth tap made the shadow of a narrow
+    // fender jump two metres across the ripples in overhead views.
+    float shade=1.;
+    float travel=4.;
+    for(int sampleIndex=0;sampleIndex<8;sampleIndex++){
+      float y=.17+travel*sun.y;
+      float span=1.39+.043*travel;
+      float hit=roofCoverage(district(foot+travel*sun.xz),y-span*.37,y+span);
+      shade=min(shade,1.-hit);
+      if(shade<.005)break;
+      travel*=1.84;
+    }
     // A tall neighboring quay blocks diffuse sky even outside its
     // direct shadow. Sample in four directions at the waterline.
     vec2 gap=vec2(3.8/6144.,3.8/4096.);
-    vec4 rim=vec4(rooftop(at+vec2(gap.x,0.)),rooftop(at-vec2(gap.x,0.)),
-                  rooftop(at+vec2(0.,gap.y)),rooftop(at-vec2(0.,gap.y)));
-    float occlusion=dot(smoothstep(vec4(.37),vec4(3.4),rim),vec4(.25));
-    dockLight*=1.-quay*min(.56,occlusion*.79);
+    float occlusion=.25*(roofCoverage(at+vec2(gap.x,0.),.37,3.4)+
+        roofCoverage(at-vec2(gap.x,0.),.37,3.4)+
+        roofCoverage(at+vec2(0.,gap.y),.37,3.4)+
+        roofCoverage(at-vec2(0.,gap.y),.37,3.4));
+    dockLight*=1.-quay*min(.47,occlusion*.66);
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
