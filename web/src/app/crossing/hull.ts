@@ -349,6 +349,18 @@ if(z>48.62&&z<49.2&&y>2.94){
     // Cool indirect light enters the open vehicle deck from both ends.
     c+=vec3(.078,.101,.12)*(1.-entry)*smoothstep(14.,29.,z)*smoothstep(3.,4.2,y);
  }
+ // Painted deckhead above each recessed launch. Lap seams and
+ // washers use the plate frame rather than screen coordinates.
+ if(parked==0&&abs(y-11.82)<.002&&normal.y<-.99&&z>27.55&&x>=4.){
+    vec2 panel=abs(fract((p.xz-vec2(.5,.11))/vec2(.91,1.14)+.5)-.5);
+    float seam=min(panel.x,panel.y);
+    float bolt=length(vec2(panel.x-.026,fract(p.z*4.+.5)-.5)*vec2(.91,.25));
+    c*=.67+.33*smoothstep(.001,.005,seam);
+    c+=.118*exp(-abs(seam-.008)*421.);
+    c*=.61+.39*smoothstep(.01,.017,bolt);
+    c+=.21*(1.-smoothstep(.006,.009,bolt));
+    c*=.9+.17*n(p.xz*125.);
+ }
  c*=ao*(.994+.006*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
    c+=vec3(.08,.103,.107)*max(0.,normal.y)*smoothstep(3.32,4.23,y);
