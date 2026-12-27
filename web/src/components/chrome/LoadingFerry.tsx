@@ -13,7 +13,6 @@ export function LoadingFerry() {
         <path d={waves} />
         <path d={waves} />
       </svg>
-      Chimacum
     </div>
   );
 }

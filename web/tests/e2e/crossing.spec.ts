@@ -245,7 +245,7 @@ test("Chimacum animates during a pending download and yields to Kitsap on failur
   const loader = page.getByTestId("loading-ferry");
   try {
     await expect(loader).toBeVisible();
-    await expect(loader).toContainText("Chimacum");
+    await expect(loader).toHaveText("");
     const loops = () =>
       loader.evaluate(
         (el) =>

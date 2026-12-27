@@ -37,6 +37,8 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   const initialLoader = await loader.elementHandle();
   try {
     await expect(loader).toBeVisible();
+    await expect(loader).toHaveText("");
+    await expect(loader).toHaveAccessibleName(/Chimacum/);
     await loader.evaluate(async (el) => {
       const drawing = el.getAnimations({ subtree: true }).filter((a) =>
         a.effect?.getTiming().iterations === 1);
