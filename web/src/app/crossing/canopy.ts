@@ -1,3 +1,4 @@
+import { houseWidth, houseDepth } from "./shoreHomes";
 import { random, type Gpu } from "./gpu";
 
 // Bake branch coverage and local illumination once. Each column holds a
@@ -166,6 +167,12 @@ export function clearings(device: Gpu, blocks: number[][]) {
   for (const block of blocks) {
     const [x = 0, z = 0, w = 0, d = 0, , pier, angle = 0] = block;
     if (pier) continue;
+    // The residential blocks include yard space. Leave the actual
+    // roof and porch clear, allowing trees along the property edges.
+    const home = x > 800 && x < 12500;
+    const halfWidth = home ? (w * houseWidth) / 2 + 1 : w / 2;
+    const halfDepth = home ? (d * houseDepth) / 2 + 2.2 : d / 2;
+    const feather = home ? 9 + 5 * Math.sin(x * 0.037 + z * 0.043) ** 2 : 24;
     const r = Math.hypot(w, d) * 0.5 + 25;
     for (let j = Math.floor((z + 12000 - r) / 8); j <= (z + 12000 + r) / 8; j++)
       for (
@@ -179,11 +186,14 @@ export function clearings(device: Gpu, blocks: number[][]) {
         const c = Math.cos(angle),
           s = Math.sin(angle);
         const gap = Math.max(
-          Math.abs(u * c + v * s) - w / 2,
-          Math.abs(v * c - u * s) - d / 2,
+          Math.abs(u * c + v * s) - halfWidth,
+          Math.abs(v * c - u * s) - halfDepth,
         );
         const index = j * 4096 + i;
-        mask[index] = Math.max(mask[index]!, Math.min(255, (24 - gap) * 15));
+        mask[index] = Math.max(
+          mask[index]!,
+          Math.min(255, (feather - gap) * (home ? 36 : 15)),
+        );
       }
   }
   device.texture(6, 4096, 2048, mask);

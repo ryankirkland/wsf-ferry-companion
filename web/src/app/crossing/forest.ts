@@ -77,7 +77,13 @@ void main(){
  vec2 grid=vec2(i%span,i/span+gl_VertexID%2);
  vec2 p=origin+grid*stepSize;
  float d=shore(p);
- float height=elevation(p,d)+(inTown(p)?0.:1.)*max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ float detailHeight=max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
+ if(p.x>800.&&p.x<12500.){
+   // Keep ungraded rock outcrops off the prepared house pads.
+   float plot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+   detailHeight*=1.-smoothstep(.16,.82,plot);
+ }
+ float height=elevation(p,d)+(inTown(p)?0.:detailHeight);
  // Meet the fixed decks at their landward seams. Fade out the
  // procedural relief across the surrounding blocks.
  // Include both neighboring vertices on the coarsest 40 m grid.
@@ -117,6 +123,24 @@ void main(){
  vec3 c=mix(beach,trees,smoothstep(9.,22.,d+rocky*8.-6.*n(p*.046)));
  float lawn=texture(lots,(p+vec2(4000,12000))/vec2(32768,16384)).r;
  c=mix(c,vec3(.23,.265,.132)*(.58+rocky),lawn*smoothstep(6.,14.,d));
+ if(p.x>800.&&p.x<12500.){
+   // Gravel beaches interrupted by darker, wet cobble shelves.
+   float gravel=smoothstep(.24,.68,n(p*.021)+.31*(rocky-.5));
+   vec3 cobble=mix(vec3(.132,.141,.128),vec3(.58,.53,.46),rocky*rocky);
+   vec3 drift=mix(cobble,beach*1.23,gravel);
+   drift*=.51+.49*smoothstep(.2,5.5,d+rocky*2.);
+   float bank=smoothstep(3.,8.,d-gravel*6.+rocky*4.);
+   c=mix(drift,c*(.76+.43*n(p*.092)),bank);
+   // Outside the ferry shadow map, sample the developed lot in
+   // the direction of the sun at the height of a wall and a ridge.
+   vec2 yard=(p+vec2(4000,12000))/vec2(32768,16384);
+   vec2 slope=sun.xz/(sun.y*vec2(32768,16384));
+   float wall=texture(lots,yard+slope*3.6).r;
+   float ridge=texture(lots,yard+slope*7.3).r;
+   float shade=smoothstep(.61,.99,max(wall,.94*ridge));
+   c*=mix(vec3(1.),vec3(.61,.68,.76),shade);
+   c*=1.-.18*smoothstep(.72,.98,lawn);
+ }
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
   vec2 path=mat2(.72,.694,-.694,.72)*p;
@@ -233,6 +257,14 @@ void main(){
  if(!urban)h*=(.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor))*
    mix(.48,1.24,maturity);
  if(shrubs)h=(2.2+8.4*seed)*(1.-.68*smoothstep(.22,.77,parcel))*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
+ if(p.x>800.&&p.x<12500.&&d<110.){
+   float patchAge=smoothstep(.24,.71,n(p*.015+vec2(62.,19.)));
+   if(shrubs){
+     float hedge=(2.9+seed*8.3)*(.54+.76*patchAge);
+     h=max(h,hedge*smoothstep(5.,16.,d)*(1.-smoothstep(.49,.93,parcel))*
+       (1.-smoothstep(1300.,1750.,dist)));
+   }else h*=mix(.53,1.16,patchAge);
+ }
  if(distant&&!urban&&!shrubs){
    h=mix(.46,1.23,maturity)*(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
  }
