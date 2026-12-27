@@ -161,10 +161,12 @@ void main(){
   vec3 hit=eye+d*r;
   // Solve the ray against long swells before adding the finer normal bands.
   float nearWeight=1.-smoothstep(45.,240.,d);
+  vec3 swell=vec3(0.);
   if(nearWeight>0.){
-   vec2 k=hit.xz;
-   float swell=swellField(k).x;
-   d+=swell*nearWeight/r.y;
+   // One evaluation supplies height and both gradients. The correction
+   // below is small compared with the long-wave wavelengths.
+   swell=swellField(hit.xz);
+   d+=swell.x*nearWeight/r.y;
    hit=eye+d*r;
   }
   // Short pressure ridge around the flared bow. Re-evaluate the water
@@ -196,8 +198,12 @@ void main(){
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
   // Filter by the projected footprint. Short waves travel independently
   // across the larger swells, with a little refraction from each crest.
-  vec2 waveUV=p+.82*warp;
+  vec2 waveUV=p+1.75*warp+1.5*vec2(n(p*.21+time*.087),n(p*.19-time*.11));
   vec2 longBand=texture(ripples,waveUV/57.).xy-.5;
+  // Rotate the gradient back to world coordinates after sampling a
+  // second fetch. Its shorter period disrupts parallel wind rows.
+  mat2 turn=mat2(.6,.8,-.8,.6);
+  vec2 oblique=transpose(turn)*(texture(ripples,turn*waveUV/37.2).xy-.5);
   vec2 shortBand=texture(ripples,(waveUV+.19*longBand)/8.6).zw-.5;
   vec2 g=slope((p+warp*3.7)*vec2(.92,.76),time*.88,d)*gust*.76;
   // At grazing angles the footprint stretches mainly along the view.
@@ -205,9 +211,9 @@ void main(){
   vec2 crossUV=mat2(.6,.8,-.8,.6)*(waveUV+.25*longBand)/5.76;
   float width=max(length(dFdx(crossUV)),.00391);
   vec2 crossBand=textureLod(ripples,crossUV,log2(width*256.)+.67).zw-.5;
-  g+=(.226*longBand+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
-  g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
-  if(nearWeight>0.)g-=nearWeight*swellField(p).yz;
+  g+=(.158*longBand+.107*oblique+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
+  g+=vec2(.012,.008)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
+  g-=nearWeight*swell.yz;
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))));
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));

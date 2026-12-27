@@ -56,7 +56,7 @@ void main(){
  released=release.zw;
  float w=34.+max(0.,a.z)*.32;
  float u=float(gl_InstanceID+gl_VertexID%2)/72.-1.;
- // Keep sub-20 cm spacing across the jet. Move the sparser strips
+ // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
  float x=u*w*(.152+.848*u*u*u*u);
  point=a.xy+vec2(-dir.y,dir.x)*x;
