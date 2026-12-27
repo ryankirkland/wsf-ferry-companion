@@ -254,6 +254,31 @@ export function city(
           0,
           0.74,
         );
+      } else if (width > 7 && Math.cos(x) > -0.35) {
+        const shift = width * 0.21;
+        attach(
+          x + shift * Math.cos(angle),
+          height * 0.49,
+          z + shift * Math.sin(angle),
+          width * 0.32,
+          height + 1,
+          depthSize * 1.19,
+          shade,
+          angle,
+          1,
+        );
+        attach(
+          x + shift * Math.cos(angle),
+          height + 1.56,
+          z + shift * Math.sin(angle),
+          depthSize * 1.23,
+          3.4,
+          width * 0.36,
+          0x484745,
+          angle + Math.PI / 2,
+          0,
+          -0.99,
+        );
       }
       if (width > 6 && depthSize > 5 && z % 3) {
         const extent = depthSize * 0.5 + 0.84;
@@ -324,32 +349,6 @@ export function city(
           angle,
         );
       }
-    }
-    if (home) {
-      const shift = width * 0.21;
-      add(
-        x + shift * Math.cos(angle),
-        height * 0.49,
-        z + shift * Math.sin(angle),
-        width * 0.32,
-        height + 1,
-        depthSize * 1.19,
-        shade,
-        angle,
-        1,
-      );
-      add(
-        x + shift * Math.cos(angle),
-        height + 1.56,
-        z + shift * Math.sin(angle),
-        depthSize * 1.23,
-        3.4,
-        width * 0.36,
-        0x484745,
-        angle + Math.PI / 2,
-        0,
-        -0.99,
-      );
     }
     if (height > 48) {
       for (let j = 1; j * 14 < height; j++)
