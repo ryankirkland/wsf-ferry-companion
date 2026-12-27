@@ -1,3 +1,4 @@
+import { glazing } from "./glazing";
 import { queue } from "./vehicle";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
@@ -44,6 +45,10 @@ void main(){
 const shell = `
 in vec3 localPoint;
 flat in int material;
+float reveal(float station,float y){
+ vec2 q=abs(vec2(mod(station+1.09,2.18)-1.09,abs(y-5.37)-1.16))-vec2(.726,.473);
+ return length(max(q,0.))-.213;
+}
 bool opening(){
  if(material==${surface.mesh}){
     vec2 wire=abs(fract(localPoint.xy*12.)-.5);
@@ -54,8 +59,7 @@ bool opening(){
  float station=abs(localPoint.z);
  float y=localPoint.y;
  if(material!=${surface.shell}||station>28.33|| (y>5.4&&abs(station-6.54)<1.03))return false;
- vec2 q=abs(vec2(mod(station+1.09,2.18)-1.09,abs(y-5.37)-1.16))-vec2(.8,.54);
- return length(max(q,0.))<.16;
+ return reveal(station,y)<0.;
 }
 `;
 const fragment =
@@ -64,6 +68,7 @@ const fragment =
   `
 in vec3 pigment,world,direction;
 uniform sampler2D lettering;
+${glazing}
 out vec4 color;
 void main(){
  if(world.y<-.2||opening())discard;
@@ -106,7 +111,6 @@ void main(){
    bool side=material==${surface.operator};
    float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/5.);
    float v=side?(y-8.37)/.78:(y-13.39)/1.06;
-   if(!side&&x>11.){u=(p.z-sign(p.z)*32.)*sign(p.x)/5.66;v=(y-6.57)/1.16;}
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
    c=mix(vec3(.012,.125,.099),c,ink);
  }else if(material==${surface.funnel}&&x>3.9){
@@ -143,27 +147,19 @@ void main(){
    vec2 shoe=abs(vec2(x-4.2,z-33.48))-vec2(.23,.185);
    c*=.29+.71*smoothstep(-.004,.074,max(shoe.x,shoe.y));
  }else if(material==${surface.glass}||material==${surface.windshield}){
-   bool bridge=y>14.;
-   bool salon=y>9.&&y<12.;
-   float pane=n(floor(vec2(p.x,p.z)*.58+19.));
+   if(material==${surface.glass}&&y>9.){
+     color=vec4(fog(cabin(p,view,normal),length(world-eye)),1.);
+     return;
+   }
    vec3 reflected=reflect(-view,normal);
-   float r=reflected.y+.028*(pane-.5);
+   float r=reflected.y;
    float horizon=.044+.083*n(reflected.xz*9.)+.011*n(reflected.xz*170.);
    float sky=smoothstep(horizon-.014,horizon+.014,r);
    float clouds=n(reflected.xz*3./(.19+abs(r))+time*.006);
    vec3 coastColor=mix(vec3(.23,.34,.39),vec3(.065,.119,.119),smoothstep(-.08,.01,r));
    vec3 environment=mix(coastColor,mix(vec3(.41,.57,.69),mist,clouds),sky);
    float fresnel=.13+.74*pow(1.-abs(dot(view,normal)),4.);
-   float v=bridge?(y-15.)/1.33:(y-10.125)/1.37;
-   float u=x>9.8&&salon?p.z/1.83:p.x/1.73;
-   float frame=min(min(v,1.-v),.45-abs(fract(u+.5)-.5));
    vec3 room=vec3(.019,.048,.057);
-   if(bridge||salon){
-    float through=smoothstep(.2,.28,v)*(1.-smoothstep(.71,.86,v));
-    through*=step(.12,fract(u+view.x*2.+view.z*1.5));
-    room+=vec3(.09,.143,.153)*through*(.34+pane);
-    room+=vec3(.18,.136,.083)*smoothstep(.68,.93,pane)*through;
-   }
    if(material==${surface.windshield}){
      float rim=smoothstep(.17,.93,abs(normal.y));
      vec3 cloudsColor=mix(vec3(.194,.281,.344),mist,clouds);
@@ -176,13 +172,6 @@ void main(){
      fresnel=.107+.71*pow(1.-abs(dot(view,normal)),3.);
    }
    c=mix(room,environment,sqrt(fresnel));
-   if(salon){
-    float pick=n(vec2(floor(u+.5)*7.+.5,8.5));
-    float skyline=smoothstep(.036,.143,reflected.y+.18*(pick-.5));
-    c+=vec3(.097,.143,.158)*skyline+vec3(.032,.046,.051)*pick;
-    c+=vec3(.28,.21,.125)*(1.-smoothstep(.009,.039,abs(v-.798+view.y*.32)))*pick;
-    c*=.34+.66*smoothstep(.008,.042,frame);
-   }
    c+=vec3(.89,.68,.44)*pow(max(0.,dot(sun,reflected)),85.);
    color=vec4(fog(c,length(world-eye)),1.);return;
  }
@@ -214,17 +203,53 @@ if(z>48.62&&z<49.2&&y>2.94){
    c*=.76+.24*railLine;
    float seam=abs(fract((p.z+.3)/4.36)-.5);
    c*=.94+.06*smoothstep(.002,.023,seam);
-   c*=.991+.009*smoothstep(.13,.92,wear);
+   if(z<28.33&&!(y>5.4&&abs(z-6.54)<1.03)){
+      float frame=reveal(z,y);
+      c*=.61+.39*smoothstep(.0,.058,frame);
+      c+=.056*(1.-smoothstep(.0,.026,abs(frame-.064)));
+      float sill=abs(y-5.37);
+      float drip=pow(n(vec2(p.z*6.71,y*.39)),3.);
+      c-=vec3(.067,.086,.115)*drip*exp(-frame*2.8)*smoothstep(1.76,2.05,sill);
+   }
+   c*=.966+.018*smoothstep(.13,.92,wear);
    float stain=pow(n(vec2(p.z*9.,y*.36)),4.)*smoothstep(3.,7.,y);
    c-=vec3(.03,.044,.06)*stain;
    ao*=.93+.07*smoothstep(.1,.5,8.-y);
  }
- c*=ao*(.989+.012*wear);
+ if(y>12.45&&y<12.55&&material==${surface.roof}){
+   ao*=.47+.53*smoothstep(.39,.98,length(vec2(x,z-24.)));
+   ao*=.56+.44*smoothstep(.0,.52,max(x-4.03,26.51-z));
+ }
+ if(z>23.&&y>9.2&&y<14.09){
+   float shade=(1.-smoothstep(3.97,5.63,x))*smoothstep(24.6,26.61,z);
+   ao*=1.-.45*shade*smoothstep(9.2,12.,y)*(1.-smoothstep(12.19,12.65,y));
+   ao*=1.-.19*shade*smoothstep(13.43,14.09,y);
+ }
+ if(z>28.&&y>2.92&&y<3.68)ao*=.6+.4*smoothstep(2.92,3.54,y);
+ c*=ao*(.994+.006*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
    c+=vec3(.08,.103,.107)*max(0.,normal.y)*smoothstep(3.32,4.23,y);
    c*=.48+.52*smoothstep(3.,3.65,y);
  }
- if(y<2.75)c*=.83+.22*n(p.xz*3.7+y*.39);
+ // Glossy wet boot topping, plating waviness and reflected sky on
+ // vertical painted steel. Keep hatch lettering and fittings legible.
+ if(y<2.75){
+    float wet=1.-smoothstep(.1,.96,y-.27*n(p.xz*.98));
+    float scuff=texture(noiseMap,vec2(p.x+p.z,y)*vec2(.051,.014)).r;
+    c*=.78+.24*scuff+.072*n(p.xz*3.7+y*.39);
+    c+=wet*vec3(.036,.063,.073)*(.25+scuff);
+    c+=vec3(.074,.055,.033)*smoothstep(.78,.95,scuff);
+ }
+ if(material==${surface.shell}||(material==${surface.steel}&&pigment.r>.88&&y>3.&&abs(normal.y)<.26)){
+    float stain=n(vec2((p.z+p.x)*2.04,y*.31));
+    float ripple=n(vec2((p.z+p.x)*.65,y*1.2));
+    c*=.953+.022*stain+.028*ripple;
+    float ridge=abs(fract(y/1.73)-.5);
+    c*=.956+.044*smoothstep(.0,.022,ridge);
+    normal=normalize(normal+vec3(.039*(stain-.5),.055*(ripple-.5),.029*(wear-.5)));
+    facing=max(0.,dot(normal,sun));
+    c+=vec3(.082,.119,.143)*pow(1.-min(1.,abs(dot(normal,view))),3.);
+ }
  float lit=sunshine(world);
  c*=vec3(.678,.735,.781)*(.93+.15*normal.y)+vec3(.56,.467,.346)*facing*lit;
  float halfAngle=max(0.,dot(normal,normalize(sun+view)));

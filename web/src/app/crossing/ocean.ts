@@ -139,6 +139,30 @@ void main(){
   vec2 wind=vec2(.66,-.75);
   float phase=dot(p,wind)*.68+time*2.6+4.8*n(p*.081);
   g+=wind*(.021*sin(phase)+.013*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
+  // Diverging hull waves. Superpose stationary deep-water modes with
+  // k = gravity / (speed * cos(theta))^2 along their travel directions.
+  float run=49.-station;
+  if(run>0.&&run<470.&&beam<27.+.43*run&&speed>1.){
+    vec2 across=vec2(-boat.w,boat.z)*sign(dot(ab,vec2(-boat.w,boat.z)));
+    float flank=beam-9.9;
+    float drive=smoothstep(1.,6.8,speed)*smoothstep(0.,13.,run)*(1.-smoothstep(180.,470.,run));
+    float jet=smoothstep(91.,102.,run)*exp(-beam*.088-(run-96.)*.016);
+    g*=1.-drive*.48*jet;
+    vec2 drift=p-across*time*.83;
+    float packet=n(drift*.14)*.72+n(drift*.49)*.28;
+    float cap=drive*exp(-abs(flank-run*.27)/(1.4+.019*run));
+    bow+=cap*.64*smoothstep(.55,.87,packet);
+    for(int i=0;i<6;i++){
+       float theta=.52+.125*float(i);
+       vec2 dir=vec2(cos(theta),sin(theta));
+       float k=9.81/(speed*speed*dir.x*dir.x);
+       float path=run*dir.x*dir.y/(2.-dir.x*dir.x);
+       float envelope=exp(-abs(flank-path)/(4.6+.12*run));
+       float crest=k*dot(vec2(-run,flank),dir);
+       g+=drive*.029*envelope*(.27+1.24*packet)*(boat.zw*dir.x+across*dir.y)*
+          sin(crest+warp.x*.68+2.35*(packet-.5));
+    }
+  }
   vec3 normal=normalize(vec3(g.x,1.,g.y));
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
@@ -155,8 +179,18 @@ void main(){
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,.18+.82*fres);
   float glint=max(0.,dot(refl,sun));
-  float direct=sunshine(hit+vec3(g.x,0.,g.y)*21.);
-  c*=mix(vec3(.69,.77,.85),vec3(1.),direct);
+  vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
+  float direct=sunshine(receiver);
+  // Diffuse sky light fills the projected hull silhouette. Widen the
+  // footprint with clearance while keeping contact tight at the keel.
+  if(clearance>0.&&clearance<110.){
+    float radius=3.65*smoothstep(0.,39.,clearance);
+    vec3 a=vec3(.81,0.,.59)*radius;
+    vec3 b=vec3(-a.z,0.,a.x);
+    direct=.32*direct+.17*(sunshine(receiver+a)+sunshine(receiver-a)+
+                           sunshine(receiver+b)+sunshine(receiver-b));
+  }
+  c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
   c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;
   float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   c=mix(c,vec3(.76,.8,.78),smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
