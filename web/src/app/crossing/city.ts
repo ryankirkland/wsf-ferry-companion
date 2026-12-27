@@ -62,7 +62,10 @@ void main(){
  vec3 p=corner*.5*size;
  bool traffic=shape.y== -4.;
  if(shape.y>=0.||traffic){
-   if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
+   // Below -1, the taper stores the fractional narrowing toward
+   // the bow. The same hull is used by the mirror and roof passes.
+   if(shape.z< -1.)p.z*=1.+(shape.z+1.)*max(0.,corner.x);
+   else if(shape.z<0.)p.z*=1.+shape.z*max(0.,corner.y);
    else p.xz*=1.-shape.z*max(0.,corner.y);
  }
  detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
@@ -95,6 +98,11 @@ void main(){
  }
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
+ if(shape.y==0.&&shape.z< -1.&&face<2){
+   vec2 normal=normalize(vec2(facing,slope)-vec2(c,s)*(.5*size.z*(shape.z+1.)/size.x));
+   facing=normal.x;
+   slope=normal.y;
+ }
  wall=vec2(facing,slope);
  float light=max(0.,dot(sun.xz,vec2(facing,slope)));
  facade=vec3(fract(center.x*.371+center.z*.179),size.y,light);

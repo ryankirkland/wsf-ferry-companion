@@ -123,8 +123,8 @@ export function transferTower(add: Add, z: number, slip: number) {
       for (const y of [1.28, 2.51, 3.62])
         add(21469.07, y, foot, 0.1, 0.13, 0.44, edge);
     }
-    add(21472, 9.65, z + side * 7.49, 1.2, 1.68, 0.89, iron);
-    signal(add, 21471.39, 10.04, z + side * 7.49, 0xf44323);
+    add(21469.83, 9.65, z + side * 7.36, 0.94, 1.68, 0.89, iron);
+    signal(add, 21469.36, 10.04, z + side * 7.36, 0xf44323);
     add(21532.5, 4.02, z + side * 7.24, 75, 0.92, 0.47, 0x999890);
     add(21476.12, 3.76, z + side * 7.23, 38, 0.43, 0.42, yellow);
     add(21476.12, 4.41, z + side * 7.23, 38, 0.116, 0.13, yellow);

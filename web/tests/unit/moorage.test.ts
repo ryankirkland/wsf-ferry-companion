@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { mooring } from "@/app/crossing/marina";
 import { boxes } from "@/app/crossing/boxes";
 import { marinaRows } from "@/app/crossing/marinaRows";
 import { districts, inView } from "@/app/crossing/districts";
@@ -95,4 +96,48 @@ test("the four marina walks clear the promenade piles and fenders", () => {
     }
   }
   expect(walks).toBe(4);
+});
+
+test("marina hulls and boot stripes meet at continuous bow sections", () => {
+  const { data, add } = boxes();
+  mooring(add, 0, 0, 0, 71);
+  // Three longitudinal sections, each with hull, waterline and deck.
+  for (const offset of [0, 14, 28]) {
+    let end = 0;
+    for (let section = 0; section < 3; section++) {
+      const i = offset + 42 * section;
+      const width = data[i + 5]!;
+      const taper = data[i + 11]!;
+      if (section > 0) {
+        expect(width).toBeCloseTo(end);
+        expect(data[i]! - data[i + 3]! / 2).toBeCloseTo(
+          data[i - 42]! + data[i - 39]! / 2,
+        );
+        expect(taper).toBeLessThan(-1);
+        expect(taper).toBeGreaterThan(-2);
+      }
+      end = width * (taper < -1 ? 2 + taper : 1);
+    }
+    expect(end).toBeLessThan(0.1 * data[offset + 5]!);
+  }
+});
+
+test("cockpit floors meet the deck on launches and fishing boats", () => {
+  const cabins = new Set<number>();
+  for (let seed = 0; seed < 100; seed++) {
+    const yard = boxes();
+    mooring(yard.add, 0, 0, 0, seed);
+    const parts = yard.data;
+    const floor = 9 * 14;
+    if (parts[floor + 4] !== 0.057) continue;
+    cabins.add(parts[floor + 14 + 4]!);
+    const deckTop = parts[29]! + 0.5 * parts[32]!;
+    expect(parts[floor + 1]! - 0.5 * parts[floor + 4]!).toBeLessThanOrEqual(
+      deckTop,
+    );
+    expect(parts[floor + 1]! + 0.5 * parts[floor + 4]!).toBeGreaterThan(
+      deckTop,
+    );
+  }
+  expect(cabins).toEqual(new Set([0.46, 1.25]));
 });
