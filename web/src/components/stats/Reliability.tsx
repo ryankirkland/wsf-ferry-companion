@@ -1,17 +1,9 @@
 "use client";
 
-// The F4 promise on a pair page: "is my usual sailing typically late?"
-//
-// Answering that honestly means three things happen here and nowhere else:
-// the rider's own departure is picked out of 38 slots, every figure states
-// the window and sample behind it, and a slot too thin to judge says so in
-// words rather than printing a confident number built on four sailings.
-
-import { useState } from "react";
-import type { PairStats, SlotStat } from "@/lib/stats/types";
+import { OnTimeSummary } from "./OnTimeSummary";
+import type { PairStats, SlotStat, StatBlock } from "@/lib/stats/types";
 import {
   bestBlock,
-  findSlot,
   formatDelay,
   formatPct,
   formatSampleSize,
@@ -24,7 +16,6 @@ import {
 import styles from "./stats.module.css";
 
 const SEASON_ORDER = ["winter", "spring", "summer", "fall"];
-const COLLAPSED_SLOTS = 6;
 
 export function Reliability({
   stats,
@@ -36,119 +27,97 @@ export function Reliability({
   yourSlot: string | null;
   settled: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
-
   if (!settled && !stats) return null;
-  if (!hasAnyStats(stats)) {
+  if (!stats || !hasAnyStats(stats)) {
     return (
-      <section className={styles.section} data-testid="reliability-empty">
-        <h2 className={`display ${styles.sectionTitle}`}>Reliability</h2>
-        <p className={styles.absent}>
-          No sailing history has been recorded for this run yet, so there is nothing honest to say
-          about how often it runs on time.
-        </p>
-      </section>
+      <p className={styles.absent} data-testid="reliability-empty">
+        No departure history available for this route.
+      </p>
     );
   }
 
-  const doc = stats!;
-  const { block, window } = bestBlock(doc.overall);
-  const windowLabel = window === "primary" ? doc.window.label : "all time";
-  const band = onTimeBand(block.ontime_pct);
-  const slot = findSlot(doc, yourSlot);
-
-  const ranked = rotateToSlot(doc.slots, yourSlot);
-  const shown = expanded ? ranked : ranked.slice(0, COLLAPSED_SLOTS);
-  const seasons = [...doc.seasons].sort(
+  const { block } = bestBlock(stats.overall);
+  const ranked = rotateToSlot(stats.slots, yourSlot);
+  const seasons = [...stats.seasons].sort(
     (a, b) => SEASON_ORDER.indexOf(a.season) - SEASON_ORDER.indexOf(b.season),
   );
 
   return (
-    <section className={styles.section} data-testid="reliability">
-      <div className={styles.sectionHead}>
-        <h2 className={`display ${styles.sectionTitle}`}>Reliability</h2>
-        <span className={styles.windowNote}>{windowLabel}</span>
-      </div>
+    <details className={styles.reliability} data-testid="reliability">
+      <summary className={styles.summary}>
+        <OnTimeSummary
+          totals={stats.overall}
+          label={stats.window.label}
+          minutes={stats.ontime_definition_min}
+        />
+      </summary>
       <p className={styles.lede}>
-        On time means leaving within {doc.ontime_definition_min} minutes of schedule.
+        <Delays block={block} />
       </p>
-
-      <div className={styles.headline}>
-        <div className={`${styles.bigPct} ${styles[band]}`} data-testid="reliability-headline">
-          {formatPct(block.ontime_pct)}
-        </div>
-        <div className={styles.headlineMeta}>
-          of <strong>{formatSampleSize(block.n)}</strong> left on time
-          {window === "all_time" && " (no sailings in the recent window)"}.
-          <br />
-          Typical delay <strong>{formatDelay(block.p50)}</strong>, and{" "}
-          <strong>1 in 10</strong> leaves {formatDelay(block.p90)} late or worse.
-        </div>
-      </div>
-
-      {slot && <YourSailing slot={slot} windowLabel={doc.window.label} />}
-
-      <div className={styles.slots} data-testid="slot-list">
-        {shown.map((s) => (
-          <SlotRow key={s.hhmm} slot={s} highlight={s.hhmm === yourSlot} />
-        ))}
-      </div>
-      {shown.some((s) => s.basis === "hour") && (
-        <p className={styles.caveat} data-testid="hour-legend">
-          <span className={styles.slotHourMark}>hour</span> marks a sailing with fewer than{" "}
-          {doc.min_slot_sample} departures in this window - it shows the surrounding hour instead.
-        </p>
-      )}
-      {ranked.length > COLLAPSED_SLOTS && (
-        <button className={styles.toggle} onClick={() => setExpanded((v) => !v)}>
-          {expanded ? "Show fewer sailings" : `Show all ${ranked.length} sailings`}
-        </button>
+      {ranked.length > 0 && (
+        <>
+          <h3 className={styles.sectionTitle}>By departure · {stats.window.label}</h3>
+          {ranked.some((s) => s.basis === "hour") && (
+            <p className={styles.caveat} data-testid="hour-legend">
+              <span className={styles.slotHourMark}>hour</span> uses the surrounding hour for
+              times with fewer than {stats.min_slot_sample} departures.
+            </p>
+          )}
+          <div className={styles.slots} data-testid="slot-list">
+            {ranked.map((slot) => (
+              <SlotRow
+                key={slot.hhmm}
+                slot={slot}
+                highlight={slot.hhmm === yourSlot}
+                windowLabel={stats.window.label}
+              />
+            ))}
+          </div>
+        </>
       )}
 
       {seasons.length > 0 && (
-        <div className={styles.seasons} data-testid="seasons">
-          {seasons.map((s) => (
-            <div key={s.season} className={styles.season}>
-              <div className={styles.seasonName}>{s.season}</div>
-              <div className={`${styles.seasonPct} ${styles[onTimeBand(s.ontime_pct)]}`}>
-                {formatPct(s.ontime_pct)}
+        <>
+          <h3 className={styles.sectionTitle}>By season · all years</h3>
+          <div className={styles.seasons} data-testid="seasons">
+            {seasons.map((s) => (
+              <div key={s.season} className={styles.season}>
+                <div className={styles.seasonName}>{s.season}</div>
+                <div className={`${styles.seasonPct} ${styles[onTimeBand(s.ontime_pct)]}`}>
+                  {formatPct(s.ontime_pct)}
+                </div>
+                <div className={styles.sample}>{formatSampleSize(s.n)}</div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </>
       )}
-
-      <Cancellations doc={doc} />
-
       <p className={styles.foot}>
-        From {formatSampleSize(doc.overall.all_time.n)} recorded on this run through{" "}
-        {doc.data_through}.
+        Departure history through {stats.data_through}
+        {stats.overall.primary.n > 0 && ` · ${formatSampleSize(stats.overall.all_time.n)} all time`}
       </p>
-    </section>
+      <Cancellations doc={stats} />
+    </details>
   );
 }
 
-function YourSailing({ slot, windowLabel }: { slot: SlotStat; windowLabel: string }) {
-  const caveat = slotCaveat(slot, windowLabel);
-  const band = onTimeBand(slot.primary.ontime_pct);
+function Delays({ block }: { block: StatBlock }) {
   return (
-    <div className={styles.yourSlot} data-testid="your-sailing">
-      <div className={styles.yourSlotHead}>
-        <span className={styles.yourSlotTime}>Your {formatSlotTime(slot.hhmm)} sailing</span>
-        <span className={`${styles.slotPct} ${styles[band]}`}>
-          {formatPct(slot.primary.ontime_pct)}
-        </span>
-      </div>
-      <div className={styles.headlineMeta}>
-        {formatSampleSize(slot.primary.n)} in the {windowLabel} · typical delay{" "}
-        {formatDelay(slot.primary.p50)} · 1 in 10 at {formatDelay(slot.primary.p90)} or worse
-      </div>
-      {caveat && <p className={styles.caveat}>{caveat}</p>}
-    </div>
+    <>
+      {block.p50 == null ? "Median delay unavailable" : block.p50 < 1
+        ? "Median delay under 1 min"
+        : `Median delay ${formatDelay(block.p50)}`}
+      {block.p90 != null && block.p90 >= 1 && ` · 1 in 10 at least ${formatDelay(block.p90)} late`}
+    </>
   );
 }
 
-function SlotRow({ slot, highlight }: { slot: SlotStat; highlight: boolean }) {
+function SlotRow({ slot, highlight, windowLabel }: {
+  slot: SlotStat;
+  highlight: boolean;
+  windowLabel: string;
+}) {
+  const caveat = highlight ? slotCaveat(slot, windowLabel) : null;
   const pct = slot.primary.ontime_pct;
   const band = onTimeBand(pct);
   return (
@@ -157,21 +126,30 @@ function SlotRow({ slot, highlight }: { slot: SlotStat; highlight: boolean }) {
       data-testid="slot-row"
       data-basis={slot.basis}
     >
-      <span className={styles.slotTime}>{formatSlotTime(slot.hhmm)}</span>
+      <span className={styles.slotTime}>
+        {highlight ? (
+          <span data-testid="your-sailing">
+            <span className={styles.sample}>Your sailing</span>
+            {formatSlotTime(slot.hhmm)}
+          </span>
+        ) : formatSlotTime(slot.hhmm)}
+        <span className={styles.sample}>{formatSampleSize(slot.primary.n)}</span>
+      </span>
       <span className={`${styles.slotBar} ${styles[band]}`}>
         <span className={styles.slotBarFill} style={{ width: `${pct ?? 0}%` }} />
       </span>
       <span className={`${styles.slotPct} ${styles[band]}`}>
         {formatPct(pct)}
         {slot.basis === "hour" && (
-          <span
-            className={styles.slotHourMark}
-            title={`Fewer than the minimum sailings at this exact time - showing the surrounding hour`}
-          >
-            hour
-          </span>
+          <span className={styles.slotHourMark}>hour</span>
         )}
       </span>
+      {highlight && (
+        <div className={styles.rowNote}>
+          <Delays block={slot.primary} />
+          {caveat && <p className={styles.caveat}>{caveat}</p>}
+        </div>
+      )}
     </div>
   );
 }
@@ -180,29 +158,19 @@ function Cancellations({ doc }: { doc: PairStats }) {
   const c = doc.cancellations;
   // A rate over one or two days is noise; the count is still worth stating.
   const days = c.days ?? 0;
-  if (!c.window || c.scheduled === 0) {
+  if (!c.window || !c.scheduled) {
     return (
       <p className={styles.foot}>
-        Cancellations have been tracked since {c.tracking_since}; nothing to report for this run
-        yet.
+        No cancellation data for this route since tracking began on {c.tracking_since}.
       </p>
     );
   }
   return (
     <p className={styles.foot} data-testid="cancellations">
-      {days < 7 ? (
-        <>
-          Since {c.tracking_since}, <strong>{c.not_sailed}</strong> of {c.scheduled} scheduled
-          sailings on this run did not depart ({days} day{days === 1 ? "" : "s"} tracked so far -
-          too early for a meaningful rate).
-        </>
-      ) : (
-        <>
-          <strong>{formatPct(c.rate_pct)}</strong> of scheduled sailings did not depart over{" "}
-          {days} days ({c.not_sailed} of {c.scheduled}).
-        </>
-      )}{" "}
-      Sailings pulled from the schedule in advance are not counted, so treat this as a floor.
+      Tracking began {c.tracking_since}. Over {days} tracked day{days === 1 ? "" : "s"},{" "}
+      <strong>{c.not_sailed} of {c.scheduled}</strong> scheduled sailings did not depart
+      {days < 7 ? " (too early for a meaningful rate)" : ` (${formatPct(c.rate_pct)})`}.
+      Early removals from the schedule are missed, so this is a floor.
     </p>
   );
 }
