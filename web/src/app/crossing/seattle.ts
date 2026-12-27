@@ -180,6 +180,15 @@ export function seattle({ anchored }: District) {
           add(face - 4.51, 3.57, center + j * 2.14, 0.61, 0.69, 2.51, 0x80593b);
         }
       }
+      // Support the outer deck edge across the full width of the shed.
+      const rim = x - w / 2 - 6.2;
+      for (const h of [3.69, 4.22]) add(rim, h, z, 0.11, 0.12, d + 8, steel);
+      const spans = Math.ceil((d + 8) / 3.6);
+      for (let j = 0; j <= spans; j++) {
+        const at = z + (j / spans - 0.5) * (d + 8);
+        add(rim, 3.68, at, 0.13, 1.17, 0.13, steel);
+        if (j % 2 === 1) add(rim, 1, at, 0.96, 4.34, 0.96, 0x423931);
+      }
       // Each remaining shed has one continuous ridge.
       const pitch = d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
       const roof = d < 28 ? 0x645047 : 0x3f5055;

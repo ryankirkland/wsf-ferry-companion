@@ -159,6 +159,7 @@ export function fastFerry(add: Place) {
     h: number,
     paint: number,
     taper = 0,
+    yaw = 0,
   ) {
     const x = u - 24,
       z = v - 28;
@@ -170,7 +171,7 @@ export function fastFerry(add: Place) {
       h,
       w,
       paint,
-      a,
+      a + yaw,
       0,
       taper,
     );
@@ -237,7 +238,51 @@ export function fastFerry(add: Place) {
   part(0.25, 0, 4.57, 14.88, 8.15, 0.37, white);
   part(-7, 0, 3.74, 0.17, 7.56, 1.12, glass);
   part(-3, 0, 5.41, 4.19, 4.16, 1.46, white);
-  part(-5.1, 0, 5.66, 0.14, 4.14, 1, glass);
+  // Faceted forward windows wrap onto the wheelhouse sides.
+  for (let j = -2; j <= 2; j++) {
+    const yaw = -j * 0.165;
+    const u = -5.39 + 0.067 * j * j;
+    part(u, j * 0.82, 5.66, 0.15, 0.89, 1.01, glass, 0, yaw);
+    part(u + 0.13, j * 0.82, 6.19, 0.45, 0.94, 0.18, white, 0, yaw);
+    part(u + 0.13, j * 0.82, 5.09, 0.52, 0.94, 0.17, white, 0, yaw);
+    part(
+      u - Math.sin(yaw) * 0.41,
+      j * 0.82 + Math.cos(yaw) * 0.41,
+      5.66,
+      0.18,
+      0.062,
+      1.08,
+      white,
+      0,
+      yaw,
+    );
+  }
+  // Rubber buffers against the float. Breast lines lead from the
+  // deck rail to bollards just inside the apron edge.
+  for (const u of [-7.6, -1.3, 5.9]) {
+    part(u, 5.79, 1.8, 0.7, 0.44, 2.39, 0x202528);
+    part(u, 4.5, 1.85, 0.56, 0.67, 1.52, 0x292e30, 0.21);
+  }
+  for (const sign of [-1, 1]) {
+    const bit = sign * 12;
+    part(bit, 6.57, 3.17, 0.23, 0.25, 0.4, navy);
+    part(bit, 6.57, 3.39, 0.42, 0.33, 0.11, navy);
+    const reach = Math.hypot(4, 2.6);
+    for (let j = 0; j < 8; j++) {
+      const t = (j + 0.5) / 8;
+      part(
+        sign * (8 + 4 * t),
+        3.97 + 2.6 * t,
+        3.21 + 0.07 * t - 0.12 * Math.sin(t * Math.PI),
+        reach / 8 + 0.04,
+        0.069,
+        0.075,
+        0xd3ba86,
+        0,
+        sign * Math.atan2(2.6, 4),
+      );
+    }
+  }
   part(-3.03, 0, 6.26, 4.87, 4.63, 0.29, white);
   part(-2.3, 0, 6.61, 0.73, 0.76, 0.48, 0xd3d6d3);
   // Short transition from the 2.26 m aft deck to the 3 m pier.

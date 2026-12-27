@@ -276,6 +276,13 @@ void main(){
     vec4 masks=smoothstep(vec4(.46),vec4(2.64),heights);
     float coverage=mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
     float shade=visibility(vec3(foot.x,.17,foot.y),sun);
+    // A tall neighboring quay blocks diffuse sky even outside its
+    // direct shadow. Sample in four directions at the waterline.
+    vec2 gap=vec2(3.8/6144.,3.8/4096.);
+    vec4 rim=vec4(rooftop(at+vec2(gap.x,0.)),rooftop(at-vec2(gap.x,0.)),
+                  rooftop(at+vec2(0.,gap.y)),rooftop(at-vec2(0.,gap.y)));
+    float occlusion=dot(smoothstep(vec4(.8),vec4(4.),rim),vec4(.25));
+    c*=1.-quay*min(.56,occlusion*.79);
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     c*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));

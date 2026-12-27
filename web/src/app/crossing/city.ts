@@ -93,7 +93,7 @@ void main(){
  bool downtown=world.x>20300.&&world.x<22950.&&abs(world.z+4950.)<1640.;
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
  float bounce=1.;
- if(downtown){
+ if(downtown||length(world.xz-vec2(65.,-105.))<535.){
    float shade=visibility(world+vec3(0.,1.,0.),sun);
    bounce=.54+.46*shade;
    if(detail.z>.5){
@@ -632,7 +632,7 @@ export function city(
   landmarks(add);
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270));
-  promenade(add);
+  promenade(anchored(340, 270));
   const draw = upload(gl, device, data);
   const drawSections = upload(gl, device, walls, "triangles");
   skyline(gl, device, (western) => {
