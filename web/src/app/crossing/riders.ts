@@ -126,8 +126,8 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     attendant(21483, 3.55, -4512.3, 0.91, "rest");
   } else {
     for (const [u, v] of [
-      [-5, 6.64],
-      [-7, -6.5],
+      [-5, 6.27],
+      [-7, -6.23],
       [-16, 6.19],
     ] as const) {
       attendant(

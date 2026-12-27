@@ -1,3 +1,4 @@
+import { spanFinish } from "./spanFinish";
 import { fountainPark } from "./fountainPark";
 import { shoreHome, floorRise } from "./shoreHomes";
 import { uploadDistricts } from "./districts";
@@ -72,7 +73,13 @@ void main(){
  }
  detail=vec3(face>=4?p.z:p.x,p.y,(traffic||(face>=2&&face<4))?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- if(traffic)p.xz=mat2(c,s,-s,c)*p.xz;
+ if(shape.y< -4.5){
+   // Incline the member first, then align the entire frame in plan.
+   float ct=cos(shape.z),st=sin(shape.z);
+   if(shape.y< -5.5)p.xy=mat2(ct,st,-st,ct)*p.xy;
+   else p.zy=mat2(ct,st,-st,ct)*p.zy;
+   p.xz=mat2(c,s,-s,c)*p.xz;
+ }else if(traffic)p.xz=mat2(c,s,-s,c)*p.xz;
  else if(shape.y< -2.5){
    p.xy=mat2(c,s,-s,c)*p.xy;
  }else if(shape.y< -1.5){
@@ -117,6 +124,7 @@ const fragment =
   roofProjection +
   canyonLight +
   waitingRoom +
+  spanFinish +
   `
 centroid in vec3 detail;
 in vec3 world;
@@ -179,6 +187,8 @@ void main(){
      c+=vec3(.46,.63,.67)*smoothstep(.52,.9,film)*wear;
    }
  }
+ if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
+    c=spanSurface(world,c,wear);
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));

@@ -247,6 +247,37 @@ test("the Bremerton vehicle span stops just behind the stern at departure", () =
   expect(gap).toBeLessThan(4);
 });
 
+test("Bremerton leaves two lanes and separates control cabinets from the tower", () => {
+  const yard = boxes();
+  departure(yard);
+  const a = yard.data;
+  const lines: number[] = [];
+  let cabinets = 0;
+  const arms: number[] = [];
+  for (let j = 0; j < a.length; j += 14) {
+    const dx = a[j]! + 3,
+      dz = a[j + 2]! - 34;
+    const u = dx * Math.cos(0.84) + dz * Math.sin(0.84),
+      v = dz * Math.cos(0.84) - dx * Math.sin(0.84);
+    const w = a[j + 3]!,
+      d = a[j + 5]!;
+    if (w === 46 && d === 0.125) lines.push(Math.round(v * 10) / 10);
+    if (w === 1.35 && d === 1.02) {
+      expect(u + w / 2).toBeLessThan(-16);
+      expect(Math.abs(v) - d / 2).toBeGreaterThan(5.6);
+      cabinets++;
+    }
+    if (w === 0.135 && d === 7.12) {
+      expect(Math.abs(v)).toBeCloseTo(d / 2);
+      expect(u).toBeCloseTo(-40);
+      arms.push(Math.sign(v));
+    }
+  }
+  expect(lines.map((x) => x || 0)).toEqual([-5.6, 0, 5.6]);
+  expect(cabinets).toBe(2);
+  expect(arms).toEqual([-1, 1]);
+});
+
 test("the waterfront street atlas contains two distinct mapped districts", () => {
   const roads = gunzipSync(readFileSync("public/crossing/streets.gz"));
   expect(roads.length).toBe(4096 * 4096);
