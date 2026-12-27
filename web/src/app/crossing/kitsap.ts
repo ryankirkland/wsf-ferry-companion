@@ -1,3 +1,4 @@
+import { rigging } from "./rigging";
 import { riders } from "./riders";
 import {
   deckEdge,
@@ -18,7 +19,8 @@ const white = 0xf7f5ed,
   rail = 0xdde3df,
   orange = 0xe05923;
 type Yard = ReturnType<typeof shipyard>;
-function pilothouse({ plate, rod, quad }: Yard, end: number) {
+function pilothouse(yard: Yard, end: number) {
+  const { plate, rod, quad } = yard;
   const z = 30 * end;
   // The base steps back from the sloping glass. Keep the nameboard
   // on the projecting bridge fascia, above the observation salon.
@@ -105,36 +107,26 @@ function pilothouse({ plate, rod, quad }: Yard, end: number) {
       }
   }
   plate(0, 16.425, z, 10.44, 0.21, 7.8, green, 0, 9.86, 7.41);
-  plate(0, 16.64, z, 9.86, 0.23, 7.4, white);
-  plate(0, 14.31, z + end * 3.19, 3.21, 0.61, 0.1, 0x543f27);
-  plate(0, 14.31, z + end * 3.25, 3.12, 0.53, 0.046, 0xd6a75e, m.name);
+  plate(0, 16.64, z, 9.86, 0.23, 7.4, 0x235150);
+  plate(0, 14.31, z + end * 3.19, 2.83, 0.55, 0.1, 0x543f27);
+  plate(0, 14.31, z + end * 3.25, 2.74, 0.47, 0.046, 0x8a4c28, m.name);
   for (const side of [-1, 1]) {
     rod(
-      [side * 1.31, 14.05, z + end * 2.53],
-      [side * 1.31, 14.05, z + end * 3.18],
+      [side * 1.22, 14.05, z + end * 2.53],
+      [side * 1.22, 14.05, z + end * 3.18],
       0.055,
       rail,
     );
     for (const h of [14.12, 14.5])
       rod(
-        [side * 1.47, h, z + end * 3.25],
-        [side * 1.47, h, z + end * 3.29],
+        [side * 1.31, h, z + end * 3.25],
+        [side * 1.31, h, z + end * 3.29],
         0.022,
         rail,
       );
   }
   const mast = 24 * end;
-  rod([0, 12.45, mast], [0, 23, mast + end * 1.45], 0.126, white);
-  rod([0, 16.74, z], [0, 20, mast + end], 0.091, dark);
-  for (const side of [-1, 1]) {
-    rod([side * 3, 16.7, z], [side * 3, 19, z], 0.042, white);
-    rod([side * 3, 12.47, mast], [0, 21, mast + end], 0.033, rail);
-  }
-  for (const h of [17.9, 19.5, 21.3]) {
-    const at = mast + end * (h - 12.45) * 0.137;
-    rod([-1.8, h, at], [1.8, h, at], 0.087, rail);
-    plate(0, h + 0.21, at, 1.48, 0.31, 0.54, dark);
-  }
+  rigging(yard, end);
   if (end < 0) {
     for (let i = 0; i < 16; i++) {
       const a = mast - 1.21 - i * 0.163,

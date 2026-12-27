@@ -53,7 +53,7 @@ export function playback(
   geography(abort.signal)
     .then((data) => {
       if (abort.signal.aborted) return;
-      const scene = engine(canvas, data);
+      const scene = engine(canvas, data, seconds);
       dispose = scene.dispose;
       let last = 0,
         time = 12,

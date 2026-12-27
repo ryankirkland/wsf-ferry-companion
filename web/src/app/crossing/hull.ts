@@ -208,10 +208,14 @@ void main(){
    c*=.91+.14*n(p.xz*1.16);
  }else if(material==${surface.name}||material==${surface.operator}){
    bool side=material==${surface.operator};
-   float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/3.12);
-   float v=side?(y-8.37)/.78:(y-14.31)/.53;
+   float u=side?(p.z*sign(p.x)/16.):(-p.x*sign(p.z)/2.74);
+   float v=side?(y-8.37)/.78:(y-14.31)/.47;
    float ink=texture(lettering,vec2(.5+u,((side?1.5:.5)-v)/3.)).r;
-   c=mix(side?vec3(.012,.125,.099):vec3(.049,.026,.009),c,ink);
+   if(!side){
+     float grain=n(vec2(p.x*2.2,y*71.));
+     c*=.89+.22*grain;
+   }
+   c=mix(side?vec3(.012,.125,.099):vec3(.98,.852,.594),c,ink);
  }else if(material==${surface.funnel}){
    vec2 panel=vec2(p.z+p.x*.39,y);
    float streak=n(panel*vec2(5.8,.45));
