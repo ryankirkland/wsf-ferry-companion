@@ -41,3 +41,7 @@ transparent [SVG profile](realtime-map.md#reusable-fleet-profiles) as the map. M
 water empty. The illustration represents the class and does not report
 a live location. The [capacity](stats.md) timestamp and stale warning
 travel with visible readings. No new data contracts are needed.
+
+## Guided first visit
+
+The guided visit highlights rider mode and then opens the date picker on the chosen schedule. See [First visit](first-visit.md).

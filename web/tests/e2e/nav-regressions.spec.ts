@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 test("back-button to map after drawer navigation", async ({ page }) => {
   await page.route("**/data/**", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.getByTestId("boat-fab").click();          // open drawer
   await page.getByRole("link", { name: /Ferry Alerts/ }).first().click(); // navigate away with drawer open
   await expect(page).toHaveURL(/alerts/);
@@ -56,6 +57,7 @@ test("drawer offers sign-in to a signed-out visitor", async ({ page }) => {
     r.fulfill({ body: fx("vessels.json"), contentType: "application/json" }),
   );
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.getByTestId("boat-fab").click();
   const drawer = page.getByTestId("nav-drawer");
   await expect(drawer.getByRole("link", { name: /Sign in/ })).toHaveAttribute(

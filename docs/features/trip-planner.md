@@ -268,3 +268,7 @@ return control to preserve date context. See [first visit](first-visit.md).
 See [Google Analytics](google-analytics.md) for optional schedule searches,
 rider mode, date changes and fare views. Only public route slugs and categories
 are reported, with no exact travel dates.
+
+## Guided first visit
+
+The first visit shares the schedule directory’s terminal picker and uses the same trip memory when returning from the tour. See [First visit](first-visit.md).

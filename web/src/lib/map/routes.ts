@@ -30,6 +30,10 @@ export const ROUTES: RouteDef[] = [
   { abbrev: "ana-sj", label: "Anacortes - San Juans", terminals: [1, 10, 13, 15, 18] },
 ];
 
+export function routeForPair({ dep, arr }: { dep: number; arr: number }) {
+  return ROUTES.find((route) => route.terminals.includes(dep) && route.terminals.includes(arr));
+}
+
 /** A vessel hides only when it names routes and EVERY one is hidden -
  *  a boat we cannot classify (yard moves, repositioning: routes []) is
  *  never hidden. Honesty rule: filtering trims noise, it must not make

@@ -200,3 +200,36 @@ test("switching auth flows clears the previous flow's error", async ({ page }) =
   await page.getByRole("button", { name: /forgot password/i }).click();
   await expect(page.locator('[class*="error"]')).toHaveCount(0);
 });
+
+test("replaying the tour can skip 3D and prefill alerts without subscribing", async ({ page }) => {
+  await seedSession(page);
+  let writes = 0;
+  await page.route("**/data/**", (route) => route.fulfill({ status: 503 }));
+  await page.route("**/v1/subscriptions", (route) => {
+    if (route.request().method() !== "GET") writes++;
+    return route.fulfill({ json: { subscriptions: [] } });
+  });
+  await page.goto("/alerts/");
+  await page.getByRole("button", { name: "Quick tour" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("From", { exact: true }).selectOption("7");
+  await dialog.getByLabel("To", { exact: true }).selectOption("seattle-bainbridge-island");
+  await dialog.getByRole("button", { name: "Next sailings" }).click();
+  const tour = page.getByRole("region", { name: "Guided tour" });
+  const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
+  await step("Back");
+  await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("seattle-bainbridge-island");
+  await dialog.getByRole("button", { name: "Next sailings" }).click();
+  await step("More sailings");
+  await step("Live map");
+  await step("Show routes");
+  await step("Skip 3D");
+  await step("Back");
+  await step("Skip 3D");
+  await step("Email alerts");
+  await expect(page.getByLabel("Crossing", { exact: true })).toHaveValue("seattle-bainbridge-island");
+  await expect(page.getByRole("group", { name: "Time window" })).toBeVisible();
+  await step("End tour");
+  await expect(tour).toHaveCount(0);
+  expect(writes).toBe(0);
+});

@@ -48,6 +48,7 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   } finally {
     resume();
   }
+  await page.getByRole("button", { name: "Skip tour" }).click();
 
   await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible({ timeout: 20_000 });
   // The loading ferry (with the voice line as its accessible name) goes
@@ -122,6 +123,7 @@ test("the honest 404 page exists for CloudFront's error mapping", async ({ page 
 // and only 5 of 20 terminals were ever labelled.
 test("the boat FAB never covers the map attribution", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForTimeout(2500);
   const clash = await page.evaluate(() => {
     const a = document.querySelector(".maplibregl-ctrl-attrib");
@@ -137,6 +139,7 @@ test("the boat FAB never covers the map attribution", async ({ page }) => {
 test("the card and marker use the same scalable class profile", async ({ page }) => {
   await interceptData(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   const marker = page.locator("[data-vessel][data-vessel-class]").first();
   const image = marker.locator(".boat img");
   await expect(image).toHaveAttribute("src", /^\/fleet-art\/[a-z0-9-]+\.svg$/);
@@ -164,6 +167,7 @@ test("a missing class drawing leaves no broken frame", async ({ page }) => {
   await interceptData(page);
   await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.locator("[data-vessel][data-vessel-class]").first().dispatchEvent("click");
   await expect(page.getByTestId("vessel-card")).toBeVisible();
   await expect(page.getByTestId("class-drawing")).toHaveCount(0);
@@ -173,6 +177,7 @@ test("a missing class drawing leaves no broken frame", async ({ page }) => {
 test("the consent banner never blocks the boat FAB", async ({ page }) => {
   await interceptData(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForTimeout(2500);
   // Banner visible (fresh visitor) AND the FAB still takes the tap. No
   // tight click timeout: an overlapping banner fails as "element
@@ -187,6 +192,7 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
 test("sources are available on demand and never cover the first visit", async ({ page }) => {
   await interceptData(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   const notice = page.getByTestId("data-notice");
   await expect(notice).not.toBeVisible();
   await page.getByRole("button", { name: /WSDOT data/ }).click();
@@ -206,6 +212,7 @@ test("the landing page hydrates without a React error", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForTimeout(3000);
   expect(errors.filter((m) => /418|hydrat/i.test(m))).toEqual([]);
   // And the clock is a real time, not the placeholder.
@@ -226,6 +233,7 @@ test("the staleness banner speaks the DATA's clock, not the page's", async ({ pa
     r.fulfill({ body: JSON.stringify(fleet), contentType: "application/json" }),
   );
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
 
   const banner = page.locator('[class*="staleBanner"]');
   await expect(banner).toBeVisible({ timeout: 20_000 });
@@ -240,6 +248,7 @@ test("the staleness banner speaks the DATA's clock, not the page's", async ({ pa
 test("the drawer offers a keyboard alternative to overlapping ferry targets", async ({page}) => {
   await interceptData(page);
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   const fab = page.getByTestId("boat-fab");
   await fab.click();
   await page.getByText("Find a ferry by name").click();

@@ -28,12 +28,36 @@ export function PairPicker() {
   const router = useRouter();
   const [, remember] = useTripMemory();
   useEffect(() => remember("/trip"), [remember]);
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
   const yourRun =
     yourRunSlug && PAIRS[yourRunSlug] ? { slug: yourRunSlug, entry: PAIRS[yourRunSlug] } : null;
 
+  const go = (to: string) => {
+    if (Object.hasOwn(PAIRS, to)) {
+      googleEvent("search", { search_term: to });
+      router.push(`/trip/${to}`);
+    }
+  };
+
+  return (
+    <div>
+      {yourRun && (
+        <Link href={`/trip/${yourRun.slug}`} className={styles.yourRun}>
+          <span>Your run: {yourRun.entry.depName} → {yourRun.entry.arrName}</span>
+          <strong>View sailings ›</strong>
+        </Link>
+      )}
+      <CrossingPicker onChoose={go} />
+    </div>
+  );
+}
+
+export function CrossingPicker({ onChoose, initialSlug = "" }: {
+  onChoose: (slug: string) => void;
+  initialSlug?: string;
+}) {
+  const [from, setFrom] = useState(initialSlug ? String(PAIRS[initialSlug]!.dep) : "");
+  const [to, setTo] = useState(initialSlug);
   const departures = useMemo(() => {
     const names = new Map<number, string>();
     for (const entry of Object.values(PAIRS)) names.set(entry.dep, entry.depName);
@@ -49,21 +73,7 @@ export function PairPicker() {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [from]);
 
-  const go = () => {
-    if (Object.hasOwn(PAIRS, to)) {
-      googleEvent("search", { search_term: to });
-      router.push(`/trip/${to}`);
-    }
-  };
-
   return (
-    <div>
-      {yourRun && (
-        <Link href={`/trip/${yourRun.slug}`} className={styles.yourRun}>
-          <span>Your run: {yourRun.entry.depName} → {yourRun.entry.arrName}</span>
-          <strong>View sailings ›</strong>
-        </Link>
-      )}
       <div className={styles.picker} data-testid="pair-picker">
         <label>
           From
@@ -101,13 +111,11 @@ export function PairPicker() {
         </label>
         <button
           className={styles.go}
-          onClick={go}
+          onClick={() => onChoose(to)}
           disabled={to === ""}
         >
           Next sailings
         </button>
       </div>
-
-    </div>
   );
 }

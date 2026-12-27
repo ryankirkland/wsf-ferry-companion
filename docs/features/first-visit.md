@@ -21,19 +21,30 @@ palette so the car and deck remain distinct in night mode.
 
 ## Quick tour
 
-The first map visit offers a three-step guide covering schedules, finding
-a boat and disruption alerts. The schedule step introduces the rider
-mode, date picker and return direction. Starting is optional. Each step links to
-the relevant task. Skipping, following a link, pressing Escape or finishing
-remembers one local flag, `fs.tour-seen:v1`. If local storage is unavailable
-the current page still works and the offer can return after reload.
-Quick tour in the footer replays it. The source button opens the independent
-project statement, contact address and data credits. The simulator and
-ambient display keep their dedicated controls.
+A fresh visit to the map opens a welcome dialog with the schedule's
+From and To picker. A vessel deep link or entry on another page goes
+straight to the destination. Skip tour, Escape or choosing a crossing
+records the existing flag `fs.tour-seen:v1`. Returning visitors can use
+Quick tour to start again. When storage is unavailable the guide can
+reappear on a later visit.
 
-The tour uses the browser's modal dialog behavior. It adds no account,
-service, visitor identifier or new tracking event. The separate analytics
-notice keeps its own choice. No tutorial step can change that choice.
+The root layout keeps the current step and crossing in memory. The guide
+opens real pages so riders can act on live information as they learn.
+
+1. Check the selected schedule and try driving or walking on.
+2. Use the open date picker to compare days and scroll for later sailings.
+3. Tap a boat on the live map or use the shortcuts for the selected route.
+4. Change the actual Routes checklist. Only an explicit action saves filters.
+5. Try the optional Bremerton to Seattle simulation, or skip the 3D download.
+6. Browse all alerts, search and filter them.
+7. Optionally sign up or sign in, verify the email if needed and choose a
+   travel window for the prefilled crossing. Only Subscribe creates an alert.
+   My schedule returns to the chosen day and route.
+
+Back revisits a step. End tour leaves the current page usable. A reload
+ends the walkthrough. The consent prompt waits until the walkthrough ends
+and its choice stays independent. The guide adds no service, tracking event
+or new storage key. About still opens the project statement and data credits.
 
 ## Discovery
 
