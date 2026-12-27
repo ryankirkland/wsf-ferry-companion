@@ -115,3 +115,20 @@ def test_auth_error_on_retry_stops_the_minute(aws, monkeypatch):
     assert fake.calls == 2
     assert counts["AuthFailure"] == 1
     assert counts["PollFailure"] == 0
+
+
+def test_delayed_start_never_sleeps_through_the_archive(aws, monkeypatch, vessellocations_rows):
+    from unittest.mock import Mock
+
+    fake = FakeWsf([vessellocations_rows])
+    monkeypatch.setattr(poller, "_client", fake)
+    monkeypatch.setattr(poller, "_writer", None)
+    monkeypatch.setenv("POLL_ITERATIONS", "2")
+    monkeypatch.setenv("POLL_SPACING_S", "15")
+    sleep = Mock(side_effect=AssertionError("would exhaust the invocation"))
+    monkeypatch.setattr(poller.time, "sleep", sleep)
+    context = Mock()
+    context.get_remaining_time_in_millis.return_value = 14000
+    counts = poller.lambda_handler({}, context)
+    assert counts["SkippedPoll"] == 1
+    assert aws["s3"].list_objects_v2(Bucket=RAW_BUCKET)["KeyCount"] == 1

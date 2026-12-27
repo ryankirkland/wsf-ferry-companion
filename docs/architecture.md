@@ -52,7 +52,6 @@ flowchart LR
         TILES[(S3 tiles bucket<br/>wa.pmtiles)]
         TLAMBDA[Protomaps Lambda<br/>tiles fallback]
         AGW[API Gateway HTTP<br/>api.soundferries.com]
-        HELLO[Lambda hello]
     end
 
     subgraph edge [Global edge]
@@ -90,7 +89,8 @@ flowchart LR
     CF -- "/assets/*" --> ASSETS
     CF -. "/tiles/* (fallback)" .-> TLAMBDA --> TILES
     CF -- "/v1/events (CachingDisabled,<br/>geo headers forwarded)" --> AGW
-    U -- HTTPS --> AGW --> HELLO
+    U -- HTTPS --> AGW
+    AGW --> SUBAPI[Lambda subscriptions] --> DDB
     U -.-> BEACON
     AGW --> EVL
     EVL --> RAW

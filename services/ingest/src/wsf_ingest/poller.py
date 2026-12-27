@@ -85,7 +85,14 @@ def lambda_handler(event, context):
             counts["SkippedPoll"] += 1
             continue
         if behind < 0:
-            time.sleep(-behind)
+            wait = -behind
+            if (
+                context
+                and context.get_remaining_time_in_millis() / 1000 < wait + WRITE_RESERVE_S + 1
+            ):
+                counts["SkippedPoll"] += poll_iterations - i
+                break
+            time.sleep(wait)
 
         budget = _request_budget(context)
         if budget < 1:

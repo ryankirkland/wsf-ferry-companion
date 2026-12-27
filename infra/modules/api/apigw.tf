@@ -3,7 +3,7 @@ resource "aws_apigatewayv2_api" "api" {
   protocol_type = "HTTP"
 
   # M3: the static site calls subscription routes cross-origin. CORS is
-  # API-wide on HTTP APIs (harmless for /v1/hello).
+  # API-wide on HTTP APIs.
   cors_configuration {
     allow_origins = [
       "https://${var.domain_name}",
@@ -14,19 +14,6 @@ resource "aws_apigatewayv2_api" "api" {
     allow_headers = ["content-type", "authorization"]
     max_age       = 3600
   }
-}
-
-resource "aws_apigatewayv2_integration" "hello" {
-  api_id                 = aws_apigatewayv2_api.api.id
-  integration_type       = "AWS_PROXY"
-  integration_uri        = aws_lambda_function.hello.invoke_arn
-  payload_format_version = "2.0"
-}
-
-resource "aws_apigatewayv2_route" "hello" {
-  api_id    = aws_apigatewayv2_api.api.id
-  route_key = "GET /v1/hello"
-  target    = "integrations/${aws_apigatewayv2_integration.hello.id}"
 }
 
 # Default-route throttling is a free abuse/cost guardrail on a public
@@ -67,14 +54,6 @@ resource "aws_apigatewayv2_stage" "default" {
   }
 
   depends_on = [aws_apigatewayv2_route.subscriptions, aws_apigatewayv2_route.events]
-}
-
-resource "aws_lambda_permission" "apigw" {
-  statement_id  = "AllowAPIGatewayInvoke"
-  action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.hello.function_name
-  principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.api.execution_arn}/*/*"
 }
 
 # M3: Cognito JWT authorizer for /v1/subscriptions routes (attached in

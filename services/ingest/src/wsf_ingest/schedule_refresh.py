@@ -41,10 +41,11 @@ past dates, so this archive is the only history - load-bearing for M4.
 import hashlib
 import json
 import os
+from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 
 import boto3
-from wsf_core import WsfClient
+from wsf_core import WsfBadRequestError, WsfClient
 from wsf_core.dotnet_dates import parse_dotnet_date
 from wsf_core.fares import resolve_fares_verbose
 from wsf_core.schedule import PairSchedule, TimeAdjustment
@@ -443,24 +444,21 @@ def _publish_dates(
     pairs = [(m["DepartingTerminalID"], m["ArrivingTerminalID"]) for m in mates]
     dates = sorted(dates)
 
-    # Fetch phase: every pair-date envelope (archived as fetched).
-    envelopes: dict[tuple[tuple[int, int], date], dict] = {}
+    # Fetch every service day before publishing. Route assignments and
+    # crossing times can change at a season boundary inside the horizon.
+    schedules = {}
+    details = {today: route_details}
     for service_date in dates:
         d = service_date.isoformat()
-        routes = route_details if service_date == today else client.route_details_raw(d)
-        schedules = fetch_day(client, d, pairs, routes, archive, _spacing())
-        for pair, envelope in schedules.items():
-            envelopes[(pair, service_date)] = envelope
-
-    # Route derivation needs the earliest fetched date's envelopes complete
-    # BEFORE any building (crossing_min/adjustment matching depend on it).
-    first_date = dates[0]
-    pair_routes = _derive_routes({p: envelopes[(p, first_date)] for p in pairs})
-    route_counts: dict[int, int] = {}
-    for r in pair_routes.values():
-        if r is not None:
-            route_counts[r] = route_counts.get(r, 0) + 1
-    routes_by_id = {rd["RouteID"]: rd for rd in route_details}
+        if service_date != today:
+            try:
+                details[service_date] = client.route_details_raw(d)
+            except WsfBadRequestError:
+                print(f"ScheduleRouteRejected: {d} route list")
+                details[service_date] = []  # Pair fallback, unknown crossing times.
+        schedules[service_date] = fetch_day(
+            client, d, pairs, details[service_date], archive, _spacing()
+        )
 
     # Build phase, in date order for the post-midnight tail dedup.
     now = datetime.now(UTC)
@@ -468,9 +466,13 @@ def _publish_dates(
     skipped = 0
     prev_keys: dict[tuple[int, int], set] = {p: set() for p in pairs}
     for service_date in dates:
+        envelopes = schedules[service_date]
+        pair_routes = _derive_routes(envelopes)
+        route_counts = Counter(r for r in pair_routes.values() if r is not None)
+        routes_by_id = {rd["RouteID"]: rd for rd in details[service_date]}
         for pair in pairs:
             dep, arr = pair
-            pair_sched = PairSchedule.from_envelope(envelopes[(pair, service_date)], dep, arr)
+            pair_sched = PairSchedule.from_envelope(envelopes[pair], dep, arr)
             route_id = pair_routes.get(pair)
             crossing_raw = routes_by_id.get(route_id, {}).get("CrossingTime") if route_id else None
             day, keys = build_pair_day(
@@ -499,11 +501,11 @@ def _publish_dates(
                 skipped += 1
 
     if full:
-        schedule_meta = envelopes[(pairs[0], first_date)] if pairs else {}
+        schedule_meta = schedules[today][pairs[0]] if pairs else {}
         index = build_pairs_index(
             mates=mates,
             route_details=route_details,
-            pair_routes=pair_routes,
+            pair_routes=_derive_routes(schedules[today]),
             terminals=_terminals_from_mates(mates),
             schedule_meta=schedule_meta,
             horizon_from=today,

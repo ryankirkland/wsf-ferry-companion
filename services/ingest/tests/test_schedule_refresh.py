@@ -467,10 +467,33 @@ def test_idle_refresh_persists_pruning_without_republishing(aws, monkeypatch, fa
 
 
 def test_rebuild_uses_each_service_dates_routes(aws, monkeypatch, fake):
+    from copy import deepcopy
     from unittest.mock import Mock, call
 
     details = fake._route_details[0]
-    fake.route_details_raw = Mock(side_effect=[[details], [{**details, "RouteID": 9}]])
-    fake.schedule_route_raw = Mock(return_value=fake._env)
+    fake.route_details_raw = Mock(
+        side_effect=[[details], [{**details, "RouteID": 9, "CrossingTime": "45"}]]
+    )
+    tomorrow = deepcopy(fake._env)
+    for combo in tomorrow["TerminalCombos"]:
+        for sailing in combo["Times"]:
+            sailing["Routes"] = [9]
+    fake.schedule_route_raw = Mock(side_effect=[fake._env, tomorrow])
     _run(monkeypatch, fake)
     assert fake.schedule_route_raw.call_args_list == [call("2026-07-24", 5), call("2026-07-25", 9)]
+    assert _get_json(aws, "data/pairs/7-3/2026-07-25.json")["crossing_min"] == 45
+    assert _get_json(aws, "data/pairs/index.json")["pairs"][0]["route_id"] == 5
+
+
+def test_unavailable_future_route_list_falls_back_to_pairs(aws, monkeypatch, fake):
+    from unittest.mock import Mock
+
+    from wsf_core import WsfBadRequestError
+
+    fake.route_details_raw = Mock(
+        side_effect=[fake._route_details, WsfBadRequestError("no routes")]
+    )
+    fake.schedule_pair_raw = Mock(return_value=fake._env)
+    _run(monkeypatch, fake)
+    assert fake.schedule_pair_raw.call_count == 2
+    assert _get_json(aws, "data/pairs/7-3/2026-07-25.json")["crossing_min"] is None

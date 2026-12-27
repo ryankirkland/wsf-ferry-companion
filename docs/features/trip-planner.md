@@ -104,7 +104,9 @@ route. With ten routes this takes 154 route-list and schedule calls for
 14 days, down from 533. On 2026-12-27, 2027-01-01 and 2027-01-08 all 114
 projected pair envelopes matched the individual pair endpoint, including
 annotations. Missing or ambiguous combinations fall back to pair calls.
-A rejected route uses pair calls for the whole date. General outages
+A rejected route or future route list uses pair calls for the whole
+date. Crossing times and adjustment matching follow each service
+date. If route details are unavailable, the crossing time stays null. General outages
 and auth errors abort the fetch phase before publication.
 
 Each archive record still carries one pair and its source fetch time.

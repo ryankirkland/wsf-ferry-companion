@@ -39,7 +39,7 @@ redeploy).
 | `wsf-prod-analytics-events` | site analytics ingestion |
 | `wsf-prod-analytics-events-stats` | nightly site aggregates |
 | `wsf-prod-analytics-events-admin` | authorized dashboard requests |
-| `wsf-prod-tiles-fallback`, `wsf-prod-api-hello` | rarely interesting |
+| `wsf-prod-tiles-fallback` | fallback map tile requests |
 
 Search schedule logs for `SchedulePairFallback` or `ScheduleRouteRejected`
 if rebuild duration rises. `NwsSkipped` and `AirNowSkipped` indicate that
