@@ -214,7 +214,8 @@ circle above the boat FAB - two boats joined by a dotted S-curve, the
 route as the map draws routes - opens a checkbox card keyed on the
 fleet feed's eight OpRouteAbbrev strings (first placement was a pill
 under the mode switcher; it sat on the masthead clock - owner's catch,
-2026-08-21). While filtering, the circle fills accent and carries a
+2026-08-21). The checklist shows Seattle - Bremerton first, followed
+by Seattle - Bainbridge. While filtering, the circle fills accent and carries a
 visible-route count badge, and the mobile notice stack floats above
 the whole two-circle column. Below a divider, an "Out-of-service
 boats" toggle (owner's follow-up: tied-up boats are dock clutter)
