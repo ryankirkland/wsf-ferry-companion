@@ -7,7 +7,7 @@ import {
   endHardware,
 } from "./ends";
 import { fittings, lifeRing, rescueLaunch } from "./fittings";
-import { car } from "./vehicle";
+import { car, panelVan } from "./vehicle";
 import { shipyard, surface as m } from "./shipyard";
 const white = 0xf7f5ed,
   green = 0x006141,
@@ -181,7 +181,10 @@ export function kitsap() {
     }
     for (let j = -4; j <= 4; j++) {
       plate(j * 2.29, 7.62, end * 30, 0.14, 0.41, 7.93, 0x878d87);
-      if (j % 2) plate(j * 2.29, 7.4, end * 32, 0.17, 0.07, 2.3, 0xffefc2);
+      if (j % 2) {
+        plate(j * 2.29, 7.4, end * 32, 0.23, 0.09, 2.37, 0x737a78);
+        plate(j * 2.29, 7.34, end * 32, 0.18, 0.069, 2.24, 0xfff1d3, m.fixture);
+      }
     }
     for (const side of [-1, 1]) {
       for (let j = 0; j < 4; j++) {
@@ -584,13 +587,9 @@ export function kitsap() {
         const x = side * (3.43 + j * 2.13);
         const offset =
           (j + (side < 0 ? 4 : 0) + (end < 0 ? 3 : 0)) % paints.length;
-        car(
-          yard,
-          x,
-          end * (35.69 + 0.65 * Math.sin(j * 3.8 + side * end)),
-          paints[offset]!,
-          offset % 3 === 0,
-        );
+        const station = end * (35.69 + 0.65 * Math.sin(j * 3.8 + side * end));
+        if (j === 0 && side === -1 && end === -1) panelVan(yard, x, station);
+        else car(yard, x, station, paints[offset]!, offset % 3 === 0);
         if (j < 2)
           car(
             yard,

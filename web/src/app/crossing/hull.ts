@@ -105,6 +105,10 @@ void main(){
  float ambient=parked==0?skyAccess(p,normal):1.;
  float facing=max(0.,dot(normal,sun));
  vec3 c=pigment;
+ if(material==${surface.fixture}){
+   color=vec4(fog(c,length(world-eye)),1.);
+   return;
+ }
  if(material==${surface.port}){
     float u=.5+(z-44.5)*sign(p.x*p.z)/4.6;
     float v=(2.71-y)/.65;
@@ -219,12 +223,13 @@ void main(){
        // of the passenger gallery before reaching open sky.
        float across=dot(reflected.xz,vec2(-boat.w,boat.z));
        float along=dot(reflected.xz,boat.zw);
-       float ceiling=(7.74-p.y)/max(.001,r);
+       float ceiling=(7.34-p.y)/max(.001,r);
        vec2 hit=p.xz+vec2(across,along)*ceiling;
        float header=34.+3.32*smoothstep(2.4,9.2,abs(hit.x));
        float covered=(1.-smoothstep(header-.38,header+.38,abs(hit.y)))*
          (1.-smoothstep(9.6,10.3,abs(hit.x)))*smoothstep(.02,.12,r);
-       float strip=1.-smoothstep(.012,.069,abs(fract(hit.x*.32)-.5));
+       float strip=(1.-smoothstep(.08,.24,abs(mod(hit.x,4.58)-2.29)))*
+         (1.-smoothstep(1.08,1.32,abs(abs(hit.y)-32.)));
        environment=mix(environment,vec3(.134,.16,.165)+vec3(.86,.79,.61)*strip,covered);
      }
      float band=smoothstep(.045,.115,abs(reflected.y-.21));
@@ -356,6 +361,17 @@ if(z>48.62&&z<49.2&&y>2.94){
  }
  float lit=sunshine(world);
  c*=vec3(.631,.696,.748)*(.57+.43*ambient)*(.93+.15*normal.y)+vec3(.512,.443,.33)*facing*lit;
+ // Four finite ceiling strips illuminate the entry. The closest
+ // strip is reflected in the same place on windshields above.
+ if(parked==0&&z>24.&&z<39.&&x<10.&&y>2.9&&y<7.35){
+   vec3 delta=vec3((x<4.58?2.29:6.87)-x,7.34-y,clamp(z,30.88,33.12)-z);
+   float d2=dot(delta,delta);
+   vec2 horizontal=vec2(-boat.w,boat.z)*sign(p.x)*delta.x+boat.zw*sign(p.z)*delta.z;
+   vec3 toward=vec3(horizontal.x,delta.y,horizontal.y)*inversesqrt(max(.001,d2));
+   float pool=(.26+.74*max(0.,dot(normal,toward)))/(1.+.21*d2);
+   pool*=smoothstep(24.,28.,z)*(1.-smoothstep(35.,39.,z))*(1.-smoothstep(8.,10.,x));
+   c+=vec3(1.,.929,.796)*(.065+.47*pigment)*pool;
+ }
  float halfAngle=max(0.,dot(normal,normalize(sun+view)));
  if(material==${surface.clearcoat}||material==${surface.enamel}){
    vec3 ray=reflect(-view,normal);
