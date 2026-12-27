@@ -71,7 +71,7 @@
 }
 .foot > span + span { font-size: .8rem; }
 .fares { font-weight: 650; display: grid; grid-template-columns: auto 1fr auto; text-align: left; }
-.fares .caption { text-align: right; font-size: .82rem; font-weight: 500; }
+.fares .caption { text-wrap: balance; text-align: right; font-size: .82rem; font-weight: 500; }
 .fares > :last-child { font-size: 1.2rem; }
 .notes { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .6rem; font-size: .86rem; line-height: 1.35; }
 .ticket .times, .ticket .notes { margin-bottom: .6rem; }

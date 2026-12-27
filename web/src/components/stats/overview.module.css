@@ -182,6 +182,7 @@ a.card .cardName {
 }
 
 .cardName {
+  text-wrap: balance;
   display: block;
   font-weight: 650;
   font-size: 0.92rem;

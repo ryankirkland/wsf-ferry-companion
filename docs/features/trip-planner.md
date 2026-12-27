@@ -53,7 +53,7 @@ honor the 60 s schedule and 300 s fare TTLs and revalidate alerts.
   Mukilteo-Clinton; regression-tested at $7.10), Decimal-as-string amounts,
   `basic` flags (curated 13), collection hint, synthesized effective label
   ("fares for travel {trip_date}, retrieved {date}" - upstream has NO
-  effective-date field; future-date browsing notes today's tables shown).
+  effective-date field; any date mismatch warns with the published travel date).
 - `/data/alerts.json` - slimmed active alerts (title, text, body as
   plain text, route_ids, content-digest watermark). The route banner is
   M2's same-day cancellation surface; free-text sailing extraction is M3

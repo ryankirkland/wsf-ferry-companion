@@ -347,7 +347,8 @@ test.describe("drive-up capacity", () => {
   });
 
   test("the terminal feed's own cancellation says where it comes from", async ({ page }) => {
-    const baseMs = Date.now();
+    const baseMs = Date.parse("2026-12-10T20:00:00Z");
+    await page.clock.setFixedTime(baseMs);
     await interceptSchedule(page, baseMs);
     await interceptStats(page, baseMs);
     // WSF's space feed marks the next boat cancelled while the schedule has
@@ -374,7 +375,8 @@ test.describe("drive-up capacity", () => {
   });
 
   test("a stale quiet snapshot cannot describe current reporting", async ({ page }) => {
-    const baseMs = Date.now();
+    const baseMs = Date.parse("2026-12-10T20:00:00Z");
+    await page.clock.setFixedTime(baseMs);
     await interceptSchedule(page, baseMs);
     await page.route("**/data/capacity.json", (r) => r.fulfill(json({
       v: 1, generated_at: new Date(baseMs - 45 * MIN).toISOString(), reporting_terminals: [], pairs: {},
