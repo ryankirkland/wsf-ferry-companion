@@ -116,7 +116,12 @@ void main(){
  foam=foam*(.46+.89*micro+.13*speck)+.55*spray;
  foam*=1.-.38*breaking;
  foam+=density*.48*smoothstep(.47,.73,boil*.43+micro*.57);
- float suspended=(drift*.59+white*.39)*(.39+tuft*.68);
+ // Clear-water pockets rise through the freshly aerated core. Keep
+ // the bubbles below visible where the opaque surface film ruptures.
+ float pockets=stern*exp(-age*.33)*smoothstep(.22,.71,core)*
+     smoothstep(.32,.69,.6*froth(bubbles*.83+roll)+.4*speck);
+ foam*=1.-.74*pockets;
+ float suspended=(drift*.59+white*.39)*(.39+tuft*.68)*(1.-.27*pockets);
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*load;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
  vec3 oxygen=mix(vec3(.048,.182,.192),vec3(.264,.509,.475),tuft);

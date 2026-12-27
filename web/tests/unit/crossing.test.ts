@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
+import { boxes } from "@/app/crossing/boxes";
 import { wakeTrail } from "@/app/crossing/wake";
 import { shipyard } from "@/app/crossing/shipyard";
 import { rescueLaunch } from "@/app/crossing/fittings";
@@ -161,4 +162,15 @@ test("a released patch advances into the next row without moving with the ferry"
   expect(second.samples[j + 4]).toBeCloseTo(position[0]!, 2);
   expect(second.samples[j + 5]).toBeCloseTo(position[1]!, 2);
   expect(second.history[j + 6]).toBeCloseTo(station, 2);
+});
+
+test("a hillside porch samples the house elevation at every post", () => {
+  const { add, anchored, data } = boxes();
+  add(5666, 4, -1369, 15, 8, 10, 0xffffff);
+  const attach = anchored(5666, -1369);
+  for (const dx of [-6, 0, 6])
+    attach(5666 + dx, -8, -1362, 0.18, 24, 0.18, 0x765432);
+  expect(data).toHaveLength(4 * 14);
+  for (let i = 0; i < data.length; i += 14)
+    expect(data.slice(i + 12, i + 14)).toEqual([5666, -1369]);
 });

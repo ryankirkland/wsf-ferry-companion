@@ -15,6 +15,7 @@ layout(location=0) in vec3 center;
 layout(location=1) in vec3 size;
 layout(location=2) in vec3 paint;
 layout(location=3) in vec3 shape;
+layout(location=4) in vec2 foundation;
 out vec3 pigment;
 flat out vec3 facade;
 flat out vec2 wall;
@@ -42,7 +43,7 @@ void main(){
    p.xz=mat2(c,s,-s,c)*(p.xz+vec2(radius,shape.z));
  }else if(shape.y<0.)p.zy=mat2(c,s,-s,c)*p.zy;
  else p.xz=mat2(c,s,-s,c)*p.xz;
- float y=max(0.,elevation(center.xz,shore(center.xz)));
+ float y=max(0.,elevation(foundation,shore(foundation)));
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
@@ -168,7 +169,7 @@ export function city(
 ) {
   const use = device.program(vertex, fragment);
   const depth = device.program(vertex, depthOnly);
-  const { add, data } = boxes(),
+  const { add, anchored, data } = boxes(),
     rand = random(417);
   for (const [x, z, w, d, h, pier, angle] of blocks) {
     if (pier && x < 300 && z < 120 && x > 0) {
@@ -224,12 +225,13 @@ export function city(
       home ? (x % 3 ? -0.99 : 0.78) : 0,
     );
     if (home) {
+      const attach = anchored(x, z);
       // A varied projecting bay beneath the eaves on wider homes.
       if (width > 9 && depthSize > 6 && x % 3) {
         const radius = width * 0.21 * Math.sign(Math.sin(z));
         const a = x + Math.cos(angle) * radius,
           b = z + Math.sin(angle) * radius;
-        add(
+        attach(
           a,
           height * 0.34 - 1,
           b,
@@ -240,7 +242,7 @@ export function city(
           angle,
           1,
         );
-        add(
+        attach(
           a,
           height * 0.68 + 0.66,
           b,
@@ -259,7 +261,7 @@ export function city(
         for (const edge of [-1, 1]) {
           const dx = -Math.sin(angle) * edge,
             dz = Math.cos(angle) * edge;
-          add(
+          attach(
             x + dx * extent,
             level,
             z + dz * extent,
@@ -269,7 +271,7 @@ export function city(
             0x706355,
             angle,
           );
-          add(
+          attach(
             x + dx * (extent + 1),
             level + 0.94,
             z + dz * (extent + 1),
@@ -282,14 +284,23 @@ export function city(
           for (const post of [-0.39, 0, 0.39]) {
             const u = x + dx * (extent + 1) + Math.cos(angle) * post * width;
             const v = z + dz * (extent + 1) + Math.sin(angle) * post * width;
-            add(u, level * 0.5 - 1, v, 0.18, level + 4, 0.18, 0x5f5547, angle);
+            attach(
+              u,
+              level * 0.5 - 10,
+              v,
+              0.18,
+              level + 22,
+              0.18,
+              0x5f5547,
+              angle,
+            );
           }
         }
       }
       const tx = x + Math.cos(angle) * w * 0.27,
         tz = z + Math.sin(angle) * w * 0.27;
-      add(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
-      add(
+      attach(tx, height + 1.2, tz, 1.17, 4.2, 1.12, 0x84594a, angle);
+      attach(
         x,
         height - 0.38,
         z,

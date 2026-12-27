@@ -368,3 +368,11 @@ from an opaque framebuffer into an RGBA texture failed. Match the copy
 format to the canvas (RGB for this opaque renderer). Exercise the larger
 rendering tier in browser tests and check WebGL errors after drawing.
 A small test viewport can skip the entire postprocessing pass.
+
+## Compare motion across a wake
+
+A still frame hid the fact that foam across the wake was moving together.
+Track several patches at the same screen height over the same frames to
+control for perspective. Compare the center jet against the edges, then
+repeat farther aft. Keep the simulated release time and position with
+each sample so a camera change or seek preserves the flow.

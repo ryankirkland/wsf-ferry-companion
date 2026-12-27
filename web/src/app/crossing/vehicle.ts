@@ -5,12 +5,13 @@ const glass = 0x294551,
   dark = 0x192427,
   rail = 0xdde3df;
 export function car(
-  { plate, rod, skin }: Yard,
+  { plate, rod, skin, vertices }: Yard,
   x: number,
   z: number,
   body: number,
   suv: boolean,
 ) {
+  const first = vertices.length;
   // Both ends unload in the same direction.
   const y = (suv ? 3.735 : 3.57) + 0.014 * (body % 6);
   // Rounded horizontal sections from rocker panel to roof crown.
@@ -74,17 +75,9 @@ export function car(
     );
   plate(x, y - 0.017, z + 2.321, 1.42, 0.25, 0.09, black);
   for (let i = 0; i < 3; i++)
-    plate(
-      x,
-      y - 0.116 + i * 0.061,
-      z + 2.37,
-      1.14,
-      0.018,
-      0.012,
-      0x878c89,
-    );
+    plate(x, y - 0.116 + i * 0.061, z + 2.37, 1.14, 0.018, 0.012, 0x878c89);
   for (const side of [-1, 1]) {
-    if (suv) {
+    if (suv && body % 4 !== 0) {
       for (const j of [-1, 1])
         plate(
           x + side * 0.559,
@@ -114,15 +107,7 @@ export function car(
       0.31,
       0.086,
     );
-    plate(
-      x + side * 0.656,
-      y + 0.104,
-      z - 2.371,
-      0.255,
-      0.023,
-      0.01,
-      0xead4ac,
-    );
+    plate(x + side * 0.656, y + 0.104, z - 2.371, 0.255, 0.023, 0.01, 0xead4ac);
     const sx = side * 0.84;
     const pillar = suv ? 1.52 : 1.04;
     rod(
@@ -213,6 +198,20 @@ export function car(
   }
   plate(x, y - 0.21, z + 2.33, 1.79, 0.13, 0.08, dark);
   plate(x, y + 0.029, z + 2.39, 0.48, 0.22, 0.052, rail);
+  // Fit compact cars into the same lane. Scale the entire assembly
+  // around the pavement so that mirrors, tires and lights stay attached.
+  const size = Math.abs(Math.sin(x * 19 + z * 3.47));
+  const length = suv ? 0.97 + 0.03 * size : 0.83 + 0.17 * size;
+  const width = 0.91 + 0.09 * size;
+  const height = 0.9 + 0.115 * size;
+  for (let i = first; i < vertices.length; i += 10) {
+    vertices[i] = x + (vertices[i]! - x) * width;
+    vertices[i + 1] = 2.92 + (vertices[i + 1]! - 2.92) * height;
+    vertices[i + 2] = z + (vertices[i + 2]! - z) * length;
+    vertices[i + 3] = vertices[i + 3]! / width;
+    vertices[i + 4] = vertices[i + 4]! / height;
+    vertices[i + 5] = vertices[i + 5]! / length;
+  }
 }
 
 // One queue is repeated at selected holding lanes with an instance offset.

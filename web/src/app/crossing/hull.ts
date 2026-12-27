@@ -225,7 +225,7 @@ if(z>48.62&&z<49.2&&y>2.94){
    ao*=1.-.45*shade*smoothstep(9.2,12.,y)*(1.-smoothstep(12.19,12.65,y));
    ao*=1.-.19*shade*smoothstep(13.43,14.09,y);
  }
- if(z>28.&&y>2.92&&y<3.68)ao*=.6+.4*smoothstep(2.92,3.54,y);
+ if(z>28.&&x<10.5&&y>2.92&&y<3.68)ao*=.6+.4*smoothstep(2.92,3.54,y);
  c*=ao*(.994+.006*wear);
  if(y>2.92&&y<4.96&&z>32.&&z<40.&&x<10.35){
    c+=vec3(.08,.103,.107)*max(0.,normal.y)*smoothstep(3.32,4.23,y);
