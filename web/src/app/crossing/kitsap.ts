@@ -540,7 +540,8 @@ export function kitsap() {
       ];
       for (let j = 0; j < (side === end ? 2 : 3); j++) {
         const x = side * (3.43 + j * 2.13);
-        const offset = j + (side < 0 ? 4 : 0);
+        const offset =
+          (j + (side < 0 ? 4 : 0) + (end < 0 ? 3 : 0)) % paints.length;
         car(
           yard,
           x,

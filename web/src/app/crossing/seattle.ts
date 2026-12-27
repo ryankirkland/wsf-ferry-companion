@@ -5,31 +5,9 @@ type District = ReturnType<typeof boxes>;
 // Several mapped roof heights describe only the podium. Keep the base
 // and build a distinct crown on the same terrain sample.
 export function seattle({ anchored }: District) {
-  const limestone = 0xd2c7af,
-    glass = 0x547382,
+  const glass = 0x547382,
     steel = 0x61757d;
-  const third = anchored(21731, -5023);
-  for (const [h, w, d] of [
-    [209, 49, 52],
-    [219, 37, 43],
-    [228, 25, 34],
-    [235, 18, 28],
-  ] as const)
-    third(21731, h / 2, -5023, w, h, d, limestone, -0.555, 1);
-  for (const sign of [-1, 1]) {
-    third(
-      21731 + sign * 18,
-      108,
-      -5023 - sign * 11,
-      8,
-      214,
-      49,
-      0xb2ac9f,
-      -0.555,
-      1,
-    );
-    third(21731 + sign * 8, 237, -5023 - sign * 5, 1, 18, 1, steel);
-  }
+  thirdAvenue(anchored(21731, -5023));
   const union = anchored(22044, -5384);
   union(22044, 96, -5384, 56, 192, 45, glass, -0.55, 1);
   union(22044, 198, -5384, 56, 13, 43, steel, -0.55, 0, 0.26);
@@ -37,9 +15,6 @@ export function seattle({ anchored }: District) {
   const municipal = anchored(22228, -4782);
   municipal(22228, 95, -4782, 48, 190, 48, 0x867467, -0.545, 1);
   municipal(22228, 205, -4782, 51, 31, 51, steel, -0.545, 0, 0.49);
-  // The 1201 Third crown rises above stepped limestone shoulders.
-  third(21731, 238, -5023, 17.5, 6.7, 25, steel, -0.555, 0, 0.68);
-  third(21731, 246, -5023, 1.53, 13.9, 1.53, limestone, -0.555, 0, 0.83);
   // Rainier Square narrows above the podium.
   const rainier = anchored(21841, -5222);
   for (let i = 0; i < 11; i++) {
@@ -602,4 +577,67 @@ function traffic(anchored: District["anchored"]) {
       }
     }
   }
+}
+
+// 1201 Third. Keep the setbacks and limestone piers in the same local
+// axes as the mapped podium. The bays narrow in the upper storeys.
+function thirdAvenue(add: District["add"]) {
+  const angle = -0.555,
+    c = Math.cos(angle),
+    s = Math.sin(angle);
+  const stone = 0xc8bda9,
+    glass = 0x263f54;
+  function part(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    color: number,
+    style = 0,
+    taper = 0,
+  ) {
+    add(
+      21731 + c * u - s * v,
+      y,
+      -5023 + s * u + c * v,
+      w,
+      h,
+      d,
+      color,
+      angle,
+      style,
+      taper,
+    );
+  }
+  for (const [base, top, size, bays] of [
+    [11, 151, 51, 7],
+    [151, 207, 43, 5],
+    [207, 224, 34, 5],
+    [224, 231, 23, 3],
+  ] as const) {
+    const height = top - base,
+      center = (base + top) * 0.5;
+    part(0, 0, center, size, size, height, glass, 3);
+    part(0, 0, top - 0.84, size + 1.4, size + 1.4, 1.65, stone);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i <= bays; i++) {
+        const pos = size * (i / bays - 0.5),
+          edge = side * size * 0.5;
+        const wide = i === 0 || i === bays || i === 2 || i === bays - 2;
+        const width = wide ? 1.91 : 0.61;
+        part(pos, edge, center, width, 2.2, height + 1.3, stone);
+        if (i > 0 && i < bays)
+          part(edge, pos, center, 2.2, width, height + 1.3, stone);
+        if (wide) {
+          part(pos, edge, top + 1.3, width, 2.21, 3.2, stone, 0, 0.32);
+          if (i > 0 && i < bays)
+            part(edge, pos, top + 1.3, 2.21, width, 3.2, stone, 0, 0.32);
+        }
+      }
+    }
+  }
+  part(0, 0, 237, 23, 23, 12, 0x96948a, 0, 0.85);
+  part(0, 0, 247, 1.52, 1.52, 12, stone, 0, 0.79);
 }

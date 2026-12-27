@@ -170,14 +170,18 @@ void main(){
  // Mix younger shoreline growth with isolated emergent crowns.
  float stand=n(p*.037);
  float vigor=n(p*.481+16.);
- if(!urban)h*=.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor);
+ // Vary the age of whole groves rather than only individual trees.
+ float maturity=smoothstep(.27,.71,n(p*.0047+14.)*.68+density*.32);
+ if(!urban)h*=(.51+.61*stand+.25*vigor+.38*smoothstep(.81,.96,vigor))*
+   mix(.48,1.24,maturity);
  if(shrubs)h=(2.2+8.4*seed)*(1.-.68*smoothstep(.22,.77,parcel))*(.57+.77*stand)*(1.-smoothstep(1200.,1700.,dist));
  if(distant&&!urban&&!shrubs){
-   h=(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
+   h=mix(.46,1.23,maturity)*(15.+26.*seed)*(.64+.63*stand)*smoothstep(3550.,4090.,dist)*(1.-smoothstep(6300.,7500.,dist));
  }
  vec2 toward=p+sun.xz*29.;
  float rise=elevation(toward,shore(toward))-elevation(p,d);
  exposure=.61+.39*smoothstep(-12.,12.,h-rise-22.*n(toward*.037));
+ if(!urban)exposure*=.72+.28*smoothstep(.16,.82,stand+.32*vigor);
  float width=h*(broad?1.05+.52*n(p*.41):(.31+.24*n(p*.27))) + min(h*.64,max(0.,stepSize-9.));
  vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
  vec2 lean=vec2(n(p*.51),n(p*.64))-.5;
