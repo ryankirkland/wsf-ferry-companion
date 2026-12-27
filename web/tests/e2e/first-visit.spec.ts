@@ -47,6 +47,15 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await step("All alerts");
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").click();
+  await expect.soft(tour).toContainText("Optional email alerts");
+  const mine = page.getByTestId("tab-mine-alerts");
+  const all = page.getByTestId("tab-all-alerts");
+  await mine.press("ArrowRight");
+  await expect.soft(all).toBeFocused();
+  await all.press("ArrowLeft");
+  await expect.soft(mine).toBeFocused();
+  await all.click();
   await step("Email alerts");
   await expect(tour).toContainText("Bremerton → Seattle");
   await expect(page).toHaveURL(/dep=4&arr=7/);

@@ -8,6 +8,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTourAlertsNavigation } from "../chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import styles from "./nav.module.css";
 
@@ -21,6 +22,7 @@ const LINKS = [
 ];
 
 export function SideNav() {
+  const tourAlerts = useTourAlertsNavigation();
   const pathname = usePathname();
   return (
     <nav className={styles.sideNav} aria-label="Site">
@@ -32,6 +34,7 @@ export function SideNav() {
         <Link
           key={l.href}
           href={l.href}
+          onNavigate={l.href === "/alerts" ? tourAlerts : undefined}
           aria-current={pathname === l.href || pathname.startsWith(`${l.href}/`) ? "page" : undefined}
         >
           {l.label}

@@ -13,7 +13,7 @@ export function AlertsTabs() {
 
   function select(next: "mine" | "all") {
     if (tour) {
-      tour.go(next === "all" ? "alerts" : "email");
+      tour.go(next === "all" ? "alerts" : "email", true);
       return;
     }
     const query = new URLSearchParams(params);

@@ -21,10 +21,21 @@ const stops = [
 ] as const;
 
 type Step = typeof stops[number][0];
-type Visit = { index: number; slug: string };
-type Tour = { step: Step; slug: string; go: (step: Step) => void };
+type Visit = { index: number; slug: string; fromTab: boolean };
+type Tour = { step: Step; slug: string; go: (step: Step, fromTab?: boolean) => void };
 const CurrentTour = createContext<Tour | null>(null);
 export const useRouteTour = () => useContext(CurrentTour);
+
+// A second way into Your alerts must keep the same crossing as the
+// tour button. Leave ordinary links and modified clicks to Next.
+export function useTourAlertsNavigation() {
+  const tour = useRouteTour();
+  if (tour?.step !== "alerts" && tour?.step !== "email") return undefined;
+  return (event: { preventDefault: () => void }) => {
+    event.preventDefault();
+    tour.go("email");
+  };
+}
 
 function destination(step: Step, slug: string) {
   const pair = PAIRS[slug]!;
@@ -71,8 +82,12 @@ export function RouteTour({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!visit || welcome) return;
-    coach.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
+    if (visit.fromTab) {
+      document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
+    } else {
+      coach.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented &&
           !document.querySelector('dialog[open], [data-testid="vessel-card"], :popover-open')) setVisit(null);
@@ -93,7 +108,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
     replay.current?.focus({ preventScroll: true });
   }
 
-  function move(index: number, slug: string) {
+  function move(index: number, slug: string, fromTab = false) {
     if (stops[index]?.[0] === "routes") setSkippedScene(false);
     if (index < 0) {
       setWelcome(true);
@@ -103,7 +118,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
     const base = destination(target?.[0] ?? "schedule", slug);
     const href = lastTrip.startsWith(base + "?date=") ? lastTrip : base;
     transition(() => {
-      setVisit(target ? { index, slug } : null);
+      setVisit(target ? { index, slug, fromTab } : null);
       // Keep a single tour entry, so leaving the tour doesn't make Back
       // reload a 3D scene or reopen an unfinished signup.
       if (location.pathname + location.search === href) return;
@@ -114,7 +129,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
 
   const tour = visit && stop ? {
     step: stop[0], slug: visit.slug,
-    go: (step: Step) => move(stops.findIndex(([name]) => name === step), visit.slug),
+    go: (step: Step, fromTab = false) => move(stops.findIndex(([name]) => name === step), visit.slug, fromTab),
   } : null;
   const pair = visit && PAIRS[visit.slug];
   const backBy = skippedScene && stop?.[0] === "alerts" ? 2 : 1;
