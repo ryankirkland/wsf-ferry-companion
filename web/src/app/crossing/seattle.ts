@@ -1,3 +1,4 @@
+import { pier54 } from "./pier54";
 import type { boxes } from "./boxes";
 type District = ReturnType<typeof boxes>;
 
@@ -60,7 +61,7 @@ export function seattle({ anchored }: District) {
   for (const [x, z, w, d, paint] of [
     [21378, -4831, 125, 32, 0xb1815f],
     [21449, -4758, 70, 27, 0x905141],
-    [21475, -4685, 121, 48, 0xaf9e87],
+    [21475, -4685, 121, 48, 0xd4c4a5],
     [21218, -5049, 147, 22, 0x596c75],
   ] as const) {
     const trim =
@@ -157,48 +158,36 @@ export function seattle({ anchored }: District) {
         }
       }
     }
-    // Public end of the pier. Harborside glazing, shade canopies
-    // and benches sit inside the outer line of pilings.
-    for (const sign of [-1, 1]) {
-      const face = x - w / 2;
-      const center = z + sign * d * 0.303;
-      add(face - 0.14, 6.48, center, 0.41, 4.49, d * 0.267, 0x335467, 0, 2);
-      add(face - 1.32, 8.87, center, 3.28, 0.38, d * 0.31, awning);
-      for (const j of [-1, 1]) {
-        add(
-          face - 2.62,
-          6.01,
-          center + j * d * 0.14,
-          0.16,
-          5.77,
-          0.16,
-          0x423f36,
-        );
-        add(face - 4.51, 3.57, center + j * 2.14, 0.61, 0.69, 2.51, 0x80593b);
+    if (z === -4685) pier54(add, x, z, w, d);
+    else {
+      // Public end of the pier. Harborside glazing, shade canopies
+      // and benches sit inside the outer line of pilings.
+      for (const sign of [-1, 1]) {
+        const face = x - w / 2;
+        const center = z + sign * d * 0.303;
+        add(face - 0.14, 6.48, center, 0.41, 4.49, d * 0.267, 0x335467, 0, 2);
+        add(face - 1.32, 8.87, center, 3.28, 0.38, d * 0.31, awning);
+        for (const j of [-1, 1]) {
+          add(
+            face - 2.62,
+            6.01,
+            center + j * d * 0.14,
+            0.16,
+            5.77,
+            0.16,
+            0x423f36,
+          );
+          add(face - 4.51, 3.57, center + j * 2.14, 0.61, 0.69, 2.51, 0x80593b);
+        }
       }
-    }
-    // Break the roof silhouette into bays. The wide shed has two
-    // parallel ridges with a valley gutter between them.
-    const bays = d > 40 ? 2 : 1;
-    const pitch = d > 40 ? 3.3 : d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
-    const roof = d > 40 ? 0x929891 : d < 28 ? 0x645047 : 0x3f5055;
-    for (let i = 0; i < bays; i++) {
-      const mid = z + ((i + 0.5 - bays * 0.5) * d) / bays;
-      add(
-        x,
-        11.5 + pitch / 2,
-        mid,
-        w + 3,
-        pitch,
-        d / bays + 1.1,
-        roof,
-        0,
-        0,
-        -0.98,
-      );
+      // Each remaining shed has one continuous ridge.
+      const pitch = d < 26 ? 2.7 : z === -4831 ? 6.3 : 4.4;
+      const roof = d < 28 ? 0x645047 : 0x3f5055;
+      const mid = z;
+      add(x, 11.5 + pitch / 2, mid, w + 3, pitch, d + 1.1, roof, 0, 0, -0.98);
       add(x, 11.5 + pitch, mid, w + 3, 0.39, 0.72, 0x888781);
       // Gable trim follows each roof pitch in the vertical plane.
-      const run = (d / bays + 1.1) * 0.5,
+      const run = (d + 1.1) * 0.5,
         front = x - w * 0.5 - 1.55;
       for (const side of [-1, 1])
         add(
@@ -246,7 +235,7 @@ export function seattle({ anchored }: District) {
         );
       }
     }
-    add(x, 11, z, w + 3, 0.51, d + 2, 0xe5dcca);
+    if (z !== -4685) add(x, 11, z, w + 3, 0.51, d + 2, 0xe5dcca);
     for (const side of [-1, 1]) {
       add(x, 4.22, z + side * (d / 2 + 4), w + 14, 0.12, 0.13, steel);
       for (let j = 0; j <= w + 12; j += 5) {

@@ -17,12 +17,17 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // Backtrack crest locations by the short-lived excess screw velocity.
  float advection=min(max(0.,d-96.),7.5*jet*(1.-exp(-age*.6)));
  vec2 parcel=vec2(x,distanceAtRelease+advection);
- float boil=n(parcel*.54)*.61+n(parcel*1.24+age*.33)*.39;
+ // Local recirculation breaks the cross-jet pressure front into
+ // staggered lobes. Use the parcel coordinate so each lobe stays
+ // attached to the water released by the propeller.
+ vec2 swirl=vec2(n(parcel*.29),n(parcel*.43+37.))-.5;
+ parcel+=swirl*1.41;
+ float boil=n(parcel*vec2(.63,.35))*.61+n(parcel*1.24+age*.33)*.39;
  float shear=abs(x)-(3.4+.63*age);
  float crest=exp(-abs(shear+2.9*(boil-.5))*.83);
  float overturn=n(parcel*vec2(.37,.26)+vec2(.37*sign(x),-.24)*age);
  return load*(.32*exp(-d*.035)+energy*(
-    .06+.83*crest*overturn+1.12*smoothstep(.32,.81,boil)*(.31+.75*overturn)));
+    .04+.74*crest*overturn+.83*smoothstep(.32,.81,boil)*(.28+.74*overturn)));
 }
 void main(){
  // Subdivide only the first 25 intervals aft of the transom.
@@ -168,8 +173,9 @@ void main(){
  foam*=1.-depth*(.39-.42*laceEdge);
  // Intersecting pressure ridges turn the shear layers over in
  // short, asymmetric bursts. Preserve the darker lee of each crest.
- float overturn=sin(crossWake*2.3-3.71*travel+3.*curl.x+1.9*roll.y);
- float ridge=depth*smoothstep(.4,.97,overturn)*(.38+.62*tuft);
+ vec2 shearFront=flow*vec2(.62,.26)+.94*roll+2.1*curl;
+ float overturn=.67*froth(shearFront)+.33*froth(shearFront*2.83+gradient);
+ float ridge=depth*(.19+.81*laceEdge)*smoothstep(.41,.74,overturn)*(.32+.68*tuft);
  foam+=ridge*(.47+.49*lace)*(.55+.64*micro);
  foam+=.095*drift*threads*(.35+.65*tuft);
  // Stretch thin strings of old foam around clear water outside the
@@ -195,7 +201,12 @@ void main(){
  float split=smoothstep(.13,.59,prop);
  foam*=1.-fresh*(.39-.34*split);
  foam+=fresh*(.28+.6*split)*vein*(.53+.88*speck);
- foam+=fresh*(.68+.21*split)*eruption*(.37+.68*strands+.47*micro);
+ foam+=fresh*(.42+.43*split)*eruption*(.32+.68*strands+.47*micro);
+ // Aerated streaks wind around the low-pressure core. Brighten
+ // narrow curling borders instead of filling in their interiors.
+ float seam=1.-smoothstep(.009,.074,abs(overturn+.09*(field-.5)-.52));
+ foam+=depth*split*seam*(.19+.66*tuft+.38*micro);
+ foam*=1.-.39*depth*(1.-split)*core;
  // Older foam accumulates in the convergent margins of the
  // outward-moving vortices. Follow the released parcel through turns.
  float spreadAge=sqrt(max(0.,age));
@@ -204,7 +215,7 @@ void main(){
  float fork=smoothstep(.39,.58,envelope+.13*curl.y);
  float folding=bank*stern*smoothstep(.4,3.7,travel)*exp(-age*.033);
  foam+=folding*(.31*fork+.68*filament+.52*threads)*(.46+.86*tuft);
- float suspended=.25*folding+(.65*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
+ float suspended=.25*folding+((.49+.16*split)*depth+drift*.36+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
