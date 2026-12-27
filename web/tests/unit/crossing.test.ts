@@ -2,6 +2,7 @@ import { mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { landmarks } from "@/app/crossing/landmarks";
 import { riders } from "@/app/crossing/riders";
+import { harborCruiser, tourFloat } from "@/app/crossing/pier55";
 import { museumShip } from "@/app/crossing/museum";
 import { terminals } from "@/app/crossing/harbor";
 import { waveModes } from "@/app/crossing/ripples";
@@ -469,4 +470,20 @@ test("tree groups preserve visible and reflected stands at partial grid edges", 
         }
     }
   }
+});
+
+test("Pier 55 cruiser lies alongside its float and clear of the shed", () => {
+  const yard = shipyard();
+  harborCruiser(yard);
+  const boat = yard.vertices.length;
+  tourFloat(yard);
+  expect(yard.vertices.every(Number.isFinite)).toBe(true);
+  const coord = (start: number, end: number, axis: number) =>
+    yard.vertices.slice(start, end).filter((_, i) => i % 10 === axis);
+  const xs = coord(0, boat, 0);
+  expect(Math.min(...xs)).toBeCloseTo(21362);
+  expect(Math.max(...xs)).toBeCloseTo(21395);
+  expect(Math.min(...coord(0, boat, 2))).toBeGreaterThan(
+    Math.max(...coord(boat, yard.vertices.length, 2)),
+  );
 });
