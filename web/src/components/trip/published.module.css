@@ -18,9 +18,9 @@
 .schedule h3 { font-size: .95rem; }
 
 .schedule ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+  gap: .45rem .25rem;
   list-style: none;
   padding: 0;
   margin: .4rem 0 0;
@@ -28,4 +28,5 @@
 }
 
 .schedule li time { white-space: nowrap; }
-.schedule span { color: var(--ink-soft); }
+.wide { grid-column: 1 / -1; }
+.schedule span { color: var(--ink-soft); overflow-wrap: anywhere; }

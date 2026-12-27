@@ -276,7 +276,7 @@ and readers without JavaScript. The production build reads the public pair
 documents for the Pacific build date and up to two additional service dates
 within the horizon. Scheduled times are independent of the interactive date
 picker. Each service day is explicitly dated even if a refresh fails. Mark
-overnight departures as next day. Use the same cancellation matching as the
+overnight departures as next day. Preserve route and sailing boarding restrictions, additions and provider notes. Use the same cancellation matching as the
 board, skip struck departures and retain uncertain cancellation notes.
 Live status, vehicle space and fare calculations remain interactive.
 

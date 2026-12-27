@@ -1,12 +1,12 @@
 import { origin } from "@/lib/site-metadata";
 import { shiftDate, soundDate, soundTimeShort } from "@/lib/time/sound-time";
-import { buildDayView } from "./day";
+import { buildDayView, loadingNote } from "./day";
 import type { PairEntry } from "./pairs";
 import { isPairDay } from "./types";
 
 type Direction = Pick<PairEntry, "dep" | "arr">;
 
-export function publishedDay(doc: unknown, route: Direction, date: string) {
+export function publishedDay(doc: unknown, route: Direction, date: string, passengerOnly = false) {
   if (!isPairDay(doc) || doc.service_date !== date ||
       doc.pair?.dep !== route.dep || doc.pair?.arr !== route.arr) {
     throw new Error(`Invalid schedule for ${route.dep}-${route.arr} on ${date}`);
@@ -20,8 +20,12 @@ export function publishedDay(doc: unknown, route: Direction, date: string) {
     }
     return {
       iso: s.depart,
+      overnight: day === tomorrow,
       time: soundTimeShort(s.depart_ms) + (day === tomorrow ? " next day" : ""),
-      note: rowNotes.get(s.depart_ms),
+      note: [
+        loadingNote(s, passengerOnly), s.added && "Added sailing",
+        rowNotes.get(s.depart_ms), ...s.notes,
+      ].filter(Boolean).join(" · "),
     };
   });
   return { date, departures };
@@ -29,13 +33,13 @@ export function publishedDay(doc: unknown, route: Direction, date: string) {
 
 // Only production exports opt into network access. Use the same published
 // pair documents as the live board, without API keys or a second WSF poller.
-export async function loadPublishedDay(route: Direction, date: string) {
+export async function loadPublishedDay(route: Direction, date: string, passengerOnly = false) {
   const url = `${origin}/data/pairs/${route.dep}-${route.arr}/${date}.json`;
   for (let attempt = 1; ; attempt++) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error(`${url} returned ${res.status}`);
-      return publishedDay(await res.json(), route, date);
+      return publishedDay(await res.json(), route, date, passengerOnly);
     } catch (error) {
       if (attempt >= 3) throw error;
       await new Promise(resolve => setTimeout(resolve, attempt * 500));

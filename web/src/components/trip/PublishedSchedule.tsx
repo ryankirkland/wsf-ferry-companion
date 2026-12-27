@@ -12,7 +12,9 @@ export async function PublishedSchedule({ route }: { route: PairEntry }) {
   const end = process.env.TIMETABLE_END;
   if (!start || !end) return null;
   const dates = [start, shiftDate(start, 1), shiftDate(start, 2)].filter(d => d <= end);
-  const days = await Promise.all(dates.map(date => loadPublishedDay(route, date)));
+  const passengerRoutes: string[] = JSON.parse(process.env.TIMETABLE_PASSENGER_ROUTES ?? "[]");
+  const passengerOnly = passengerRoutes.includes(`${route.dep}-${route.arr}`);
+  const days = await Promise.all(dates.map(date => loadPublishedDay(route, date, passengerOnly)));
   return (
     <details className={styles.schedule} data-timetable={start}>
       <summary>Published departure times</summary>
@@ -24,8 +26,8 @@ export async function PublishedSchedule({ route }: { route: PairEntry }) {
           <h3><time dateTime={date}>{calendar.format(new Date(date))}</time></h3>
           {departures.length ? (
             <ul>
-              {departures.map(({ iso, time, note }, index) => (
-                <li key={index}>
+              {departures.map(({ iso, time, note, overnight }, index) => (
+                <li key={index} className={note || overnight ? styles.wide : undefined}>
                   <time dateTime={iso}>{time}</time>
                   {note && <span> ({note})</span>}
                 </li>

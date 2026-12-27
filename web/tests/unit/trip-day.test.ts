@@ -182,6 +182,15 @@ describe("published route HTML", () => {
     expect(publishedDay(doc, route, date).departures[0]?.note).toContain("may be this sailing");
   });
 
+  it("preserves boarding restrictions and provider notes", () => {
+    const doc = day([{ ...sailing(D), loading_rule: 2, added: true, notes: ["Check in early"] }]);
+    expect(publishedDay(doc, route, date).departures[0]?.note)
+      .toBe("Vehicles only · Added sailing · Check in early");
+    expect(publishedDay(doc, route, date, true).departures[0]?.note).toContain("Passengers only");
+    doc.sailings[0]!.loading_rule = 1;
+    expect(publishedDay(doc, route, date).departures[0]?.note).toContain("Passengers only");
+  });
+
   it("rejects incorrect direction, service date and mismatched timestamps", () => {
     const doc = day([sailing(D)]);
     expect(() => publishedDay(doc, { dep: 3, arr: 7 }, date)).toThrow();

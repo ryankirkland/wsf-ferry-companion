@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { CapacitySailing } from "@/lib/stats/types";
 import type { Signal } from "@/lib/trip/signal";
 import type { Sailing } from "@/lib/trip/types";
+import { loadingNote } from "@/lib/trip/day";
 import { soundTimeShort } from "@/lib/time/sound-time";
 import { DriveUpChip } from "./DriveUp";
 import { SailingBoardRow, type BoardOptions } from "./SailingBoard";
@@ -27,11 +28,6 @@ export interface DepartureRowProps {
    *  upstream); the row's own LoadingRule says the same per sailing. */
   routePassengerOnly?: boolean;
 }
-
-// schedule.Times.LoadingRule: 1 passengers only, 2 vehicles only, 3 both
-// (wsdot-ferries.md). Who can board is a property of the sailing, so it
-// is said on the row - never as a badge floating over the whole day.
-const LOADING_NOTE: Record<number, string> = { 1: "Passengers only", 2: "Vehicles only" };
 
 export function DepartureRow({
   board,
@@ -87,7 +83,7 @@ export function DepartureRow({
       </span>,
     );
   }
-  const loading = routePassengerOnly ? LOADING_NOTE[1] : LOADING_NOTE[sailing.loading_rule ?? 3];
+  const loading = loadingNote(sailing, routePassengerOnly);
   if (loading) meta.push(<span key="loading">{loading}</span>);
   if (sailing.added) meta.push(<span key="added">Added sailing</span>);
   if (sailing.after_midnight) meta.push(<span key="am">Late night</span>);
