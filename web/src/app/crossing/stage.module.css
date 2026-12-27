@@ -320,7 +320,10 @@
 .model:focus-within {
   outline: 2px solid #acf5e0;
 }
-.model select {
+/* Constrain the native hit area to its visible label, including on
+   phones where standalone selects have a 48px minimum target. */
+.bar .model select {
+  min-height: 0;
   position: absolute;
   inset: 0;
   width: 100%;

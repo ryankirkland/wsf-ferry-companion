@@ -393,3 +393,11 @@ page view despite explicit page_location. Intercept collection before it
 leaves the browser, inspect the actual dl and dr fields and count hits across
 client navigation. Repeat after stream configuration changes. For Sound Ferries
 the tag gets a separate document with a clean URL and no referrer.
+
+### Invisible select hit areas
+
+The ferry model picker overlays a native select on a custom label. A global
+mobile height made the transparent control taller than its label, intercepting
+Retry 3D taps below it at 512 × 360. Keep the select inside the label and
+verify the adjacent button with an actual click. A screenshot alone misses
+this problem.
