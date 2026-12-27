@@ -215,7 +215,7 @@ export function engine(
         foam(apply, seconds);
         if (speed > 0.45) bowWave(apply);
         if (speed > 1 && scale >= 0.75) droplets(apply, h / (2 * fov));
-        const grade = scale >= 0.75 && w * h >= 210000;
+        const grade = scale / density >= 0.75 && w * h >= 210000;
         if (grade || w !== outputWidth || h !== outputHeight)
           expose(w, h, grade);
       }
