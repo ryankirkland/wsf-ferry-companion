@@ -260,3 +260,7 @@ Date selection updates the in-memory link immediately and uses the native
 History API integrated with Next's useSearchParams. The static page does
 not need a route fetch for a different day. This avoids a navigation race
 when riders select a date and immediately leave for Alerts.
+
+The static schedule footer includes the terminals, time zone, service alerts and
+the reverse schedule when available. This is an undated link. Use the interactive
+return control to preserve date context. See [first visit](first-visit.md).

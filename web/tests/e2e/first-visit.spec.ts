@@ -55,15 +55,25 @@ test("skipping does not change analytics choices or block replay", async ({ page
 });
 
 test("all crossings are discoverable in the static export", async ({ request }) => {
+  const guide = await (await request.get("/llms.txt")).text();
+  const home = await (await request.get("/")).text();
+  expect(home).toContain('"@type":"WebSite"');
+  for (const path of ["/account/", "/unsubscribe/", "/admin/analytics/"]) {
+    expect(await (await request.get(path)).text()).toContain('name="robots" content="noindex');
+    expect(guide).not.toContain(path);
+  }
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const trip = await (await request.get("/trip/")).text();
   const links = new Set(Array.from(trip.matchAll(/href="(\/trip\/[^"/]+\/)"/g), (match) => match[1]!));
   expect(links.size).toBe(38);
   for (const path of links) {
     const canonical = "https://soundferries.com" + path;
+    expect(guide).toContain("(" + canonical + ")");
     expect(sitemap).toContain("<loc>" + canonical + "</loc>");
     const html = await (await request.get(path)).text();
     expect(html).toContain('rel="canonical" href="' + canonical + '"');
+    expect(html).toContain('"@type":"BreadcrumbList"');
+    expect(html).toContain("Pacific time");
     expect(html).toContain('property="og:image"');
   }
 });

@@ -3,8 +3,8 @@
 ## Goal
 
 Give Ryan visibility into how the site is actually used - page visits, what gets clicked,
-where traffic comes from, roughly where visitors are, and whether people come back - without
-adopting Google Analytics or any third-party tracker. See ADR-0007 for the full architectural
+where traffic comes from, roughly where visitors are, and whether people come back - independently of
+the optional [Google Analytics integration](google-analytics.md). See ADR-0007 for the full architectural
 reasoning and the departures from the F4 stats pipeline this otherwise mirrors.
 
 ## Target user
@@ -100,13 +100,11 @@ the method supports.
 
 ## Consent and copy
 
-A dismissible banner appears once per browser (localStorage flag, not itself a tracking
-identifier) stating plainly that this is anonymous visit and click counting without ads, with a working "Opt out" that sets a second
-localStorage flag the beacon checks before sending anything - default is opted-in/tracked,
-matching Ryan's "exempt people who don't want it" framing rather than a blocking consent gate.
-`/account`'s stale "No tracking, no newsletters - just your boats" line was removed and
-replaced with copy naming both facts: alerts-only accounts (still true, no newsletters) and
-anonymous, non-advertising, opt-outable analytics (new).
+The first-party beacon counts visits and clicks by default. Opt out disables both
+systems. Account offers the same choice later. The session respects an opt-out even
+when browser storage fails. A configured Google tag requires separate affirmative
+permission stored in fs.google-analytics:v1. Existing dismissals do not grant it.
+See [Google Analytics](google-analytics.md) for activation and data boundaries.
 
 On the map and reading pages the banner has its own space above the content.
 Source attribution and the optional [Quick tour](first-visit.md) are separate.

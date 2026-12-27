@@ -51,3 +51,17 @@ and read current alerts without signing in. Give no hints about controls.
 Record time to schedule, date errors, dead ends and recovery. Aim for
 four of five to reach the schedule unaided within 15 seconds and all
 five to identify the correct return day. These are targets only.
+
+## Search and AI readers
+
+The home page identifies Sound Ferries as an independent site with WebSite JSON-LD.
+Each schedule exports its direction, Pacific time convention, alert and reverse
+links and BreadcrumbList before JavaScript runs. The same PAIRS list builds
+`/llms.txt`, a supplemental Markdown directory for tools that read plain text.
+Keep time-sensitive facts out of it. The crossing is simulated and the data
+for live pages may be unavailable. Account, unsubscribe and admin pages carry
+noindex. This is a discovery preference, never access control.
+
+The first-visit export test checks the sitemap, guide and HTML for every
+crossing. Submit https://soundferries.com/sitemap.xml in the verified Search
+Console property and inspect the home page and one directional URL after deploy.

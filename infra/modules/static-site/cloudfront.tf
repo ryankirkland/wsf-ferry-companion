@@ -97,11 +97,11 @@ resource "aws_cloudfront_response_headers_policy" "data_cors" {
 locals {
   csp = join("; ", [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com/gtag/js",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://${var.domain_name} https://tiles.openfreemap.org https://s3.amazonaws.com",
     "font-src 'self'",
-    "connect-src 'self' https://${var.domain_name} https://api.${var.domain_name} https://cognito-idp.us-west-2.amazonaws.com https://tiles.openfreemap.org https://s3.amazonaws.com",
+    "connect-src 'self' https://${var.domain_name} https://api.${var.domain_name} https://cognito-idp.us-west-2.amazonaws.com https://tiles.openfreemap.org https://s3.amazonaws.com https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com",
     "worker-src blob:",
     "child-src blob:",
     "frame-ancestors 'none'",

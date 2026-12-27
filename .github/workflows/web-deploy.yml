@@ -66,6 +66,7 @@ jobs:
         run: pnpm build
         env:
           NEXT_PUBLIC_DATA_MODE: live
+          NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
 
       - name: install Chromium
         run: pnpm exec playwright install --with-deps chromium

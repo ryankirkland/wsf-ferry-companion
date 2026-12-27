@@ -293,10 +293,6 @@ export function TripView({ slug }: { slug: string }) {
             route={`${entry.depName} → ${entry.arrName}`} onClose={() => setFaresOpen(false)} />
         )}
 
-        <p className={styles.footNote}>
-          Times are Puget Sound local. Live positions update every few seconds; schedule data
-          refreshes within minutes of WSF publishing a change.
-        </p>
     </>
   );
 }

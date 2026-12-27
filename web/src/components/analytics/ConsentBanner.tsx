@@ -1,53 +1,46 @@
 "use client";
 
-// A small, honest heads-up: tracking is on by default (anonymous, never
-// for advertising), and this banner exists only so a first-time visitor
-// knows that and can opt out. Dismissing "Got it" does not start
-// tracking - it was already running - it just stops the banner reappearing.
-
-import { useEffect, useState } from "react";
-import {
-  ANALYTICS_OPTOUT_KEY,
-  CONSENT_SEEN_KEY,
-  readStorage,
-  writeStorage,
-} from "@/lib/storage";
+import { googleConfigured } from "@/lib/analytics/google";
+import { useSyncExternalStore } from "react";
+import { chooseAnalytics, needsChoice, optedOut, subscribeChoice } from "@/lib/analytics/choice";
 import styles from "./consent-banner.module.css";
 
 export function ConsentBanner() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    // Async resolution (same pattern as useAuth.refresh) keeps this out of
-    // the render/effect-sync path the set-state-in-effect lint rule guards.
-    // Private mode reads null -> banner shows, which is the honest default.
-    const t = window.setTimeout(() => {
-      setVisible(readStorage(CONSENT_SEEN_KEY) !== "1");
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, []);
-
+  const visible = useSyncExternalStore(subscribeChoice, () => needsChoice(googleConfigured), () => false);
   if (!visible) return null;
-
-  const dismiss = (optOut: boolean) => {
-    if (optOut) writeStorage(ANALYTICS_OPTOUT_KEY, "1");
-    writeStorage(CONSENT_SEEN_KEY, "1");
-    setVisible(false);
-  };
 
   return (
     <div className={styles.banner} role="status" data-testid="consent-banner">
-      <p className={styles.copy}>
-        We count visits and clicks anonymously. No ads.
+      <p className={googleConfigured ? `${styles.copy} ${styles.google}` : styles.copy}>
+        {googleConfigured
+          ? "We count visits and clicks. Allow Google Analytics cookies for page views too? No ads."
+          : "We count visits and clicks anonymously. No ads."}
       </p>
       <div className={styles.actions}>
-        <button type="button" className={styles.optOut} onClick={() => dismiss(true)}>
+        <button type="button" className={styles.optOut} onClick={() => chooseAnalytics("off")}>
           Opt out
         </button>
-        <button type="button" className={styles.gotIt} onClick={() => dismiss(false)}>
-          Got it
+        <button type="button" className={styles.gotIt} onClick={() => chooseAnalytics(googleConfigured ? "google" : "local")}>
+          {googleConfigured ? "Allow Google" : "Got it"}
         </button>
       </div>
     </div>
+  );
+}
+
+export function AnalyticsSettings() {
+  const disabled = useSyncExternalStore(subscribeChoice, optedOut, () => false);
+  return (
+    <>
+      {googleConfigured && (
+        <> With permission, Google Analytics uses cookies to measure public page views.
+          {" "}<a href="https://policies.google.com/technologies/partner-sites">How Google uses data</a>. </>
+      )}
+      {disabled ? "Analytics off on this browser." : (
+        <button type="button" className={styles.optOut} onClick={() => chooseAnalytics("off")}>
+          Turn off all analytics
+        </button>
+      )}
+    </>
   );
 }
