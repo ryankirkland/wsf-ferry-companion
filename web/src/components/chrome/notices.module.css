@@ -55,3 +55,15 @@ body:has([data-crossing][data-idle="true"]) .stack:not(:focus-within) {
   pointer-events: none;
   visibility: hidden;
 }
+body:has([data-crossing] canvas[data-dragging]) .stack {
+  visibility: hidden;
+}
+
+/* Present privacy choices first when both cards would need scrolling. */
+@media (max-height: 52rem) {
+  body:has([data-crossing])
+    .stack:has([data-testid="consent-banner"])
+    [data-testid="data-notice"] {
+    display: none;
+  }
+}

@@ -25,7 +25,15 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   }
   await expect(position).toHaveValue("830", { timeout: 30000 });
   await expect(page.getByLabel("Camera")).toHaveValue("1");
-  await page.getByLabel("Camera").selectOption("3");
+  const camera = page.getByLabel("Camera");
+  await camera.selectOption("-1");
+  const canvas = page.locator("canvas");
+  await canvas.focus();
+  await page.keyboard.press("ArrowRight");
+  // Manual motion holds the current director shot, even while paused.
+  await expect(camera).toHaveValue("0");
+  await page.keyboard.press("Home");
+  await camera.selectOption("3");
   await page.getByLabel("Playback speed").selectOption("6");
   await position.fill("3599.9");
   await page.getByRole("button", { name: "Play", exact: true }).click();

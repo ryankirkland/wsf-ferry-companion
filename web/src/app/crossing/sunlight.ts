@@ -1,0 +1,71 @@
+import type { Gpu } from "./gpu";
+
+// Share the same projection between the depth-only pass and its receivers.
+// Snap the origin to shadow texels to keep dock edges still as the vessel moves.
+export const sunProjection = `
+const vec3 sun=normalize(vec3(.91,.315,-.43));
+uniform bool lightCamera;
+vec3 lightPosition(vec3 p){
+ vec3 across=normalize(vec3(-sun.z,0.,sun.x));
+ vec3 vertical=cross(across,sun);
+ vec3 origin=vec3(boat.x,0.,boat.y);
+ vec2 center=vec2(dot(origin,across),dot(origin,vertical));
+ vec2 plane=vec2(dot(p,across),dot(p,vertical))-round(center*8.)*.125;
+ return vec3(plane/128.,-dot(p-origin,sun)/460.);
+}
+`;
+export const lighting = `
+uniform highp sampler2DShadow sunDepth;
+float sunshine(vec3 world){
+ vec3 p=.5+.5*lightPosition(world);
+ float border=max(abs(p.x-.5),abs(p.y-.5));
+ if(border>.5)return 1.;
+ p.z-=.00072;
+ float visibility=0.;
+ for(int i=0;i<4;i++){
+  vec2 offset=vec2(i&1,i>>1)-.5;
+  visibility+=texture(sunDepth,p+vec3(offset/1120.,0.))*.25;
+ }
+ return mix(visibility,1.,smoothstep(.41,.5,border));
+}
+vec3 daylight(vec3 color,vec3 world){
+ return color*mix(vec3(.58,.69,.8),vec3(1.16,1.08,.95),sunshine(world));
+}
+`;
+export const depthOnly = `#version 300 es
+precision highp float;
+void main() {}
+`;
+
+export function shadows(gl: WebGL2RenderingContext, device: Gpu) {
+  const map = gl.createTexture(),
+    target = gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, map);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_COMPARE_MODE,
+    gl.COMPARE_REF_TO_TEXTURE,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_ATTACHMENT,
+    gl.TEXTURE_2D,
+    map,
+    0,
+  );
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  device.cleanup.push(() => {
+    gl.deleteTexture(map);
+    gl.deleteFramebuffer(target);
+  });
+  return () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.viewport(0, 0, 2048, 2048);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+  };
+}

@@ -1,3 +1,4 @@
+import type { Rotation } from "./orbit";
 import { clamp, duration, type course } from "./course";
 export const views = [
   "Trailing",
@@ -13,6 +14,8 @@ export function camera(
   seconds: number,
   time: number,
   view: number,
+  rotation: Rotation = { yaw: 0, tilt: 0 },
+  aspect = 16 / 9,
 ) {
   const b = track.at(seconds);
   const heave = 0.105 * Math.sin(time * 0.85) + 0.042 * Math.sin(time * 1.27);
@@ -25,26 +28,28 @@ export function camera(
     fov = 0.323;
   const terminal = clamp(Math.min(b.s, track.length - b.s) / 360);
   if (view === 1) {
-    ahead = 37.1;
-    side = 3.2;
-    height = 10.94 + heave;
+    ahead = 32.1;
+    side = 5.55;
+    height = 11.04 + heave;
     pitch = -0.081;
     yaw = bearing;
     fov = 0.45;
   } else if (view === 2) {
     ahead = 91 * terminal;
-    side = 36;
+    side = 94 - 58 * terminal;
     height = 2.3 + heave * 0.57;
     pitch = 0.056;
     yaw = bearing + Math.atan2(-side, -ahead);
     fov = 0.46;
   } else if (view === 3) {
-    ahead = -460;
-    side = 310;
-    height = 430;
-    pitch = -0.58;
-    yaw = bearing - 0.54;
-    fov = 0.405;
+    // A low oblique angle keeps the bank above the vessel even on a tall phone.
+    const range = 262;
+    ahead = -range * Math.cos(1.045);
+    side = range * Math.sin(1.045);
+    height = 68;
+    pitch = aspect < 1 ? -0.168 : -0.134;
+    yaw = bearing - 1.045;
+    fov = 0.312;
   } else if (view === 4) {
     // Find a fixed position just outside the tree line for each two-minute shot.
     const anchor = track.at(Math.floor(seconds / 120) * 120 + 60);
@@ -76,12 +81,36 @@ export function camera(
         x,
         z,
         height: 12,
-        pitch: -Math.atan2(5, range),
-        yaw: Math.atan2(b.z - z, b.x - x),
+        pitch: -Math.atan2(5, range) + rotation.tilt,
+        yaw: Math.atan2(b.z - z, b.x - x) + rotation.yaw,
         fov: Math.min(0.5, 100 / Math.max(1, range)),
         heave,
       };
     }
+  }
+  yaw += rotation.yaw;
+  if (view === 1) pitch += rotation.tilt;
+  else {
+    // Orbit around a point on the passenger deck. Preserve the preset's
+    // framing offset so a horizontal drag never moves the ship off screen.
+    const range = Math.hypot(ahead, side),
+      alt = Math.atan2(height - 8, range);
+    // Lift exterior orbits clear of the ramps and terminal buildings, then
+    // ease down once the full orbit fits in open water.
+    const open = clamp((Math.min(b.s, track.length - b.s) - 165) / 230);
+    const clearance =
+      42 - (view === 2 ? 40 : 10) * open * open * (3 - 2 * open);
+    const radius = Math.hypot(range, height - 8);
+    const elevation = Math.min(
+      1.16,
+      Math.max(Math.asin((clearance - 8) / radius), alt + rotation.tilt),
+    );
+    const azimuth = Math.atan2(side, ahead) + rotation.yaw;
+    ahead = radius * Math.cos(elevation) * Math.cos(azimuth);
+    side = radius * Math.cos(elevation) * Math.sin(azimuth);
+    height = 8 + radius * Math.sin(elevation);
+    pitch += alt - elevation;
+    fov = Math.max(fov, Math.min(0.92, 63 / (range * aspect)));
   }
   return {
     x: b.x + ahead * b.dx - side * b.dz,
