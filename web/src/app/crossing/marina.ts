@@ -177,13 +177,20 @@ export function fastFerry(add: Place) {
       part(u, side * 3.87, 3.67, 1.23, 0.15, 1.12, glass);
       part(u, side * 3.91, 2.87, 1.34, 0.16, 0.22, blue);
     }
-    for (let j = 0; j < 5; j++) {
-      part(7.39 + j * 0.74, side * 3.98, 2.8, 0.07, 0.07, 1.15, white);
+    if (side < 0) {
+      for (let j = 0; j < 5; j++) {
+        part(7.39 + j * 0.74, side * 3.98, 2.8, 0.07, 0.07, 1.15, white);
+      }
+      for (const h of [2.71, 3.35])
+        part(8.9, side * 3.98, h, 3.12, 0.08, 0.08, white);
+    } else {
+      for (const u of [7.31, 10.06])
+        part(u, 3.98, 2.8, 0.07, 0.07, 1.15, white);
+      for (const h of [2.71, 3.35])
+        part(10.32, 3.98, h, 0.55, 0.08, 0.08, white);
     }
-    for (const h of [2.71, 3.35])
-      part(8.9, side * 3.98, h, 3.12, 0.08, 0.08, white);
     part(-3, side * 2.09, 5.65, 3.9, 0.09, 1, glass);
-    part(0.8, side * 1.07, 6.89, 0.11, 0.11, 3.8, navy);
+    part(0.8, side * 1.07, 6.74, 0.11, 0.11, 4.1, navy);
     part(1, side * 1.07, 8.18, 1.27, 0.32, 0.2, white);
     part(3, side * 2.5, 5.15, 4, 1.25, 0.86, 0x9ba8a5, 0.33);
   }
@@ -195,10 +202,16 @@ export function fastFerry(add: Place) {
   part(-5.1, 0, 5.66, 0.14, 4.14, 1, glass);
   part(-3.03, 0, 6.26, 4.87, 4.63, 0.29, white);
   part(-2.3, 0, 6.61, 0.73, 0.76, 0.48, 0xd3d6d3);
-  // Boarding float and sliding gangway.
-  part(8.65, 5.25, 2.12, 2.45, 2.61, 0.28, 0x97a19d);
-  for (const side of [-1, 1]) {
-    part(8.65 + side * 1.12, 5.25, 2.85, 0.09, 2.6, 1.24, 0x647071);
+  // Short transition from the 2.26 m aft deck to the 3 m pier.
+  // Overlap successive treads so the pier lip never blocks the opening.
+  for (let i = 0; i <= 20; i++) {
+    const v = 4 + i * 0.113,
+      h = 2.26 + (0.74 * i) / 20;
+    part(8.65, v, h - 0.103, 2.41, 0.13, 0.206, 0x97a19d);
+    for (const side of [-1, 1]) {
+      const u = 8.65 + side * 1.12;
+      if (i % 5 === 0) part(u, v, h + 0.49, 0.07, 0.07, 1.03, 0x647071);
+      part(u, v, h + 1, 0.089, 0.13, 0.09, 0xd7c68d);
+    }
   }
-  part(8.65, 6.63, 2.55, 2.45, 0.85, 0.91, 0xc7b379);
 }

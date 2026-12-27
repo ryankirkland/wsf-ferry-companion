@@ -169,3 +169,33 @@ export function riders(yard: Yard) {
   figure(yard, [10.34, 9.21, -17.45], -1.46, 1, 0x4b6354, 0x392923, 0xe5b986);
   figure(yard, [-10.34, 9.21, 14.3], 1.44, 0.93, 0x956640, 0x352521, 0xb67754);
 }
+
+// Small groups waiting at the two passenger piers. Use the same metric
+// scale as the people on Kitsap so the gangway reads at a distance.
+export function pierVisitors(yard: Yard, seattle: boolean) {
+  const coats = [
+    0x354359, 0x20212a, 0xb95229, 0x737641, 0xd8c9be, 0x305c64, 0x763a40,
+  ];
+  const tones = [0xd5a37a, 0x825a44, 0xd7ac8d, 0xb47854];
+  const a = seattle ? 0 : -2.159,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  for (let i = 0; i < 19; i++) {
+    const u = seattle ? -48 + i * 4.4 : -17 + i * 1.31;
+    const v = seattle
+      ? 12 + 3 * Math.sin(i * 5.2)
+      : -18 + 1.56 * Math.cos(i * 2.13);
+    const x = (seattle ? 21547 : 145) + u * c - v * s;
+    const z = (seattle ? -4382 : 37) + u * s + v * c;
+    const angle = a + (seattle ? 0 : Math.PI) + 0.84 * Math.sin(i * 1.6);
+    figure(
+      yard,
+      [x, seattle ? 3.295 : 3, z],
+      angle,
+      0.96 + 0.092 * Math.sin(i * 4.2),
+      coats[(i * 5) % 7]!,
+      i % 3 ? 0x281b14 : 0x856240,
+      tones[i % 4]!,
+    );
+  }
+}

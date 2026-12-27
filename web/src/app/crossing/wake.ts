@@ -151,14 +151,22 @@ void main(){
  float ridge=depth*smoothstep(.4,.97,overturn)*(.38+.62*tuft);
  foam+=ridge*(.47+.49*lace)*(.55+.64*micro);
  foam+=.23*drift*threads*(.35+.65*tuft);
+ // Stretch thin strings of old foam around clear water outside the
+ // propeller wash. These filaments drift more slowly than its core.
+ vec2 rim=bubbles*vec2(.74,.43)+roll*.34+curl*1.85+.15*travel*vec2(handed,.18);
+ float envelope=froth(rim)*.53+froth(rim*2.73)*.32+froth(rim*7.1)*.15;
+ float filament=1.-smoothstep(.004,.05,abs(envelope-.49+.045*(micro-.5)));
+ float fringe=stern*exp(-travel*.116)*exp(-abs(crossWake-width-4.8)/4.36);
+ foam+=fringe*filament*(.35+.76*speck+.53*micro);
+ foam*=1.-.24*depth*core*(1.-laceEdge);
  float suspended=(.83*depth+drift*.48+white*.22)*(.59+tuft*.4)*(1.-.27*pockets);
  // A screw under load stirs the slip before the vessel reaches cruise.
  float power=mix(load,smoothstep(0.,.24,load),stern*exp(-travel*.19));
  float strength=smoothstep(0.,6.,d)*(1.-smoothstep(610.,780.,d))*power;
  float alpha=clamp(foam*.89+suspended,0.,.96)*strength;
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
- vec3 caps=vec3(.681,.772,.796)+.155*speck+.119*micro+.074*tuft;
- oxygen+=vec3(.091,.11,.101)*depth;
+ vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
+ oxygen+=vec3(.093,.125,.103)*depth;
  caps*=.86+.22*boil+.12*roll.y;
  // Recover the actual surface slope in boat-relative coordinates,
  // avoiding loss of precision in world-space derivatives near Seattle.
@@ -170,7 +178,7 @@ void main(){
  float sunward=max(0.,dot(light,normal));
  caps*=mix(1.,.61+.57*sunward+.15*smoothstep(.19,.75,wave.w),depth);
  oxygen*=mix(1.,.59+.71*sunward,depth);
- vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks+churn*(.18+.33*micro)));
+ vec3 c=mix(oxygen,caps,smoothstep(.115,.83,foam+.13*breaks+churn*(.112+.31*micro)));
 
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);

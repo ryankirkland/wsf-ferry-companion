@@ -1,10 +1,11 @@
+import { pierVisitors } from "./riders";
 import { glazing } from "./glazing";
 import { queue } from "./vehicle";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
 import { kitsap } from "./kitsap";
-import { surface } from "./shipyard";
+import { surface, shipyard } from "./shipyard";
 
 const vertex =
   common +
@@ -32,7 +33,11 @@ void main(){
  direction=normal;
  direction.xz=basis*normal.xz;
  pigment=paint;
- if(parked==2){
+ if(parked==3){
+  world=position;
+  direction=normal;
+  localPoint=vec3(16.,position.y,37.);
+ }else if(parked==2){
   mat2 quay=mat2(cos(.8),sin(.8),-sin(.8),cos(.8));
   float lane=float(gl_InstanceID);
   world.xz=vec2(-49.,-26.)+quay*vec2(-4.+p.z-lane*.83,-20.-lane*3.68+p.x);
@@ -374,9 +379,15 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
   const use = device.program(vertex, fragment);
   const vessel = kitsap(),
     cars = queue();
-  const mesh = new Float32Array(vessel.length + cars.length);
+  const passengers = shipyard();
+  pierVisitors(passengers, false);
+  const westCount = passengers.vertices.length;
+  pierVisitors(passengers, true);
+  const visitorStart = vessel.length + cars.length;
+  const mesh = new Float32Array(visitorStart + passengers.vertices.length);
   mesh.set(vessel);
   mesh.set(cars, vessel.length);
+  mesh.set(passengers.vertices, visitorStart);
   const vao = gl.createVertexArray(),
     buffer = gl.createBuffer();
   gl.bindVertexArray(vao);
@@ -407,6 +418,11 @@ export function ferry(gl: WebGL2RenderingContext, device: Gpu) {
         cars.length / 10,
         east > 20000 ? 6 : 4,
       );
+      const first = east > 20000 ? westCount : 0;
+      const count =
+        east > 20000 ? mesh.length - visitorStart - westCount : westCount;
+      gl.uniform1i(u.parked ?? null, 3);
+      gl.drawArrays(gl.TRIANGLES, (visitorStart + first) / 10, count / 10);
     }
     gl.bindVertexArray(null);
   };

@@ -104,6 +104,38 @@ export function mezzanine({ loft, rod, plate }: Yard, end: number) {
 // Unequal headroom across the vehicle opening, boxed girders, weather housings.
 export function endHardware({ plate, rod, quad }: Yard, end: number) {
   const light = 0xcbd0c9;
+  // Overhead service runs return into the crossbeam over the outer lanes.
+  for (const side of [-1, 1]) {
+    const x = side * 8.97;
+    for (const [offset, paint] of [
+      [0, 0x9b4833],
+      [0.2, 0x777f7d],
+    ] as const) {
+      rod(
+        [x + offset, 7.04, 30 * end],
+        [x + offset, 7.04, 36.75 * end],
+        0.083,
+        paint,
+        10,
+      );
+      rod(
+        [x + offset, 7.04, 36.75 * end],
+        [x + offset, 7.28, 36.75 * end],
+        0.083,
+        paint,
+        10,
+      );
+    }
+    for (let i = 0; i < 4; i++) {
+      const z = end * (31.41 + i * 1.41);
+      plate(x + 0.1, 7.43, z, 0.54, 1.03, 0.094, 0x687570);
+    }
+    const at = side * 9.85;
+    plate(at, 6.67, 36.82 * end, 0.64, 1.22, 0.32, 0x93402a);
+    plate(at, 6.67, 37 * end, 0.51, 0.98, 0.063, 0xb64a2f);
+    plate(at, 6.88, 37.045 * end, 0.27, 0.15, 0.025, 0xeadbc4);
+    plate(at + side * 0.19, 6.56, 37.05 * end, 0.041, 0.16, 0.052, light);
+  }
   for (const side of [-1, 1]) {
     const z = end * (deckEdge(8.37) + 0.04);
     const x = side * 8.37;
