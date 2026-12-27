@@ -299,7 +299,8 @@ export function kitsap() {
     }
   }
   for (let i = -3; i <= 3; i++)
-    plate(i * 2.64, 2.939, 0, 0.085, 0.03, 94, 0xc7b782);
+    // Terminate before either watchkeeper's planted boot and shadow.
+    plate(i * 2.64, 2.939, 0, 0.085, 0.03, 92, 0xc7b782);
   for (const side of [-1, 1]) {
     // Continuous white gallery with two rows of vehicle openings.
     observationBay(yard, side);

@@ -78,7 +78,7 @@ function bridge({ rod, plate }: Yard, end: number) {
   rod([0, 22.91, end * 25.45], [0, 23.24, end * 25.45], 0.107, 0xe5cc9a);
 }
 
-function apron({ plate, rod, quad }: Yard, end: number) {
+function apron({ plate, rod, quad, skin }: Yard, end: number) {
   const z = 48.91 * end;
   // Gate infill, reflective tabs and catches.
   for (const side of [-1, 1]) {
@@ -137,11 +137,32 @@ function apron({ plate, rod, quad }: Yard, end: number) {
       rod(rope(i), rope(i + 1), 0.029, 0xb4a487, 4);
     }
     for (let j = 0; j < 2; j++) {
-      const u = side * (6.45 + j * 0.51 + side * end * 0.11);
+      const u = side * (6.22 + j * 0.51 + side * end * 0.11);
       const coneZ = end * (46.18 + j * 0.25 + side * 0.34);
       plate(u, 2.957, coneZ, 0.374, 0.074, 0.374, rubber);
-      plate(u, 3.309, coneZ, 0.303, 0.696, 0.303, 0xde591b, 0, 0.042, 0.042);
-      plate(u, 3.382, coneZ, 0.164, 0.097, 0.164, white, 0, 0.128, 0.128);
+      const rim = (y: number, r: number) =>
+        Array.from({ length: 20 }, (_, i): [number, number, number] => {
+          const a = (-i * Math.PI) / 10;
+          return [u + r * Math.cos(a), y, coneZ + r * Math.sin(a)];
+        });
+      const orange = 0xe7581c;
+      skin(
+        [rim(2.991, 0.155), rim(3.026, 0.146), rim(3.334, 0.084)],
+        orange,
+        m.enamel,
+      );
+      skin([rim(3.334, 0.084), rim(3.431, 0.065)], white, m.enamel);
+      skin(
+        [
+          rim(3.431, 0.065),
+          rim(3.631, 0.026),
+          rim(3.655, 0.025),
+          rim(3.655, 0.016),
+        ],
+        orange,
+        m.enamel,
+      );
+      skin([rim(3.655, 0.016), rim(3.593, 0.018)], rubber, m.enamel);
     }
     // Side name on the green sheer strake at the tapered end.
     const h = (station: number, y: number): [number, number, number] => [
