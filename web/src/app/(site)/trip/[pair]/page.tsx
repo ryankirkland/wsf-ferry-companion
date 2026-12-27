@@ -41,31 +41,12 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
           <Link href="/" className={styles.swap}>
             ← Back to map
           </Link>
-          <Link href="/trip" className={styles.swap}>
-            Change route
-          </Link>
         </div>
-
-        {/* Each name carries an empty weather slot; TerminalWeather (inside
-            TripView, which owns the viewed-sailing hour) portals a compact
-            conditions chip into it once the forecast doc loads. Keeping the
-            h1 server-rendered preserves the static export's real body.
-            Layout is a two-column grid (one per end): the names share ONE
-            line whatever the viewport, and each end's chip sits under its
-            own name - so both terminals' AQI read side by side instead of
-            the arrival's trailing the line. The arrow rides in the
-            departure cell so it hugs that name (trip.module.css). */}
         <h1 className={`display ${styles.pairTitle}`}>
-          <span className={styles.pairEnd}>
-            <span className={styles.pairName}>
-              {entry.depName} <span className={styles.pairArrow}>→</span>
-            </span>
-            <span id="wx-slot-dep" className={styles.wxSlot} />
-          </span>
-          <span className={styles.pairEnd}>
-            <span className={styles.pairName}>{entry.arrName}</span>
-            <span id="wx-slot-arr" className={styles.wxSlot} />
-          </span>
+          <Link href="/trip" title="Change route">
+            <span>{entry.depName} <span className={styles.pairArrow}>→</span> {entry.arrName}</span>
+            <span aria-hidden>⌄</span>
+          </Link>
         </h1>
 
         <noscript>

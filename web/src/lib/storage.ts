@@ -10,6 +10,7 @@
 // here). New keys get a `:v1` suffix so future migrations have a handle;
 // pre-existing keys keep their shipped names.
 
+export const RIDER_MODE_KEY = "fs.rider-mode:v1";
 export const YOUR_RUN_KEY = "fs.your-run";
 export const CONSENT_SEEN_KEY = "wsf_analytics_consent_seen";
 export const ANALYTICS_OPTOUT_KEY = "wsf_analytics_optout";

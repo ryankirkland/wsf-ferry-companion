@@ -17,8 +17,8 @@ the day - including the air, in smoke season.
 - Time frame: hybrid - markers show now; trip pages show the forecast
   around the sailing being viewed.
 - Fields: condition + icon, temperature, rain chance, wind on trip
-  pages; icon + temperature on markers. AQI always visible on trip
-  pages (EPA category colors).
+  pages; icon + temperature on markers. Current AQI in ticket details
+  includes the EPA category and color.
 - Display only: no derived warnings - we have not measured what wind
   correlates with WSF disruptions, and unearned warnings would break
   the honesty rules.
@@ -117,27 +117,13 @@ the day - including the air, in smoke season.
   (controller.syncWeather, 10-min refresh), following the labels' own
   declutter rules; missing weather removes chips, never fakes them.
 
-- `components/weather/TerminalWeather.tsx` (was WeatherStrip): the trip
-  page's weather is worn by the h1 itself - the server-rendered shell
-  leaves an empty slot span beside each terminal name and this client
-  component portals a compact chip (icon, temp, rain >=15%, AQI pill)
-  into it, condition/wind detail in the title. Owner's 2026-08-30 call:
-  the standalone strip repeated the names the h1 already said, and the
-  page reads cleaner with weather on the names. Honesty survives the
-  move: outside the horizon a slot stays empty, per-end unavailability
-  is silent absence (the old "no forecast" text died with the section),
-  and a stale as_of still prints out loud as a note where the strip sat.
-  2026-09-13 layout: the h1 is a two-column grid, one per end - the
-  names (and the arrow, which rides in the departure cell) share ONE
-  line at every width, and each chip sits in the row UNDER its own name,
-  so both terminals' AQI read side by side. The chip is caption-sized
-  (1rem, 22 px icon, 0.72rem AQI pill) and its slot is
-  `contain: inline-size`, so the name sizes the column and a long AQI
-  category wraps its pill under the temperature instead of pushing the
-  arrow off the name. The stale note now says "Weather is from a
-  forecast published {soundStamp} and may be out of date" - the old
-  "forecast from 11:26 AM" printed the clock only, so a days-old
-  forecast read as this morning's (owner: "What is this?").
+- The [ticket](sailing-board.md) shows terminal temperatures and icons.
+  Open the scene for conditions, precipitation, wind and current AQI.
+  Departure conditions drive the scene. Both ends use the departure
+  hour. If today has no ticket, the current hour is shown separately.
+  Out-of-range forecasts are omitted. Forecasts older than 12 hours
+  retain a visible warning even with the details collapsed. The board
+  refreshes the shared weather document every 30 minutes.
 
 ## Status
 

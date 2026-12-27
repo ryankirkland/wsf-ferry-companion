@@ -35,56 +35,18 @@
   color: var(--accent);
 }
 
-/* "Dep → Arr" as a two-column grid, one per end: the names and the arrow
- * share one line at every width (the longest pair, Port Townsend →
- * Coupeville, fits a 375 px phone at the clamp's floor), and each end's
- * weather chip sits in the row beneath its own name. The NAME sizes its
- * column: the chip slot is inline-size-contained so a wide chip (a long
- * AQI category) wraps its pill under the temperature instead of pushing
- * the arrow away from the name it belongs to. */
-.pairTitle {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 0.55rem;
-  align-items: start;
-  font-size: clamp(1.25rem, 5.4vw, 1.6rem);
-  font-weight: 800;
-  line-height: 1.15;
-  margin: 0.2rem 0 0.15rem;
-}
-
-.pairEnd {
-  display: grid;
-  row-gap: 0.25rem;
-  min-width: 0;
-}
-
-.pairName {
-  white-space: nowrap;
-}
-
-.pairArrow {
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-
-.wxSlot {
+.pairTitle { font-size: clamp(1.15rem, 5.5vw, 1.6rem); line-height: 1.2; margin-top: .35rem; }
+.pairTitle a {
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
-  gap: 0.25rem 0.5rem;
-  min-width: 0;
-  contain: inline-size;
+  gap: .45rem;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
 }
-
-.pairMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  font-size: 0.85rem;
-  margin: 0.5rem 0 1rem;
-}
+.pairTitle a > span:last-child { color: var(--accent); }
+.pairArrow { color: var(--ink-soft); }
 
 .viewDate {
   font-weight: 700;
@@ -92,11 +54,6 @@
 }
 
 
-
-.pairMeta > * {
-  flex: none;
-  white-space: nowrap;
-}
 
 .swap {
   color: var(--accent);
@@ -177,37 +134,6 @@
 
 .alertItem p + p {
   margin-top: 0.35rem;
-}
-
-/* ---- answer line ---- */
-
-.answer {
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 0.8rem;
-  padding: 1rem 1.1rem;
-  margin-bottom: 1.1rem;
-  box-shadow: 0 1px 6px color-mix(in srgb, var(--ink) 6%, transparent);
-}
-
-.answerKicker {
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-soft);
-  margin-bottom: 0.15rem;
-}
-
-.answerMain {
-  font-size: 1.45rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.answerDetail {
-  margin-top: 0.25rem;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
 }
 
 /* ---- departures ---- */
@@ -360,6 +286,8 @@
   color: var(--ink-soft);
 }
 
+.levelWord { display: block; font-size: .78rem; }
+.driveUpNote summary { min-height: 44px; line-height: 44px; font-size: .88rem; cursor: pointer; }
 .driveUpNote {
   color: var(--ink-soft);
   font-size: 0.76rem;
@@ -668,36 +596,20 @@
 @media (max-width: 1119px) {
   .masthead { display: none; }
   .column { padding-inline: clamp(.75rem, 4vw, 1.25rem); }
-  .pairTitle:has(.pairEnd) {
-    grid-template-columns: 1fr 1fr;
-    font-size: clamp(1rem, 4.8vw, 1.4rem);
-  }
-  .pairName { white-space: normal; overflow-wrap: anywhere; }
-  .pairArrow { float: right; }
   .mobileChange { display: inline; }
   .reverseLabel { display: none; }
-  .pairMeta { gap: 1.2rem; margin: .25rem 0; }
-  .swap, .pairMeta .mobileChange, .earlier, .allFares, .faresSummary, .faresToggle button {
+  .swap, .earlier, .allFares, .faresSummary, .faresToggle button {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-  }
-  .pairMeta .swap {
-    padding: 0;
-    border: none;
-    background: none;
-    font-size: .92rem;
-    font-weight: 700;
   }
   .routeActions { flex-wrap: wrap; gap: .4rem; margin: .55rem 0 .8rem; }
   .routeActions .swap { flex: 1 1 auto; padding: .35rem; justify-content: center; border-radius: .75rem; }
   .viewDate { margin: 0; font-size: .95rem; }
   .dateStrip { padding-block: .35rem .7rem; gap: .35rem; }
   .dateChip { min-height: 44px; font-size: .9rem; padding-inline: .8rem; }
-  .answer { margin: 0; padding: .85rem 1rem; border-radius: 1rem; }
-  .answerKicker { color: var(--accent); font-weight: 750; }
   .alertBanner { margin-bottom: .65rem; padding: 0 .75rem; }
-  .alertSummary { min-height: 48px; padding-block: .55rem; align-items: center; }
+  .alertSummary { min-height: 44px; padding-block: .45rem; align-items: center; font-size: .855rem; line-height: 1.32; }
   .alertBody { padding-bottom: .7rem; }
   .picker { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .yourRun { min-height: 44px; }

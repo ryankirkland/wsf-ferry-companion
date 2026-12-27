@@ -1,7 +1,7 @@
 "use client";
 
 // The trip page orchestrator: four documents (index/day/fares/alerts) +
-// the live fleet snapshot -> answer line, departures with signals, fares,
+// the live fleet snapshot -> next ticket, later departures, fares,
 // date strip. All joins are client-side per ADR-0005; the fleet join is
 // the verified (VesselID, depart_ms) key inside computeSignal, and live
 // drive-up space joins onto the same departures by depart_ms (both sides
@@ -23,15 +23,15 @@ import { computeSignal } from "@/lib/trip/signal";
 import { alertForSlot } from "@/lib/trip/slot-alert";
 import type { AlertItem, Sailing } from "@/lib/trip/types";
 import { writeStorage, YOUR_RUN_KEY } from "@/lib/storage";
-import { shiftDate, soundDate, soundTimeShort } from "@/lib/time/sound-time";
-import { TerminalWeather } from "@/components/weather/TerminalWeather";
+import { shiftDate, soundDate, soundStamp, soundTimeShort } from "@/lib/time/sound-time";
+import { TerminalWeather, useTicketData } from "@/components/weather/TerminalWeather";
 import { Reliability } from "@/components/stats/Reliability";
 import { capacityFor, indexCapacity, slotKeyFor } from "@/lib/stats/reliability";
 import { AlertBanner } from "./AlertBanner";
-import { AnswerLine } from "./AnswerLine";
+import { RiderSwitch, useRiderMode } from "./RiderMode";
 import { ScheduleWarning } from "./ScheduleWarning";
 import { useTripMemory } from "@/components/nav/TripMemory";
-import { DateStrip } from "./DateStrip";
+import { TravelDate } from "./TravelDate";
 import { DepartureList, type DepartureItem } from "./DepartureList";
 import { DriveUpNote, hasDriveUpCount } from "./DriveUp";
 import { FaresPanel } from "./FaresPanel";
@@ -70,6 +70,8 @@ export function TripView({ slug }: { slug: string }) {
   }, [remember, selectedHref]);
 
   const trip = useTripData(entry, date);
+  const ticketData = useTicketData();
+  const rider = useRiderMode();
   const fleet = useFleet();
   const stats = usePairStats(entry.dep, entry.arr);
 
@@ -122,6 +124,9 @@ export function TripView({ slug }: { slug: string }) {
     [capacityView],
   );
 
+  const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
+  const driving = rider.mode === "drive";
+
   // How many cards will actually print a number. The note says "none of the
   // sailings above are showing space" instead of stamping a reading time over
   // a page with no numbers on it - see DriveUp.tsx.
@@ -132,6 +137,7 @@ export function TripView({ slug }: { slug: string }) {
           i.cancelledReason === null &&
           i.signal.state !== "departed" &&
           i.signal.state !== "gone" &&
+          i.sailing.loading_rule !== 1 &&
           hasDriveUpCount(capacityBySailing.get(i.sailing.depart_ms)),
       ).length,
     [items, capacityBySailing],
@@ -141,17 +147,16 @@ export function TripView({ slug }: { slug: string }) {
     (i) => i.cancelledReason === null && i.signal.state !== "departed" && i.signal.state !== "gone",
   );
   const isToday = date === today;
-  const next = isToday && nextIndex >= 0 ? items[nextIndex]! : null;
+  const next = nextIndex >= 0 ? items[nextIndex]! : null;
 
-  // Which departure "your sailing" means: the next one today, or the first
+  // Which departure "your sailing" means: the next one today, or the first operating boat
   // of the day when browsing ahead. Slot identity is Sound-local HH:MM,
   // exactly how the stats contract keys it.
-  const focusMs = next?.sailing.depart_ms ?? (!isToday ? items[0]?.sailing.depart_ms : undefined);
+  const focusMs = next?.sailing.depart_ms;
   const yourSlot = focusMs !== undefined ? slotKeyFor(focusMs) : null;
   const complete = !!trip.day && !trip.failed && !trip.overnightFailed;
   const exhausted = complete && (items.length === 0 || (isToday && nextIndex === -1));
 
-  const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
   const crossingMin = trip.day?.crossing_min ?? indexPair?.crossing_min ?? null;
   const routeId = indexPair?.route_id ?? null;
   const matchedAlerts = useMemo(
@@ -178,71 +183,32 @@ export function TripView({ slug }: { slug: string }) {
     window.history.replaceState(null, "", href);
   };
 
-  // The page shell (masthead, h1) is server-rendered by trip/[pair]/page.tsx
-  // so the static export carries a real document body; this component owns
-  // everything below it, which all depends on ?date= or fetched documents.
+  const openFares = () => {
+    const panel = fareSection.current?.querySelector("details");
+    if (!panel) return;
+    panel.open = true;
+    panel.querySelector("summary")?.focus({ preventScroll: true });
+    panel.scrollIntoView({ block: "start" });
+  };
+  const scene = (
+    <TerminalWeather data={ticketData} dep={entry.dep} arr={entry.arr}
+      sailing={next?.sailing} nowMs={now} />
+  );
+  const stamp = capacityView.asOfMs === null ? null
+    : soundStamp(new Date(capacityView.asOfMs).toISOString(), new Date(now));
+
   return (
     <>
-        <div className={styles.pairMeta}>
-          {entry.mate && (
-            <Link aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`} href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`} className={styles.swap}>
-              <span className={styles.reverseLabel}>⇄ {entry.arrName} → {entry.depName}</span>
-              <span className={styles.mobileChange}>⇄ Swap</span>
-            </Link>
-          )}
-          <Link href="/trip" className={`${styles.swap} ${styles.mobileChange}`}>Change route</Link>
-        </div>
-
-        <DateStrip today={today} selected={date} onSelect={setDate} />
+        <TravelDate today={today} selected={date} onSelect={setDate}
+          reverse={entry.mate ? `/trip/${entry.mate}${isToday ? "" : "?date=" + date}` : undefined}
+          reverseLabel={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`} />
+        <RiderSwitch {...rider} />
         {!isToday && matchedAlerts.length > 0 && (
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
         )}
         <AlertBanner alerts={matchedAlerts} />
         <ScheduleWarning trip={trip} />
-        <AnswerLine next={next} incomplete={!complete} />
-        <div className={styles.routeActions}>
-          {trip.fares && (
-            <button className={styles.swap} onClick={() => {
-              const panel = fareSection.current?.querySelector("details");
-              if (!panel) return;
-              panel.open = true;
-              panel.querySelector("summary")?.focus({ preventScroll: true });
-              panel.scrollIntoView({ block: "start" });
-            }}>Fares</button>
-          )}
-          {/* Crossing time is not badged here: every row already says
-              "~ arrives". Reservations link straight to WSF's Save A Spot -
-              the bare word "Reservations" read as a mystery badge (owner,
-              2026-09-13). Passenger-only rides on the rows it applies to
-              (DepartureRow), never over the whole day. */}
-          {indexPair?.reservable && (
-            <a
-              href="https://secureapps.wsdot.wa.gov/ferries/reservations/vehicle/default.aspx"
-              className={styles.swap}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Reserve a vehicle spot ↗
-            </a>
-          )}
-          {indexPair?.route_id != null && (
-            <Link aria-label="Get alerts for this run" href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
-              <span className={styles.reverseLabel}>Get alerts for this run</span>
-              <span className={styles.mobileChange}>Get alerts</span>
-            </Link>
-          )}
-        </div>
-        {/* Portals conditions chips onto the h1's terminal names - both
-            ends at the viewed sailing's hour; today with nothing left
-            still shows now. Outside the forecast horizon the slots stay
-            empty (honest absence); only a stale note renders here. */}
-        <TerminalWeather
-          dep={entry.dep}
-          arr={entry.arr}
-          atMs={focusMs ?? (isToday ? now : null)}
-          nowMs={now}
-        />
-
+        {!next && isToday && scene}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}
 
         {!trip.daySettled && !dayView && <p className={styles.rangeNote}>Loading sailings…</p>}
@@ -262,8 +228,15 @@ export function TripView({ slug }: { slug: string }) {
         ) : (
           (items.length > 0 || !!dayView?.ghosts.length) && (
             <DepartureList
+              key={date}
               items={items}
               nextIndex={isToday ? Math.max(nextIndex, 0) : 0}
+              board={{
+                featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
+                incomplete: !complete, stamp, stale: capacityView.stale, today: isToday,
+                hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpShown > 0,
+                onFares: trip.fares ? openFares : undefined,
+              }}
               crossingMin={crossingMin}
               capacity={isToday ? capacityBySailing : undefined}
               routePassengerOnly={indexPair?.passenger_only ?? false}
@@ -274,10 +247,31 @@ export function TripView({ slug }: { slug: string }) {
           )
         )}
 
+        <div className={styles.routeActions}>
+          {trip.fares && (driving || !next || next.sailing.loading_rule === 2) && (
+            <button className={styles.swap} onClick={openFares}>Fares</button>
+          )}
+          {driving && !indexPair?.passenger_only && indexPair?.reservable && (
+            <a
+              href="https://secureapps.wsdot.wa.gov/ferries/reservations/vehicle/default.aspx"
+              className={styles.swap}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Reserve a vehicle spot ↗
+            </a>
+          )}
+          {indexPair?.route_id != null && (
+            <Link aria-label="Get alerts for this run" href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
+              <span className={styles.reverseLabel}>Get alerts for this run</span>
+              <span className={styles.mobileChange}>Get alerts</span>
+            </Link>
+          )}
+        </div>
         {/* What the drive-up numbers on those cards mean, and - when there
             are none - which absence is the true one. Only today: the feed
             has nothing to say about a future date. */}
-        {isToday && !exhausted && items.length > 0 && (
+        {driving && !indexPair?.passenger_only && isToday && !exhausted && items.length > 0 && (
           <DriveUpNote
             view={capacityView}
             depName={entry.depName}

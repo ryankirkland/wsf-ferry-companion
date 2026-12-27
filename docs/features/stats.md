@@ -274,3 +274,10 @@ five minutes.
 
 Reliability and capacity values mix their warning colors with the current
 theme ink for small-text contrast. The numeric thresholds are unchanged.
+
+## Rider mode
+
+The [sailing board](sailing-board.md) shows drive-up counts only in
+Driving mode, on eligible departures for today. Compact rows retain
+the publication time and fullness wording. Walking on keeps terminal
+cancellation warnings, and the map card remains independent.
