@@ -39,6 +39,10 @@ flowchart LR
 
     subgraph siteanalytics [Site analytics - live]
         BEACON([Browser beacon<br/>pageview + tagged clicks]) -- "POST /v1/events<br/>via CloudFront, geo headers" --> EVL[Lambda events collector<br/>hashes+drops IP, geo from CF headers]
+        EP[Scheduler every 10 min] --> PROBE[Lambda events-probe]
+        PROBE -- "POST /v1/events via CloudFront" --> EVL
+        EVL -- "probe only" --> MARK[Private S3 health marker]
+        PROBE -- "204 or failure" --> CW[CloudWatch]
         EB3[EventBridge Scheduler<br/>04:10 PT nightly] --> EVS[Lambda events-stats<br/>Athena over raw JSON]
         EVS -- "private daily + monthly JSON" --> RAW
         ADMIN([Ryan, signed in]) -- "GET /v1/admin/analytics<br/>JWT + Admins group" --> EVA[Lambda events-admin]
@@ -387,6 +391,9 @@ erDiagram
         int route_ids FK
         bool all_routes
     }
+    ANALYTICS_HEALTH_MARKER {
+        timestamp received_at
+    }
     SITE_EVENT {
         string event_type PK "pageview|click"
         string path
@@ -418,6 +425,9 @@ documented where they are implemented rather than assumed:
 - **SAILING_ACTUAL carries slip names, not terminal names** ("Colman" is
   Seattle). `wsf_core.slips` is the only join path, curated from a scan of
   all 4,058,477 backfilled rows.
+
+ANALYTICS_HEALTH_MARKER is a single timestamp at
+`raw/site_events/_health/latest.json`, outside visitor date partitions.
 
 SITE_EVENT has no relationship lines above - deliberately. It never joins
 to VESSEL, PAIR, or SUBSCRIPTION, and never carries a Cognito `sub`, even

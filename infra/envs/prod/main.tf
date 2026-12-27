@@ -44,7 +44,8 @@ module "api" {
 
 # M4 analytics: history collectors + Glue/Athena catalog (ADR-0001).
 module "analytics" {
-  source = "../../modules/analytics"
+  source      = "../../modules/analytics"
+  domain_name = var.domain_name
 
   raw_bucket_name  = module.ingest.raw_bucket
   raw_bucket_arn   = module.ingest.raw_bucket_arn

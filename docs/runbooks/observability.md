@@ -36,6 +36,7 @@ redeploy).
 | `wsf-prod-analytics-capacity` | the 1-minute capacity poller |
 | `wsf-prod-notify-delivery` | delivery attempts, caps and SES sends |
 | `wsf-prod-weather-poller` | NWS and AirNow errors, skips and last-good fallback |
+| `wsf-prod-analytics-events-probe` | Public path check every 10 minutes, HTTP status or transport error |
 | `wsf-prod-analytics-events` | site analytics ingestion |
 | `wsf-prod-analytics-events-stats` | nightly site aggregates |
 | `wsf-prod-analytics-events-admin` | authorized dashboard requests |
@@ -105,6 +106,7 @@ worth knowing:
 | `StatsPublished` / `StatsDataLagDays` | WSF/Analytics | the F4 freshness SLO |
 | `UnmappedSlip` | WSF/Analytics | vocabulary drift, sailings in quarantine |
 | `CapacityTerminalsReporting` | WSF/Analytics | how many terminals report space |
+| `EventsProbeSucceeded` | WSF/Analytics | Scheduled HTTPS check. 1 means 204 after S3 write, 0 means failed POST. Missing points can indicate a scheduler or sender failure. |
 | `EventsCollected` | WSF/Analytics | beacon events accepted by the collector. Watched by `wsf-prod-analytics-events-collection-silent` (all 24 hourly buckets empty -> alarm): the beacon path is fire-and-forget end to end, so a broken CloudFront hop collects zero events and nothing else says so - which is exactly what happened 2026-08-03 to 2026-08-15 |
 
 ```bash

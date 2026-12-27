@@ -337,3 +337,11 @@ of a request and a true network timeout separately.
 ### Scenic crossing - check clearance across the full hull
 
 A route can be wholly inside the water polygon while simplified pier rectangles still cut through a vessel. Check the swept half-beam with turn clearance against the final oriented footprints. Keep camera-transition opacity independent of frame caching so pausing on a fade always reveals the frame.
+
+## Separating analytics health from audience size
+
+Nine silent periods in a month generated 18 notifications despite all
+48 collector invocations writing successfully. Traffic volume cannot
+distinguish a quiet day from a broken ingestion path. Send a known request
+through the edge, measure its acknowledgement at the sender and keep
+the test data outside every visitor partition.
