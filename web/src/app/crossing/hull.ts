@@ -29,9 +29,9 @@ void main(){
  localPoint=position;
  vec3 p=position;
  vec3 norm=normal;
- if(parked==0&&material>=${surface.watch}&&material<=${surface.rightLeg}){
+ if(parked==0&&material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}){
    float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
-   moveWatch(p,norm,material==${surface.handset},foot);
+   moveWatch(p,norm,material,foot);
    localPoint=p;
  }
  if(material==${surface.flag}){
@@ -130,15 +130,21 @@ void main(){
      vec2 delta=p.xz-watchPost(e);
      for(int foot=0;foot<2;foot++){
        float f=float(foot);
-       vec2 sole=delta-e*(vec2(.055,.13)*(2.*f-1.)+vec2(-.034,.046))-stationOffset(e,f);
+       // The stern watchkeeper stands with the opposite foot forward.
+       // Resolve the contact ellipse in the local axes of each boot.
+       vec2 facing=watchFacing(e);
+       vec2 relative=(delta-stationOffset(e,f))/watchScale(e);
+       vec2 sole=vec2(dot(relative,vec2(facing.y,-facing.x)),dot(relative,facing));
+       sole-=vec2(.124,e>0.?.065:-.104)*(2.*f-1.)+vec2(e>0.?-.02582:.02582,.051);
+       float heel=length(sole*vec2(1.,.5));
        float lift=sin(3.14159265*length(stationOffset(e,f))/length(vec2(.49,-.29)));
-       c*=1.-(.73-.42*lift)*(1.-smoothstep(.048,.27,length(sole)));
+       c*=1.-(.87-.68*lift)*(1.-smoothstep(.047,.117,heel));
        c*=.81+.19*smoothstep(.0,.57,length(sole));
      }
    }
    float coneZ=46.18+.34*sign(p.x);
    for(int i=0;i<2;i++){
-     vec2 offset=vec2(x-6.45-.51*float(i)-sign(p.x*p.z)*.11,z-coneZ-.25*float(i));
+     vec2 offset=vec2(x-6.22-.51*float(i)-sign(p.x*p.z)*.11,z-coneZ-.25*float(i));
      c*=.53+.47*smoothstep(.12,.36,max(abs(offset.x),abs(offset.y)));
    }
  }else if(material==${surface.roof}){
@@ -276,6 +282,12 @@ void main(){
    vec2 local=abs(vec2(x-1.2-2.41*lane,z-row));
    float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
    if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
+ }
+ if(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}){
+   float fabric=n(vec2(p.x+p.z,p.y)*97.);
+   float fold=n(vec2((p.x-p.z)*11.,p.y*39.));
+   c*=.8+.19*fabric+.22*fold;
+   c+=vec3(.024,.036,.049)*(.5+.5*normal.y);
  }
  if(material==${surface.enamel}){
     float scuff=n(p.xy*42.)*.55+n(p.xy*9.)*.45;

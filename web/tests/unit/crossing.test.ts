@@ -340,7 +340,9 @@ test("Seattle transfer lip clears the outer corners of the angled apron", () => 
 test("both watchkeepers stand on the apron with a separate radio arm", () => {
   const mesh = kitsap();
   for (const end of [-1, 1]) {
-    let hand = Infinity;
+    let elbow = Infinity,
+      sleeve = Infinity,
+      antenna = -Infinity;
     const soles = [Infinity, Infinity];
     for (let i = 0; i < mesh.length; i += 10) {
       if (mesh[i + 2]! * end < 46) continue;
@@ -350,11 +352,16 @@ test("both watchkeepers stand on the apron with a separate radio arm", () => {
         soles[leg] = Math.min(soles[leg]!, mesh[i + 1]!);
         if (mesh[i - (i % 30) + 9] !== kind) throw Error("Split leg triangle");
       }
-      if (mesh[i + 9] === surface.handset) hand = Math.min(hand, mesh[i + 1]!);
+      if (kind === surface.handset) elbow = Math.min(elbow, mesh[i + 1]!);
+      if (kind === surface.sleeve) sleeve = Math.min(sleeve, mesh[i + 1]!);
+      if (kind === surface.radio) antenna = Math.max(antenna, mesh[i + 1]!);
     }
     for (const sole of soles) expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
-    expect(hand).toBeGreaterThan(3.91);
-    expect(hand).toBeLessThan(4.18);
+    expect(elbow).toBeGreaterThan(3.91);
+    expect(elbow).toBeLessThan(4.18);
+    expect(Math.abs(sleeve - elbow)).toBeLessThan(0.07);
+    expect(antenna).toBeGreaterThan(4.65);
+    expect(antenna).toBeLessThan(4.8);
   }
 });
 
@@ -366,6 +373,8 @@ test("the whole moving watchkeeper follows the step, including tubular sleeves",
     surface.rightLeg,
     surface.watch,
     surface.handset,
+    surface.radio,
+    surface.sleeve,
   ]);
   const mesh = yard.vertices;
   for (let i = 0; i < mesh.length; i += 10) {
