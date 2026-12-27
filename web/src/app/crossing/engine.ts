@@ -191,12 +191,12 @@ export function engine(
       };
       if (!sign) {
         terrain.shadow(apply, x, z, reduced);
-        towns(apply, true);
+        towns(apply, frustum, { x, z });
         ship(apply, heave, true, x);
         continue;
       }
       terrain.draw(apply, frustum, reduced);
-      towns(apply);
+      towns(apply, frustum);
       ship(apply, heave, false, x);
       if (sign < 0) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);

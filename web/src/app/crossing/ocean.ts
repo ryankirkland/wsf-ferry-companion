@@ -1,3 +1,4 @@
+import { basinShelter } from "./basin";
 import { roofProjection, canyonLight } from "./skyline";
 import { sunProjection, lighting } from "./sunlight";
 export const common = `#version 300 es
@@ -164,6 +165,7 @@ vec2 slope(vec2 p,float t,float d){
  }
  return g;
 }
+${basinShelter}
 void main(){
  vec3 r=normalize(forward+right*lens.x*(uv.x*2.-1.)+up*lens.y*(uv.y*2.-1.));
  float d=-eye.y/min(-.000001,r.y);
@@ -214,6 +216,7 @@ void main(){
               .31*smoothstep(-28.,14.,shore(p+upwind*216.))+
               .13*smoothstep(-42.,21.,shore(p+upwind*426.));
   float sheltered=fetch*(1.-smoothstep(65.,440.,-coastDistance));
+  sheltered=mix(sheltered,1.,.86*basinShelter(p));
   float gust=(.42+.91*n(breeze)+.25*n(p*.006))*(1.-.53*sheltered);
   gust*=.81+.34*smoothstep(.28,.69,n(p*vec2(.017,.029)+.034*time));
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));

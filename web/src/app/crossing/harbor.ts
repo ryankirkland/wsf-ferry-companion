@@ -1,4 +1,4 @@
-import { passengerFloat, guestSlips } from "./landings";
+import { passengerFloat } from "./landings";
 import { mooring } from "./marina";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
@@ -40,8 +40,17 @@ export function harbor(
     );
   }
   if (x === 145 && z === 37) return passengerFloat(add);
-  if (x === 238 && z === -160) guestSlips(add, x, z, a, 0);
-  if (x === 205 && z === -109) guestSlips(add, x, z, a);
+  // The four outer rows and split D dock are assembled together
+  // from their endpoints in marinaRows. Ignore the coarse rectangles.
+  if (
+    (x === 238 && z === -160) ||
+    (x === 205 && z === -109) ||
+    (x === 243 && z === -261) ||
+    (x === 199 && z === -222) ||
+    (x === 293 && z === -199) ||
+    (x === 244 && z === -76)
+  )
+    return;
   const timber = 0x554942,
     white = 0xf1eee1;
   if (w < 10 && d > 2) {
@@ -87,24 +96,6 @@ export function harbor(
           z + s * u - 8.1 * c,
           a - Math.PI / 2,
           j * 9 + 8,
-        );
-      }
-    }
-    // Lay out the inner rows parallel to each other, perpendicular to
-    // the long floats. Leave the gangway and outer turning basin clear.
-    if ((x === 238 && z === -160) || (x === 243 && z === -261)) {
-      for (let i = -9; i <= 9; i++) {
-        const u = i * 7.1;
-        const side = -1;
-        if ((i + x) % 7 === 0) continue;
-        place(u - 3, 0.56, side * 5.5, 1, 0.44, 10.1, 0x988d76);
-        place(u - 3, 1.39, side * 10, 0.41, 3.8, 0.41, timber);
-        mooring(
-          add,
-          x + u * c - side * 8 * s,
-          z + u * s + side * 8 * c,
-          a + (side * Math.PI) / 2,
-          i + x,
         );
       }
     }
