@@ -1,3 +1,4 @@
+import { dockFrontage } from "@/app/crossing/dockFrontage";
 import { apronPose, patrolPose } from "@/app/crossing/patrol";
 import { parking } from "@/app/crossing/pier48";
 import { queue } from "@/app/crossing/vehicle";
@@ -1073,4 +1074,33 @@ test("alternates landings while the stern watch keeps moving through each step",
       expect(direction * travel).toBeGreaterThan(0.018);
     }
   }
+});
+
+test("Alaskan Way storefronts leave the roadway clear and rooftop plant stays within each parapet", () => {
+  const yard = boxes();
+  dockFrontage(yard.anchored);
+  let buildings = 0;
+  let main: number[] | undefined;
+  for (let i = 0; i < yard.data.length; i += 14) {
+    const part = yard.data.slice(i, i + 14);
+    expect(part[0]! - part[3]! / 2).toBeGreaterThan(21616);
+    if (part[4]! > 18 && part[3]! > 20) {
+      main = part;
+      buildings++;
+      expect(main[1]! - main[4]! / 2).toBeLessThanOrEqual(-6);
+      expect(main.slice(12)).toEqual([21610, -4500]);
+      continue;
+    }
+    if (!main) throw Error("Missing building");
+    expect(part.slice(12)).toEqual(main.slice(12));
+    const x = main[0]!,
+      z = main[2]!;
+    const top = main[1]! + main[4]! / 2;
+    if (part[1]! + part[4]! / 2 > top + 1.3) {
+      expect(Math.abs(part[0]! - x) + part[3]! / 2).toBeLessThan(main[3]! / 2);
+      expect(Math.abs(part[2]! - z) + part[5]! / 2).toBeLessThan(main[5]! / 2);
+      expect(part[1]! - part[4]! / 2).toBeGreaterThanOrEqual(top + 0.29);
+    }
+  }
+  expect(buildings).toBe(6);
 });
