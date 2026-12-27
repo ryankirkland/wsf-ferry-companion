@@ -25,7 +25,7 @@ bool outsideWall(vec2 p){
  float x=-42.+28.*clamp((p.y-8.)/41.,0.,1.)
           -77.*clamp((p.y-59.)/74.,0.,1.)
           -41.*clamp((p.y-133.)/5.,0.,1.);
- return p.x>x+1.&&p.x<140.;
+ return p.x>x-1.5&&p.x<140.;
 }
 float swellHeight(vec2 k){
  return .087*sin(dot(k,vec2(.49,.24))+time*2.33)+.045*sin(dot(k,vec2(.73,-.54))+time*2.98);
