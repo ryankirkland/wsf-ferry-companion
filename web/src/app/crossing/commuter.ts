@@ -61,6 +61,22 @@ export function commuterGear(
       skin,
     );
   }
+  // Short swept locks taper below the watch cap. Vary both the
+  // ends and the part so the nape doesn't read as a solid band.
+  for (let j = 0; j < 23; j++) {
+    const a = (j - 11) * 0.126;
+    const u = Math.sin(a),
+      v = Math.cos(a);
+    const length = 0.087 + Math.sin(4.7 * j) * 0.018;
+    body(
+      [
+        [1.617 - length, 0.002, 0.002, 0.041 - v * 0.067, 0.087 * u - 0.01],
+        [1.585, 0.014, 0.014, 0.047 - v * 0.073, 0.094 * u],
+        [1.632, 0.017, 0.015, 0.059 - v * 0.087, 0.1 * u],
+      ],
+      j % 3 ? hair : 0x513727,
+    );
+  }
   // Knitted crown and folded cuff.
   body(
     [
@@ -86,6 +102,11 @@ export function commuterGear(
     0xa46134,
   );
   const web = 0x212328;
+  // Padded carry loop above the pack's top seam.
+  const loop = (a: number) =>
+    at(0.065 * Math.cos(a), 1.345 + 0.084 * Math.sin(a), -0.213);
+  for (let i = 0; i < 10; i++)
+    rod(loop((i * Math.PI) / 10), loop(((i + 1) * Math.PI) / 10), 0.009, web);
   for (const k of [-1, 1]) {
     const strap = [
       [1.22, -0.161],
@@ -159,6 +180,35 @@ export function commuterGear(
       0xb37c48,
     );
   }
+  // Insulated bottle recessed into an elastic side pocket.
+  body(
+    [
+      [1.022, 0.034, 0.034, -0.208, -0.174],
+      [1.212, 0.039, 0.039, -0.193, -0.169],
+      [1.23, 0.031, 0.031, -0.192, -0.169],
+      [1.241, 0.03, 0.03, -0.191, -0.169],
+    ],
+    0x819493,
+  );
+  body(
+    [
+      [1.231, 0.033, 0.033, -0.192, -0.169],
+      [1.257, 0.034, 0.034, -0.19, -0.169],
+      [1.263, 0.026, 0.026, -0.19, -0.169],
+      [1.264, 0.001, 0.001, -0.19, -0.169],
+    ],
+    web,
+  );
+  body(
+    [
+      [0.979, 0.028, 0.033, -0.212, -0.14],
+      [1.008, 0.057, 0.064, -0.21, -0.158],
+      [1.14, 0.053, 0.062, -0.199, -0.161],
+      [1.156, 0.057, 0.063, -0.199, -0.161],
+      [1.164, 0.042, 0.04, -0.198, -0.164],
+    ],
+    0x232d31,
+  );
   // Gathered hood rests on top of the bag.
   body(
     [
