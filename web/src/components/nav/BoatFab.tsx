@@ -4,10 +4,12 @@
 // else; on every (site) page it is the narrow-screen navigation (wide
 // screens get the SideNav rail). /ambient stays chromeless.
 
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { VesselFix } from "@/lib/data/types";
+import { NavIcon } from "./NavIcon";
+import { useTripMemory } from "./TripMemory";
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
@@ -57,6 +59,7 @@ export function BoatFab({
 
   const dialog = useRef<HTMLDialogElement>(null);
   const path = usePathname();
+  const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
 
   return (
@@ -64,26 +67,24 @@ export function BoatFab({
       <div className={styles.dock}>
         <nav aria-label="Quick links" className={styles.quick}>
           <Link href="/" aria-current={path === "/" ? "page" : undefined} data-analytics-label="nav-map">
-            Map
+            <NavIcon name="map" />Map
           </Link>
           <Link
-            href="/trip"
+            href={path.startsWith("/trip") ? "/trip" : lastTrip}
             aria-current={path.startsWith("/trip") ? "page" : undefined}
             data-analytics-label="nav-trip"
           >
-            Schedule
+            <NavIcon name="schedule" />Schedule
           </Link>
-          <Link
-            href="/alerts"
-            aria-current={path.startsWith("/alerts") ? "page" : undefined}
-            data-analytics-label="nav-alerts"
-          >
-            Alerts
-          </Link>
+          {path.startsWith("/alerts") ? (
+            <Suspense fallback={<AlertsLink current />}>
+              <CurrentAlertsLink />
+            </Suspense>
+          ) : <AlertsLink />}
         </nav>
         <button
           className={styles.fab}
-          aria-label="Sailings and more"
+          aria-label="More destinations"
           aria-expanded={open}
           data-testid="boat-fab"
           onClick={() => {
@@ -92,6 +93,7 @@ export function BoatFab({
           }}
         >
           {boatGlyph}
+          <span className={styles.more}><NavIcon name="more" />More</span>
         </button>
       </div>
 
@@ -193,4 +195,25 @@ export function BoatFab({
       </dialog>
     </>
   );
+}
+
+function AlertsLink({ current, query = "view=active" }: { current?: boolean; query?: string }) {
+  return (
+    <Link href={`/alerts/?${query}`} aria-current={current ? "page" : undefined} data-analytics-label="nav-alerts">
+      <NavIcon name="alerts" />Alerts
+    </Link>
+  );
+}
+
+// Keep the crossing from Get alerts when opening the public view.
+// Only this link needs a search-parameter boundary in the static export.
+function CurrentAlertsLink() {
+  const params = useSearchParams();
+  const query = new URLSearchParams();
+  for (const key of ["dep", "arr"]) {
+    const value = params.get(key);
+    if (value) query.set(key, value);
+  }
+  query.set("view", "active");
+  return <AlertsLink current query={query.toString()} />;
 }

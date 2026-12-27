@@ -427,3 +427,7 @@ Named vessel markers open with Enter or Space. For overlapping boats,
 Find a ferry by name in the drawer lists the same snapshot, including
 out-of-service boats. Opening a card focuses Close. Escape returns to
 the previous control. The list makes no extra feed request.
+
+## Phone vessel details
+
+The vessel card scrolls within the space between the notice and bottom navigation. The name and close button stay pinned. Expanding Next sailings hides the drawing and capacity facts until collapse so the schedule has room even on short screens.

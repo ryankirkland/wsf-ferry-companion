@@ -40,3 +40,7 @@
   background: var(--accent);
   color: var(--card);
 }
+@media (max-width: 1119px) {
+  .optOut, .gotIt { min-height: 44px; }
+  .banner { padding-block: .2rem; }
+}

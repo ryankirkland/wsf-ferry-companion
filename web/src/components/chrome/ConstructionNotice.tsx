@@ -15,15 +15,15 @@ const steps = [
   },
   {
     title: "Follow a boat",
-    text: "Tap a ferry on the live map for its route, position and next sailings. Boats close together? Open the boat menu and choose Find a ferry by name.",
+    text: "Tap a ferry on the live map for its route, position and next sailings. Boats close together? Open More or the boat menu and choose Find a ferry by name.",
     link: "Explore the map",
     href: "/",
   },
   {
     title: "Check before you leave",
-    text: "Open Alerts, then All active alerts to read current changes without signing in. For emails, choose Get alerts for this run on a schedule and set your travel window.",
+    text: "Read All active alerts without signing in. For emails, choose Get alerts on a schedule and set your travel window.",
     link: "Open alerts",
-    href: "/alerts",
+    href: "/alerts?view=active",
   },
 ];
 
@@ -70,14 +70,14 @@ export function ConstructionNotice() {
     <>
       {offer && (
         <div className={styles.invite}>
-          <button onClick={() => setStep(0)}>New here? Take a tour</button>
+          <button aria-label="New here? Take a tour" onClick={() => setStep(0)}><span className={styles.greeting}>New here? </span>Take a tour</button>
           <button aria-label="Skip tour" onClick={dismiss}>
             ×
           </button>
         </div>
       )}
       <div className={styles.footer} data-testid="construction-notice">
-        <button onClick={() => setStep(null)}>Beta · WSDOT data &amp; sources</button>
+        <button aria-label="About Sound Ferries, WSDOT data and sources" onClick={() => setStep(null)}><span className={styles.fullSource}>Beta · WSDOT data &amp; sources</span><span className={styles.briefSource}>About</span></button>
         {!offer && (
           <button ref={replay} onClick={() => setStep(0)}>
             Quick tour

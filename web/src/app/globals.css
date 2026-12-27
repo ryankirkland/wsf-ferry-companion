@@ -33,3 +33,30 @@ button {
 a {
   color: var(--accent);
 }
+
+@media (max-width: 1119px) {
+  :root {
+    --tab-height: 3.4rem;
+    --dock-height: calc(var(--tab-height) + 9px + env(safe-area-inset-bottom));
+  }
+  html { scroll-padding-block: .75rem calc(var(--dock-height) + .75rem); }
+  body:not(:has([data-live-map], [data-ambient], [data-crossing])) {
+    height: auto;
+    padding-bottom: var(--dock-height);
+  }
+  input, select, textarea { font-size: 1rem; }
+  select:not([multiple]) {
+    height: 48px;
+    appearance: none;
+    padding-right: 2rem;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 17px center, right 11px center;
+    background-size: 6px 6px;
+    background-repeat: no-repeat;
+  }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+}
+@media (max-height: 480px) and (max-width: 1119px) {
+  :root { --tab-height: 3rem; }
+}

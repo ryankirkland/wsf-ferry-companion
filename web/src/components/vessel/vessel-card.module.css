@@ -262,3 +262,30 @@ html[data-mode="night"] .drawing {
     transition: none;
   }
 }
+
+/* Keep details in the available map area even when the address bar,
+ * privacy notice and the expanded sailing list are all present. */
+@media (max-width: 1119px) {
+  .card {
+    bottom: var(--dock-height);
+    max-height: calc(100% - var(--dock-height) - .5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-top: 3rem;
+    padding: 0 1rem 1rem;
+  }
+  .sheetHeader {
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3rem;
+  }
+  .close { position: static; order: 1; width: 44px; height: 44px; }
+  .tripLink { min-height: 44px; }
+  .card:has(.scheduleWrap [aria-expanded="true"]) :is(.drawing, .facts) { display: none; }
+  .scheduleScroll { max-height: none; overflow-y: visible; }
+}

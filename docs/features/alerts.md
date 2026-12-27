@@ -184,3 +184,7 @@ documented option if ParseCoverage proves the regex weak.
 A valid dep and arr deep link names the crossing before sign-in.
 The signed-out view explains how to read All active alerts without an
 account. The account return URL retains the original terminal pair.
+
+## Reading service notices
+
+Quick links and the tour open /alerts/?view=active. The tabs update this parameter while preserving crossing parameters. Direct /alerts/ links and Get alerts from schedules default to email preferences. A failed or invalid feed offers a retry. Only a valid empty feed reports no active bulletins.

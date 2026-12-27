@@ -196,25 +196,54 @@ body:has(.drawer[open]) { overflow: hidden; }
   .sideNav { top: 5rem; max-height: calc(100dvh - 12rem); overflow-y: auto; }
 }
 
-/* Reading pages get a real navigation row. Never float over a departure. */
-@media (max-width: 1119px) {
-  .sideNav ~ .dock {
-    position: sticky;
-    top: 0;
-    z-index: 30;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: .6rem;
-    background: var(--paper);
-    padding: .45rem;
-    border-bottom: 1px solid var(--card-line);
-  }
-  .sideNav ~ .dock :is(.quick, .fab) { position: static; box-shadow: none; }
-  .sideNav ~ .dock .fab { order: -1; }
-  html:has(.sideNav) { scroll-padding-top: 4.5rem; }
-}
+.more, .quick svg { display: none; }
 
+/* The same four destinations stay under the thumb across rider pages. */
+@media (max-width: 1119px) {
+  .dock {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px max(.45rem, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(.45rem, env(safe-area-inset-left));
+    background: var(--card);
+    border-top: 1px solid var(--card-line);
+    box-shadow: 0 -3px 18px #102c3510;
+  }
+  .quick { display: contents; }
+  .quick svg { display: block; }
+  .fab > svg { display: none; }
+  .fab, .quick a, .more {
+    position: static;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 2px;
+    width: 100%;
+    height: var(--tab-height);
+    border: 0;
+    padding: 0;
+    font-size: .8rem;
+    font-weight: 650;
+    line-height: 1.25;
+    color: var(--ink-soft);
+    box-shadow: none;
+    border-radius: .9rem;
+    transition: none;
+  }
+  .quick a[aria-current], .quick a:hover, .fab:hover {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--card));
+    transform: none;
+  }
+  .fab:hover .more { color: inherit; }
+  .quick a[aria-current] { font-weight: 800; }
+  .sideNav ~ .dock ~ main { padding-top: .9rem; }
+  .drawer { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+  .close { width: 48px; height: 48px; }
+  .drawerHead { position: sticky; top: -1rem; background: var(--paper); z-index: 1; }
+}
 .fleet summary, .fleet button {
   padding: .6rem;
   min-height: 44px;

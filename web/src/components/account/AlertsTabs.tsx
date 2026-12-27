@@ -5,13 +5,21 @@
 // tabs keep the personal surface primary while giving the "what's
 // happening out there" question a home that needs no account.
 
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AlertsManager } from "./AlertsManager";
 import { AllActiveAlerts } from "./AllActiveAlerts";
 import styles from "./account.module.css";
 
 export function AlertsTabs() {
-  const [tab, setTab] = useState<"mine" | "all">("mine");
+  const params = useSearchParams();
+  const router = useRouter();
+  const tab = params.get("view") === "active" ? "all" : "mine";
+  function setTab(next: "mine" | "all") {
+    const query = new URLSearchParams(params);
+    if (next === "all") query.set("view", "active");
+    else query.delete("view");
+    router.replace(query.size ? `/alerts/?${query}` : "/alerts/", { scroll: false });
+  }
   return (
     <>
       <div className={styles.windowChips} role="tablist" aria-label="Alert views">

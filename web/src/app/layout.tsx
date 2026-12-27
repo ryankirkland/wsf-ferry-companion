@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { TripMemory } from "@/components/nav/TripMemory";
 import { ConsentBanner } from "@/components/analytics/ConsentBanner";
 import { ConstructionNotice } from "@/components/chrome/ConstructionNotice";
 import { DevToolbar } from "@/components/chrome/DevToolbar";
@@ -52,7 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <div className={noticeStyles.stack}><ConsentBanner /></div>
-        {children}
+        <TripMemory>{children}</TripMemory>
         <PageviewTracker />
         <ConstructionNotice />
         <DevToolbar />

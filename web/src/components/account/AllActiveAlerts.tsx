@@ -19,6 +19,7 @@ export function AllActiveAlerts() {
   const fetchers = useMemo(() => makeTripFetchers(), []);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
   const [index, setIndex] = useState<PairsIndex | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState(false);
 
   useEffect(() => {
@@ -35,7 +36,7 @@ export function AllActiveAlerts() {
       alive = false;
       window.clearTimeout(t);
     };
-  }, [fetchers]);
+  }, [fetchers, attempt]);
 
   // route_id -> "Seattle ↔ Bainbridge Island" from the first pair on it.
   const routeNames = useMemo(() => {
@@ -48,9 +49,21 @@ export function AllActiveAlerts() {
     return names;
   }, [index]);
 
-  if (!settled) return <p className={tripStyles.rangeNote}>Checking the wire…</p>;
+  if (!settled) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
 
-  const items = alerts?.alerts ?? [];
+  if (!alerts) {
+    return (
+      <div className={styles.links}>
+        <p role="alert">We couldn’t load service alerts. Check again before traveling.</p>
+        <button type="button" onClick={() => {
+          setSettled(false);
+          setAttempt((n) => n + 1);
+        }}>Try again</button>
+      </div>
+    );
+  }
+
+  const items = alerts.alerts;
   if (items.length === 0) {
     return (
       <p className={tripStyles.rangeNote} data-testid="all-alerts-empty">

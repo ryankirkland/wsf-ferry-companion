@@ -2,8 +2,11 @@
 
 A first-time rider should be able to check a departure immediately, including
 from a shared link. Map, Schedule and Alerts are visible without opening a
-menu. On small reading screens these links stay in a sticky row above the
-content. On the map the links share the lower left with the filter and menu.
+menu. Below 1120 CSS pixels the same bottom bar holds Map, Schedule,
+Alerts and More across the map and reading pages. Its height includes
+the bottom safe area. Content and scroll padding reserve that space.
+More opens the destination drawer. The map keeps appearance settings
+in a popover. Wide screens retain the rail or boat menu.
 
 ## Quick tour
 

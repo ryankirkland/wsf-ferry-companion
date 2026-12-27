@@ -206,3 +206,9 @@
   color: var(--ink-soft);
   font-size: 0.82rem !important;
 }
+@media (max-width: 1119px) {
+  .card { padding: 1rem; grid-template-columns: minmax(0, 1fr); }
+  .card input, .card select { min-height: 48px; font-size: 1rem; max-width: 100%; min-width: 0; }
+  .windowChips button, .links button { min-height: 44px; }
+  .timeRow { flex-wrap: wrap; }
+}

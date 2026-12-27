@@ -373,3 +373,7 @@ html[data-mode="night"] .vm :global(svg) {
 :global(.labels-far) .term:global(.minor) :global(.wx) {
   opacity: 0;
 }
+
+@media (max-width: 1119px) {
+  [data-live-map] .wrap { bottom: var(--dock-height); }
+}

@@ -238,3 +238,7 @@ grammar (`%%MS±n%%`), so every signal band renders at once in dev and in
 - Remaining for M2 exit: <10 s answer measured on a phone against
   production; LoadingRule and schedule-drops-cancellation probes settle
   on their own instruments.
+
+## Returning to a crossing
+
+The root TripMemory provider keeps the selected crossing URL and validated date in React state during client navigation. Schedule returns there from other pages. Choosing Schedule again or Change route opens the picker and clears the temporary selection. Reloading starts fresh without changing the saved crossing preference. On phones, the next boat precedes secondary actions. Fares opens and focuses the fare disclosure.
