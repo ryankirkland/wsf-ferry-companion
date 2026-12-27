@@ -1,3 +1,4 @@
+import { avenueFrame } from "./alaskan";
 import { groveSize, visibleGroves, type Frustum } from "./groves";
 import { canopy, clearings } from "./canopy";
 import { common } from "./ocean";
@@ -22,6 +23,7 @@ export const relief =
   common +
   pier57 +
   `
+${avenueFrame}
 uniform sampler2D lots;
 uniform vec2 origin;
 uniform float stepSize;
@@ -49,6 +51,12 @@ float elevation(vec2 p,float d){
  vec2 parking=overflowPier(p);
  float pier=max(parking.x-134.,parking.y-79.);
  height=mix(min(height,3.12),height,smoothstep(41.,125.,pier));
+ // The diagonal apron is fixed at 3.60 m. Include the full
+ // diagonal of a 40 m terrain cell so neither triangle covers it.
+ if(p.x>21200.&&p.x<21810.&&p.y< -4400.&&p.y> -5200.){
+   vec2 curb=northAvenue(p)-vec2(11.,174.);
+   height=mix(min(height,3.51),height,smoothstep(57.,127.,max(curb.x,curb.y)));
+ }
  return height;
 }
 out vec3 world;
@@ -80,12 +88,16 @@ const ground =
   common +
   pier57 +
   `
+${avenueFrame}
 uniform sampler2D lots;
 in vec3 world;
 centroid in vec3 detail;
 out vec4 color;
 void main(){
  vec2 p=world.xz;
+ // At distance a single terrain triangle can span multiple blocks.
+ // Clip inside the solid road and sidewalks even on the 160 m grid.
+ if(p.x>21200.&&all(lessThan(northAvenue(p),vec2(10.9,173.99))))discard;
  if(outsideWall(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
@@ -152,7 +164,7 @@ void main(){
  // pedestrian forecourt and the overflow pier south of Colman Dock.
  vec2 terminal=abs(mat2(.696707,-.717356,.717356,.696707)*(p+vec2(49.,26.)));
  vec2 parking=overflowPier(p);
- if(outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
+ if(all(lessThan(northAvenue(p),vec2(14.,177.)))||outsideWall(p)||all(lessThan(terminal,vec2(61.,57.)))||
     all(lessThan(parking,vec2(135.,80.)))||
     all(lessThan(abs(p-vec2(21547.,-4382.)),vec2(76.,24.))))parcel=1.;
  if(length(p)<390.&&min(abs(path.x+64.),abs(path.y-5.))<5.)parcel=1.;
