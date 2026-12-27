@@ -270,6 +270,10 @@ void main(){
  float vortices=exp(-abs(crossWake-margin)/(1.39+age*.16))*
    (.22+1.24*smoothstep(.21,.77,transport+.64*roll.x));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
+ // The train along the shell reforms in short patches when
+ // released water overtakes a local trough in the incident chop.
+ float contact=froth(bubbles*vec2(.25,.16)+curl*.67);
+ shoulder*=mix(.12+1.08*smoothstep(.28,.69,contact+.26*roll.y),1.,stern);
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
  float edge=(crest*.18*smoothstep(.38,.91,load)+shoulder*(.12+.71*smoothstep(.31,.69,field+.31*curl.x)))*exp(-d*.009);
