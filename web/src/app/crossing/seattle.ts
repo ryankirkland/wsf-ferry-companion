@@ -130,6 +130,34 @@ export function seattle({ anchored }: District) {
         }
       }
     }
+    // Public end of the pier. Harborside glazing, shade canopies
+    // and benches sit inside the outer line of pilings.
+    for (const sign of [-1, 1]) {
+      const face = x - w / 2;
+      const center = z + sign * d * 0.303;
+      add(face - 0.14, 6.48, center, 0.41, 4.49, d * 0.267, 0x335467, 0, 2);
+      add(
+        face - 1.32,
+        8.87,
+        center,
+        3.28,
+        0.38,
+        d * 0.31,
+        sign < 0 ? 0x9c4932 : 0x456c69,
+      );
+      for (const j of [-1, 1]) {
+        add(
+          face - 2.62,
+          6.01,
+          center + j * d * 0.14,
+          0.16,
+          5.77,
+          0.16,
+          0x423f36,
+        );
+        add(face - 4.51, 3.57, center + j * 2.14, 0.61, 0.69, 2.51, 0x80593b);
+      }
+    }
     // Break the roof silhouette into bays. The wide shed has two
     // parallel ridges with a valley gutter between them.
     const bays = d > 40 ? 2 : 1;

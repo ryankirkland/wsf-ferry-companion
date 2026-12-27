@@ -488,7 +488,7 @@ export function terminals(add: Add) {
       add(21490, 3.95, z, 1.57, 0.19, 1.49, 0x646c6c);
       add(21490, 5.5, z, 1.39, 0.65, 1.33, 0xe3dcd2);
     }
-    add(21490, 12, z, 0.52, 5.1, 0.48, 0xebe8da);
+    add(21490, 12, z, 0.38, 5.1, 0.37, 0x475055);
     add(21491, 13.71, z, 1.1, 0.61, 5.75, 0xb5884a);
   }
   // Bays of timber louvers alternate with exposed glass under the

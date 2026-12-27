@@ -1,3 +1,4 @@
+import { terraces } from "./terraces";
 import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
 import { portBlock } from "./waterfront";
@@ -335,6 +336,18 @@ export function city(
       continue;
     if (sections[id]) {
       extrude(walls, x, z, sections[id], shade);
+      continue;
+    }
+    if (
+      x > 20600 &&
+      x < 21320 &&
+      z < -5080 &&
+      z > -5800 &&
+      h > 12 &&
+      h <= 45 &&
+      w > 60
+    ) {
+      terraces(district, x, z, w, d, h, angle);
       continue;
     }
     const width = home ? w * 0.81 : w,

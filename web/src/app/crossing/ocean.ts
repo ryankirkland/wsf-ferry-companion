@@ -65,13 +65,16 @@ vec3 sky(vec3 r){
  float h=max(.001,r.y);
  float glow=pow(l,7.);
  vec3 gold=vec3(1.,.74,.43);
- vec3 c=mix(mist,vec3(.22,.39,.545),1.-exp(-h*3.2));
- vec2 p=r.xz*1.35/(h+.065)+time*.006;
- float f=cloud(p);
+ vec3 c=mix(mist,vec3(.175,.325,.495),1.-exp(-h*3.2));
+ // Higher, more broken patches of marine cloud. Preserve relief
+ // near the horizon by sampling multiple projected altitudes.
+ vec2 p=r.xz*1.76/(h+.103)+time*.006;
+ p+=.36*vec2(n(p*1.54),n(p*1.32+53.));
+ float f=cloud(p)*.84+.16*n(r.xz*33./(h+.23)+time*.041);
  float light=cloud(p+sun.xz*.23);
  vec3 vapor=mix(vec3(1.,.976,.912),vec3(.385,.461,.55),smoothstep(.42,.84,f*.58+light*.42));
  vapor+=clamp((light-f)*.7,-.06,.08);
- c=mix(c,vapor,smoothstep(.29,.58,f)*smoothstep(.015,.17,h));
+ c=mix(c,vapor,smoothstep(.42,.624,f)*smoothstep(.015,.17,h));
  float cover=smoothstep(.39,.68,f);
  c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
  c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));

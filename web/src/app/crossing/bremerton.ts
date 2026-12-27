@@ -284,15 +284,51 @@ export function conference({ anchored }: Yard) {
   ) {
     add(x + c * u - s * v, y, z + s * u + c * v, w, h, d, paint, a, style);
   }
-  const pale = 0xcfc8b5;
-  part(0, 0, 1.9, 97, 46, 9.6, pale);
-  part(0, 2, 10.66, 93, 42, 8.11, 0xb5987d, 4);
+  // A recessed public level runs all the way around the block.
+  // Drop the footing well below the local hillside at the outer edge.
+  const pale = 0xb2ab9d;
+  part(0, 0, -3.78, 96, 46, 10.1, 0x676964);
+  part(0, 0, 3.81, 92, 43, 5.7, 0x48616b, 2);
+  part(0, 0, 6.28, 97, 47, 0.66, 0x464849);
+  part(0, 0, 6.72, 97, 47, 0.31, pale);
+  for (const sign of [-1, 1]) {
+    for (let j = -7; j <= 7; j++) {
+      part(j * 6.31, sign * 22.36, 0.94, 0.84, 1.46, 10.7, pale);
+      part(j * 6.31, sign * 22.36, 5.73, 1.32, 2.06, 0.56, 0x787971);
+    }
+    for (let j = -3; j <= 3; j++)
+      part(sign * 46.43, j * 6.33, 0.84, 1.44, 0.88, 10.7, pale);
+    part(sign * 46.41, 0, 10.63, 0.42, 36, 6.2, 0x537180, 2);
+  }
+  // Curved, blue-grey projecting bay toward the ferry terminal.
+  for (let j = -8; j <= 8; j++) {
+    const bend = j * 0.069,
+      angle = a + bend;
+    const u = 20 + 30 * Math.cos(bend),
+      v = 30 * Math.sin(bend);
+    const east = x + c * u - s * v,
+      south = z + s * u + c * v;
+    add(east, 9.72, south, 8, 6.15, 2.23, 0x476876, angle, 2);
+    add(east, 13.1, south, 8.5, 0.64, 2.51, 0x8a9b9e, angle);
+    add(
+      east + 3.97 * Math.cos(angle),
+      9.7,
+      south + 3.97 * Math.sin(angle),
+      0.32,
+      6.7,
+      0.23,
+      0xd1c9b8,
+      angle,
+    );
+    if (j % 4 === 0) add(east, 1.16, south, 1.36, 11.51, 1.36, pale, angle);
+  }
+  part(0, 2, 10.66, 93, 42, 8.11, 0xaeaca1, 4);
   part(0, -20.9, 10.67, 87, 5.7, 8.18, 0x577a84, 2);
   part(0, -22.51, 6.61, 94, 6.95, 0.56, 0xe5dfd4);
   for (let j = -10; j <= 10; j++) {
     const rise = 3.81 * Math.sqrt(1 - (j / 10.7) ** 2);
-    part(0, j * 2.22, 14.48 + rise / 2, 94, 2.24, rise + 0.37, 0xc3c7c1);
-    part(0, j * 2.22, 14.75 + rise, 96, 2.24, 0.31, 0xe6e4d9);
+    part(0, j * 2.22, 14.48 + rise / 2, 94, 2.24, rise + 0.37, 0x838b8c);
+    part(0, j * 2.22, 14.75 + rise, 96, 2.24, 0.31, 0xb0b6b5);
     part(j * 4.34, -23.8, 10.62, 0.25, 0.48, 8.32, 0x435253);
     if (j % 2 === 0) part(j * 4.34, -24.33, 1.58, 0.92, 0.98, 10.03, 0xa59c89);
   }
