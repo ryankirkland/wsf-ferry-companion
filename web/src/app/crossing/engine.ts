@@ -1,3 +1,5 @@
+import { lens } from "./lens";
+import { breaker } from "./breaker";
 import { shadows } from "./sunlight";
 import type { Rotation } from "./orbit";
 import { city } from "./city";
@@ -62,7 +64,7 @@ export function engine(
   const ship = ferry(gl, device),
     foam = wake(gl, device, track);
   const towns = city(gl, device, data.blocks);
-  const terrain = forest(gl, device);
+  const terrain = forest(gl, device, data.blocks);
   const mirror = device.texture(2, 800, 450, null);
   const target = gl.createFramebuffer();
   const depth = gl.createRenderbuffer();
@@ -88,6 +90,8 @@ export function engine(
   });
 
   const shadowPass = shadows(gl, device);
+  const bowWave = breaker(gl, device);
+  const expose = lens(gl, device);
   const water = device.program(plane, ocean);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
@@ -143,16 +147,18 @@ export function engine(
       };
       if (!sign) {
         towns(apply, true);
-        ship(apply, heave, true);
+        ship(apply, heave, true, x > 20000);
         continue;
       }
       terrain(apply, ex, ez, scale < 0.75 || w * h < 210000);
       towns(apply);
-      ship(apply, heave);
+      ship(apply, heave, false, x > 20000);
       if (sign > 0) {
         apply(water);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds);
+        if (speed > 0.45) bowWave(apply);
+        if (scale >= 0.75 && w * h >= 210000) expose(w, h);
       }
     }
   }

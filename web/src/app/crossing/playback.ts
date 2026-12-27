@@ -58,6 +58,7 @@ export function playback(
       let last = 0,
         time = 12,
         scale = 1,
+        warmup = 5,
         frames = 0,
         total = 0,
         fallback = false;
@@ -119,11 +120,17 @@ export function playback(
         progress.value = String(seconds);
         scene.draw(seconds, time, resolution, view, rotation.current);
         if (!control.speed) return;
-        if (elapsed > 120 && frames > 0 && total / frames > 35) {
+        // Shader compilation and first uploads can stall the initial frames.
+        // Don't permanently select the low tier based on startup latency.
+        if (warmup > 0) {
+          warmup--;
+          return;
+        }
+        if (elapsed > 120 && frames >= 3 && total / frames > 35) {
           scale = 0.65;
           fallback = true;
         }
-        total += elapsed;
+        total += Math.min(elapsed, 100);
         if (++frames === 90) {
           const mean = total / frames;
           if (mean > 20 && !fallback) {

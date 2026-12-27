@@ -62,10 +62,19 @@ vec3 sky(vec3 r){
  float cover=smoothstep(.39,.68,f);
  c+=gold*(.245*glow+.38*pow(l,45.)+1.9*pow(l,620.)+6.*pow(l,18000.))*(1.-.79*cover);
  c=mix(c,vec3(1.,.832,.638),(.17+.53*glow)*exp(-h*6.));
- for(int i=0;i<3;i++){
+ if(h<.13)for(int i=0;i<3;i++){
  float j=float(i);
  float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
- c=mix(c,mix(vec3(.79,.807,.8)+gold*.14*glow,vec3(.315,.406,.49),.12+j*.124),1.-smoothstep(ridge-.001,ridge+.001,h));
+ vec3 peak=mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
+ float depth=max(0.,ridge-h);
+ vec2 spur=r.xz*72.+j*30.+vec2(h*11.,-h*14.);
+ spur+=vec2(.47,-.73)*n(spur*1.7+h*88.);
+ float relief=n(spur)*.54+n(spur*2.87)*.29+n(spur*7.3)*.17;
+ float snow=smoothstep(.052,.075,h+.043*(relief-.5))*(1.-smoothstep(.002,.016,depth));
+ peak+=smoothstep(.016,.045,h)*((relief-.5)*.052+snow*vec3(.059,.049,.041));
+ float vaporBand=exp(-h*60.)*(.19+.39*n(spur*.29+time*.004));
+ peak=mix(peak,mist,vaporBand);
+ c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
  }
  float horizon=exp(-h*6.);
  c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));
@@ -116,7 +125,11 @@ void main(){
   vec2 p=hit.xz;
   vec4 clip=project(hit);
   gl_FragDepth=min(1.,clip.z/clip.w*.5+.5);
-  vec2 g=slope(p*vec2(.68,.25),time*.88,d);
+  // Refract the short wave field through slower, crossing wind streaks.
+  vec2 breeze=p*.021+vec2(.03,-.014)*time;
+  float gust=.46+.83*n(breeze)+.28*n(p*.006);
+  vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
+  vec2 g=slope((p+warp*3.7)*vec2(.82,.41),time*.88,d)*gust;
   g+=vec2(.032,.019)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*(vec2(.043,.021)*cos(dot(p,vec2(.49,.24))+time*2.33)+vec2(.033,-.024)*cos(dot(p,vec2(.73,-.54))+time*2.98));
   vec2 rel=p-boat.xy;
@@ -125,7 +138,7 @@ void main(){
   // Longer wind rows remain readable from the aerial camera.
   vec2 wind=vec2(.66,-.75);
   float phase=dot(p,wind)*.68+time*2.6+4.8*n(p*.081);
-  g+=wind*(.031*sin(phase)+.012*sin(phase*2.31+time))*(1.-smoothstep(330.,1250.,d));
+  g+=wind*(.021*sin(phase)+.013*sin(phase*2.31+time))*gust*(1.-smoothstep(330.,1250.,d));
   vec3 normal=normalize(vec3(g.x,1.,g.y));
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
@@ -138,7 +151,8 @@ void main(){
   reflected=reflected*(1.-land.a)+land.rgb;
   float shallow=smoothstep(-37.,2.,shore(p));
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
-  body*=.77+.4*n(p*.009+time*.016);
+  body*=.66+.38*n(p*.009+time*.016);
+  body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,.18+.82*fres);
   float glint=max(0.,dot(refl,sun));
   float direct=sunshine(hit+vec3(g.x,0.,g.y)*21.);
@@ -147,7 +161,14 @@ void main(){
   float surf=shore(p)+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   c=mix(c,vec3(.76,.8,.78),smoothstep(-6.,1.,surf)*n(p*.97+time*.4));
   c*=.57+.43*smoothstep(-2.,13.,clearance);
-  c=mix(c,vec3(.83,.923,.91),min(.95,bow*(.58+foamNoise)));
+  // Foam wraps the shoulders and trails off in aerated streaks.
+  float front=max(station-49.,0.);
+  float edge=length(vec2(front,max(beam-7.,0.)))-1.4;
+  edge-=clamp((49.-station)*.37,0.,4.9);
+  float bubbles=n(p*3.1-time)*.37+foamNoise*.38+n(p*.63+time)*.25;
+  float breaker=exp(-abs(edge+.9-2.*bubbles)*.68)*smoothstep(24.,44.,station)*smoothstep(.7,6.,speed);
+  c=mix(c,vec3(.25,.56,.53),breaker*.82);
+  c=mix(c,vec3(.94,.975,.93),min(.98,(bow+breaker)*smoothstep(.2,.65,bubbles)));
   c=fog(c,d*.62);
  }
  color=vec4(c*(1.-.25*dot(uv-.5,uv-.5)),1.);

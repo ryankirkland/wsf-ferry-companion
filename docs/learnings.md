@@ -349,3 +349,11 @@ Nine silent periods in a month generated 18 notifications despite all
 distinguish a quiet day from a broken ingestion path. Send a known request
 through the edge, measure its acknowledgement at the sender and keep
 the test data outside every visitor partition.
+
+## Verify the rendered frame as well as the playback clock
+
+A WebGL animation continued to advance with a black canvas when a copy
+from an opaque framebuffer into an RGBA texture failed. Match the copy
+format to the canvas (RGB for this opaque renderer). Exercise the larger
+rendering tier in browser tests and check WebGL errors after drawing.
+A small test viewport can skip the entire postprocessing pass.
