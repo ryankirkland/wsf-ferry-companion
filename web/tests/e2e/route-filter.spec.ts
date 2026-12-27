@@ -54,6 +54,8 @@ test("unchecking a route hides its boats and exclusive terminals; persists", asy
   await expect(sjBoat).toHaveCount(1);
 
   await page.getByRole("button", { name: "Routes", exact: true }).click();
+  const routes = page.getByRole("group", { name: "Show routes" });
+  await expect(routes.getByRole("checkbox").first()).toHaveAccessibleName("Seattle - Bremerton");
   await page.getByRole("checkbox", { name: "Anacortes - San Juans" }).uncheck();
 
   await expect(sjBoat).not.toBeVisible();
