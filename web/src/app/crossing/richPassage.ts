@@ -24,54 +24,10 @@ export function richPassage(yard: Yard) {
     white,
     0.19,
   );
-  const salon = vertices.length;
-  const plan = [
-    [-7.28, 3.82],
-    [4.72, 3.82],
-    [5.9, 3.65],
-    [6.98, 3.05],
-    [7.54, 2.29],
-  ] as const;
-  loft(
-    plan.map(([z, w]) => [z, w, 2.26, 2.92]),
-    white,
-    0.035,
-  );
-  loft(
-    plan.map(([z, w]) => [z, w, 2.92, 4.24]),
-    glass,
-    -0.09,
-    0,
-    surface.tinted,
-    surface.tinted,
-  );
-  loft(
-    [
-      [-9.47, 4.07, 4.39, 4.56],
-      [-7.28, 4.07, 4.23, 4.56],
-      [4.96, 4.07, 4.23, 4.56],
-      [6.43, 3.79, 4.23, 4.56],
-      [7.41, 3.09, 4.23, 4.56],
-      [7.91, 2.48, 4.23, 4.56],
-    ],
-    white,
-    0.08,
-  );
-  const roofEnd = vertices.length;
+  passengerCabin(yard);
   for (const sign of [-1, 1]) {
-    for (let i = 0; i < 10; i++) {
-      const z = -7.22 + i * 1.32;
-      rod(
-        [sign * 3.91, 2.89, z],
-        [sign * 3.82, 4.26, z],
-        i === 0 ? 0.092 : 0.038,
-        i === 0 ? white : navy,
-      );
-    }
-    for (const [z, w] of plan.slice(2))
-      rod([sign * (w + 0.07), 2.91, z], [sign * w, 4.26, z], 0.046, white);
     rod([sign * 3.74, 2.27, -9.03], [sign * 3.74, 4.43, -9.03], 0.077, white);
-    plate(sign * 3.86, 2.61, -0.74, 0.1, 0.55, 12.89, white);
+
     // Rail returns stop short of the boarding gate on the float side.
     for (const h of [2.76, 3.28]) {
       rod([sign * 4, h, 5.35], [sign * 4, h + 0.13, 10.12], 0.035, white);
@@ -120,40 +76,53 @@ export function richPassage(yard: Yard) {
         12,
       );
   }
+
+  // Wheelhouse brow and windows rake aft to a narrow visor.
+  plate(0, 4.91, 0.48, 4.48, 0.74, 6.52, orange, 0, 4.18, 5.21, -0.32);
+  plate(
+    0,
+    5.705,
+    0.16,
+    4.18,
+    0.89,
+    5.21,
+    glass,
+    surface.tinted,
+    4,
+    4.01,
+    -0.41,
+  );
+  plate(0, 6.2, -0.25, 4.62, 0.17, 4.67, orange);
   for (let i = -2; i <= 2; i++)
-    rod([i * 1.02, 2.92, 7.57], [i * 1.02, 4.25, 7.57], 0.045, white);
-  // Sloping brows and raked wheelhouse panes.
-  plate(0, 5, 1.22, 4.48, 0.92, 7.71, orange, 0, 4.18, 5.25, -0.55);
-  plate(0, 5.94, 0.67, 4.18, 1.02, 5.25, glass, surface.tinted, 4, 4.32, -0.29);
-  plate(0, 6.51, 0.38, 4.62, 0.17, 4.99, orange);
-  for (let i = -2; i <= 2; i++)
-    rod([i * 0.83, 5.39, 3.32], [i * 0.8, 6.49, 2.55], 0.051, orange);
+    rod([i * 0.83, 5.26, 2.78], [i * 0.8, 6.15, 1.76], 0.047, orange);
   for (const sign of [-1, 1]) {
-    for (let j = 0; j < 5; j++)
+    for (let j = 0; j <= 4; j++)
       rod(
-        [sign * 2.09, 5.39, -1.95 + j * 1.31],
-        [sign * 2, 6.47, -1.78 + j * 1.08],
-        0.047,
+        [sign * 2.09, 5.26, -2.445 + (j * 5.21) / 4],
+        [sign * 2, 6.15, -2.255 + (j * 4.01) / 4],
+        j === 0 || j === 4 ? 0.104 : 0.042,
         orange,
       );
-    rod([sign * 0.97, 6.51, -0.64], [sign * 0.43, 8.96, -1.03], 0.062, white);
-    rod([sign * 0.43, 8.96, -1.03], [sign * 0.43, 9.91, -1.03], 0.029, white);
+    rod([sign * 0.97, 6.2, -1.27], [sign * 0.43, 8.65, -1.66], 0.062, white);
+    rod([sign * 0.43, 8.65, -1.66], [sign * 0.43, 9.6, -1.66], 0.029, white);
   }
-  for (const h of [7.16, 8.01, 8.8])
-    rod([-1.26, h, -0.91], [1.26, h, -0.91], 0.052, white);
-  plate(0, 7.34, -0.92, 1.72, 0.25, 0.47, white);
-  rod([0, 6.54, 1.17], [0, 7.05, 1.17], 0.39, white, 12);
+  for (const h of [6.85, 7.7, 8.49]) {
+    const z = -1.27 - (0.39 * (h - 6.2)) / 2.45;
+    rod([-1.26, h, z], [1.26, h, z], 0.052, white);
+  }
+  plate(0, 7, -1.38, 1.72, 0.25, 0.47, white);
+  rod([0, 6.23, 0.54], [0, 6.74, 0.54], 0.39, white, 12);
   // Fender rub strip, foredeck anchoring gear and ventilation grilles.
   for (const sign of [-1, 1]) {
     rod([sign * 4.2, 2.1, -9.6], [sign * 4.2, 2.1, 5.45], 0.063, navy);
     rod([sign * 2.58, 2.34, 9.52], [sign * 2.58, 2.66, 9.52], 0.084, navy);
     plate(sign * 2.58, 2.7, 9.52, 0.36, 0.085, 0.16, navy);
     for (let j = 0; j < 5; j++)
-      plate(sign * 2.162, 4.83 + j * 0.083, -0.39, 0.12, 0.04, 1.32, navy);
-    rod([sign * 1.9, 4.55, 4.11], [sign * 1.41, 5.43, 3.32], 0.043, white);
+      plate(sign * 2.162, 4.72 + j * 0.083, -0.39, 0.12, 0.04, 1.32, navy);
+    rod([sign * 1.9, 4.55, 3.81], [sign * 1.41, 5.27, 2.78], 0.043, white);
     plate(
       sign * 2.2,
-      6.55,
+      6.24,
       0.3,
       0.13,
       0.11,
@@ -161,22 +130,8 @@ export function richPassage(yard: Yard) {
       sign > 0 ? 0x158064 : 0xaa2316,
     );
   }
-  plate(0, 2.54, 9.23, 1.34, 0.25, 0.79, 0x667274);
+  plate(0, 2.5, 9.23, 1.34, 0.33, 0.79, 0x667274);
   rod([-0.62, 2.81, 9.23], [0.62, 2.81, 9.23], 0.21, navy, 12);
-  // Pull the windscreen aft toward the roof. Keep the foredeck
-  // stanchions and ground tackle forward of the glazing.
-  for (let i = salon; i < vertices.length; i += 10) {
-    const h = vertices[i + 1]!,
-      z = vertices[i + 2]!;
-    if (z > 4.6 && z < 8 && (i < roofEnd || Math.abs(vertices[i]!) < 3.95)) {
-      const amount = Math.min(1, (z - 4.6) / 2.4);
-      const rake = 0.41 + 0.32 * (h - 2.26);
-      vertices[i + 2] = z - rake * amount;
-      const nz = vertices[i + 5]! / (amount < 1 ? 1 - rake / 2.4 : 1);
-      vertices[i + 4] = vertices[i + 4]! + 0.32 * amount * nz;
-      vertices[i + 5] = nz;
-    }
-  }
   const c = Math.cos(-2.159),
     s = Math.sin(-2.159);
   for (let i = first; i < vertices.length; i += 10) {
@@ -254,4 +209,104 @@ function demiHull({ loft, quad, vertices }: Yard, side: number) {
     vertices[i + 4] = vertices[i + 4]! - nz * shear;
     vertices[i + 5] = nz;
   }
+}
+
+// Describe the side lights and swept brow together so that each pane,
+// its gasket and the white cheek above it share the same stations.
+function passengerCabin({ quad, rod, loft }: Yard) {
+  // longitudinal station, half beam, top of glass, aft sweep at roof
+  const outline = [
+    [-7.28, 3.82, 4.24, 0],
+    [1.2, 3.82, 4.24, 0],
+    [2.12, 3.82, 4.16, 0.04],
+    [2.96, 3.82, 3.97, 0.11],
+    [3.67, 3.82, 3.68, 0.19],
+    [4.18, 3.82, 3.32, 0.32],
+    [4.44, 3.82, 2.94, 0.41],
+    [4.81, 3.74, 2.94, 0.55],
+    [5.22, 3.57, 4.24, 0.76],
+    [5.75, 3.22, 4.24, 0.91],
+    [6.13, 2.49, 4.24, 0.97],
+  ] as const;
+  loft(
+    outline.map(([z, w]) => [z, w, 2.26, 2.94]),
+    white,
+    0.035,
+  );
+  loft(
+    [
+      [-9.47, 4.07, 4.39, 4.56],
+      [-7.28, 4.07, 4.23, 4.56],
+      [4.12, 4.07, 4.23, 4.56],
+      [4.98, 3.75, 4.23, 4.56],
+      [5.43, 3.12, 4.23, 4.56],
+      [5.61, 2.49, 4.23, 4.56],
+    ],
+    white,
+    0.08,
+  );
+  for (const side of [-1, 1]) {
+    function at(j: number, y: number): Point {
+      const [z, w, , sweep] = outline[j]!;
+      const t = (y - 2.94) / 1.3;
+      return [side * (w - 0.09 * t), y, z - sweep * t];
+    }
+    for (let j = 1; j < outline.length; j++) {
+      const a = side > 0 ? j : j - 1,
+        b = side > 0 ? j - 1 : j;
+      const ha = outline[a]![2],
+        hb = outline[b]![2];
+      // Put the non-degenerate edge first on either triangular end.
+      if (ha > 2.94)
+        quad(
+          at(a, 2.94),
+          at(b, 2.94),
+          at(b, hb),
+          at(a, ha),
+          glass,
+          surface.tinted,
+        );
+      else if (hb > 2.94)
+        quad(
+          at(b, hb),
+          at(a, ha),
+          at(a, 2.94),
+          at(b, 2.94),
+          glass,
+          surface.tinted,
+        );
+      if (ha < 4.24)
+        quad(at(a, ha), at(b, hb), at(b, 4.24), at(a, 4.24), white);
+      else if (hb < 4.24)
+        quad(at(b, 4.24), at(a, 4.24), at(a, ha), at(b, hb), white);
+      if (ha !== hb) rod(at(a, ha), at(b, hb), 0.033, white);
+      if (j > 8) rod(at(j, 2.94), at(j, 4.24), 0.042, white);
+    }
+    for (let i = 0; i < 7; i++) {
+      const z = -7.21 + 1.31 * i;
+      rod(
+        [side * 3.82, 2.92, z],
+        [side * 3.73, 4.25, z],
+        i ? 0.031 : 0.1,
+        i ? navy : white,
+      );
+    }
+  }
+  quad(
+    [-2.49, 2.94, 6.13],
+    [2.49, 2.94, 6.13],
+    [2.4, 4.24, 5.16],
+    [-2.4, 4.24, 5.16],
+    glass,
+    surface.tinted,
+  );
+  quad(
+    [3.82, 2.94, -7.28],
+    [-3.82, 2.94, -7.28],
+    [-3.73, 4.24, -7.28],
+    [3.73, 4.24, -7.28],
+    white,
+  );
+  for (let i = -2; i <= 2; i++)
+    rod([i, 2.94, 6.13], [i * 0.96, 4.24, 5.16], 0.038, white);
 }
