@@ -14,6 +14,8 @@ export function riders(yard: Yard) {
     0xab795c,
     true,
     true,
+    "ready",
+    true,
   );
   figure(
     yard,
@@ -26,6 +28,7 @@ export function riders(yard: Yard) {
     true,
     true,
     "rest",
+    true,
   );
   figure(
     yard,

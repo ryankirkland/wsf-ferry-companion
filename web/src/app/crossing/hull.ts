@@ -1,3 +1,4 @@
+import { idleMotion, maxPeople } from "./idle";
 import { galleryCut } from "./gallery";
 import { parking } from "./pier48";
 import { richPassage } from "./richPassage";
@@ -19,6 +20,7 @@ const vertex =
   `
 ${watch}
 ${watchMovement}
+${idleMotion}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
@@ -34,6 +36,10 @@ void main(){
  localPoint=position;
  vec3 p=position;
  vec3 norm=normal;
+ if(material>=${surface.person}){
+   settle(p,norm,material-${surface.person},fract(kind));
+   material=${surface.person};
+ }
  if(parked==0&&(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))){
    float foot=material==${surface.leftLeg}?0.:material==${surface.rightLeg}?1.:.5;
    moveWatch(p,norm,material,foot);
@@ -83,8 +89,8 @@ void main(){
    direction.xz=yaw*normal.xz;
    localPoint.z=-36.;
  }else if(parked==3){
-  world=position;
-  direction=normal;
+  world=p;
+  direction=norm;
   localPoint=vec3(16.,position.y,37.);
  }else if(parked==2){
   mat2 quay=mat2(cos(.8),sin(.8),-sin(.8),cos(.8));
@@ -392,7 +398,7 @@ void main(){
    float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
    if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
- if(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}){
+ if(material==${surface.person}||(parked==0&&material>=${surface.watch}&&material!=${surface.fixture}&&material!=${surface.tinted})){
    if(material==${surface.commuter}&&p.y>10.83){
      vec2 brim=p.xz-vec2(10.05,36.77);
      float knit=atan(brim.y,brim.x)*56.;
@@ -410,8 +416,9 @@ void main(){
      c*=.67+.33*smoothstep(.012,.082+soft,join)+.09*sin(rib*6.283);
      normal=normalize(normal+vec3(0.,.25*sin(rib*6.283),0.));
    }
-   float fabric=n(vec2(p.x+p.z,p.y)*97.);
-   float fold=n(vec2((p.x-p.z)*11.,p.y*39.));
+   vec3 clothPoint=parked==3?world:p;
+   float fabric=texture(noiseMap,vec2(clothPoint.x+clothPoint.z,clothPoint.y)*(97./256.)).r;
+   float fold=texture(noiseMap,vec2((clothPoint.x-clothPoint.z)*11.,clothPoint.y*39.)/256.).r;
    c*=.8+.19*fabric+.22*fold;
    c+=vec3(.024,.036,.049)*(.5+.5*normal.y);
  }
@@ -711,7 +718,8 @@ export function ferry(
  void main(){if(opening())discard;}`,
   );
   const use = device.program(vertex, fragment);
-  const vessel = kitsap(),
+  const people: number[] = [];
+  const vessel = kitsap(people),
     { vertices: cars, models } = queue();
   const overflow = pierAngle === undefined ? [] : parking(pierAngle);
   // Separate the translucent infill once at startup. Keep full triangles
@@ -726,7 +734,7 @@ export function ferry(
     }
   }
   vessel.set(net, solid);
-  const passengers = shipyard();
+  const passengers = shipyard(people);
   pierVisitors(passengers, false);
   museumShip(passengers);
   richPassage(passengers);
@@ -734,6 +742,10 @@ export function ferry(
   pierVisitors(passengers, true);
   harborCruiser(passengers);
   tourFloat(passengers);
+  if (people.length > 4 * maxPeople) throw Error("Too many passenger poses");
+  const origins = new Float32Array(people);
+  for (const program of [use, depth])
+    gl.uniform4fv(program()["people[0]"]!, origins);
   const visitorStart = vessel.length + cars.length;
   const mesh = new Float32Array(visitorStart + passengers.vertices.length);
   mesh.set(vessel);

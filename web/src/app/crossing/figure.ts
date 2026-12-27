@@ -9,7 +9,7 @@ const boot = 0x262526,
 // Local axes follow each person's stance. Arms terminate on a rail or
 // at a jacket pocket. Keep figures out of the two fixed camera positions.
 export function figure(
-  { rod, skin, quad, vertices }: Yard,
+  { rod, skin, quad, vertices, people }: Yard,
   base: V,
   angle: number,
   scale: number,
@@ -19,8 +19,14 @@ export function figure(
   watch = false,
   radio = false,
   stance: "ready" | "rest" | "hip" | "commuter" = "ready",
+  patrol = false,
 ) {
   const commuter = stance === "commuter";
+  if (!watch && stance === "ready") {
+    const pose = Math.cos(base[0] * 3.71 + base[2]);
+    if (pose < -0.18) stance = "rest";
+    else if (pose > 0.65) stance = "hip";
+  }
   const first = vertices.length;
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -35,7 +41,7 @@ export function figure(
     sections: [number, number, number, number, number?][],
     paint: number,
   ) {
-    const count = commuter ? 20 : 10;
+    const count = commuter ? 20 : watch ? 12 : 8;
     skin(
       sections.map(([y, w, d, z, x = 0]) =>
         Array.from({ length: count }, (_, j) => {
@@ -47,6 +53,7 @@ export function figure(
       0,
     );
   }
+  const arms: [number, number, number][] = [];
   const shift = 0.026 * Math.sin(angle * 7);
   for (const k of [-1, 1]) {
     const legStart = vertices.length;
@@ -122,7 +129,8 @@ export function figure(
         coat,
       );
     } else rod(at(k * 0.187, 1.398, 0.048), elbow, 0.083 * scale, coat, 8);
-    const raised = k === 1 && (radio || (!watch && angle < -0.8));
+    const raised =
+      k === 1 && (radio || (!watch && !down && !hip && angle < -0.8));
     const hand = hip
       ? at(0.207, 1, 0.114)
       : down
@@ -243,6 +251,8 @@ export function figure(
         scale * 0.048,
         skinTone,
       );
+    if (!patrol && !commuter && down)
+      arms.push([sleeveStart, vertices.length, k]);
     if (down && watch && radio && !speaking) {
       for (let i = sleeveStart + 9; i < vertices.length; i += 10)
         vertices[i] = surface.freeArm;
@@ -289,6 +299,37 @@ export function figure(
     ],
     hair,
   );
+  // Ears, nose and a tapered hairline break up the round silhouette.
+  for (const side of [-1, 1])
+    rod(
+      at(side * 0.092, 1.592, 0.091),
+      at(side * 0.098, 1.643, 0.092),
+      0.017 * scale,
+      skinTone,
+      6,
+    );
+  rod(at(0, 1.659, 0.204), at(0, 1.609, 0.228), 0.018 * scale, skinTone, 6);
+  if (!watch) {
+    const style = Math.sin(angle * 9 + scale * 53);
+    if (style > 0.27)
+      body(
+        [
+          [1.416, 0.087, 0.059, -0.008],
+          [1.586, 0.114, 0.089, 0.014],
+          [1.685, 0.104, 0.095, 0.044],
+        ],
+        hair,
+      );
+    // A raised jacket collar bridges the neck and shoulders.
+    body(
+      [
+        [1.419, 0.157, 0.124, 0.052],
+        [1.506, 0.121, 0.111, 0.053],
+        [1.516, 0.099, 0.095, 0.057],
+      ],
+      coat,
+    );
+  }
   if (watch) {
     // Tape and orange fabric share edges. Offset tubes detach when
     // the watchkeeper twists, especially below the waist stripes.
@@ -307,7 +348,13 @@ export function figure(
     const panel = (i: number, j: number) => {
       const [y, w, d, z] = vest[i]!,
         a = (-j * Math.PI) / 12;
-      return at(w * Math.cos(a), y, z + d * Math.sin(a));
+      const gather =
+        0.008 * Math.sin(5 * a + 7 * y) + 0.004 * Math.cos(9 * a - 3 * y);
+      return at(
+        (w + gather) * Math.cos(a),
+        y + 0.011 * Math.sin(3 * a + y),
+        z + (d + gather) * Math.sin(a),
+      );
     };
     for (let i = 1; i < vest.length; i++) {
       for (let j = 0; j < 24; j++) {
@@ -362,5 +409,19 @@ export function figure(
     for (let i = first + 9; i < vertices.length; i += 10)
       if (vertices[i] === surface.steel || vertices[i] === surface.enamel)
         vertices[i] = surface.watch;
+  }
+  // The apron watchkeepers use their own foot and radio rig.
+  if (!patrol) {
+    const tag = surface.person + people.length / 4;
+    people.push(...base, scale);
+    for (let i = first + 9; i < vertices.length; i += 10) vertices[i] = tag;
+    // The integer part indexes the body. Only hanging arms are free to
+    // swing, so a hand holding the radio stays against the cheek.
+    const yaw = angle / (Math.PI * 2);
+    const heading = Math.round((yaw - Math.floor(yaw)) * 256) % 256;
+    for (const [start, end, side] of arms) {
+      const pose = (side < 0 ? 1 : 513) + heading;
+      for (let i = start + 9; i < end; i += 10) vertices[i] = tag + pose / 1024;
+    }
   }
 }

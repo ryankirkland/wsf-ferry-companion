@@ -11,6 +11,8 @@ export function towerTrim(
   sections: Sections[number],
 ) {
   const first = x === 21372 && z === -5651;
+  const helios = x === 21468 && z === -5412;
+  const emerald = x === 21403 && z === -5404;
   const century = x === 21634 && z === -5367;
   const tint =
     x === 21437 && z === -6009
@@ -20,7 +22,7 @@ export function towerTrim(
         : x === 21542 && z === -6054
           ? 0x829775
           : 0;
-  if (!first && !century && !tint) return;
+  if (!first && !century && !tint && !helios && !emerald) return;
   for (const [low, top, , , ring] of sections) {
     if (top < 90) continue;
     for (let i = 0; i < ring.length; i++) {
@@ -31,6 +33,50 @@ export function towerTrim(
       const angle = Math.atan2(d - b, c - a);
       const length = 0.1 * Math.hypot(c - a, d - b);
       if (length < 3) continue;
+      if (helios || emerald) {
+        // Trace the stepped rooftop enclosures and terraces separately.
+        const crown = top > 130;
+        add(
+          u,
+          top - 0.42,
+          v,
+          length,
+          crown ? 1.84 : 0.77,
+          1.05,
+          crown ? 0xe1e4df : 0xa6b9bf,
+          angle,
+        );
+        if (crown && top - low > 3.5) {
+          for (let j = 1; j <= 3; j++)
+            add(
+              u,
+              top - 1.44 - j * 0.63,
+              v,
+              length,
+              0.31,
+              0.82,
+              0xb8c2c4,
+              angle,
+            );
+        }
+        // Helios has fritted spandrels facing south and west.
+        if (helios && low === 0 && length > 15 && (d < b || c < a)) {
+          for (let j = 1; j < 33; j++) {
+            const along = length * 0.23 * Math.sin(0.89 * j + i);
+            add(
+              u + along * Math.cos(angle),
+              (top * j) / 33,
+              v + along * Math.sin(angle),
+              length * 0.51,
+              1.04,
+              0.92,
+              j % 4 ? 0x718897 : 0x4c6476,
+              angle,
+            );
+          }
+        }
+        continue;
+      }
       const trim = first ? 0xcbd0c9 : century ? 0xbfb2a2 : 0x89999c;
       add(u, top - 0.38, v, length, 0.86, first ? 2.2 : 1.24, trim, angle);
       if (top - low < 54) continue;

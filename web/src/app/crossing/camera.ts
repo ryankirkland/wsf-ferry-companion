@@ -150,16 +150,22 @@ export function nearPlane(
   fov: number,
   aspect: number,
 ) {
+  // Exterior cameras orbit tens of metres from Kitsap. Reserving the
+  // first few metres for depth precision separates trim from glass
+  // hundreds of metres away, even at the widest field of view.
+  if (view === 3 || view === 0) return 5;
+  if (view === 2) return 1.55;
   const zoom = clamp((0.235 - fov) / 0.16);
-  let clear = 1;
+
   if (view === 1 || view === 5) {
     const center = Math.acos(Math.cos(yawOffset) * Math.cos(pitch));
     const edge = center + Math.atan(fov * Math.hypot(1, aspect));
-    clear = clamp((1.02 - edge) / 0.24);
+    const clear = clamp((1.02 - edge) / 0.24);
+    // Even without zoom, the outward central cone clears the cabin.
+    // Preserve close rails and pillars as the user turns inboard.
+    return 0.2 + 1.35 * clear * clear * (3 - 2 * clear);
   }
-  return (
-    0.2 + 1.35 * zoom * zoom * (3 - 2 * zoom) * clear * clear * (3 - 2 * clear)
-  );
+  return 0.2 + 1.35 * zoom * zoom * (3 - 2 * zoom);
 }
 export function shot(t: number, choice: number) {
   const order = [0, 1, 3, 2, 4, 1];

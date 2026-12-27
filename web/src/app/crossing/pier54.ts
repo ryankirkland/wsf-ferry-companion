@@ -8,7 +8,13 @@ export function pier54(add: Add, x: number, z: number, w: number, d: number) {
     navy = 0x15465e,
     cream = 0xd4c4a5,
     window = 0x1f414c;
-  add(x, 15.82, z, w, 6.29, 14.4, cream);
+  // The top windows sit in actual openings. Thin pane boxes over
+  // a continuous wall can share depth values on the approach.
+  add(x, 14.35, z, w, 3.42, 14.4, cream);
+  add(x, 18.49, z, w, 0.94, 14.4, cream);
+  const end = 4 + 16 * 6.98 + 5.97 / 2;
+  add(west + 0.5075, 17.04, z, 1.015, 1.96, 14.4, cream);
+  add(west + (w + end) / 2, 17.04, z, w - end, 1.96, 14.4, cream);
   add(x, 20.08, z, w + 0.94, 2.3, 15.64, 0x555c5a, 0, 0, -0.985);
   // Separate roof halves leave room for the single-storey north wing.
   const half = d * 0.5;
@@ -93,8 +99,10 @@ export function pier54(add: Add, x: number, z: number, w: number, d: number) {
     add(x, 18.82, z + side * 7.25, w, 0.28, 0.33, navy);
     for (let j = 0; j < 17; j++) {
       const u = west + 4 + j * 6.98;
-      add(u, 17.04, z + side * 7.24, 5.97, 1.96, 0.14, window);
-      add(u, 17.04, z + side * 7.37, 0.16, 1.99, 0.12, navy);
+      if (j > 0)
+        add(u - 3.49, 17.04, z + side * 6.91, 1.01, 1.96, 0.58, cream);
+      add(u, 17.04, z + side * 6.92, 5.97, 1.96, 0.22, window, 0, 2);
+      add(u, 17.04, z + side * 7.1, 0.16, 1.99, 0.19, navy);
     }
   }
   // Window banks on both floors, with a double-height bay beneath the sign.

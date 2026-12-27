@@ -178,19 +178,6 @@ vec2 slope(vec2 p,float t,float d){
  return g;
 }
 ${basinShelter}
-// Filter the visibility of a surface, not its height. A single pile
-// should only affect its fraction of the wave footprint. This keeps
-// the distortion continuous as a ray crosses a roof texel boundary.
-float roofCoverage(vec2 at, float low, float high){
- vec2 dims=vec2(textureSize(roofDepth,0));
- vec2 local=at*dims-.5;
- vec2 f=fract(local);
- vec2 q=(floor(local)+.5)/dims;
- vec4 heights=vec4(rooftop(q),rooftop(q+vec2(1.,0.)/dims),
-   rooftop(q+vec2(0.,1.)/dims),rooftop(q+1./dims));
- vec4 masks=smoothstep(vec4(low),vec4(high),heights);
- return mix(mix(masks.x,masks.y,f.x),mix(masks.z,masks.w,f.x),f.y);
-}
 void main(){
  vec3 r=normalize(forward+right*lens.x*(uv.x*2.-1.)+up*lens.y*(uv.y*2.-1.));
  float d=-eye.y/min(-.000001,r.y);

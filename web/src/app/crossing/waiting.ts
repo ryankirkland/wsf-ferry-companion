@@ -59,7 +59,11 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float pose=n(vec2(id+.5,91.5+float(i)));
    float head=1.42+.43*pose-(i==0&&seed<.74?.39:0.);
    float x=mod(person.x,.91)-.455+.21*(seed-.5);
-   float lean=(pose-.5)*.14;
+   // Keep each pair of feet fixed in room space as the upper
+   // body shifts. The same pose is visible through adjacent panes.
+   float phase=time*(.42+.43*pose)+seed*48.;
+   x+=.046*sin(phase)*smoothstep(.22,1.04,person.y);
+   float lean=(pose-.5)*.14+.033*smoothstep(.38,.93,cos(1.43*phase));
    float d=min(length(vec2(x+lean,person.y-head))-.124,
      length(vec2(x*.76,max(0.,abs(person.y-head+.56)-.26)))-.18);
    float figure=(1.-smoothstep(-.025,.047,d))*step(i==0?.48:.73,seed)*step(.16,fract(id*.071));
@@ -69,7 +73,7 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
      float h=(i==0?1.04:1.49)+.24*pose;
      // A turned shoulder, a narrower far arm and a staggered stance
      // keep neighboring silhouettes distinct through the tinted glass.
-     float facing=sign(lean);
+     float facing=clamp(lean*32.,-1.,1.);
      float turn=smoothstep(.02,.068,abs(lean));
      float dy=h-person.y;
      x+=lean*clamp(1.-dy,0.,1.);

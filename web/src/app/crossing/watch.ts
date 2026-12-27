@@ -41,7 +41,8 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
  vec2 local=p.xz-origin;
  float h=p.y-2.92;
  float t=time+e*5.3;
- float scan=.36*sin(t*.71)+.21*sin(t*1.37);
+ float glance=smoothstep(.34,.92,sin(.68*t+.51*sin(.53*t)));
+ float scan=.72*glance-.32+.08*sin(t*1.37);
  float listen=smoothstep(.61,.94,cos(.49*t+.32*sin(.86*t)));
  vec4 left=footPose(e,0),rightBoot=footPose(e,1);
  vec4 stepPose=mix(left,rightBoot,foot);
@@ -76,7 +77,9 @@ void moveWatch(inout vec3 p,inout vec3 norm,int part,float foot){
    p.y=2.92+.091+boot.y+max(.0,tip-stepPose.w);
  }
  p.y-=.038*walk*walk*smoothstep(.17,.87,h);
- vec2 sway=vec2(.061*sin(t*1.17),.026*cos(t*.82));
+ float balance=smoothstep(-.72,.72,sin(.62*t+.41*sin(t*.91)))-.5;
+ vec2 sway=vec2(.092*balance,.016*cos(t*.82))*(1.-.75*moving);
+ p.y+=upper*(.007*sin(t*1.53)-.018*abs(balance));
  if(part==${surface.freeArm}||part==${surface.sleeve}||part==${surface.handset}||part==${surface.radio}){
    // Compose the wrist, elbow and shoulder from the hand inward.
    // Pivots use the same body frame and scale as the two apron figures.

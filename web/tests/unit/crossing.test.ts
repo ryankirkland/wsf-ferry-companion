@@ -26,7 +26,8 @@ import { fastFerry, mooring } from "@/app/crossing/marina";
 import { groveSize, visibleGroves } from "@/app/crossing/groves";
 import { timberDeck } from "@/app/crossing/pier57";
 import { landmarks } from "@/app/crossing/landmarks";
-import { riders } from "@/app/crossing/riders";
+import { maxPeople } from "@/app/crossing/idle";
+import { pierVisitors, riders } from "@/app/crossing/riders";
 import { boardingFloat, passengerPier } from "@/app/crossing/pier50";
 import { harborCruiser, tourFloat } from "@/app/crossing/pier55";
 import { museumShip } from "@/app/crossing/museum";
@@ -409,7 +410,7 @@ test("northern skyline trim shares its mapped tower elevation", () => {
       expect(Math.min(...data.slice(i + 3, i + 6))).toBeGreaterThan(0);
     }
   }
-  expect(anchors.size).toBe(6);
+  expect(anchors.size).toBe(8);
 });
 
 test("Seattle roof triangles cover the mapped footprint and walls have finite normals", () => {
@@ -537,6 +538,37 @@ test("both watchkeepers stand on the apron with a separate radio arm", () => {
     expect(antenna).toBeGreaterThan(4.65);
     expect(antenna).toBeLessThan(4.8);
   }
+});
+
+test("waiting passengers keep their own pivot and arm tags across the crossing", () => {
+  const yard = shipyard();
+  riders(yard);
+  const afloat = yard.people.length;
+  pierVisitors(yard, false);
+  const west = yard.people.length;
+  pierVisitors(yard, true);
+  expect(afloat).toBeGreaterThan(0);
+  expect(west).toBeGreaterThan(afloat);
+  expect(yard.people.length).toBeGreaterThan(west);
+  expect(yard.people.length).toBeLessThanOrEqual(4 * maxPeople);
+  const ids = new Set<number>();
+  const arms = new Set<number>();
+  for (let i = 0; i < yard.vertices.length; i += 10) {
+    const tag = yard.vertices[i + 9]!;
+    if (tag < surface.person) continue;
+    const id = Math.floor(tag) - surface.person;
+    const h = yard.vertices[i + 1]! - yard.people[4 * id + 1]!;
+    const dx = yard.vertices[i]! - yard.people[4 * id]!;
+    const dz = yard.vertices[i + 2]! - yard.people[4 * id + 2]!;
+    if (!(Math.hypot(dx, dz) < 0.8 && h >= -0.01 && h < 2.1))
+      throw Error("Invalid passenger pivot");
+    if (yard.vertices[i - (i % 30) + 9] !== tag || Math.fround(tag) !== tag)
+      throw Error("Unstable pose tag");
+    ids.add(id);
+    if (tag !== Math.floor(tag)) arms.add(id);
+  }
+  expect(ids.size).toBe(yard.people.length / 4);
+  expect(arms.size).toBeGreaterThan(5);
 });
 
 test("the whole moving watchkeeper follows the step, including tubular sleeves", () => {
@@ -989,6 +1021,14 @@ test("market, aquarium and park plantings root in the structures above the piers
   }
 });
 
+test("distant pier trim stays separated by several depth samples", () => {
+  for (const view of [0, 2, 3]) {
+    const near = nearPlane(view, 0, 0, 0.45, 16 / 9);
+    const steps = (1 / 500 - 1 / 500.07) * near * (2 ** 24 - 1);
+    expect(steps).toBeGreaterThan(5);
+  }
+});
+
 test("long lenses keep the cabin visible when panned inboard", () => {
   for (const aspect of [393 / 650, 16 / 9, 3]) {
     for (const view of [1, 5]) {
@@ -996,7 +1036,9 @@ test("long lenses keep the cabin visible when panned inboard", () => {
       expect(nearPlane(view, -2.54, 0, fov, aspect)).toBe(0.2);
       expect(nearPlane(view, Math.PI, 0.6, fov, aspect)).toBe(0.2);
       expect(nearPlane(view, 2 * Math.PI, 0, fov, aspect)).toBeCloseTo(1.55);
-      expect(nearPlane(view, 0, 0, 0.45, aspect)).toBe(0.2);
+      const wide = nearPlane(view, 0, 0, 0.45, aspect);
+      if (aspect === 3) expect(wide).toBeLessThan(0.5);
+      else expect(wide).toBeGreaterThan(1);
     }
   }
   expect(nearPlane(1, -0.46, 0, 0.075, 16 / 9)).toBeCloseTo(1.55);
