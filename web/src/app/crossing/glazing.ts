@@ -24,7 +24,8 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    u=(abs(p.x)-4.34)*(4./5.58)-.5;
  }
  if(bridge)u=side?p.z-sign(p.z)*30.:p.x/(.98+.14*v);
- float pane=n(vec2(floor(u+.5)*13.+.5,side?1.5:6.5));
+ float pane=n(vec2(floor(u+.5)*13.+.5,(side?1.5:6.5)+(bridge?21.:0.)+
+   ((side?p.x:p.z)<0.?13.:0.)));
  vec2 edge=abs(vec2(fract(u+.5)-.5,v-.5));
  vec2 corner=edge-vec2(side?.336:.32,.355);
  float seal=.111-length(max(corner,0.));
@@ -49,6 +50,16 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
  if(!bridge){
    interior=mix(interior,vec3(.09,.169,.181)*(.52+.69*pane),fabric);
+   // Seat backs sit in pairs. Aisle gaps admit daylight deeper in the
+   // cabin. Head restraints and shoulders occupy different depth planes.
+   vec2 row=vec2(u,v)-look*.81;
+   float aisle=smoothstep(.31,.43,abs(fract(row.x*.69+.12)-.5));
+   float seat=fract(row.x*1.38)-.5;
+   float back=length(max(abs(vec2(seat,row.y-.29))-vec2(.23,.14),0.));
+   float seatMask=(1.-smoothstep(.04,.085,back))*(1.-aisle);
+   interior=mix(interior,mix(vec3(.11,.185,.18),vec3(.34,.36,.32),
+       smoothstep(.38,.47,row.y)),seatMask);
+   interior+=vec3(.144,.165,.162)*aisle*(.31+.69*pane);
    float lightY=v-look.y*1.51;
    float fixture=(1.-smoothstep(.011,.04,abs(lightY-.89)))*
      (1.-smoothstep(.32,.45,abs(fract((u-look.x*1.51)*.77)-.5)));
@@ -93,6 +104,14 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
    // from reading as a row of opaque panels.
    float ripple=n(r.xz*72.+time*.27);
    float water=(1.-smoothstep(-.19,.018,r.y))*(.37+.63*ripple);
+   if(r.y<-.035){
+     vec2 hit=boat.xy+beam*p.x+boat.zw*p.z-r.xz*(p.y/r.y);
+     vec2 slope=swellField(hit).yz;
+     vec3 upRay=reflect(r,normalize(vec3(-slope.x,1.,-slope.y)));
+     float sparkle=pow(max(0.,dot(upRay,sun)),68.);
+     c+=water*(vec3(.12,.16,.17)*smoothstep(.01,.42,upRay.y)+
+         vec3(.64,.48,.29)*sparkle);
+   }
    float railReflection=1.-smoothstep(.012,.037,abs(v+r.y*1.34-.41));
    c+=vec3(.18,.19,.19)*railReflection*water;
    c+=vec3(.136,.184,.19)*water*(.54+.66*pane);

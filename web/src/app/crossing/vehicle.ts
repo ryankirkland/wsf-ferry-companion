@@ -333,3 +333,68 @@ export function queue() {
     car(yard, 0, -4 - 6.25 * i, paints[i]!, i % 3 === 1);
   return new Float32Array(yard.vertices);
 }
+
+// A short-wheelbase trades van in the aft queue, facing the bow.
+// Cargo bay with split rear doors, high brake lamp and a ladder rack.
+export function panelVan({ plate, rod }: Yard, x: number, z: number) {
+  const white = 0xdedfd6;
+  plate(x, 3.59, z, 1.87, 0.79, 4.72, white, m.clearcoat, 1.9, 4.65);
+  plate(x, 4.52, z - 0.72, 1.9, 1.32, 3.19, white, m.clearcoat, 1.79, 3.14);
+  plate(
+    x,
+    4.4,
+    z + 1.27,
+    1.83,
+    1.01,
+    1.29,
+    glass,
+    m.windshield,
+    1.71,
+    0.8,
+    -0.23,
+  );
+  plate(
+    x,
+    4.98,
+    z + 0.99,
+    1.8,
+    0.27,
+    0.97,
+    white,
+    m.clearcoat,
+    1.76,
+    0.78,
+    -0.09,
+  );
+  plate(x, 3.91, z + 1.94, 1.86, 0.23, 0.8, white, m.clearcoat);
+  for (const s of [-1, 1]) {
+    plate(x + s * 0.447, 4.48, z - 2.314, 0.855, 1.2, 0.064, 0xc9cfc9);
+    plate(x + s * 0.84, 3.95, z - 2.37, 0.107, 0.63, 0.069, 0x932d26);
+    plate(x + s * 0.9, 4.39, z + 0.72, 0.082, 1.05, 0.128, white);
+    plate(x + s * 0.92, 4.33, z - 0.67, 0.092, 0.053, 2.57, dark);
+    for (const station of [-1.49, 1.5]) {
+      rod(
+        [x + s * 0.68, 3.27, z + station],
+        [x + s * 0.958, 3.27, z + station],
+        0.347,
+        black,
+        16,
+      );
+      rod(
+        [x + s * 0.942, 3.27, z + station],
+        [x + s * 0.965, 3.27, z + station],
+        0.185,
+        0xa8aba6,
+        10,
+      );
+    }
+    plate(x, 5.234, z - 0.35 + s * 1.17, 1.82, 0.11, 0.09, dark);
+    plate(x + 0.39 + s * 0.263, 5.35, z - 0.39, 0.065, 0.127, 3.97, 0xa9adac);
+  }
+  for (let i = -6; i <= 6; i++)
+    plate(x + 0.39, 5.35, z - 0.39 + i * 0.303, 0.52, 0.049, 0.054, rail);
+  plate(x, 3.37, z - 2.39, 1.87, 0.19, 0.16, dark);
+  plate(x, 3.79, z - 2.363, 0.38, 0.163, 0.053, rail);
+  plate(x, 4.14, z - 2.366, 0.34, 0.066, 0.054, dark);
+  plate(x, 5.07, z - 2.346, 0.38, 0.067, 0.07, 0x981822);
+}
