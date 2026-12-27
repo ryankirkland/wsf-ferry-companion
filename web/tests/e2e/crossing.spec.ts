@@ -53,13 +53,21 @@ test("scenic simulation can seek, change view and loop without the live feed", a
   await camera.selectOption("3");
   await page.getByLabel("Playback speed").selectOption("6");
   await position.fill("3599.9");
+  await expect(position).toHaveValue("3599.9");
+  // Sample in the page. A busy software renderer can delay the next
+  // Playwright poll until well past the first two simulated minutes.
+  await position.evaluate((el) => {
+    const slider = el as HTMLInputElement;
+    function observe() {
+      if (slider.valueAsNumber < 120) slider.dataset.looped = "yes";
+      else requestAnimationFrame(observe);
+    }
+    requestAnimationFrame(observe);
+  });
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect
-    .poll(
-      () => position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
-      { timeout: 30000 },
-    )
-    .toBeLessThan(120);
+  await expect(position).toHaveAttribute("data-looped", "yes", {
+    timeout: 30000,
+  });
   await page.mouse.move(10, 10);
   await page.getByRole("button", { name: "Pause" }).focus();
   await page.keyboard.press("Space");

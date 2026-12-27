@@ -73,7 +73,7 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
   // values rotate a strut in the vertical plane instead of in plan.
   add(22068, 84, -4450, 19, 45, 19, 0xe1d7c4, 0.97, 1);
   add(22068, 122, -4450, 21, 32, 21, 0xe1d7c4, 0.97, 0, 0.95);
-  const steel = 0xe3e4e0,
+  const steel = 0xf7f7f2,
     axle = 31.15;
   for (let j = 0; j < 42; j++) {
     const angle = (j * Math.PI) / 21;
@@ -89,14 +89,14 @@ export function landmarks(add: ReturnType<typeof boxes>["add"]) {
     add(21258, y - 2.08, z, 2.41, 0.43, 2.27, steel);
     for (const side of [-1, 1]) {
       const x = 21258 + side * 2.46;
-      add(x, y, z, 0.49, 3.98, 0.53, steel, angle, -1);
+      add(x, y, z, 0.58, 3.98, 0.62, steel, angle, -1);
       if (j % 2 === 0)
         add(
           x,
           axle + 12.5 * dy,
           -4910 + 12.5 * dz,
-          0.21,
-          0.29,
+          0.28,
+          0.36,
           25,
           steel,
           angle,

@@ -1,3 +1,4 @@
+import { pier48 } from "./pier48";
 import { terraces } from "./terraces";
 import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
@@ -107,6 +108,21 @@ void main(){
  bounce*=.76+.34*sunlight;
  float wear=n(world.xz*.19+world.y*.58)*.35+n(world.xz*1.86)*.65;
  c*=.82+.31*wear;
+ // Ripples expand from the five bronze fountain heads. Limit the
+ // highlights to basin tops and the film running down each sculpture.
+ if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<107.){
+   float head=clamp(floor((world.z-35.)/14.),0.,4.);
+   vec2 radial=world.xz-vec2(-52.-12.*head,42.+14.*head);
+   float radius=length(radial);
+   if(abs(world.y-3.37)<.003&&radius<8.2){
+     float ripple=sin(radius*11.-time*5.1+wear*4.);
+     c=vec3(.16,.35,.37)+vec3(.31,.41,.45)*(.5+.5*ripple)*wear;
+     c+=vec3(.56)*exp(-abs(radius-2.15)*2.8)*wear;
+   }else if(world.y>3.38&&world.y<7.34&&radius<2.62){
+     float film=n(normalize(radial+vec2(.001))*30.+world.y*.26+time*.53);
+     c+=vec3(.46,.63,.67)*smoothstep(.52,.9,film)*wear;
+   }
+ }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
    float slip=min(abs(world.z+4450.),min(abs(world.z+4506.),abs(world.z+4547.)));
@@ -124,6 +140,9 @@ void main(){
      c*=mix(vec3(.48,.61,.49),vec3(1.),smoothstep(.6,2.8,world.y+mottling*.68));
    }
  }
+ // White tubular members of the Great Wheel pick up diffuse skylight.
+ if(abs(world.x-21258.)<6.&&abs(world.z+4910.)<26.&&world.y>4.&&pigment.r>.49)
+   bounce=max(bounce,1.18);
  c*=.52+.48*smoothstep(0.,3.2,world.y);
  if(detail.z>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
@@ -279,6 +298,53 @@ export function city(
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
+    // The passenger float already covers the inner end of this
+    // diagonal gangway. Support the exposed segment on paired piles.
+    if (pier && x === 21536 && z === -4367) {
+      const path = anchored(20700, -4500);
+      path(
+        x + Math.cos(angle) * 22,
+        2.81,
+        z + Math.sin(angle) * 22,
+        34,
+        1,
+        d,
+        0x918b7f,
+        angle,
+      );
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 6; i++) {
+          const u = 9 + i * 5.6;
+          path(
+            x + Math.cos(angle) * u - Math.sin(angle) * side * 3.9,
+            1.59,
+            z + Math.sin(angle) * u + Math.cos(angle) * side * 3.9,
+            0.47,
+            5.62,
+            0.47,
+            0x46443f,
+            angle,
+          );
+        }
+        path(
+          x + Math.cos(angle) * 24 - Math.sin(angle) * side * 3.9,
+          4.37,
+          z + Math.sin(angle) * 24 + Math.cos(angle) * side * 3.9,
+          30,
+          0.12,
+          0.14,
+          0xbebdac,
+          angle,
+        );
+      }
+      continue;
+    }
+    // This small mapped rectangle lies entirely inside Pier 48.
+    if (pier && x === 21630 && z === -4298) continue;
+    if (pier && x === 21606 && z === -4239) {
+      pier48(district, angle);
+      continue;
+    }
     if (pier) {
       if (w * d > 410) add(x, 3.08, z, w, 0.55, d, 0x575d5b, angle);
       add(x, 2, z, w, 1.6, d, 0x918b7f, angle);

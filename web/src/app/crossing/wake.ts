@@ -135,13 +135,13 @@ void main(){
  float prop=exp(-arm/(1.36+age*.18))*(.72+.56*tuft);
  float jet=exp(-pow(crossWake/width,2.));
  float thrust=.57*exp(-travel*.29);
- float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.086);
+ float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.057);
  float vortices=exp(-abs(crossWake-10.5-age*.45)/(1.39+age*.16));
  float shoulder=exp(-abs(crossWake-11.91)/1.94)*(1.-smoothstep(87.,138.,d));
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
  float edge=(crest*.34*smoothstep(.38,.91,load)+shoulder*.8)*exp(-d*.009);
- float white=wash+edge+stern*vortices*.52*exp(-age*.09);
+ float white=wash+edge+stern*vortices*.62*exp(-age*.052);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
  float drift=exp(-crossWake/(10.+age*.63))*stern*exp(-age*.022);
@@ -177,9 +177,10 @@ void main(){
  vec2 rim=bubbles*vec2(.74,.43)+roll*.34+curl*1.85+.15*travel*vec2(handed,.18);
  float envelope=froth(rim)*.53+froth(rim*2.73)*.32+froth(rim*7.1)*.15;
  float filament=1.-smoothstep(.004,.05,abs(envelope-.49+.045*(micro-.5)));
- float fringe=stern*exp(-travel*.116)*exp(-abs(crossWake-width-4.8)/4.36);
+ float skirt=width+4.8+min(14.,travel*.29)*(.62+.71*pulse+.18*handed);
+ float fringe=stern*exp(-travel*.048)*exp(-abs(crossWake-skirt)/5.13);
  foam+=fringe*filament*tuft*.92*(.35+.76*speck+.53*micro);
- foam*=1.-.24*depth*core*(1.-laceEdge);
+ foam*=1.-.47*depth*core*(1.-laceEdge);
  // Anisotropic foam filaments stream along the two turbulent
  // shear layers. Preserve dark clearings between their broken caps.
  vec2 shreds=(bubbles+.48*roll+.91*curl)*vec2(4.7,1.74);
@@ -204,7 +205,7 @@ void main(){
  alpha*=1.-.48*pockets;
  vec3 oxygen=mix(vec3(.107,.188,.201),vec3(.342,.462,.428),tuft);
  vec3 caps=vec3(.68,.722,.721)+.128*speck+.108*micro+.072*tuft;
- oxygen+=vec3(.139,.21,.17)*depth*(.65+air);
+ oxygen+=vec3(.139,.21,.17)*depth*(.65+air)*(1.-.58*core);
  caps*=.82+.22*boil+.12*roll.y+.14*vein;
  vec3 normal=normalize(slope);
  vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
