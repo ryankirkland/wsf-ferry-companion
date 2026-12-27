@@ -11,7 +11,9 @@ export function mooring(
   seed: number,
 ) {
   const sail = seed % 5 < 2;
-  const length = 8 + (seed % 9) * 0.54;
+  const launch = !sail && seed % 3 === 2;
+  const fishing = !sail && seed % 3 === 0;
+  const length = launch ? 6.6 + 0.23 * (seed % 7) : 8 + (seed % 9) * 0.54;
   const beam = 2.64 + (length - 8) * 0.19;
   const canvas = [0x2e4359, 0x535c5a, 0x394f61, 0x66483e][seed % 4]!;
   const paint = seed % 3 === 0 ? 0xe4e6e8 : 0xfffef2;
@@ -37,7 +39,7 @@ export function mooring(
       taper,
     );
   }
-  const freeboard = sail ? 0.94 : 1.21 + 0.12 * (seed % 5);
+  const freeboard = launch ? 0.77 : sail ? 0.94 : 1.21 + 0.12 * (seed % 5);
   part(
     -length * 0.09,
     (freeboard - 0.37) / 2,
@@ -66,6 +68,68 @@ export function mooring(
     beam * 0.93,
     paint,
   );
+  // Low canvas runabouts and forward-cabin fishing boats leave
+  // more open water and cockpit area between the taller cruisers.
+  if (launch || fishing) {
+    const deck = freeboard + 0.3;
+    const forward = length * (launch ? 0.09 : 0.15);
+    const height = launch ? 0.46 : 1.25;
+    part(
+      -length * 0.18,
+      deck + 0.024,
+      length * 0.35,
+      0.057,
+      beam * 0.71,
+      0x474747,
+    );
+    part(
+      forward,
+      deck + height * 0.46,
+      length * 0.28,
+      height,
+      beam * 0.81,
+      0x273e48,
+      0.23,
+    );
+    part(
+      forward,
+      deck + height,
+      length * 0.31,
+      0.15,
+      beam * 0.72,
+      launch ? canvas : paint,
+    );
+    part(forward, deck + 0.11, length * 0.32, 0.25, beam * 0.84, paint);
+    if (fishing) {
+      part(forward, deck + height + 0.53, 0.079, 1.14, 0.08, paint);
+      part(forward, deck + height + 0.29, 0.46, 0.31, 0.45, 0xc6ccd1);
+    } else
+      part(
+        -length * 0.185,
+        deck + 0.18,
+        length * 0.27,
+        0.34,
+        beam * 0.67,
+        canvas,
+        0.2,
+      );
+    for (const side of [-1, 1]) {
+      const across = side * 0.36 * beam;
+      const u = -length * 0.187;
+      add(
+        x + u * Math.cos(heading) - across * Math.sin(heading),
+        deck + 0.15,
+        z + u * Math.sin(heading) + across * Math.cos(heading),
+        length * 0.39,
+        0.32,
+        0.13,
+        paint,
+        heading,
+      );
+    }
+    part(-length * 0.46, 0.81, 0.48, 0.93, 0.53, 0x30383c, 0.19);
+    return;
+  }
   part(0, freeboard + 0.45, 0.46 * length, 0.46, beam * 0.83, paint, 0.14);
   part(0, freeboard + 0.77, 0.392 * length, 0.39, beam * 0.75, 0x273d48, 0.17);
   part(0, freeboard + 0.98, 0.37 * length, 0.13, beam * 0.73, paint);
@@ -276,7 +340,8 @@ export function fastFerry(add: Place) {
       part(
         sign * (rail + run * t),
         3.97 + 2.6 * t,
-        (sign > 0 ? 3.35 - 0.07 * t : 3.23 + 0.05 * t) - 0.12 * Math.sin(t * Math.PI),
+        (sign > 0 ? 3.35 - 0.07 * t : 3.23 + 0.05 * t) -
+          0.12 * Math.sin(t * Math.PI),
         reach / 8 + 0.04,
         0.069,
         0.075,
