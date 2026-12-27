@@ -103,7 +103,7 @@ the method supports.
 The first-party beacon counts visits and clicks by default. Opt out disables both
 systems. Account offers the same choice later. The session respects an opt-out even
 when browser storage fails. A configured Google tag requires separate affirmative
-permission stored in fs.google-analytics:v1. Existing dismissals do not grant it.
+permission stored in fs.google-analytics:v2. Earlier page-only permission does not grant action tracking.
 See [Google Analytics](google-analytics.md) for activation and data boundaries.
 
 On the map and reading pages the banner has its own space above the content.

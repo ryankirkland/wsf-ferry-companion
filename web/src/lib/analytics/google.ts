@@ -1,4 +1,5 @@
 import { optedOut } from "./choice";
+import { acquisition } from "./acquisition";
 import { GOOGLE_CONSENT_KEY, readStorage } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
 import { origin } from "@/lib/site-metadata";
@@ -6,49 +7,94 @@ import { origin } from "@/lib/site-metadata";
 const id = process.env.NEXT_PUBLIC_GA_ID ?? "";
 export const googleConfigured = /^G-[A-Z0-9]{10}$/.test(id);
 
-export function googleAllowed() {
-  return googleConfigured && !optedOut()
-    && readStorage(GOOGLE_CONSENT_KEY) === "1";
+function allowed() {
+  return googleConfigured && !optedOut() && readStorage(GOOGLE_CONSENT_KEY) === "1";
 }
 
-// The stream can automatically read the document URL even when given an
-// explicit page_location. Give it a fresh, query-free document per view.
-// This is same-origin, not a security sandbox for untrusted scripts.
-let current: HTMLIFrameElement | undefined;
+type Tag = (...args: unknown[]) => void;
+type Params = Record<string, string | number>;
+type Action =
+  | ["search", { search_term: string }]
+  | ["select_content", { content_type: "vessel" | "navigation"; content_id: string }]
+  | ["select_rider_mode", { rider_mode: "walk" | "drive" }]
+  | ["view_fares", { rider_mode: "walk" | "drive" }]
+  | ["change_date", { day_type: "today" | "future" }]
+  | ["alert_subscribe" | "alert_attempt", { ferry_route: string }]
+  | ["scroll", { percent_scrolled: number }]
+  | ["click", { link_domain: string; outbound: string }];
+
+function publicPath(path: string) {
+  const pair = path.match(/^\/trip\/([a-z-]+)\/$/)?.[1];
+  return ["/", "/trip/", "/stats/", "/crossing/", "/alerts/", "/ambient/"].includes(path)
+    || !!(pair && Object.hasOwn(PAIRS, pair));
+}
+
+// Keep one document alive across public SPA navigations so queued clicks,
+// engagement and session attribution survive a route change.
+let frame: HTMLIFrameElement | undefined;
+let path = "";
+let tag: Tag | undefined;
+let pending: [string, Params][] = [];
+let firstView = true;
+
+function event(name: string, params: Params) {
+  const route = path.split("/")[2];
+  const values = {
+    page_location: origin + path,
+    page_title: document.title,
+    ...(route && { ferry_route: route }),
+    ...params,
+  };
+  // A blocked or broken third-party script must never interrupt a rider action.
+  if (tag) {
+    try { tag("event", name, values); } catch { /* Drop the event. */ }
+  } else if (pending.length < 50) pending.push([name, values]);
+}
+
+export function googleEvent(...[name, params]: Action) {
+  if (frame && allowed()) event(name, params);
+}
 
 export function googlePageview(pathname: string) {
-  const path = pathname.replace(/\/?$/, "/");
-  const pair = path.match(/^\/trip\/([a-z-]+)\/$/)?.[1];
-  const eligible = googleAllowed() && location.origin === origin &&
-    (["/", "/trip/", "/stats/", "/crossing/"].includes(path) || (pair && Object.hasOwn(PAIRS, pair)));
-  if (eligible && current?.dataset.path === path) return;
-  current?.remove();
-  current = undefined;
-  if (!eligible) return;
+  const next = pathname.replace(/\/?$/, "/");
+  if (!allowed() || location.origin !== origin || !publicPath(next)) {
+    frame?.remove();
+    frame = tag = undefined;
+    path = "";
+    pending = [];
+    return;
+  }
+  if (next === path) return;
+  const previous = path;
+  path = next;
+  if (frame) {
+    event("page_view", { page_referrer: origin + previous });
+    return;
+  }
 
-  const frame = document.createElement("iframe");
-  current = frame;
-  frame.hidden = true;
-  frame.title = "Analytics";
-  frame.dataset.path = path;
-  frame.referrerPolicy = "no-referrer";
-  frame.src = "/measurement.html";
-  frame.onload = () => {
-    const view = frame.contentWindow;
-    if (!view || !frame.contentDocument || frame !== current || !googleAllowed()) return;
-    if (view.location.pathname !== "/measurement.html") return;
-    view.history.replaceState(null, "", path);
-    view.document.title = document.title;
-    const tagWindow = view as Window & { gtag?: (...args: unknown[]) => void };
-    if (!tagWindow.gtag) return;
-    tagWindow.gtag("config", id, {
-      allow_google_signals: false,
-      allow_ad_personalization_signals: false,
-    });
+  const landing = next + (firstView ? acquisition(location.search, document.referrer) : "");
+  firstView = false;
+  const title = document.title;
+  const doc = document.createElement("iframe");
+  frame = doc;
+  doc.hidden = true;
+  doc.title = "Analytics";
+  doc.referrerPolicy = "no-referrer";
+  doc.src = "/measurement.html";
+  doc.onload = () => {
+    const view = doc.contentWindow as (Window & { gtag?: Tag }) | null;
+    if (!view || !doc.contentDocument || doc !== frame || !allowed()) return;
+    if (view.location.pathname !== "/measurement.html" || !view.gtag) return;
+    view.history.replaceState(null, "", landing);
+    view.document.title = title;
+    tag = view.gtag;
+    tag("config", id, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    for (const [name, params] of pending) tag("event", name, params);
+    pending = [];
     const script = view.document.createElement("script");
     script.referrerPolicy = "no-referrer";
     script.src = "https://www.googletagmanager.com/gtag/js?id=" + id;
     view.document.head.append(script);
   };
-  document.body.append(frame);
+  document.body.append(doc);
 }

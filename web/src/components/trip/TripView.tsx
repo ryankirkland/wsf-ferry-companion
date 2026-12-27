@@ -7,6 +7,7 @@
 // drive-up space joins onto the same departures by depart_ms (both sides
 // carry WSF's own scheduled departure instant).
 
+import { googleEvent } from "@/lib/analytics/google";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -179,6 +180,7 @@ export function TripView({ slug }: { slug: string }) {
   const setDate = (day: string) => {
     // Only the client reads the day. Starting a route transition here can
     // race an immediate tap on Alerts and cause a full document reload.
+    if (day !== date) googleEvent("change_date", { day_type: day === today ? "today" : "future" });
     const href = hrefForDay(day);
     remember(href);
     window.history.replaceState(null, "", href);
@@ -189,6 +191,7 @@ export function TripView({ slug }: { slug: string }) {
     // stable return target without moving the rider's current departure.
     event.currentTarget.focus({ preventScroll: true });
     setFaresOpen(true);
+    googleEvent("view_fares", { rider_mode: driving ? "drive" : "walk" });
   };
   const showTicketFares = !!trip.fares && !!next &&
     (driving ? next.sailing.loading_rule !== 1 && !indexPair?.passenger_only : next.sailing.loading_rule !== 2) &&

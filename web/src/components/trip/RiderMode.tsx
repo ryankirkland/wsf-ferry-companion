@@ -1,3 +1,4 @@
+import { googleEvent } from "@/lib/analytics/google";
 import { useState } from "react";
 import { readStorage, RIDER_MODE_KEY, writeStorage } from "@/lib/storage";
 import board from "./board.module.css";
@@ -11,6 +12,7 @@ export function useRiderMode() {
     readStorage(RIDER_MODE_KEY) === "walk" ? "walk" : "drive",
   );
   function choose(next: RiderMode) {
+    if (next !== mode) googleEvent("select_rider_mode", { rider_mode: next });
     setMode(next);
     writeStorage(RIDER_MODE_KEY, next);
   }

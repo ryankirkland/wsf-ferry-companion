@@ -264,3 +264,7 @@ when riders select a date and immediately leave for Alerts.
 The static schedule footer includes the terminals, time zone, service alerts and
 the reverse schedule when available. This is an undated link. Use the interactive
 return control to preserve date context. See [first visit](first-visit.md).
+
+See [Google Analytics](google-analytics.md) for optional schedule searches,
+rider mode, date changes and fare views. Only public route slugs and categories
+are reported, with no exact travel dates.

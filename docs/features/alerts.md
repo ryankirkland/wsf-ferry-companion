@@ -200,3 +200,7 @@ Shared notices appear under Multiple routes or the selected crossing.
 Open a headline for full details and route coverage. Missing route names
 fall back to WSF codes. A failed or invalid feed offers a retry. Only a valid
 empty feed reports no active bulletins. An empty search offers Clear filters.
+
+With [GA4 permission](google-analytics.md), the alerts page reports attempts
+and successful subscriptions separately by public crossing. The request body,
+account, delivery window and subscription identifier stay out of analytics.
