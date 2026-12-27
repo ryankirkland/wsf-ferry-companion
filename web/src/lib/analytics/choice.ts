@@ -1,5 +1,5 @@
 import {
-  ANALYTICS_OPTOUT_KEY, CONSENT_SEEN_KEY, GOOGLE_CONSENT_KEY, readStorage, writeStorage,
+  ANALYTICS_OPTOUT_KEY, GOOGLE_CONSENT_KEY, readStorage, writeStorage,
 } from "@/lib/storage";
 
 let sessionOptOut = false;
@@ -9,19 +9,17 @@ export function optedOut() {
   return sessionOptOut || readStorage(ANALYTICS_OPTOUT_KEY) === "1";
 }
 
-export function needsChoice(google: boolean) {
-  return !dismissed && !optedOut() &&
-    (google ? !readStorage(GOOGLE_CONSENT_KEY) : readStorage(CONSENT_SEEN_KEY) !== "1");
+export function needsChoice() {
+  return !dismissed && !optedOut() && !readStorage(GOOGLE_CONSENT_KEY);
 }
 
-export function chooseAnalytics(choice: "off" | "local" | "google") {
+export function chooseAnalytics(choice: "off" | "google") {
   dismissed = true;
   if (choice === "off") {
     sessionOptOut = true;
     writeStorage(ANALYTICS_OPTOUT_KEY, "1");
   }
-  if (choice !== "local") writeStorage(GOOGLE_CONSENT_KEY, choice === "google" ? "1" : "0");
-  writeStorage(CONSENT_SEEN_KEY, "1");
+  writeStorage(GOOGLE_CONSENT_KEY, choice === "google" ? "1" : "0");
   window.dispatchEvent(new Event("analytics-choice"));
 }
 

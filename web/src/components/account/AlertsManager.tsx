@@ -228,7 +228,6 @@ function Manager({
 
         <button
           className={tripStyles.go}
-          data-analytics-label="subscribe-cta"
           onClick={() => void add()}
           disabled={busy || !slug || start >= end}
         >

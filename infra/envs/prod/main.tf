@@ -1,14 +1,9 @@
-locals {
-  api_domain = "api.${var.domain_name}"
-}
-
 module "static_site" {
   source = "../../modules/static-site"
 
-  domain_name              = var.domain_name
-  zone_id                  = data.aws_route53_zone.primary.zone_id
-  tiles_origin_domain      = module.tiles_fallback.function_url_domain
-  events_api_origin_domain = local.api_domain
+  domain_name         = var.domain_name
+  zone_id             = data.aws_route53_zone.primary.zone_id
+  tiles_origin_domain = module.tiles_fallback.function_url_domain
 
   providers = {
     aws           = aws
@@ -35,17 +30,11 @@ module "api" {
   cognito_web_client_id      = module.notify.web_client_id
   notify_api_invoke_arn      = module.notify.api_lambda_invoke_arn
   notify_api_function_name   = module.notify.api_lambda_function_name
-
-  events_invoke_arn          = module.analytics.events_lambda_invoke_arn
-  events_function_name       = module.analytics.events_lambda_function_name
-  events_admin_invoke_arn    = module.analytics.events_admin_lambda_invoke_arn
-  events_admin_function_name = module.analytics.events_admin_lambda_function_name
 }
 
 # M4 analytics: history collectors + Glue/Athena catalog (ADR-0001).
 module "analytics" {
-  source      = "../../modules/analytics"
-  domain_name = var.domain_name
+  source = "../../modules/analytics"
 
   raw_bucket_name  = module.ingest.raw_bucket
   raw_bucket_arn   = module.ingest.raw_bucket_arn

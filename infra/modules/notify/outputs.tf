@@ -1,7 +1,3 @@
-output "user_pool_id" {
-  value = aws_cognito_user_pool.users.id
-}
-
 output "user_pool_endpoint" {
   description = "JWT issuer for the API Gateway authorizer."
   value       = "https://${aws_cognito_user_pool.users.endpoint}"

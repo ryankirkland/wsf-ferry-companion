@@ -29,8 +29,7 @@ export default function AccountPage() {
         </Suspense>
 
         <p className={tripStyles.footNote}>
-          We use your email for ferry alerts. We count visits and clicks separately
-          from accounts to understand traffic. No ads. <AnalyticsSettings />
+          We use your email for ferry alerts. No ads. <AnalyticsSettings />
         </p>
       </div>
     </main>

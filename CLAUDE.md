@@ -14,7 +14,6 @@
 - **F1 asset tooling**: `tools/vessel-icons/` traces the map silhouettes and `tools/vessel-drawings/` maintains the legacy WSDOT mirror. Current class profiles are reusable SVGs under `web/public/fleet-art/` (see `docs/features/realtime-map.md`). Both commit the script + MANIFEST and gitignore the images - WSDOT artwork stays out of the repo.
 - **F4/F5 Stats + capacity**: see `docs/features/stats.md` for the sync->transform->stats chain, the two `/data/stats` contracts, and the honesty rules that shape them (window+n on every number, n<30 slot degradation, reconciliation-based cancellation with its floor caveat, labeled collection gaps). Update that file whenever the feature changes.
 - **Google Analytics**: see `docs/features/google-analytics.md` for GA4 consent, configuration and verification.
-- **Site analytics**: see `docs/features/site-analytics.md` (and ADR-0007) for the beacon->collector->nightly-aggregate->`/admin/analytics` pipeline, the visitor-hash and coarse-geo privacy rules, the Cognito `Admins`-group gate, and the consent/opt-out copy. Update that file whenever the feature changes.
 
 ## Frontend engineering standards
 - **Vercel React/Next.js best practices**: `.claude/skills/vercel-react-best-practices/` (vendored from [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), MIT) - 70 performance rules prioritized by impact. Apply when writing or reviewing anything under `web/`. Start with `SKILL.md`; read individual `rules/*.md` for the categories a change touches.
@@ -27,7 +26,7 @@
 ## Operations
 - **AWS access for debugging**: start with `--profile wsf-read-only --region us-west-2` for CloudWatch. S3, DynamoDB and billing reads may be denied. Report access gaps. Use the owner's `ryan` SSO profile for authorized writes.
 - **Learnings**: `docs/learnings.md` is the living retrospective - diagnosis discipline (the TLS false flag), cost lessons (the invalidation burn), honesty rules, API quirks, testing traps. Add to it whenever an incident or fix teaches a transferable rule.
-- **Observability**: `docs/runbooks/observability.md` covers reading application logs (Lambda log groups + the EMF metric namespaces), tracking cost (the two budgets, the run-rate command, what July actually decomposed to), and user activity - homegrown site analytics (see above) now covers page views, clicks, referrers, and coarse geography; CloudFront access logging itself remains off (the analytics pipeline is a separate first-party beacon, not raw request logs, and never persists IPs). Update it when monitoring changes.
+- **Observability**: see `docs/runbooks/observability.md` for Lambda logs, EMF metrics, alarms, cost and GA4 activity reporting. CloudFront access logging remains off. Update it when monitoring changes.
 
 ## General Guidelines
 - Every change ships the same way, no exceptions (owner's rule, 2026-09-01): open a PR, have it code-reviewed by a subagent, fix what the review finds, and merge only once the review and CI are both green. Never push straight to main; never merge unreviewed.

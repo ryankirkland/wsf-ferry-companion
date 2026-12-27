@@ -31,7 +31,7 @@ async function seedSession(page: Page) {
       // A signed-in user is a returning user: the first-visit notices
       // were dismissed long ago (fresh-context default leaves them up,
       // where they'd sit over this page's Subscribe button).
-      localStorage.setItem("wsf_analytics_consent_seen", "1");
+      localStorage.setItem("wsf_analytics_optout", "1");
       localStorage.setItem("fs.data-notice-seen:v1", "1");
     },
     { prefix: p, email: EMAIL, idT: id, accessT: access },

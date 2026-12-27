@@ -1,9 +1,8 @@
 # Optional Google Analytics 4
 
-For the operator, GA4 adds page and engagement reporting for consenting
-visitors. The first-party dashboard retains historical continuity, click counts,
-and monitoring. Expect different totals. Replacing it would retire those reports
-and require a separate decision about retained data, infrastructure and alarms.
+GA4 is the only visitor analytics service. It reports on consenting visitors.
+Search Console is linked to the production web stream. The [former dashboard](site-analytics.md)
+has been retired. Ferry reliability and capacity statistics run independently.
 
 ## Activation
 
@@ -17,7 +16,7 @@ and require a separate decision about retained data, infrastructure and alarms.
    and run web deploy on main. Removing the variable and rebuilding disables GA.
 3. Verify in a fresh browser that no Google request fires before Allow Google.
    Check Realtime for a single view on the map and another on schedule navigation.
-   Verify Account, unsubscribe and admin are excluded and that
+   Verify Account and unsubscribe are excluded and that
    Account's analytics control stops further collection.
 
 ## Acquisition and events
@@ -34,8 +33,7 @@ Search exposure including impressions that never become visits.
 The map, schedules, stats, crossing, alerts and ambient display share one
 measurement frame across client navigation. Its first load measures the initial
 view. Later path changes send page_view with canonical paths. The shared frame
-keeps navigation events queued during transitions. Entering account, unsubscribe
-or admin removes the frame and drops pending events. Exclude /ambient/ when
+keeps navigation events queued during transitions. Entering Account or unsubscribe removes the frame and drops pending events. Exclude /ambient/ when
 evaluating typical engagement because wall displays may stay open all day.
 
 | Event | Meaning |

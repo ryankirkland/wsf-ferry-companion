@@ -181,25 +181,6 @@ resource "aws_cloudfront_response_headers_policy" "measurement" {
   }
 }
 
-# Site analytics: /v1/events is fronted by this distribution (not called
-# directly against the API's own domain) purely so CloudFront resolves
-# viewer geography at the edge and forwards it as headers - the
-# alternative was a third-party GeoIP lookup, which the feature's whole
-# premise is to avoid. Never cached (it's a POST, and every request
-# carries a distinct visitor hash + geo).
-data "aws_cloudfront_cache_policy" "caching_disabled" {
-  name = "Managed-CachingDisabled"
-}
-
-# API Gateway custom-domain origins route by Host header. Forwarding the
-# viewer's Host makes API Gateway unable to resolve the domain and every
-# request 502s at the origin - which silently killed the /v1/events beacon
-# from launch until 2026-08-15 (the beacon is fire-and-forget by design, so
-# nothing surfaced it).
-data "aws_cloudfront_origin_request_policy" "all_viewer_except_host_header" {
-  name = "Managed-AllViewerExceptHostHeader"
-}
-
 # Canonicalizes every public hostname before routing. CloudFront receives no
 # URL fragment, but browsers retain it while following the redirect; paths
 # and query values are reconstructed explicitly. Canonical requests then map
@@ -237,18 +218,6 @@ resource "aws_cloudfront_function" "index_rewrite" {
       }
 
       var uri = request.uri;
-
-      // The rewrite below maps clean URLs onto the static export's file
-      // layout, but this function also runs on the /v1/events behavior -
-      // the 2026-08-31 cutover attached it to every behavior so every
-      // hostname canonicalizes. API paths must reach their origin
-      // verbatim: rewriting /v1/events to /v1/events/index.html made API
-      // Gateway 404 every beacon for two days, and the custom error page
-      // dressed that up as the site 404, so only the
-      // events-collection-silent alarm said anything.
-      if (uri.startsWith("/v1/")) {
-        return request;
-      }
 
       if (uri.endsWith("/")) {
         request.uri = uri + "index.html";
@@ -294,18 +263,6 @@ resource "aws_cloudfront_distribution" "site" {
     origin_id                = "data"
     domain_name              = aws_s3_bucket.data.bucket_regional_domain_name
     origin_access_control_id = aws_cloudfront_origin_access_control.site.id
-  }
-
-  origin {
-    origin_id   = "events-api"
-    domain_name = var.events_api_origin_domain
-
-    custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
   }
 
   dynamic "origin" {
@@ -403,24 +360,6 @@ resource "aws_cloudfront_distribution" "site" {
       }
     }
   }
-
-  ordered_cache_behavior {
-    path_pattern               = "/v1/events"
-    target_origin_id           = "events-api"
-    viewer_protocol_policy     = "redirect-to-https"
-    allowed_methods            = ["GET", "HEAD", "OPTIONS", "PUT", "PATCH", "POST", "DELETE"]
-    cached_methods             = ["GET", "HEAD"]
-    compress                   = true
-    cache_policy_id            = data.aws_cloudfront_cache_policy.caching_disabled.id
-    origin_request_policy_id   = data.aws_cloudfront_origin_request_policy.all_viewer_except_host_header.id
-    response_headers_policy_id = aws_cloudfront_response_headers_policy.site_security.id
-
-    function_association {
-      event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.index_rewrite.arn
-    }
-  }
-
 
   ordered_cache_behavior {
     path_pattern               = "/assets/*"

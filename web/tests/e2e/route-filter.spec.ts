@@ -37,7 +37,7 @@ async function openMap(page: Page) {
   // First-visit notice cards sit over the bottom-left control column
   // until dismissed - these specs model a user past that.
   await page.addInitScript(() => {
-    localStorage.setItem("wsf_analytics_consent_seen", "1");
+    localStorage.setItem("wsf_analytics_optout", "1");
     localStorage.setItem("fs.data-notice-seen:v1", "1");
   });
   await page.goto("/");
@@ -123,7 +123,7 @@ test("the opened panel wins over first-visit notice cards", async ({ page }) => 
   await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
   await page.waitForSelector("[data-vessel] .boat svg");
-  await expect(page.getByTestId("consent-banner")).toBeVisible();
+  if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
 
   await page.getByRole("button", { name: "Routes", exact: true }).click();
   await page.getByRole("checkbox", { name: "Out-of-service boats" }).uncheck({ timeout: 5000 });

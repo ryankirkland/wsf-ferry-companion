@@ -42,7 +42,6 @@ export function AmbientStage() {
         href="/"
         className={styles.exit}
         aria-label="Back to the map"
-        data-analytics-label="ambient-exit"
         data-testid="ambient-exit"
       >
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden fill="none">

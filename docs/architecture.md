@@ -41,15 +41,7 @@ flowchart LR
 
     subgraph siteanalytics [Site analytics - live]
         PUBLIC([Public pages with consent]) -- "Opt-in campaign, page and rider events" --> GA4[Google Analytics 4]
-        BEACON([Browser beacon<br/>pageview + tagged clicks]) -- "POST /v1/events<br/>via CloudFront, geo headers" --> EVL[Lambda events collector<br/>hashes+drops IP, geo from CF headers]
-        EP[Scheduler every 10 min] --> PROBE[Lambda events-probe]
-        PROBE -- "POST /v1/events via CloudFront" --> EVL
-        EVL -- "probe only" --> MARK[Private S3 health marker]
-        PROBE -- "204 or failure" --> CW[CloudWatch<br/>4 missed checks trigger SNS]
-        EB3[EventBridge Scheduler<br/>04:10 PT nightly] --> EVS[Lambda events-stats<br/>Athena over raw JSON]
-        EVS -- "private daily + monthly JSON" --> RAW
-        ADMIN([Ryan, signed in]) -- "GET /v1/admin/analytics<br/>JWT + Admins group" --> EVA[Lambda events-admin]
-        EVA --> DASH[/admin/analytics dashboard]
+        SC[Search Console] --> GA4
     end
 
     subgraph usw2 [AWS us-west-2]
@@ -98,14 +90,9 @@ flowchart LR
     CF -- "/data/* (5-300s TTL)" --> DATA
     CF -- "/assets/*" --> ASSETS
     CF -. "/tiles/* (fallback)" .-> TLAMBDA --> TILES
-    CF -- "/v1/events (CachingDisabled,<br/>geo headers forwarded)" --> AGW
     U -- HTTPS --> AGW
     AGW --> SUBAPI[Lambda subscriptions] --> DDB
-    U -.-> BEACON
-    AGW --> EVL
-    EVL --> RAW
-    RAW --> GLUE
-    AGW --> EVA
+    U -.-> PUBLIC
     OFM[OpenFreeMap tiles] -.-> U
 ```
 
@@ -119,16 +106,13 @@ path). Deploys via `web-deploy.yml` two-pass sync + invalidation. Tiles
 come from the OpenFreeMap public instance; the PMTiles fallback behind
 `/tiles/*` is the tested escape hatch (ADR-0003 as amended).
 
-Alarms (23, all to the `wsf-prod-alarms` SNS topic). Ingest (8):
+Alarms (21, all to the `wsf-prod-alarms` SNS topic). Ingest (8):
 poller-gap (the SLO alarm), auth-failure (400+Message canary),
 empty-fleet, four Lambda-error alarms, and pairs-stale. Notify (4):
 notifier-errors, delivery-errors, delivery-stale, and delivery-DLQ.
-Analytics (9): stats-not-fresh (the F4 freshness SLO - missing data
+Analytics (7): stats-not-fresh (the F4 freshness SLO - missing data
 breaches), stats-data-lag, unmapped-slip, history-failures, empty-night,
-Lambda-error alarms for transform and stats, events-stats-errors, and
-events-collection-silent. Weather (2): publish-stale and degraded.
-Thirteen sit past the 10-alarm free tier (~$1.30/mo) - accepted
-deliberately, because each detects a failure whose signature is silence.
+and Lambda-error alarms for transform and stats. Weather (2) covers publish-stale and degraded.
 Account-level
 (bootstrap stack): Terraform state bucket with native lockfile, GitHub
 OIDC provider, plan/apply CI roles, $15 budget with three email
@@ -229,17 +213,8 @@ Scale as of 2026-07-30: **3,493,725 sailings, 2002-03-01 to 2026-07-30, 30
 vessels, 25 partitions, ~46 MB Parquet**; a full nightly Athena suite scans
 ~237 MB (~$0.0012).
 
-**Site analytics store** (same raw bucket, `raw/site_events/` +
-`analytics/site_events_daily|monthly/` prefixes; full rationale in
-[site-analytics.md](features/site-analytics.md) and
-[ADR-0007](adr/0007-site-analytics.md)). Unlike every other `analytics/`
-prefix, the daily/monthly rollups are **private** - never CloudFront-served
-- because this is the one dataset that must stay behind the Cognito
-`Admins` gate rather than published as a public `/data/*.json` contract.
-Raw events (`event_type, path, referrer_host, label, ambient, country,
-region, city, visitor_hash, received_at`) are read directly as JSON via a
-Glue table with daily partition projection - no Parquet transform stage,
-since this dataset's volume doesn't justify one.
+**Visitor analytics** uses [GA4](features/google-analytics.md) directly.
+The [retired event archive](features/site-analytics.md) has no active writers.
 
 ## Deploy pipeline
 
@@ -295,7 +270,7 @@ flowchart TB
 ## ERD
 
 The tour adds only a browser-local preference. It has no database entity
-or relationship to a visitor hash or account. The sitemap and directory
+or relationship to an account. The sitemap and directory
 reuse the existing directional pairs.
 
 
@@ -401,21 +376,6 @@ erDiagram
         int route_ids FK
         bool all_routes
     }
-    ANALYTICS_HEALTH_MARKER {
-        timestamp received_at
-    }
-    SITE_EVENT {
-        string event_type PK "pageview|click"
-        string path
-        string referrer_host "hostname only, never full URL"
-        string label "click target; null for pageviews"
-        bool ambient "true on /ambient - kept separate from visitor stats"
-        string country "coarse, CloudFront-resolved"
-        string region
-        string city
-        string visitor_hash "SHA-256(month+ip+ua); IP never stored"
-        timestamp received_at "server clock, never client-supplied"
-    }
     SUBSCRIPTION {
         string user_sub PK
         int dep FK
@@ -435,14 +395,6 @@ documented where they are implemented rather than assumed:
 - **SAILING_ACTUAL carries slip names, not terminal names** ("Colman" is
   Seattle). `wsf_core.slips` is the only join path, curated from a scan of
   all 4,058,477 backfilled rows.
-
-ANALYTICS_HEALTH_MARKER is a single timestamp at
-`raw/site_events/_health/latest.json`, outside visitor date partitions.
-
-SITE_EVENT has no relationship lines above - deliberately. It never joins
-to VESSEL, PAIR, or SUBSCRIPTION, and never carries a Cognito `sub`, even
-for a signed-in alert subscriber clicking around the app (ADR-0007). It
-is the one entity in this model designed to stay unlinkable.
 
 **Where each entity lives**
 

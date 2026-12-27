@@ -40,8 +40,3 @@ variable "alarms_topic_arn" {
   description = "Shared SNS topic for operational alarms."
   type        = string
 }
-
-variable "domain_name" {
-  description = "Public CloudFront hostname used by the analytics probe."
-  type        = string
-}
