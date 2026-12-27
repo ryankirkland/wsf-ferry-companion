@@ -1,3 +1,4 @@
+import { departure } from "@/app/crossing/bremerton";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { expect, test } from "vitest";
@@ -183,4 +184,26 @@ test("Kitsap streams the ensign aft from its aft mast", () => {
     if (mesh[i + 9] === surface.flag) z.push(mesh[i + 2]!);
   expect(Math.max(...z)).toBeCloseTo(-25.21);
   expect(Math.min(...z)).toBeCloseTo(-27.818);
+});
+
+test("the Bremerton vehicle span stops just behind the stern at departure", () => {
+  const yard = boxes();
+  departure(yard);
+  const b = track.at(0);
+  let gap = Infinity;
+  for (let i = 0; i < yard.data.length; i += 14) {
+    const x = yard.data[i]!,
+      z = yard.data[i + 2]!,
+      w = yard.data[i + 3]!,
+      d = yard.data[i + 5]!,
+      a = yard.data[i + 9]!;
+    for (const u of [-w / 2, w / 2])
+      for (const v of [-d / 2, d / 2]) {
+        const dx = x + u * Math.cos(a) - v * Math.sin(a) - b.x;
+        const dz = z + u * Math.sin(a) + v * Math.cos(a) - b.z;
+        gap = Math.min(gap, -dx * b.dx - dz * b.dz - 50);
+      }
+  }
+  expect(gap).toBeGreaterThan(0);
+  expect(gap).toBeLessThan(4);
 });

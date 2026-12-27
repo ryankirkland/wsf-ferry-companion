@@ -33,6 +33,15 @@ vec3 cabin(vec3 p, vec3 view, vec3 normal){
  vec3 interior=vec3(.026,.058,.063)+vec3(.19,.26,.273)*daylight;
  interior+=vec3(.29,.218,.13)*strip*(.38+.62*pane);
  interior*=mix(.31,1.,upright)*(1.-.63*seating);
+ // Watchkeeper behind the forward windscreen. The eye line and
+ // shoulders shift together relative to the outer glazing.
+ if(bridge&&!side&&p.z>32.){
+   vec2 q=vec2(p.x-.74,v-.48)-look*.71;
+   float head=length(q*vec2(8.,7.6));
+   float coat=length((q+vec2(0.,.42))*vec2(3.36,3.3));
+   float figure=1.-smoothstep(.86,1.08,min(head,coat));
+   interior=mix(interior,vec3(.017,.028,.036),figure);
+ }
  vec3 r=reflect(-view,normal);
  r.y+=.032*(pane-.5)+.006*sin(u*6.283);
  float coast=.051+.083*n(r.xz*9.)+.017*n(r.xz*136.);

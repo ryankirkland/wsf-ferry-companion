@@ -286,8 +286,9 @@ export function kitsap() {
         );
       }
       for (const y of [2.78, 7.98]) {
-        const a = edge(0, y),
-          b = edge(1, y);
+        const start = y > 7 === (side === end) ? 1 : 0;
+        const a = edge(start, y),
+          b = edge(1 - start, y);
         yard.quad(
           a,
           b,
@@ -298,11 +299,12 @@ export function kitsap() {
       }
       const toe = edge(1, 2.77),
         cap = edge(1, 7.98);
+      const [bottom, top] = side === end ? [toe, cap] : [cap, toe];
       yard.quad(
-        toe,
-        cap,
-        [cap[0] - 0.44 * side, cap[1], cap[2]],
-        [toe[0] - 0.44 * side, toe[1], toe[2]],
+        bottom,
+        top,
+        [top[0] - 0.44 * side, top[1], top[2]],
+        [bottom[0] - 0.44 * side, bottom[1], bottom[2]],
         white,
       );
       rod(edge(0, 8), edge(1, 8), 0.095, green);

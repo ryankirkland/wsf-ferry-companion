@@ -121,13 +121,24 @@ export function seattle({ anchored }: District) {
       -i * 0.061,
       -1,
     );
-  // Terminal gantry cranes, including upturned booms and cable stays.
+  // Terminal gantry cranes, with booms and cable stays.
   for (const z of [-2967, -2802, -2743, -2248, -2199]) {
     const x = 20954;
     for (const side of [-1, 1]) {
       add(x, 28, z + side * 10, 32, 53, 3, 0x974832, 0, 0, 0.44);
       add(x, 76, z + side * 9, 3, 55, 3, 0xb94022);
-      add(x, 76, z + side * 9 + 16, 1, 1, 63, 0x5d5956, -1.04, -1);
+      for (const reach of [-62, 54])
+        add(
+          x + reach / 2,
+          76.5,
+          z + side * 9,
+          Math.hypot(reach, 47),
+          0.81,
+          0.81,
+          0x5d5956,
+          Math.atan2(-47, reach),
+          -3,
+        );
     }
     add(x, 53, z, 132, 5, 19, 0xbe5430);
     add(x, 100, z, 4, 3, 23, 0xcc6032);

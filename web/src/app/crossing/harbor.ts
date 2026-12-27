@@ -55,12 +55,12 @@ export function harbor(
     for (let i = 1; i < w; i += 11)
       place(i - w / 2, 1.56, 0, 0.48, 4, 0.48, timber);
     if (w >= 17 && w < 29 && z < -42) {
-      const h = 8 + Math.abs(x % 8);
+      const h = 11 + Math.abs(x % 8);
       place(1, 0.67, 3.8, 10, 1.5, 3.25, white, 0.13);
       place(1, 1.44, 3.8, 9.5, 0.33, 3, 0x243b44);
       place(1, 1.89, 3.8, 5, 0.75, 2.7, white, 0.14);
       place(1, 2.32, 3.8, 4, 0.47, 2.28, 0x405662);
-      place(0, 2.2 + h / 2, 3.8, 0.13, h, 0.13, white);
+      place(0, 2.2 + h / 2, 3.8, 0.21, h, 0.21, white);
       place(2, 3.6, 3.8, 4, 0.21, 0.21, white);
     }
     return;
@@ -142,12 +142,28 @@ export function terminals(add: Add) {
   ] as const) {
     add(x, 2, z, 120, 2, 112, 0x736e67, a);
     if (x > 0) continue;
-    add(x, 8, z, 85, 10, 32, 0xc1bdb1, a, 1);
+    // Leave an open drive-through under the passenger level.
+    add(x, 11, z, 85, 4, 32, 0xc1bdb1, a, 2);
+    add(x, 8.7, z, 87, 0.62, 34, 0x9a9d98, a);
+    for (let i = -3; i <= 3; i++)
+      for (const side of [-1, 1]) {
+        add(
+          x + 12 * i * Math.cos(a) - 14 * side * Math.sin(a),
+          5.6,
+          z + 12 * i * Math.sin(a) + 14 * side * Math.cos(a),
+          1.3,
+          6,
+          1.3,
+          0x898579,
+          a,
+        );
+      }
     add(x, 14, z, 92, 2, 39, 0x42616a, a);
   }
   // Pile-supported marshalling apron and holding lanes.
   add(21533, 2, -4498, 124, 2.96, 176, 0x686867);
-  add(21589, 3.93, -4498, 1.21, 1.14, 175, 0xb3ac9a);
+  for (const z of [-4570, -4506, -4435])
+    add(21589, 3.93, z, 1.21, 1.14, 26, 0xb3ac9a);
   for (let i = 0; i < 33; i++) {
     const z = -4582 + i * 5.2;
     if (![-4450, -4506, -4547].some((station) => Math.abs(z - station) < 9))
@@ -160,11 +176,18 @@ export function terminals(add: Add) {
   add(21579, 3.52, -4498, 17, 0.12, 171, 0x595f5f);
   for (let j = 0; j < 38; j++) {
     const z = -4582 + j * 4.52;
-    add(21589, 5.04, z, 0.16, 3.35, 0.16, 0x464c4c);
+    if (Math.abs(z + 4470) > 12 && Math.abs(z + 4540) > 12)
+      add(21589, 5.04, z, 0.16, 3.35, 0.16, 0x464c4c);
     if (j % 2) add(21579, 3.61, z, 0.15, 0.03, 3.64, 0xe3d7aa);
   }
-  for (const h of [4.75, 5.7, 6.51])
-    add(21589, h, -4498, 0.14, 0.12, 174, 0x727879);
+  for (const z of [-4470, -4540]) {
+    add(21597, 3.44, z, 32, 0.28, 17, 0x555758);
+    for (const offset of [-7, 0, 7])
+      add(21597, 3.6, z + offset, 32, 0.03, 0.18, 0xe4d7a9);
+  }
+  for (const z of [-4570, -4506, -4435])
+    for (const h of [4.75, 5.7, 6.51])
+      add(21589, h, z, 0.14, 0.12, 26, 0x727879);
   for (const z of [-4450, -4506, -4547]) {
     for (const sign of [-1, 1]) {
       add(21563, 4.45, z + sign * 7.89, 6.2, 2.1, 2.26, 0xb9b5a3);

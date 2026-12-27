@@ -1,5 +1,5 @@
 import { seattle } from "./seattle";
-import { bremerton } from "./bremerton";
+import { bremerton, departure } from "./bremerton";
 import { skyline, roofProjection, canyonLight } from "./skyline";
 import { harbor, promenade, terminals } from "./harbor";
 import { depthOnly } from "./sunlight";
@@ -37,7 +37,9 @@ void main(){
  }
  detail=vec3(face>=4?p.z:p.x,p.y,face>=2&&face<4?0.:shape.y);
  float c=cos(shape.x),s=sin(shape.x);
- if(shape.y< -1.5){
+ if(shape.y< -2.5){
+   p.xy=mat2(c,s,-s,c)*p.xy;
+ }else if(shape.y< -1.5){
    // Bend paired columns around the Needle's elevator core. Anchoring
    // every section to the same centre keeps the tripod level on sloping land.
    float t=clamp((center.y+p.y)/141.,0.,1.);
@@ -382,6 +384,7 @@ export function city(
     if (height > 40) add(x, height + 2, z, w * 0.45, 6, d * 0.62, shade, angle);
   }
   bremerton(district);
+  departure(district);
   seattle(district);
   landmarks(add);
   terminals(add);

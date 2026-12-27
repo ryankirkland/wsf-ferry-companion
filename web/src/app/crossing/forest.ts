@@ -62,6 +62,14 @@ void main(){
   float paving=1.-smoothstep(1.5,2.,min(abs(path.x+64.),abs(path.y-5.)));
   vec3 turf=trees*vec3(2.16,1.66,1.06)*(.88+.56*n(p*.083)+.24*n(p*4.3));
   c=mix(beach*.64,mix(turf,quay,paving),smoothstep(0.,6.,d+rocky*4.));
+  if(p.x>21200.&&p.y> -5800.&&p.y< -2250.){
+   vec2 blocks=mat2(.85,.526,-.526,.85)*(p-vec2(21634.,-4450.));
+   vec2 curb=abs(mod(blocks+51.,102.)-51.);
+   float street=min(min(curb.x,curb.y),abs(p.x-21605.));
+   vec3 asphalt=vec3(.195,.202,.21)*(.76+.37*rocky);
+   float dash=(1.-smoothstep(.1,.26,street))*step(.47,fract((p.x+p.y)*.13));
+   c=mix(asphalt+dash*.4,quay,smoothstep(7.,7.4,street));
+  }
  }
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);

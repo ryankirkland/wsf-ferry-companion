@@ -185,15 +185,17 @@ void main(){
  if(y>9.16&&y<12.)ao*=.86+.14*smoothstep(0.,1.,12.-y);
  if(y<2.)ao*=.71+.29*smoothstep(-.1,.9,y);
  if(y<2.98&&y>2.81){
-   float lanes=abs(fract((x-3.43)/2.21+.5)-.5);
-   ao*=1.-.72*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
+   float lanes=abs(fract((x-3.43)/2.13+.5)-.5);
+   float outer=p.x*p.z>0.?6.25:8.38;
+   float occupied=1.-smoothstep(outer,outer+.39,x);
+   ao*=1.-.72*occupied*(1.-smoothstep(.18,.63,lanes))*smoothstep(2.,3.,x)*(1.-smoothstep(37.,39.,z));
    // Soft chassis contact follows the three tapering apron lanes.
    float lane=clamp(floor(x/2.41),0.,2.);
    float flank=sign(p.x);
    float row=42.31-.21*lane+.24*flank+.25*sin(lane*2.+sign(p.x*p.z));
    vec2 local=abs(vec2(x-1.2-2.41*lane,z-row));
    float chassis=length(max(vec2(0.),local-vec2(.61,1.68)));
-   ao*=.21+.79*smoothstep(.06,.69,chassis);
+   if(lane<2.||p.x*p.z<0.)ao*=.21+.79*smoothstep(.06,.69,chassis);
  }
  if(material==${surface.enamel}){
     float scuff=n(p.xy*42.)*.55+n(p.xy*9.)*.45;

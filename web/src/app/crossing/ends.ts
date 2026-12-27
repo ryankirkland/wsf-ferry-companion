@@ -63,6 +63,15 @@ export function observationBay({ loft, plate, quad }: Yard, end: number) {
 // One outboard lane rises to the mezzanine at each end. Leave the
 // opposite side open for the watch station and main deck traffic.
 export function mezzanine({ loft, rod, plate }: Yard, end: number) {
+  // Haunched header steps down over the inner edge of the ramp.
+  plate(end * 7.96, 7.55, end * 33.63, 6.48, 0.63, 0.77, white);
+  rod(
+    [end * 4.78, 7.37, end * 33.86],
+    [end * 1.42, 7.94, end * 33.86],
+    0.15,
+    white,
+  );
+  plate(end * 7.96, 7.26, end * 34.02, 6.48, 0.12, 0.15, 0x848a84);
   const x = end * 8.03;
   const top: [number, number, number, number] = [31 * end, 1.47, 5.22, 5.475];
   const foot: [number, number, number, number] = [43 * end, 1.47, 2.77, 2.93];

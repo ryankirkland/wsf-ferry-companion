@@ -100,3 +100,43 @@ export function bremerton({ anchored }: Yard) {
     }
   }
 }
+
+// Align the vehicle span with the simulated departure heading. The
+// center of Kitsap's stern is west of the first course point on the bend.
+export function departure({ anchored }: Yard) {
+  const add = anchored(340, 270);
+  const a = 0.84,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    paint: number,
+  ) {
+    add(-3 + c * u - s * v, y, 34 + s * u + c * v, w, h, d, paint, a);
+  }
+  place(-26, 0, 2.41, 47, 15.6, 1.04, 0x504d47);
+  for (let j = -2; j <= 2; j++)
+    place(-26, j * 3, 2.95, 47, 0.106, 0.035, 0xddd7ac);
+  for (const side of [-1, 1]) {
+    place(-26, 7.65 * side, 3.31, 47, 0.46, 0.94, 0x71908a);
+    place(-26, 7.6 * side, 3.86, 47, 0.43, 0.16, 0xf1c56f);
+    for (const v of [8, 10]) {
+      place(-11, v * side, 7.7, 1.2, 1.1, 17, 0x72908f);
+      for (let i = 0; i < 6; i++)
+        place(-11, v * side, 4 + i * 2, 1.7, 1.6, 0.22, 0xc0cebd);
+    }
+    for (const u of [-14, -10, -6]) {
+      place(u, side * 10, 3, 2.8, 3, 8, 0x363837);
+      place(u, side * 10, 7.2, 2.91, 3.16, 0.49, 0xe7dfcf);
+    }
+    place(-11, side * 9, 15.36, 3, 4, 2.27, 0x46696b);
+    place(-11, side * 9, 17.06, 0.46, 0.46, 1.15, 0xe3753d);
+  }
+  place(-11, 0, 14.89, 2, 21, 1.18, 0x94b1ad);
+  place(-11, 0, 15.64, 2.9, 22, 0.43, 0x3f6568);
+}
