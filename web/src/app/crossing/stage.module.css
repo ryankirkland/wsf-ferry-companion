@@ -21,7 +21,8 @@
   bottom: max(env(safe-area-inset-bottom), 4vh);
   left: 50%;
   transform: translateX(-50%);
-  width: min(94vw, 36rem);
+  --panel-width: min(94vw, 36rem);
+  width: var(--panel-width);
   padding: 1rem 1.2rem;
   background: rgb(9 25 34/0.86);
   border: 1px solid #ffffff38;
@@ -37,9 +38,6 @@
   gap: 0.6rem;
   flex-wrap: wrap;
 }
-.bar header a {
-  margin-left: auto;
-}
 .bar a {
   color: inherit;
   text-decoration: underline;
@@ -49,8 +47,9 @@
 .bar small {
   color: #bdd0d6;
 }
-.bar small a:last-child {
-  float: right;
+.bar header a {
+  margin-left: auto;
+  font-size: 0.83em;
 }
 .bar small {
   display: block;
@@ -116,7 +115,6 @@
 /* Leave the ship and the center of the screen free for a one-finger drag. */
 @media (max-width: 34rem) {
   .bar {
-    bottom: max(0.5rem, env(safe-area-inset-bottom));
     padding: 0.55rem 0.72rem;
     font-size: 0.8rem;
     border-radius: 13px;
@@ -252,7 +250,7 @@
 /* Keep the ferry visible above the controls in a short landscape view. */
 @media (min-width: 44rem) and (max-height: 44rem) {
   .bar {
-    width: min(96vw, 51rem);
+    --panel-width: min(96vw, 51rem);
     bottom: max(0.4rem, env(safe-area-inset-bottom));
     padding: 0.4rem 0.65rem;
     font-size: 0.78rem;
@@ -332,4 +330,52 @@
   width: 100%;
   height: 100%;
   opacity: 0;
+}
+
+/* The dock remains available when playback controls fade. */
+@media (max-width: 1119px) {
+  .bar {
+    bottom: calc(var(--dock-height) + .5rem);
+    max-height: min(49dvh, calc(100dvh - var(--dock-height) - 1rem));
+  }
+}
+
+/* Keep the middle of a phone in landscape free for steering. */
+@media (min-width: 40rem) and (max-width: 1119px) and (max-height: 34rem) {
+  .bar {
+    left: auto;
+    right: max(.5rem, env(safe-area-inset-right));
+    transform: none;
+    width: min(42vw, 23rem);
+    padding: .5rem;
+    font-size: .78rem;
+    max-height: calc(100dvh - var(--dock-height) - 1rem);
+  }
+  .bar div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .3rem;
+  }
+  .bar div :is(select, button) {
+    padding-block: .3rem;
+    height: 2.25rem;
+  }
+}
+
+/* Wide screens use the floating shortcuts in the lower left. */
+@media (min-width: 1120px) {
+  .bar {
+    --available: min(var(--panel-width), 100vw - 22rem);
+    width: var(--available);
+    left: max(50%, 21rem + var(--available) / 2);
+  }
+}
+
+/* Lift the shot above the panel on shorter phones without reallocating
+   the WebGL drawing buffer as the controls appear and disappear. */
+@media (orientation: portrait) and (max-width: 34rem) and (max-height: 50rem) {
+  .stage[data-idle="false"] canvas:not([data-dragging]) {
+    transform: translateY(min(0px, 40dvh - 17rem - var(--dock-height)));
+    mask-image: linear-gradient(black 85%, transparent);
+  }
 }

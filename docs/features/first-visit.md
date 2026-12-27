@@ -3,7 +3,7 @@
 A first-time rider should be able to check a departure immediately, including
 from a shared link. Map, Schedule and Alerts are visible without opening a
 menu. Below 1120 CSS pixels the same bottom bar holds Map, Schedule,
-Alerts and More across the map and reading pages. Its height includes
+Alerts and More across the map, scenic crossing and reading pages. Its height includes
 the bottom safe area. Content and scroll padding reserve that space.
 More opens the destination drawer. The map keeps appearance settings
 in a popover. Wide screens retain the rail or boat menu. The schedule
@@ -38,7 +38,7 @@ notice keeps its own choice. No tutorial step can change that choice.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
-The sitemap also lists both scenic pages at `/crossing/` and `/crossing/bainbridge/`.
+The More drawer and sitemap also list both scenic pages at `/crossing/` and `/crossing/bainbridge/`.
 Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS

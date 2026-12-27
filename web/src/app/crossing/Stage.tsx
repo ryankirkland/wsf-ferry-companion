@@ -6,6 +6,7 @@ import type { Point } from "./course";
 import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BoatFab } from "@/components/nav/BoatFab";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
@@ -187,7 +188,12 @@ export function Stage({
               </label>
             </>
           )}
-          <Link href="/">Live map</Link>
+          <Link
+            prefetch={false}
+            href={island ? "/crossing/" : "/crossing/bainbridge/"}
+          >
+            {island ? "Bremerton crossing" : "Bainbridge crossing"}
+          </Link>
         </header>
         {!ready && (
           <p role="status">
@@ -313,14 +319,9 @@ export function Stage({
             OpenStreetMap contributors
           </a>{" "}
           · ODbL
-          <Link
-            prefetch={false}
-            href={island ? "/crossing/" : "/crossing/bainbridge/"}
-          >
-            {island ? "Bremerton crossing" : "Bainbridge crossing"}
-          </Link>
         </small>
       </section>
+      <BoatFab />
     </main>
   );
 }
