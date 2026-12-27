@@ -339,7 +339,18 @@ test("Seattle transfer lip clears the outer corners of the angled apron", () => 
 
 test("both watchkeepers stand on the apron with a separate radio arm", () => {
   const mesh = kitsap();
+  let stripeEnd = 0;
+  for (let i = 0; i < mesh.length; i += 10) {
+    if (
+      Math.round(mesh[i + 6]! * 255) === 199 &&
+      Math.round(mesh[i + 7]! * 255) === 183 &&
+      Math.round(mesh[i + 8]! * 255) === 130
+    )
+      stripeEnd = Math.max(stripeEnd, Math.abs(mesh[i + 2]!));
+  }
+  expect(stripeEnd).toBeGreaterThan(44);
   for (const end of [-1, 1]) {
+    let nearestBoot = Infinity;
     let elbow = Infinity,
       sleeve = Infinity,
       antenna = -Infinity;
@@ -350,12 +361,16 @@ test("both watchkeepers stand on the apron with a separate radio arm", () => {
       if (kind === surface.leftLeg || kind === surface.rightLeg) {
         const leg = kind - surface.leftLeg;
         soles[leg] = Math.min(soles[leg]!, mesh[i + 1]!);
+        // stationOffset advances both planted feet 29 cm inboard.
+        if (mesh[i + 1]! < 3.03)
+          nearestBoot = Math.min(nearestBoot, end * mesh[i + 2]! - 0.29);
         if (mesh[i - (i % 30) + 9] !== kind) throw Error("Split leg triangle");
       }
       if (kind === surface.handset) elbow = Math.min(elbow, mesh[i + 1]!);
       if (kind === surface.sleeve) sleeve = Math.min(sleeve, mesh[i + 1]!);
       if (kind === surface.radio) antenna = Math.max(antenna, mesh[i + 1]!);
     }
+    expect(nearestBoot).toBeGreaterThan(stripeEnd + 0.2);
     for (const sole of soles) expect(Math.abs(sole - 2.92)).toBeLessThan(0.02);
     expect(elbow).toBeGreaterThan(3.91);
     expect(elbow).toBeLessThan(4.18);
