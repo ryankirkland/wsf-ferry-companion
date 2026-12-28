@@ -18,6 +18,7 @@ import {
   writeHiddenRoutes,
   writeHideOutOfService,
 } from "@/lib/map/routes";
+import { useRouteTour } from "@/components/chrome/RouteTour";
 import { PAIRS } from "@/lib/trip/pairs";
 import styles from "./route-panel.module.css";
 
@@ -53,6 +54,7 @@ export function RoutePanel({
   onChange: (hidden: ReadonlySet<string>) => void;
   onOosChange: (hide: boolean) => void;
 }) {
+  const tour = useRouteTour();
   const [open, setOpen] = useState(false);
   const pair = tourSlug && PAIRS[tourSlug];
   const preferred = pair && routeForPair(pair);
@@ -133,6 +135,7 @@ export function RoutePanel({
               onClick={() => {
                 apply(new Set(ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)));
                 setOpen(false);
+                if (tour?.step === "routes") tour.go("scene");
               }}>
               Show only {preferred.label}
             </button>

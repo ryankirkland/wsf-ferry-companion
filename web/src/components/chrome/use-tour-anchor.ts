@@ -3,7 +3,8 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 // A step may open another control, or the feed may supply an empty state.
 const alternatives: Record<string, string[]> = {
   dates: ["tomorrow", "dates"],
-  map: ["mapRetry", "map"],
+  map: ["closeBoat", "mapRetry", "map"],
+  scene: ["scene", "pause"],
   routes: ["mapRetry", "only", "routes"],
   alerts: ["alerts", "retry", "empty"],
   email: ["crossing", "email"],
@@ -41,8 +42,9 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         if (target) resize.unobserve(target);
         target = match;
         if (target) resize.observe(target);
-        setName(target?.dataset.guide ?? "");
       }
+      // Play and Pause share one button.
+      setName(target?.dataset.guide ?? "");
 
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
@@ -68,7 +70,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const above = rect.top - top;
         const below = bottom - rect.bottom;
         if (below >= h + gap || above >= h + gap) {
-          side = above >= h + gap && (above > below || target?.dataset.guide === "only") ? "above" : "below";
+          side = above >= h + gap && (above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
         } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
@@ -92,9 +94,10 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
     // Next mounts page content and live controls after the tour changes.
     const changes = new MutationObserver(schedule);
-    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "data-guide"] });
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
+    document.addEventListener("animationend", schedule);
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", schedule);
     schedule();
@@ -103,6 +106,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       resize.disconnect();
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
+      document.removeEventListener("animationend", schedule);
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
       cancelAnimationFrame(frame);

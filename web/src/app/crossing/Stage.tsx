@@ -7,6 +7,7 @@ import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BoatFab } from "@/components/nav/BoatFab";
+import { useRouteTour } from "@/components/chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
@@ -22,6 +23,7 @@ export function Stage({
   points: Point[];
   island?: boolean;
 }) {
+  const tour = useRouteTour();
   const route = island ? bainbridge : bremerton;
   const { mode: light, pref, setPref } = useMode();
   const simulationPaused = useRef(false);
@@ -128,7 +130,7 @@ export function Stage({
     <main
       data-crossing=""
       className={styles.stage}
-      data-idle={hidden && !paused && mode !== "loading"}
+      data-idle={tour?.step !== "scene" && hidden && !paused && mode !== "loading"}
     >
       <canvas
         ref={canvas}
@@ -227,10 +229,11 @@ export function Stage({
           onInput={(e) => controls.current?.seek(e.currentTarget.valueAsNumber)}
         />
         <div>
-          <button data-guide="scene"
+          <button data-guide={paused ? "scene" : "pause"}
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
+              if (!paused && tour?.step === "scene") tour.go("alerts");
             }}
           >
             {paused ? "Play" : "Pause"}

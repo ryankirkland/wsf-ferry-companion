@@ -271,7 +271,7 @@ are reported, with no exact travel dates.
 
 ## Guided first visit
 
-The first visit shares the schedule directory’s valid terminal pairs and uses the same trip memory when returning from the tour. See [First visit](first-visit.md).
+The first visit shares the schedule directory’s valid terminal pairs and keeps the chosen day in trip memory while advancing to the map. See [First visit](first-visit.md).
 
 ## Published HTML
 

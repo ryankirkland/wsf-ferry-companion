@@ -125,7 +125,7 @@ export function VesselCard({
     <aside className={styles.card} data-testid="vessel-card" aria-label={fix.name}
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
       <div className={styles.sheetHeader}>
-      <button ref={closeButton} className={styles.close} onClick={onClose} aria-label="Close vessel details">
+      <button data-guide="closeBoat" ref={closeButton} className={styles.close} onClick={onClose} aria-label="Close vessel details">
         ×
       </button>
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>

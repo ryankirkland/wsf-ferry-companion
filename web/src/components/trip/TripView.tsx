@@ -31,6 +31,7 @@ import { TerminalWeather, useTicketData } from "@/components/weather/TerminalWea
 import { Reliability } from "@/components/stats/Reliability";
 import { capacityFor, indexCapacity, slotKeyFor } from "@/lib/stats/reliability";
 import { AlertBanner } from "./AlertBanner";
+import { useRouteTour } from "@/components/chrome/RouteTour";
 import { RiderSwitch, useRiderMode } from "./RiderMode";
 import { ScheduleWarning } from "./ScheduleWarning";
 import { useTripMemory } from "@/components/nav/TripMemory";
@@ -75,6 +76,7 @@ export function TripView({ slug }: { slug: string }) {
 
   const trip = useTripData(entry, date, !entry.fastOnly);
   const ticketData = useTicketData();
+  const tour = useRouteTour();
   const rider = useRiderMode();
   const fleet = useFleet(!entry.fastOnly);
   const stats = usePairStats(entry.dep, entry.arr, !entry.fastOnly);
@@ -190,7 +192,8 @@ export function TripView({ slug }: { slug: string }) {
     if (day !== date) googleEvent("change_date", { day_type: day === today ? "today" : "future" });
     const href = hrefForDay(day);
     remember(href);
-    window.history.replaceState(null, "", href);
+    if (tour?.step === "dates") tour.go("map");
+    else window.history.replaceState(null, "", href);
   };
 
   const openFares = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -220,7 +223,10 @@ export function TripView({ slug }: { slug: string }) {
           </Link>
         )}
         <TravelDate today={today} selected={date} onSelect={setDate} />
-        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch {...rider} />}
+        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
+          rider.choose(mode);
+          if (tour?.step === "schedule") tour.go("dates");
+        }} />}
         <FastNotices day={fast} />
         {!isToday && matchedAlerts.length > 0 && (
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
