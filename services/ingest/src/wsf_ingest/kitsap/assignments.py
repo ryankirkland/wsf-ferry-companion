@@ -3,6 +3,7 @@
 import json
 import os
 from datetime import datetime
+from typing import NamedTuple
 
 import boto3
 from botocore.config import Config
@@ -10,6 +11,13 @@ from botocore.config import Config
 from wsf_ingest.metrics import emit
 
 from .schedule import PACIFIC, STOPS
+
+
+class Window(NamedTuple):
+    depart: float
+    arrive: float
+    service: str
+    block: str
 
 
 def windows(table, now):
@@ -22,7 +30,12 @@ def windows(table, now):
         raise ValueError("Invalid or stale Kitsap timetable")
     day = table["days"][today]
     return {
-        (route, row["trip"]): (row["depart"] / 1000, row["arrive"] / 1000)
+        (route, row["trip"]): Window(
+            row["depart"] / 1000,
+            row["arrive"] / 1000,
+            row.get("service", today.replace("-", "")),
+            row.get("block", ""),
+        )
         for route in STOPS
         for row in day[route]
     }
@@ -53,13 +66,12 @@ def current_route(vehicle, timetable, now):
     if not route:
         return None
     slot = timetable.get((route, trip.trip_id))
-    today = datetime.fromtimestamp(now, PACIFIC).strftime("%Y%m%d")
     if (
         slot
-        and (not trip.start_date or trip.start_date == today)
+        and (not trip.start_date or trip.start_date == slot.service)
         and trip.schedule_relationship == trip.SCHEDULED
-        and slot[0] - 300 <= vehicle.timestamp < slot[1]
-        and now < slot[1]
+        and slot.depart - 300 <= vehicle.timestamp < slot.arrive
+        and now < slot.arrive
     ):
         return route
     print(

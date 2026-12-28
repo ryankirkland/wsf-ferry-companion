@@ -442,3 +442,10 @@ grew to 42 directions while only 38 had WSF HTML timetables. Exercise
 scripts/timetable-changes.mjs against a dated build when changing routes.
 Explicitly identify pages without WSF data and test that a missing WSF
 timetable still fails. Skipping every missing document hides real outages.
+
+## 2026-12-28 | Separate feed health from trip coverage
+
+A successful snapshot can miss an entire scheduled rotation. Compare
+the active timetable by block against both tracker feeds, including
+minutes with zero assigned vehicles. Scope cancellations by GTFS
+service date. A current GPS timestamp cannot refresh an old trip.

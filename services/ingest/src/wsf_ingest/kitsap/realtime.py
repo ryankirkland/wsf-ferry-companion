@@ -9,6 +9,7 @@ from google.transit import gtfs_realtime_pb2 as gt
 from wsf_ingest.metrics import emit
 
 from .assignments import read_windows
+from .evidence import Evidence, capture
 from .positions import positions
 from .publish import download, publish
 from .schedule import STOPS
@@ -115,28 +116,41 @@ def sample(feed, source):
 
 
 def lambda_handler(event, context):
-    # Neither feed can block the other. Preserve Lambda error reporting after
-    # both publications and the diagnostic trip sample have been attempted.
     failures = []
+    alerts = updates = None
+    try:
+        alerts = notices(read(ALERTS))
+    except Exception as exc:
+        failures.append(exc)
+    try:
+        updates = read(TRACKER + "trips")
+        sample(updates, "trips")
+    except Exception as exc:
+        print("Kitsap trip updates unavailable", str(exc))
+    emit(KitsapTripsOK=int(updates is not None))
+    timetable = read_windows(time.time())
+    evidence = Evidence(timetable, alerts["items"] if alerts else None, updates)
+    # Always carry the newest trip evidence, even during a notice outage.
+    # Epoch zero keeps older clients from treating missing notices as all clear.
+    snapshot = alerts or {"v": 1, "asOf": 0, "items": []}
+    snapshot["updates"] = evidence.snapshot()
+    try:
+        publish("alerts", snapshot, 60)
+        if alerts is not None:
+            emit(KitsapAlertsOK=1)
+    except Exception as exc:
+        failures.append(exc)
+    if updates:
+        capture(updates, "trips", timetable)
     try:
         feed = read(TRACKER + "vehicles")
         sample(feed, "vehicles")
+        capture(feed, "vehicles", timetable)
         now = time.time()
-        timetable = (
-            read_windows(now) if any(e.vehicle.trip.route_id in STOPS for e in feed.entity) else {}
-        )
-        publish("fleet", positions(feed, now, timetable), 15)
+        publish("fleet", positions(feed, now, timetable, evidence), 15)
         emit(KitsapFleetOK=1)
     except Exception as exc:
         failures.append(exc)
-    try:
-        publish("alerts", notices(read(ALERTS)), 60)
-        emit(KitsapAlertsOK=1)
-    except Exception as exc:
-        failures.append(exc)
-    try:
-        sample(read(TRACKER + "trips"), "trips")
-    except Exception as exc:
-        print("Kitsap tracker sample unavailable", str(exc))
+    evidence.monitor(time.time())
     if failures:
         raise ExceptionGroup("Kitsap publication failed", failures)

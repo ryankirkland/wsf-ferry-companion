@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 const date = "2027-01-05";
 const now = Date.parse(date + "T05:00:00-08:00");
 const departure = now + 25 * 60000;
-const run = { trip: "a", depart: departure, arrive: departure + 30 * 60000 };
+const run = { service: "20270105", trip: "a", depart: departure, arrive: departure + 30 * 60000 };
 const schedule = {
   v: 1, checked: now, expires: date, fares: { 400: "2.00", 401: "2.00", 405: "13.00" },
   days: { [date]: { 400: [run], 401: [run], 405: [{ ...run, arrive: departure + 21 * 60000 }] } },
@@ -111,4 +111,18 @@ test("a Fast Ferry inside the boarding cutoff stays visible without a next boat 
   await page.goto("/trip/seattle-southworth/");
   await expect(page.getByTestId("board-row")).toContainText("Boarding cutoff passed");
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
+});
+
+test("a dated trip cancellation blocks only its departure and shows Southworth guidance", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ json: {
+    v: 1, asOf: now, items: [], updates: { asOf: now, cancellations: [
+      { route: "405", trip: "a", service: "20270105" },
+    ] },
+  } }));
+  await page.goto("/trip/seattle-southworth/");
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible({ timeout: 4000 });
+  await expect(page.getByTestId("answer-line")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /alternate timetable/i })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
