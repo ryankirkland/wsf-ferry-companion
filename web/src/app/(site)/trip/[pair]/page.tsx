@@ -67,7 +67,10 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         {!entry.fastOnly && <PublishedSchedule route={entry} mixed={!!entry.fast} />}
         <p className={styles.footNote}>
           {entry.fast ? <>All times are Pacific time. Fast Ferries use Seattle’s Pier 50.
-            Check <a href="https://www.kitsaptransit.com/service/fast-ferry">Kitsap Transit</a> for changes.</> : <>
+            {" "}Arrive at least 10 minutes early and be aboard 2 minutes before departure.{" "}
+            {entry.dep === 20 || entry.arr === 20
+              ? <>Southworth times can change when WSF switches to two boats. <a href="https://www.kitsaptransit.com/service/fast-ferry/southworth-fast-ferry">Check the Southworth schedule</a>.</>
+              : <>Check <a href="https://www.kitsaptransit.com/service/fast-ferry">Kitsap Transit</a> for changes.</>}</> : <>
           Washington State Ferries departures from {entry.depName} to {entry.arrName} use
           Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.</>}
           {entry.mate && (

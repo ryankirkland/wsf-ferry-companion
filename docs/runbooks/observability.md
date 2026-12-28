@@ -361,3 +361,5 @@ are normal outside service. KitsapUnverifiedTrip logs rejected claims
 with route, trip, start date, vehicle and GPS time. Expect old trips
 during layovers. KitsapSample appends vehicle label, start date and
 numeric schedule relationship after speed. Null speed means unavailable.
+KitsapTripConflict reports multiple distinct vessels claiming one trip in
+a snapshot. Inspect their latest fixes before attributing service.

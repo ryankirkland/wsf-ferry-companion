@@ -103,3 +103,12 @@ test("without alerts, show scheduled times without recommending a departure", as
   await expect(page.getByTestId("board-row")).toContainText("Unconfirmed");
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
 });
+
+test("a Fast Ferry inside the boarding cutoff stays visible without a next boat ticket", async ({page}) => {
+  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+    ...schedule, days: { [date]: {405: [{ ...run, depart: now + 60000 }]} },
+  }}));
+  await page.goto("/trip/seattle-southworth/");
+  await expect(page.getByTestId("board-row")).toContainText("Boarding cutoff passed");
+  await expect(page.getByTestId("answer-line")).toHaveCount(0);
+});

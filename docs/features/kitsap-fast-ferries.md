@@ -149,3 +149,11 @@ confirmed. An alert expiry is not a promise of restored service. While
 an active route-wide notice reports indefinite repairs, mark later
 times beyond its interval unconfirmed. Recheck after the operator's
 next update. Missing or stale alerts also leave timings unconfirmed.
+
+If two boats' newest fixes claim the same scheduled trip, withhold both
+directions and retain both positions. KitsapTripConflict logs the competing
+claims. An indefinite repair advisory continues to warn while still present
+in fresh alerts, including across the expiry boundary. An updated feed
+without the notice clears that warning. Within two minutes of a scheduled
+departure, keep the time visible but skip it for the next ticket, per
+Kitsap's posted boarding cutoff. The board clock refreshes every 30 seconds.

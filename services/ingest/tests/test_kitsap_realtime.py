@@ -207,3 +207,14 @@ def test_lookup_failure_still_publishes_boats_and_alerts(monkeypatch):
     realtime.lambda_handler(None, None)
     assert published["fleet"]["positions"][0]["route"] is None
     assert published["alerts"]["items"]
+
+
+def test_conflicting_trip_claims_retain_both_locations():
+    data = feed()
+    vehicle(data, "LdySwft")
+    vehicle(data, "Relnce")
+    slots = {("400", "example"): (900, 1100)}
+    fixes = realtime.positions(data, 1000, slots)["positions"]
+    assert len(fixes) == 2 and all(p["route"] is None and p["unverified"] for p in fixes)
+    vehicle(data, "Relnce", "", at=999)
+    assert realtime.positions(data, 1000, slots)["positions"][0]["route"] == "400"

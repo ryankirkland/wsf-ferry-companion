@@ -58,3 +58,5 @@ Fast Ferry arrivals are scheduled. Missing alerts and departures beyond
 an active indefinite closure's advisory cutoff remain visible as
 Unconfirmed. They cannot become the next or first sailing. Only times
 inside the suspension interval are cancelled. See the [Kitsap field audit](kitsap-fast-ferries.md#field-audit-dec-28-2026-pacific).
+The two-minute Kitsap boarding cutoff also excludes a Fast Ferry from
+the next ticket. Affected rows show the reason until departure.

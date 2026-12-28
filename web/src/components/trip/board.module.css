@@ -77,7 +77,7 @@
 /* Adjacent departures share one set of column headings. Start a fresh
    group after a cancellation, retaining accessible labels in every row. */
 @container (min-width: 286px) {
-  .later[data-operator="kt"]:not([data-unconfirmed]) + .later[data-operator="kt"]:not([data-unconfirmed]) .times > :not(.space) > .label,
+  .later[data-operator="kt"]:not([data-warning]) + .later[data-operator="kt"]:not([data-warning]) .times > :not(.space) > .label,
   .later[data-operator="wsf"] + .later[data-operator="wsf"] .times > :not(.space) > .label,
   .later:has(.space .label) + .later .space .label {
     position: absolute;

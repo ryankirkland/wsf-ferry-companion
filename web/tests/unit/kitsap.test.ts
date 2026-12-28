@@ -14,3 +14,17 @@ it("ends the suspension at an exclusive cutoff while retaining earlier cancellat
   expect(day.notices).toEqual([]);
   expect(day.items.map(i => i.cancelledReason)).toEqual(["Fast Ferry service suspended", null]);
 });
+
+it("keeps repair uncertainty until a fresh bulletin clears the indefinite closure", () => {
+  const date = "2026-12-29";
+  const cutoff = Date.parse(date + "T10:00:00-08:00");
+  const trip = { trip: "a", depart: cutoff + 2700000, arrive: cutoff + 5040000 };
+  const schedule = {v: 1 as const, checked: cutoff, expires: date, fares: {}, days: {[date]: {404: [trip]}}};
+  const items = [{routes:["404"], title:"All Kingston sailings cancelled until further notice",
+    body:"", suspended:true, periods:[[0,cutoff] as [number,number]]}];
+  const check = (asOf: number, cleared = false) => fastDay(ROUTES["seattle-kingston"]!, date, cutoff + 60000,
+    schedule, { v:1, asOf, items: cleared ? [] : items }).items[0]?.sailing.fast?.warning;
+  expect(check(cutoff - 60000)).toBe("Unconfirmed");
+  expect(check(cutoff + 60000)).toBe("Unconfirmed");
+  expect(check(cutoff + 60000, true)).toBeUndefined();
+});

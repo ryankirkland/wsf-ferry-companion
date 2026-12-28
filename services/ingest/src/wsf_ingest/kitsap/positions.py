@@ -1,6 +1,7 @@
 """Identify Fast Ferries independently of whether a trip is currently assigned."""
 
 import json
+from collections import defaultdict
 
 from wsf_ingest.metrics import emit
 
@@ -31,6 +32,7 @@ def identify(value):
 def positions(feed, now, timetable):
     unresolved = recovered = 0
     by_boat = {}
+    claims = {}
     for entity in feed.entity:
         v = entity.vehicle
         route = v.trip.route_id
@@ -72,6 +74,7 @@ def positions(feed, now, timetable):
         speed = p.speed if p.HasField("speed") and 0 <= p.speed <= 25 else None
         bearing = p.bearing if p.HasField("bearing") and 0 <= p.bearing <= 360 else None
         verified = current_route(v, timetable, now)
+        claims[boat] = (verified, v.trip.trip_id)
         by_boat[boat] = {
             "boat": boat,
             "at": v.timestamp,
@@ -83,5 +86,16 @@ def positions(feed, now, timetable):
             "unverified": bool(route and not verified),
             "routeUntil": timetable[(route, v.trip.trip_id)][1] if verified else None,
         }
+    # Only compare each vessel's newest report. Two boats cannot both
+    # establish an exclusive assignment to the same trip.
+    boats_by_trip = defaultdict(list)
+    for boat, key in claims.items():
+        if key[0]:
+            boats_by_trip[key].append(boat)
+    for key, boats in boats_by_trip.items():
+        if len(boats) > 1:
+            print("KitsapTripConflict", json.dumps([key, boats]))
+            for boat in boats:
+                by_boat[boat].update(route=None, unverified=True, routeUntil=None)
     emit(KitsapUnresolvedIdentity=unresolved, KitsapLabelRecovery=recovered)
     return {"v": 1, "asOf": feed.header.timestamp, "positions": list(by_boat.values())}

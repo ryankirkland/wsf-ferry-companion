@@ -74,7 +74,7 @@ export function DepartureList({
   // An upcoming cancellation may precede the next operating sailing.
   // Collapse only the past so a rider can still find their cancelled boat.
   const firstCancellation = nowMs === undefined ? -1 : items.findIndex(
-    (item) => (item.cancelledReason !== null || item.sailing.fast?.unconfirmed) && item.sailing.depart_ms >= nowMs,
+    (item) => (item.cancelledReason !== null || item.sailing.fast?.warning) && item.sailing.depart_ms >= nowMs,
   );
   const start = firstCancellation < 0 ? nextIndex : Math.min(nextIndex, firstCancellation);
   const cut = showEarlier ? 0 : Math.max(0, start);

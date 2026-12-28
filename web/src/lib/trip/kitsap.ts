@@ -42,7 +42,7 @@ export function fastDay(route: Route, date: string, now: number,
   // Keep the warning only while the operator still reports the closure.
   const uncertain = applicable.filter(n => n.suspended === true &&
     /until (?:further notice|.*repair)|no (?:estimated|confirmed) (?:date|time)|do not have an estimated date/i.test(n.title + " " + n.body) &&
-    n.periods.some(([from, to]) => from <= now && to !== null && now < to));
+    n.periods.some(([from, to]) => from <= now && to !== null));
   const notices = applicable.filter(n => uncertain.includes(n) ||
     n.periods.some(([from, to]) => soundDate(new Date(from)) <= date &&
       (to === null || (to > now && soundDate(new Date(to - 1)) >= date))));
@@ -50,9 +50,11 @@ export function fastDay(route: Route, date: string, now: number,
     const cancelled = applicable.some(n => n.suspended === true &&
       n.periods.some(([from, to]) => from <= t.depart && (to === null || t.depart < to)));
     const unconfirmed = !cancelled && (!fresh || uncertain.some(n =>
-      n.periods.some(([from, to]) => from <= now && to !== null && now < to && t.depart >= to)));
+      n.periods.some(([from, to]) => from <= now && to !== null && t.depart >= to)));
+    const cutoffPassed = t.depart - 120000 <= now;
+    const warning = unconfirmed ? "Unconfirmed" : cutoffPassed ? "Boarding cutoff passed" : undefined;
     const sailing: Sailing = {
-      fast: { unconfirmed, arrival: t.arrive, from: dock(route.depName), to: dock(route.arrName),
+      fast: { warning, arrival: t.arrive, from: dock(route.depName), to: dock(route.arrName),
         fare: typeof fare === "string" && /^\d+(\.\d{1,2})?$/.test(fare) ? "$" + fare.replace(/\.00$/, "") : null },
       depart: new Date(t.depart).toISOString(), depart_ms: t.depart,
       vessel: "Fast Ferry", vessel_id: 0, pos_num: null, accessible: false,
