@@ -51,25 +51,27 @@ export function LiveSailing({
             : route.name + " → Seattle"
           : "Seattle ↔ " + route.name}
       </strong>
-      <select
-        aria-label="Follow ferry"
-        value={selected?.id ?? ""}
-        disabled={paused || !boats.length}
-        onChange={(e) =>
-          select(boats.find((b) => b.id === Number(e.target.value)))
-        }
-      >
-        {!current && (
-          <option value={selected?.id ?? ""}>
-            {selected?.name ?? "No current ferry"}
-          </option>
-        )}
-        {boats.map((b) => (
-          <option value={b.id} key={b.id}>
-            {b.name}
-          </option>
-        ))}
-      </select>
+      <label>
+        Follow ferry
+        <select
+          value={selected?.id ?? ""}
+          disabled={paused || !boats.length}
+          onChange={(e) =>
+            select(boats.find((b) => b.id === Number(e.target.value)))
+          }
+        >
+          {!current && (
+            <option value={selected?.id ?? ""}>
+              {selected?.name ?? "No current ferry"}
+            </option>
+          )}
+          {boats.map((b) => (
+            <option value={b.id} key={b.id}>
+              {b.name}
+            </option>
+          ))}
+        </select>
+      </label>
       <span data-waiting={!current || age >= 30}>
         {paused
           ? "Paused"

@@ -13,6 +13,8 @@ import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
 import { views } from "./camera";
 import { bremerton, bainbridge } from "./routes";
+import { ControlDrawer } from "./ControlDrawer";
+import drawer from "./controls.module.css";
 import styles from "./stage.module.css";
 
 export function Stage({
@@ -42,22 +44,12 @@ export function Stage({
   const [paused, pause] = useState(false);
   const [choice, choose] = useState(-1);
   const [rate, speed] = useState(1);
-  const [hidden, hide] = useState(false);
   useEffect(() => {
-    let timeout = 0;
-    function reveal() {
-      hide(false);
-      window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => hide(true), 4000);
-    }
     const scene = playback(
       canvas.current!,
       progress.current!,
       illustration.current!,
-      (next) => {
-        report(next);
-        reveal();
-      },
+      report,
       choose,
       points,
       route,
@@ -87,17 +79,7 @@ export function Stage({
       pause(!scene.control.speed);
     };
     sync();
-    reveal();
-    window.addEventListener("pointermove", reveal);
-    window.addEventListener("pointerdown", reveal);
-    window.addEventListener("keydown", reveal);
-    return () => {
-      window.clearTimeout(timeout);
-      scene.stop();
-      window.removeEventListener("pointermove", reveal);
-      window.removeEventListener("pointerdown", reveal);
-      window.removeEventListener("keydown", reveal);
-    };
+    return () => scene.stop();
   }, [points, setPref, island, route]);
   useEffect(() => {
     controls.current!.setLight(light);
@@ -125,11 +107,7 @@ export function Stage({
     };
   }, [paused]);
   return (
-    <main
-      data-crossing=""
-      className={styles.stage}
-      data-idle={hidden && !paused && mode !== "loading"}
-    >
+    <main data-crossing="" className={styles.stage}>
       <canvas
         ref={canvas}
         hidden={!ready}
@@ -157,8 +135,17 @@ export function Stage({
       <Link href="/" className={styles.logo}>
         {brand}
       </Link>
-      <section aria-label="Crossing controls" className={styles.bar}>
-        <header>
+      <div className={styles.status}>
+        {!ready && mode !== "loading" && (
+          <span>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</span>
+        )}
+        {live && !paused && (
+          <span className={styles.waiting}>Waiting for a current report</span>
+        )}
+      </div>
+      <ControlDrawer>
+        <div className={drawer.route}>
+          <span>{live ? "Live tracking" : "Simulation"}</span>
           {live ? (
             <LiveSailing
               initial={tracking}
@@ -172,10 +159,9 @@ export function Stage({
               <strong>
                 {island ? "Seattle → Bainbridge" : "Bremerton → Seattle"}
               </strong>
-              <label className={styles.model}>
-                <span>Simulation · MV {simulation.name}</span>
+              <label>
+                Ferry model
                 <select
-                  aria-label="Ferry model"
                   value={simulation.id}
                   onChange={(e) => {
                     const next = modelFor(Number(e.target.value))!;
@@ -185,7 +171,7 @@ export function Stage({
                 >
                   {models.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {m.name}
+                      MV {m.name}
                     </option>
                   ))}
                 </select>
@@ -198,7 +184,7 @@ export function Stage({
           >
             {island ? "Bremerton crossing" : "Bainbridge crossing"}
           </Link>
-        </header>
+        </div>
         {!ready && (
           <p role="status">
             {mode === "loading"
@@ -215,19 +201,25 @@ export function Stage({
             )}
           </p>
         )}
-        <input
-          type="range"
-          disabled={live}
-          min="0"
-          max={route.seconds}
-          step="0.1"
-          defaultValue="0"
-          aria-label="Crossing time in seconds"
-          ref={progress}
-          onInput={(e) => controls.current?.seek(e.currentTarget.valueAsNumber)}
-        />
-        <div>
-          <button data-guide="scene"
+        <label>
+          Crossing time
+          <input
+            type="range"
+            disabled={live}
+            min="0"
+            max={route.seconds}
+            step="0.1"
+            defaultValue="0"
+            aria-label="Crossing time in seconds"
+            ref={progress}
+            onInput={(e) =>
+              controls.current?.seek(e.currentTarget.valueAsNumber)
+            }
+          />
+        </label>
+        <div className={drawer.actions}>
+          <button
+            className={drawer.primary}
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
@@ -235,50 +227,6 @@ export function Stage({
           >
             {paused ? "Play" : "Pause"}
           </button>
-          {ready && (
-            <select
-              aria-label="Camera"
-              value={choice}
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                choose(v);
-                controls.current!.setView(v);
-              }}
-            >
-              <option value={-1}>Director</option>
-              {views.map((v, i) => (
-                <option key={v} value={i}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          )}
-          {!live && (
-            <select
-              aria-label="Playback speed"
-              value={rate}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                speed(n);
-                if (!paused) controls.current!.setSpeed(n);
-              }}
-            >
-              <option value={1}>Real time · {route.seconds / 60} min</option>
-              <option value={6}>
-                Cinematic · {island ? "5m 50s" : "10 min"}
-              </option>
-            </select>
-          )}
-          <select
-            aria-label="Lighting"
-            value={pref}
-            onChange={(e) => setPref(e.target.value as ModePreference)}
-          >
-            <option value="auto">Map time</option>
-            <option value="day">Day</option>
-            <option value="dusk">Sunset</option>
-            <option value="night">Night</option>
-          </select>
           <button
             aria-pressed={live}
             onClick={() => {
@@ -297,6 +245,63 @@ export function Stage({
           >
             {live ? "Simulation" : "Follow live"}
           </button>
+        </div>
+        {ready && (
+          <label>
+            Camera
+            <select
+              value={choice}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                choose(v);
+                controls.current!.setView(v);
+              }}
+            >
+              <option value={-1}>Director</option>
+              {views.map((v, i) => (
+                <option key={v} value={i}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!live && (
+          <label>
+            Playback speed
+            <select
+              value={rate}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                speed(n);
+                if (!paused) controls.current!.setSpeed(n);
+              }}
+            >
+              <option value={1}>Real time · {route.seconds / 60} min</option>
+              <option value={6}>
+                Cinematic · {island ? "5m 50s" : "10 min"}
+              </option>
+            </select>
+          </label>
+        )}
+        <label>
+          Lighting
+          <select
+            value={pref}
+            onChange={(e) => setPref(e.target.value as ModePreference)}
+          >
+            <option value="auto">Map time</option>
+            <option value="day">Day</option>
+            <option value="dusk">Sunset</option>
+            <option value="night">Night</option>
+          </select>
+        </label>
+        <div className={drawer.actions}>
+          {ready && (
+            <button onClick={() => controls.current?.reset()}>
+              Reset view
+            </button>
+          )}
           <button
             onClick={() => {
               if (document.fullscreenElement) void document.exitFullscreen();
@@ -309,12 +314,9 @@ export function Stage({
         {ready && (
           <footer>
             <span id="orbit-help">
-              Drag or use arrows to rotate. Pinch, scroll or press + / - to
-              zoom.
+              Drag or use arrow keys to rotate. Pinch, scroll or use the plus
+              and minus keys to zoom.
             </span>
-            <button onClick={() => controls.current?.reset()}>
-              Reset view
-            </button>
           </footer>
         )}
         <small>
@@ -324,7 +326,7 @@ export function Stage({
           </a>{" "}
           · ODbL
         </small>
-      </section>
+      </ControlDrawer>
       <BoatFab />
     </main>
   );

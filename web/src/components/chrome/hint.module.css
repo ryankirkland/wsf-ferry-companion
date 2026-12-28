@@ -54,7 +54,7 @@
   padding: .25rem;
 }
 .hint[data-compact="true"] .top { display: none; }
-.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"], [data-tour="scene"]) {
+.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"]) {
   bottom: auto;
   top: max(.6rem, env(safe-area-inset-top));
 }
