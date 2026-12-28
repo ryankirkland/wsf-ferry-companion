@@ -177,3 +177,8 @@ The Dec 28 morning audit found tracker IDs on all six BREM1 trips
 before 10:29 and none on six BREM2 or seven SW trips. Both tracker
 codes appeared on each BREM1 trip at different times. These are
 observations of feed coverage, never evidence of missed service.
+
+A missing trip update route can resolve through one unique trip ID in
+today's timetable. An alert outage publishes asOf zero alongside the
+independently timed trip evidence. Keep dated cancellations, withhold
+route assignment and recommendations, and count missing GPS minutes.

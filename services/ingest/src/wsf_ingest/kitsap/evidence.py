@@ -38,6 +38,7 @@ def capture(feed, source, timetable):
 class Evidence:
     def __init__(self, timetable, notices, updates):
         self.timetable = timetable
+        self.alerts_available = notices is not None
         self.suspended = set()
         self.confirmed = set()
         self.claims = defaultdict(list)
@@ -51,16 +52,21 @@ class Evidence:
                     start <= slot.depart * 1000 and (end is None or slot.depart * 1000 < end)
                     for start, end in n["periods"]
                 )
-                for n in notices
+                for n in notices or []
             ):
                 self.suspended.add(key)
         if updates:
             for entity in updates.entity:
                 update = entity.trip_update
                 trip = update.trip
-                if trip.route_id not in STOPS or not trip.trip_id:
+                route = trip.route_id
+                if not route and trip.trip_id:
+                    matches = [r for r, t in timetable if t == trip.trip_id]
+                    if len(matches) == 1:
+                        route = matches[0]
+                if route not in STOPS or not trip.trip_id:
                     continue
-                key = trip.route_id, trip.trip_id
+                key = route, trip.trip_id
                 if trip.schedule_relationship == trip.CANCELED:
                     self.cancellations.append(
                         {"route": key[0], "trip": key[1], "service": trip.start_date}
@@ -77,7 +83,7 @@ class Evidence:
         return {"asOf": self.as_of * 1000, "cancellations": self.cancellations}
 
     def confirm(self, key, boat, now):
-        if key in self.suspended or len(self.claims[key]) != 1:
+        if not self.alerts_available or key in self.suspended or len(self.claims[key]) != 1:
             return False
         update = self.claims[key][0]
         descriptor = update.vehicle

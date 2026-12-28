@@ -129,14 +129,17 @@ def lambda_handler(event, context):
         print("Kitsap trip updates unavailable", str(exc))
     emit(KitsapTripsOK=int(updates is not None))
     timetable = read_windows(time.time())
-    evidence = Evidence(timetable, alerts["items"] if alerts else [], updates)
-    if alerts is not None:
-        try:
-            alerts["updates"] = evidence.snapshot()
-            publish("alerts", alerts, 60)
+    evidence = Evidence(timetable, alerts["items"] if alerts else None, updates)
+    # Always carry the newest trip evidence, even during a notice outage.
+    # Epoch zero keeps older clients from treating missing notices as all clear.
+    snapshot = alerts or {"v": 1, "asOf": 0, "items": []}
+    snapshot["updates"] = evidence.snapshot()
+    try:
+        publish("alerts", snapshot, 60)
+        if alerts is not None:
             emit(KitsapAlertsOK=1)
-        except Exception as exc:
-            failures.append(exc)
+    except Exception as exc:
+        failures.append(exc)
     if updates:
         capture(updates, "trips", timetable)
     try:
@@ -146,8 +149,8 @@ def lambda_handler(event, context):
         now = time.time()
         publish("fleet", positions(feed, now, timetable, evidence), 15)
         emit(KitsapFleetOK=1)
-        evidence.monitor(now)
     except Exception as exc:
         failures.append(exc)
+    evidence.monitor(time.time())
     if failures:
         raise ExceptionGroup("Kitsap publication failed", failures)

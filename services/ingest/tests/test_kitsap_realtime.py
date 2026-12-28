@@ -93,18 +93,43 @@ def test_fleet_positions():
 
 
 @pytest.mark.parametrize("failure", ["vehicles", "alerts"])
-def test_independent_publications(monkeypatch, failure):
+def test_independent_publications(monkeypatch, failure, capsys):
+    data = feed()
+    v = vehicle(data, "Relnce")
+    u = data.entity.add(id="t").trip_update
+    u.trip.CopyFrom(v.trip)
+    u.timestamp = 990
+    u.vehicle.id = "Relnce"
+    cancelled = data.entity.add(id="c").trip_update.trip
+    cancelled.route_id = "402"
+    cancelled.trip_id = "other"
+    cancelled.start_date = "19691231"
+    cancelled.schedule_relationship = cancelled.CANCELED
+    monkeypatch.setattr(realtime.time, "time", lambda: 1000)
+    monkeypatch.setattr(
+        realtime,
+        "read_windows",
+        lambda now: {("400", "example"): Window(900, 1100, "19691231", "BREM1")},
+    )
+
     def read(url):
         if (url == realtime.ALERTS and failure == "alerts") or url.endswith("/" + failure):
             raise ValueError("test outage")
-        return feed()
+        return feed() if url == realtime.ALERTS else data
 
-    published = []
+    published = {}
     monkeypatch.setattr(realtime, "read", read)
-    monkeypatch.setattr(realtime, "publish", lambda key, *_: published.append(key))
+    monkeypatch.setattr(realtime, "publish", lambda key, doc, ttl: published.update({key: doc}))
     with pytest.raises(ExceptionGroup):
         realtime.lambda_handler(None, None)
-    assert published == (["alerts"] if failure == "vehicles" else ["fleet"])
+    assert published["alerts"]["updates"]["cancellations"][0]["trip"] == "other"
+    if failure == "alerts":
+        assert published["alerts"]["asOf"] == 0
+        assert published["fleet"]["positions"][0]["route"] is None
+    else:
+        assert "fleet" not in published
+        assert published["alerts"]["items"]
+    assert '"confirmed": false' in capsys.readouterr().out
 
 
 def vehicle(data, code, route="400", label="", at=990):
@@ -312,3 +337,21 @@ def test_capture_records_unassigned_and_stop_updates_only_for_ferries(capsys):
     logs = capsys.readouterr().out
     assert "Comandr" in logs and "latitude" in logs and "bus" not in logs
     assert "969" in logs and "1122" in logs
+
+
+def test_trip_only_cancellation_needs_unique_route():
+    updates = feed()
+    slot = Window(900, 1100, "19691231", "SW")
+    key = ("405", "id")
+    u = updates.entity.add(id="named").trip_update
+    u.trip.route_id, u.trip.trip_id = key
+    u.timestamp = 990
+    u.vehicle.id = "Comandr"
+    trip = updates.entity.add(id="cancelled").trip_update.trip
+    trip.trip_id = "id"
+    trip.start_date = slot.service
+    trip.schedule_relationship = trip.CANCELED
+    evidence = Evidence({key: slot}, [], updates)
+    assert evidence.cancellations == [{"route": "405", "trip": "id", "service": slot.service}]
+    assert not evidence.confirm(key, "commander", 1000)
+    assert not Evidence({key: slot, ("402", "id"): slot}, [], updates).cancellations
