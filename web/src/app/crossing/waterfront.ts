@@ -1,6 +1,5 @@
 import type { boxes } from "./boxes";
 type Yard = ReturnType<typeof boxes>;
-type Add = Yard["add"];
 
 // Assemble stepped street fronts inside the mapped footprint. Long
 // envelopes often enclose multiple roof levels and open courtyards.
@@ -164,49 +163,5 @@ export function portBlock(
         }
       }
     }
-  }
-}
-
-export function shipyardCranes(add: Add) {
-  const leg = 0x586065,
-    paint = 0x909c9b;
-  for (const [x, z, dir] of [
-    [-872, 163, 1],
-    [-603, 232, 1],
-    [-316, 166, -1],
-    [-872, 400, -1],
-    [-605, 414, 1],
-  ] as const) {
-    for (const side of [-1, 1]) {
-      for (const end of [-1, 1]) {
-        add(x + side * 6, 12, z + end * 6, 3.4, 20, 3.4, leg);
-        add(x + side * 6, 14, z, 1.3, 1.3, 18, paint, end * 0.83, -1);
-      }
-      add(x + side * 5, 5, z, 5, 4, 17, paint);
-    }
-    add(x, 22, z, 19, 4, 18, paint);
-    add(x, 26, z, 14, 4, 15, leg);
-    add(x, 32, z - 7 * dir, 16, 10, 18, paint);
-    add(x, 34, z + 5 * dir, 8, 8, 8, 0x435460);
-    add(x, 38, z + 5 * dir, 9, 0.8, 9, 0xd3d4cc);
-    // Lattice boom and sheaves with hoist wires through the tip.
-    const angle = 0.89 * dir;
-    for (const h of [-2, 2])
-      add(x, 55 + h, z + 21 * dir, 4.1, 1.1, 65, paint, angle, -1);
-    for (let j = -6; j <= 6; j++)
-      add(
-        x,
-        55 + j * 3.89,
-        z + (21 + j * 3.15) * dir,
-        3.9,
-        4.7,
-        0.6,
-        leg,
-        j % 2 ? angle * 0.52 : angle * 1.57,
-        -1,
-      );
-    add(x, 53, z + 41 * dir, 0.42, 51, 0.46, leg);
-    add(x, 27, z + 41 * dir, 1.3, 2, 1.4, 0xbb893c);
-    add(x, 56, z + 15 * dir, 0.63, 0.6, 65, leg, 0.72 * dir, -1);
   }
 }
