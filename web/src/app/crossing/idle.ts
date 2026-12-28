@@ -99,8 +99,16 @@ void settle(inout vec3 p,inout vec3 normal,int id,float arm,bool pier){
  float planted=smoothstep(.18,.88,local.y);
  float weight=.5*loadShift(t,seed);
  if(code>=768.&&code<1024.){
-   float speak=smoothstep(.1,.8,sin(.87*clock+seed));
-   hinge(local,normal,vec2(.048,1.398),-.81+.92*speak);
+   // The speaker finishes an outward gesture, then rests the arm
+   // between remarks. Rotate around the posed shoulder, not the neck.
+   float phase=mod(max(clock,0.),17.);
+   float speak=smoothstep(.18,.82,phase)*(1.-smoothstep(2.14,3.36,phase));
+   float relax=1.-speak;
+   vec3 pivot=vec3(.154,1.41,.092);
+   mat2 tuck=watchRotation(.49*relax);
+   local.xz=pivot.xz+tuck*(local.xz-pivot.xz);
+   normal.xz=tuck*normal.xz;
+   hinge(local,normal,pivot.zy,.19*speak-1.26*relax);
  }else if(code<256.||(code>=512.&&code<768.)){
    float side=code<256.?1.:-1.;
    float swing=side*(.16*weight+.044*sin(t*1.23+arm));
@@ -116,6 +124,12 @@ void settle(inout vec3 p,inout vec3 normal,int id,float arm,bool pier){
    float look=smoothstep(.14,.86,sin(clock*.56+seed));
    yaw+=look*(.37*shoulder+.42*head)*sign(cos(seed));
    weight+=.46*sin(clock*.51+seed)*look;
+   // The listener follows the boat after the speaker lowers a hand.
+   if(q.x>4.6){
+     float follow=smoothstep(3.27,4.71,clock)*(1.-smoothstep(12.63,14.8,clock));
+     yaw=mix(yaw,.61*shoulder+.71*head+.11*scan,follow);
+     weight=mix(weight,.86,follow);
+   }
  }
  #endif
  mat2 swivel=watchRotation(yaw);
