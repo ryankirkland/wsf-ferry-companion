@@ -53,32 +53,42 @@ export function catamaran(boat: FastFerry) {
     ] as const;
     // Pull the waterline aft of the gunwale, pinching the stem rather
     // than ending the tunnel with a flat wall.
-    const ring = (t: number, width: number, h: number): V[] => {
-      const flare = Math.max(0, (t - 0.67) / 0.33) ** 2;
-      const z = L * t - flare * (D - h) * 0.48;
-      const w = B * 0.28 * width * (0.83 + 0.17 * Math.max(0, h / D));
-      return [
-        [axis - w, h, z],
-        [axis + w, h, z],
-      ];
-    };
+    // Follow the stem rake through the boot stripe. Closely spaced
+    // points on either side of each chine keep the deck edge crisp
+    // while the normal rolls continuously along the topsides.
+    const chine = finest ? 0.87 : 0.38;
     for (const [lo, hi, color] of [
-      [-1.35, finest ? 0.87 : 0.38, black],
-      [finest ? 0.87 : 0.38, D - 0.024, paint],
+      [-1.35, chine, black],
+      [chine, D - 0.024, paint],
     ] as const) {
-      const rings = stations.map(([t, w]) => [
-        ...ring(t, w, lo),
-        ...ring(t, w, hi).reverse(),
-      ]);
-      for (let i = 1; i < rings.length; i++)
-        for (let k = 0; k < 4; k++) {
-          const a = rings[i - 1]!,
-            b = rings[i]!,
-            j = (k + 1) % 4;
-          quad(a[k]!, a[j]!, b[j]!, b[k]!, color, surface.enamel);
-        }
-      for (const r of [rings[0]!.slice().reverse(), rings.at(-1)!])
-        quad(r[0]!, r[1]!, r[2]!, r[3]!, color);
+      const rings = stations.map(([t, width]) => {
+        const flare = Math.max(0, (t - 0.67) / 0.33) ** 2;
+        const point = (x: number, h: number): V => {
+          const f = Math.max(0, h / D);
+          const swell = 0.83 + 0.17 * f + 0.041 * Math.sin(f * Math.PI);
+          return [
+            axis + x * B * 0.28 * width * swell,
+            h,
+            L * t - flare * (D - h) * 0.48,
+          ];
+        };
+        const mid = (lo + hi) / 2;
+        const levels = [lo, lo + 0.041, mid, hi - 0.041, hi];
+        const left = levels.map((h) => point(-1, h));
+        const right = levels.map((h) => point(1, h));
+        if (t === -1 || t === 1)
+          for (let i = 1; i < levels.length; i++)
+            facing(t, left[i - 1]!, right[i - 1]!, right[i]!, left[i]!, color);
+        return [
+          point(-0.976, lo),
+          point(0.976, lo),
+          ...right,
+          point(0.976, hi),
+          point(-0.976, hi),
+          ...left.reverse(),
+        ];
+      });
+      yard.skin(rings, color, surface.enamel);
     }
     for (let i = 1; i < stations.length; i++) {
       const [a, w] = stations[i - 1]!,
@@ -89,6 +99,25 @@ export function catamaran(boat: FastFerry) {
         0.073,
         black,
       );
+      if (foil && a >= 0.83) {
+        // The individual bows extend beyond the common foredeck.
+        // Carry a pale gunwale around the exposed nonskid surface.
+        const cap = (t: number, breadth: number, side: number): V => [
+          axis + side * B * 0.28 * breadth,
+          D - 0.012,
+          L * t,
+        ];
+        quad(
+          cap(a, w, -1),
+          cap(b, h, -1),
+          cap(b, h, 1),
+          cap(a, w, 1),
+          0x9aa3a1,
+        );
+        for (const side of [-1, 1]) {
+          rod(cap(a, w, side), cap(b, h, side), 0.038, white);
+        }
+      }
     }
     // Waterjet transoms, steering nozzles and reversing buckets.
     for (const off of foil ? [-0.34, 0.34] : [0]) {
@@ -306,7 +335,7 @@ export function catamaran(boat: FastFerry) {
       }
     }
     if (y === D) {
-      const depth = b + 0.016;
+      const depth = b + 0.008;
       plate(
         0,
         y + 1.04,
@@ -318,7 +347,7 @@ export function catamaran(boat: FastFerry) {
         surface.steel,
         0.98,
         0.092,
-        -lean * 0.74,
+        -lean * (2.08 / h),
       );
       const door = (x: number, v: number, inset = 0): V => [
         x,

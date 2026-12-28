@@ -34,7 +34,10 @@ export function deckGear(
   rod([0, roof, mast], [0, roof + 3.17, mast], 0.067, white);
   for (const y of [1.15, 2.13, 2.78]) {
     plate(0, roof + y, mast, 3.32 - y * 0.8, 0.083, 0.19, white);
-    plate(0, roof + y + 0.17, mast, 0.37, 0.31, 0.35, silver);
+    const hub = (rise: number): V => [0, roof + y + rise, mast];
+    rod(hub(0.04), hub(0.235), 0.159, silver, 12);
+    rod(hub(0.235), hub(0.26), 0.17, dark, 12);
+    rod(hub(0.26), hub(0.33), 0.158, white, 12);
   }
   plate(0, roof + 1.5, mast, 2.13, 0.15, 0.24, white);
   for (const s of [-1, 1]) {
@@ -59,17 +62,20 @@ export function deckGear(
       silver,
     );
     const x = s * B * 0.36;
-    plate(x, roof + 0.11, pilot, 0.19, 0.17, 0.26, dark);
+    plate(x, roof + 0.062, pilot, 0.22, 0.15, 0.28, dark);
+    const light = (y: number): V => [x, roof + y, pilot];
+    rod(light(0.13), light(0.167), 0.099, dark, 10);
     plate(
       x,
-      roof + 0.23,
+      roof + 0.218,
       pilot,
-      0.13,
-      0.095,
-      0.13,
+      0.134,
+      0.108,
+      0.139,
       s > 0 ? 0x26e594 : 0xff481a,
       19,
     );
+    rod(light(0.269), light(0.298), 0.096, dark, 10);
     // Liferaft canisters, cradle bands and deck bollards.
     const rafts = foil
       ? [L * 0.64]
