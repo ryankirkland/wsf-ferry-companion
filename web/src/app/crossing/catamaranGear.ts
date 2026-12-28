@@ -46,14 +46,14 @@ export function deckGear(
       dark,
     );
     const x = s * B * 0.36;
-    plate(x, roof + 0.11, pilot, 0.25, 0.22, 0.34, dark);
+    plate(x, roof + 0.11, pilot, 0.19, 0.17, 0.26, dark);
     plate(
       x,
-      roof + 0.27,
+      roof + 0.23,
       pilot,
-      0.16,
-      0.1,
-      0.16,
+      0.13,
+      0.095,
+      0.13,
       s > 0 ? 0x26e594 : 0xff481a,
       19,
     );
@@ -106,14 +106,19 @@ export function deckGear(
         0.087,
         dark,
       );
-    if (foil)
-      rod(
-        [s * B * 0.53, y + 0.5, vent],
-        [s * B * 0.53, y + 1.39, vent - 0.49],
-        0.11,
-        0x877966,
-        10,
-      );
+    if (foil) {
+      for (const gap of [-0.19, 0.19]) {
+        const px = s * B * 0.53 + gap;
+        const tube = (t: number): V => [
+          px,
+          y + 0.46 + t * 0.89,
+          vent - 0.49 * t,
+        ];
+        rod(tube(0), tube(1), 0.109, 0x616764, 10);
+        rod(tube(0.88), tube(1.02), 0.122, silver, 10);
+        rod(tube(1.02), tube(1.03), 0.094, 0x191f21, 10);
+      }
+    }
     // Segmented life rings on the aft bulkhead.
     const ring = (i: number): V => [
       s * B * 0.62 + 0.32 * Math.cos((i * Math.PI) / 12),

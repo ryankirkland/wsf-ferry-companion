@@ -65,7 +65,13 @@ export async function westernDock(
     (mx / 75250).toFixed(7) +
     (king ? "" : "\n#define SOUTHWORTH WESTERN_RAMP");
   function build(district: ReturnType<typeof boxes>) {
-    waterfront(district, [ramp], blocks, floats, king ? dock : undefined);
+    waterfront(
+      district,
+      [{ ...ramp, bowLoading: !king }],
+      blocks,
+      floats,
+      king ? dock : undefined,
+    );
     if (king) kingstonPier(district, dock);
   }
   return { defines, blocks, build, streets };

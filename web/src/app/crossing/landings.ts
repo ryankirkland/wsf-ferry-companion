@@ -59,7 +59,10 @@ export function passengerFloat(add: Add, empty = false) {
   }
   // Angled outer finger and offset landing. The landward end
   // overlaps the apron without intruding into the fast ferry berth.
-  const turn = a - 0.73;
+  const bend = 0.73,
+    turn = a - bend,
+    along = Math.cos(turn),
+    across = Math.sin(turn);
   const toeX = 145 - 43 * c + 9 * s,
     toeZ = 37 - 43 * s - 9 * c;
   function finger(
@@ -72,9 +75,9 @@ export function passengerFloat(add: Add, empty = false) {
     color: number,
   ) {
     add(
-      toeX - distance * Math.cos(turn) - lateral * Math.sin(turn),
+      toeX - distance * along - lateral * across,
       y,
-      toeZ - distance * Math.sin(turn) + lateral * Math.cos(turn),
+      toeZ - distance * across + lateral * along,
       w,
       h,
       d,
@@ -82,23 +85,50 @@ export function passengerFloat(add: Add, empty = false) {
       turn,
     );
   }
-  finger(20, 0, 2.29, 42, 5.8, 1.39, 0x989489);
+  // The two rails meet different edges of the stepped apron. Clip
+  // the inside run at u=-46 so no posts stand in the entrance.
+  const offset = 2.73,
+    inset = offset * Math.sin(bend),
+    reach = offset * Math.cos(bend),
+    inside = (3 + inset) / Math.cos(bend);
+  const levels = [3.37, 3.71, 4.08];
+  finger(19, 0, 2.3, 40, 5.8, 1.37, 0x948d7e);
   finger(44, 0, 2.31, 10, 8, 1.35, 0x848b86);
   for (const side of [-1, 1]) {
+    const start = side < 0 ? 0 : inside;
+    const mid = (start + 39) / 2;
+    const edge = side * offset;
+    // Channel fascia, timber rubbing rail and painted edge line.
+    finger(mid, side * 2.91, 2.8, 39 - start, 0.14, 0.29, beam);
+    finger(mid, side * 2.92, 1.92, 39 - start, 0.16, 0.19, 0x564c42);
+    finger(mid, side * 2.36, 3.003, 39 - start, 0.12, 0.035, 0xd8ae56);
+    for (const y of levels) {
+      finger(mid, edge, y, 39 - start, 0.08, 0.075, ivory);
+      finger(39, side * 3.22, y, 0.08, 0.98, 0.075, ivory);
+      finger(43.82, side * 3.71, y, 9.64, 0.08, 0.075, ivory);
+      finger(48.64, side * 1.855, y, 0.08, 3.71, 0.075, ivory);
+    }
+    const bays = Math.ceil((39 - start) / 2.5);
+    for (let i = 0; i <= bays; i++) {
+      const u = start + (i * (39 - start)) / bays;
+      finger(u, edge, 3.54, 0.1, 0.1, 1.15, ivory);
+      finger(u, edge, 3.08, 0.26, 0.23, 0.19, beam);
+    }
+    for (const distance of [8, 16, 24, 32, 38.5]) {
+      finger(distance, side * 2.48, 0.33, 0.74, 0.76, 2.84, 0x453f3b);
+      finger(distance, side * 2.48, 1.01, 0.81, 0.82, 0.16, 0x808683);
+      finger(distance, side * 2.94, 2.33, 0.31, 0.2, 1.29, 0x635e53);
+    }
     for (const distance of [40.3, 44.1, 48.6]) {
       finger(distance, side * 3.69, 1.82, 0.7, 0.66, 4.8, 0x433e39);
       finger(distance, side * 3.69, 4.27, 0.74, 0.72, 0.15, ivory);
       finger(distance, side * 4.03, 1.89, 0.77, 0.41, 3.24, 0x24292b);
     }
-    finger(44.5, side * 3.71, 4.01, 8.88, 0.094, 0.089, ivory);
-    finger(48.64, side * 1.87, 4.02, 0.11, 3.78, 0.1, ivory);
-    finger(20, side * 2.73, 4.02, 40, 0.1, 0.12, ivory);
-    for (let i = 0; i <= 10; i++) {
-      finger(i * 4, side * 2.73, 3.48, 0.12, 0.12, 1.14, ivory);
-      if (i % 2 === 0)
-        finger(i * 4, side * 2.7, 0.69, 0.76, 0.76, 4.14, 0x453f3b);
-    }
+    finger(39, side * 3.71, 3.54, 0.1, 0.1, 1.15, ivory);
   }
+  for (const u of [8, 16, 24, 32, 38.5])
+    finger(u, 0, 1.45, 0.56, 6.02, 0.43, 0x686357);
+  finger(48.64, 0, 3.54, 0.1, 0.1, 1.15, ivory);
   for (const [u, v, w] of [
     // End the rails at the shoes of each projecting pile.
     [-42.25, -21.71, 3.5],
@@ -118,11 +148,13 @@ export function passengerFloat(add: Add, empty = false) {
   }
   // Return the handrails across the ends of the platform. Leave
   // the diagonal finger open between its two handrails at the toe.
-  const toeRail = -9 - 2.73 * Math.cos(turn - a);
-  const link = 2.73 * Math.sin(a - turn) - 1;
-  place(-44 - link / 2, toeRail, 4.02, link, 0.1, 0.12, ivory);
+  const toeRail = -9 - reach;
+  const link = inset - 1;
+  for (const y of levels)
+    place(-44 - link / 2, toeRail, y, link, 0.08, 0.075, ivory);
   for (const [u, start, stop] of [
     [-44, -21.71, toeRail],
+    [-46, -9 + reach + inside * Math.sin(bend), 3.76],
     [12, -21.71, -3.76],
   ] as const) {
     const span = stop - start;
@@ -183,6 +215,28 @@ export function passengerFloat(add: Add, empty = false) {
       place(u + side * 0.41, -22.54, 2.1, 0.18, 0.19, 3.87, 0x292b2b);
       for (const y of [1.48, 3.97])
         place(u + side * 0.41, -22.66, y, 0.12, 0.08, 0.12, 0x828077);
+    }
+  }
+  // Folded ridge caps and raised seams on both pitched metal roofs.
+  for (const [v, length, depth, rise, base] of [
+    [-10, 32, 5, 1.41, 7.255],
+    [0, 58, 3.58, 1.22, 6.63],
+  ] as const) {
+    place(-17, v, base + rise, length, 0.32, 0.14, 0x577784);
+    for (const side of [-1, 1]) {
+      const angle = -side * Math.atan2(rise, depth);
+      for (let j = 1; j < length; j += 2)
+        place(
+          -17 - length / 2 + j,
+          v + side * (depth / 2 + 0.08),
+          base + rise / 2,
+          0.066,
+          Math.hypot(depth, rise),
+          0.086,
+          0x527485,
+          -5,
+          angle,
+        );
     }
   }
   for (let j = 0; j < 16; j++)

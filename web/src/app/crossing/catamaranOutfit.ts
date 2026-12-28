@@ -93,7 +93,7 @@ export function outfit(
       graphite,
     );
     // Toe rail and cleats beside the open afterdeck.
-    const run = L * (1 + back);
+    const run = foil ? 1.25 : L * (1 + back);
     plate(
       side * B * 0.918,
       deck + 0.062,

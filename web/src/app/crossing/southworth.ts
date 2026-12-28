@@ -10,7 +10,7 @@ const timber = 0x534437,
 // A simplified location board on the sea-facing fascia. From the boat,
 // text reads toward negative v. Rotate the strokes in the vertical plane.
 function nameboard(add: Add) {
-  add(-41.32, 7.46, 21, 0.24, 1.36, 11.96, blue);
+  add(-41.32, 7.46, 21, 0.24, 1, 8.72, blue);
   const strokes = [
     ["480804444000"], // S
     ["0008484000"],
@@ -28,15 +28,15 @@ function nameboard(add: Add) {
       for (let j = 2; j < line.length; j += 2) {
         const x = Number(line[j - 2]);
         const y = Number(line[j - 1]);
-        const dv = (x - Number(line[j])) * 0.17;
-        const dy = (Number(line[j + 1]) - y) * 0.116;
+        const dv = (x - Number(line[j])) * 0.12;
+        const dy = (Number(line[j + 1]) - y) * 0.08;
         add(
           -41.17,
-          7 + y * 0.116 + dy / 2,
-          26.29 - index * 1.1 - x * 0.17 + dv / 2,
+          7.14 + y * 0.08 + dy / 2,
+          24.75 - index * 0.78 - x * 0.12 + dv / 2,
           0.09,
-          0.15,
-          Math.hypot(dv, dy) + 0.1,
+          0.103,
+          Math.hypot(dv, dy) + 0.075,
           white,
           Math.atan2(dy, dv),
           -1,
@@ -231,4 +231,72 @@ export function southworth(add: Add, plaza: Add, u: number, v: number) {
       }
     }
   }
+}
+
+// Fast service uses a narrow hinged bridge in the vehicle ramp's last bay.
+// Its toe overlaps the foredeck to the yellow sill at 95% of half-length.
+export function passengerApron(add: Add, setback: number) {
+  const run = setback + 0.98;
+  const drop = 3.585 - 2.73;
+  const slope = -Math.atan2(drop, run);
+  const length = Math.hypot(run, drop);
+  const mid = -setback + run / 2;
+  const height = 3.585 - drop / 2;
+  const steel = 0x39494e;
+  add(mid, height - 0.04, 0, length, 0.08, 2.43, 0x879395, slope, -3);
+  add(-setback, 3.34, 0, 0.38, 0.45, 14.7, steel);
+  add(0.88, 2.744, 0, 0.24, 0.038, 2.39, yellow, slope, -3);
+  for (const side of [-1, 1]) {
+    const edge = side * 1.16;
+    // Side girders stop short of the bow so the thin toe can lie flat.
+    add(
+      mid - 0.65,
+      height - 0.16,
+      edge,
+      length - 1.3,
+      0.29,
+      0.14,
+      steel,
+      slope,
+      -3,
+    );
+    add(mid, height + 0.08, edge, length, 0.18, 0.12, yellow, slope, -3);
+    for (const y of [0.58, 1.1])
+      add(mid, height + y, edge, length, 0.095, 0.1, zinc, slope, -3);
+    for (let i = 0; i <= 6; i++) {
+      const u = -setback + (run * i) / 6;
+      const y = 3.585 - (drop * i) / 6;
+      add(u, y + 0.56, edge, 0.1, 1.13, 0.1, steel);
+      if (i === 0 || i === 6) add(u, y + 1.09, edge, 0.16, 0.16, 0.16, yellow);
+    }
+    // Safety gates across the unused vehicle lanes, leaving the aisle clear.
+    for (const v of [1.43, 4.18, 6.9])
+      add(-setback - 0.24, 4.15, side * v, 0.16, 1.16, 0.16, steel);
+    for (const y of [4.06, 4.66])
+      add(-setback - 0.24, y, side * 4.18, 0.14, 0.13, 5.56, yellow);
+    add(-setback, 3.54, edge, 0.52, 0.26, 0.43, steel);
+  }
+
+  // Walk-ons turn inboard before the span rail starts at u = -40.
+  function stripe(u: number, v: number, x: number, z: number) {
+    const angle = Math.atan2(z - v, x - u);
+    const length = Math.hypot(x - u, z - v);
+    for (const side of [-1, 1]) {
+      add(
+        (u + x) / 2 - side * Math.sin(angle),
+        3.634,
+        (v + z) / 2 + side * Math.cos(angle),
+        length + 0.42,
+        0.038,
+        0.16,
+        yellow,
+        angle,
+      );
+    }
+  }
+  stripe(-43.2, 5.32, -31, 5.32);
+  stripe(-31, 5.32, -18, 0);
+  stripe(-18, 0, -setback, 0);
+  for (let u = -43.4; u < -40.3; u += 0.72)
+    add(u, 3.62, 6.22, 0.3, 0.044, 2.36, white);
 }

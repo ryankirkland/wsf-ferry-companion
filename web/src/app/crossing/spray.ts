@@ -64,7 +64,11 @@ void main(){
  float phase=fract(cycle);
  float age=phase/(1.32+seed*.91);
  float side=gl_VertexID%2==0?1.:-1.;
+ #ifdef PASSENGER
+ bool stern=i>6399.;
+ #else
  bool stern=i>3199.;
+ #endif
  float force=smoothstep(1.,7.6,speed);
  float station=stern?-48.3-u*9.:50.27-11.*u*u;
  float across=stern?2.33+v*3.91:8.45+max(0.,48.-station)*.49;
@@ -85,10 +89,27 @@ void main(){
  across*=hullScale.x;
  station-=age*speed*(stern?1.2:.73);
  across+=age*(.77+u*1.27)*force;
+ #ifdef PASSENGER
+ // Emit from the stem knuckle. Water inherits only part of the forward
+ // hull velocity, then fans out along a ballistic path under gravity.
+ if(!stern){
+   float run=.14+3.85*u*u;
+   float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
+   float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
+   float windage=.65+.35*n(vec2(birth*.27,side*8.+u));
+   float velocity=(.74+2.73*v*v)*force*windage;
+   rise=.23+burst*.24+age*(velocity-4.905*age);
+   station=stem-run-age*speed*(.43+.35*seed);
+   across=8.64*hullScale.x+knuckle+.19+run*.18+age*(1.6+seed*4.4)*force;
+ }
+ #endif
  vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*(side*across);
  vec3 pos=vec3(p.x,rise,p.y);
  gl_Position=project(pos);
  float size=(.012+.049*seed)*projectionScale/max(1.,gl_Position.w);
+ #ifdef PASSENGER
+ size*=stern?2.42:3.15;
+ #endif
  gl_PointSize=clamp(size,1.,8.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);

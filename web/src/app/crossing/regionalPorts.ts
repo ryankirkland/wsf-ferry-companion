@@ -5,7 +5,7 @@ import { mooring } from "./marina";
 import type { Region } from "./routes";
 import { shoreHome } from "./shoreHomes";
 import { portBlock } from "./waterfront";
-import { southworth } from "./southworth";
+import { southworth, passengerApron } from "./southworth";
 import { frame, slip } from "./slip";
 
 type District = ReturnType<typeof boxes>;
@@ -44,7 +44,7 @@ export function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
     },
   };
 }
-type Berth = ReturnType<typeof berth>;
+type Berth = ReturnType<typeof berth> & { bowLoading?: boolean };
 
 function waitingHall(place: Add, id: number, large: boolean) {
   const cedar = id === 14,
@@ -156,7 +156,10 @@ function landing(district: District, port: Berth) {
   const big = [1, 5, 8, 12, 14].includes(id);
   const dual = [1, 5, 12, 22].includes(id);
   const width = big || dual ? 31 : 21;
-  slip(add, x, z, 1, angle, dual);
+  // Only replace the outer leaf of the vehicle span for fast sailings.
+  const setback = id === 20 && port.bowLoading ? 10 : 0;
+  slip(add, x, z, 1, angle, dual, setback);
+  if (setback) passengerApron(place, setback);
   const length = Math.max(14, reach - 39);
   const center = -40 - length / 2;
   place(center, 2.52, 0, length + 0.35, 1.91, width, concrete);

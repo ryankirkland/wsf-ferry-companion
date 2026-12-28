@@ -77,6 +77,23 @@ export function footGangway(place: Place) {
     }
   }
   // A stair and glazed lift join the upper landing to the boardwalk.
+  // The boardwalk in harbor.ts meets the stair side at an angle.
+  // Carry the lower landing past the lift doors on its own pile cap.
+  for (const y of [5.76, 6.25, 6.74])
+    place(60.94, 2.89, y, 0.115, 1.18, 0.098, steel);
+  place(60.94, 3.48, 6.19, 0.12, 0.12, 1.15, navy);
+  place(64, 0, 2.42, 6.4, 6.32, 1.16, 0x887f70);
+  place(66.8, 0, 1.67, 0.62, 6.41, 0.53, 0x625e55);
+  for (const v of [-2.74, 2.74])
+    place(66.8, v, 0.41, 0.79, 0.79, 2.91, 0x413b35);
+  for (const y of [3.35, 3.71, 4.08]) {
+    place(64, 2.97, y, 5.88, 0.09, 0.08, steel);
+    place(66.94, -0.11, y, 0.09, 6.16, 0.08, steel);
+  }
+  for (const u of [61.06, 63, 65, 66.94])
+    place(u, 2.97, 3.54, 0.12, 0.12, 1.15, navy);
+  for (const v of [0.91, -1.14, -3.19])
+    place(66.94, v, 3.54, 0.12, 0.12, 1.15, navy);
   for (let i = 0; i < 15; i++) {
     const u = 61.14 + i * 0.28;
     const h = ((15 - i) * rise) / 16;

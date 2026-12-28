@@ -29,9 +29,9 @@ void main(){
  float crest=n(p*.51+time*.17);
  float pulse=.37*chop+.63*crest;
  float outward=abs(across)-axis;
- float spread=beam+along*(outward>0.?.27:.105);
+ float spread=beam+along*(outward>0.?.34:.105);
  float gap=abs(outward)-spread-.18-.37*(pulse-.5);
- float width=.31+.083*along;
+ float width=.48+.132*along;
  float q=gap/width;
  float turn=exp(-q*q*(q>0.?1.48:.47));
  float peel=smoothstep(-.48,.67,run)*(1.-smoothstep(4.,16.,along));
@@ -41,7 +41,7 @@ void main(){
  float seam=(abs(outward)-beam-.12)/(.28+.023*along);
  float refill=exp(-seam*seam)*smoothstep(.3,2.,run)*(1.-smoothstep(8.,16.,run));
  float fracture=smoothstep(.19,.79,chop+.46*(crest-.5));
- float lift=power*((.19+.69*fracture)*turn*peel+refill*(.08+.29*(1.-chop)));
+ float lift=power*((.19+.32*fracture)*turn*peel+refill*(.16+.18*(1.-chop)));
  lift*=outward<0.?.64:1.;
  surface=vec3(p.x,lift-.02,p.y);
  spill=vec2(peel,q);
@@ -135,10 +135,15 @@ void main(){
    foam=mix(foam,capColor,smoothstep(0.,.41,spill.x));
  }
  #ifdef PASSENGER
- vec2 turbulence=flow+eddy*.73+vec2(0.,time*.26);
- float scales=.51*n(turbulence*13.)+.3*n(turbulence*26.)+.19*n(turbulence*41.);
+ vec2 turbulence=flow+eddy*.73+vec2(height*.69,time*.26);
+ // Filter subpixel bubbles as camera distance increases.
+ float fine=1.-smoothstep(.03,.145,length(fwidth(turbulence)));
+ float scales=.61*n(turbulence*4.8)+.39*mix(.5,n(turbulence*11.),fine);
  float tears=smoothstep(.32,.69,scales+.39*(field-.5));
  foam=mix(foam*(.46+.44*field),vec3(.85,.92,.905),tears*(.47+.49*smoothstep(.2,.56,height)));
+ vec3 slopeNormal=normalize(cross(dFdx(surface),dFdy(surface)));
+ foam=mix(foam,vec3(.92,.95,.925),.52*tears+.22*cap);
+ foam*=.77+.27*abs(dot(slopeNormal,sun));
  cap*=.39+.61*tears;
  #endif
  foam*=.78+.37*bubble;

@@ -7,7 +7,7 @@ import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
 import { harborCruiser, tourFloat } from "./pier55";
 import { museumShip } from "./museum";
-import { pierVisitors } from "./riders";
+import { fastVisitors, pierVisitors } from "./riders";
 import { glazing } from "./glazing";
 import { holdingLanes, queue } from "./vehicle";
 import { common } from "./ocean";
@@ -779,6 +779,7 @@ export function ferry(
   device: Gpu,
   pierAngle?: number,
   passenger?: typeof import("./catamaran").catamaran,
+  port?: import("./passengerRoutes").Port,
 ) {
   const depth = device.program(
     vertex,
@@ -841,9 +842,13 @@ export function ferry(
     }
     vessel.set(net, solid);
     const passengers = shipyard(people);
-    pierVisitors(passengers, false);
-    museumShip(passengers);
-    if (!passenger) richPassage(passengers);
+    const western = port === "kingston" || port === "southworth";
+    if (western) fastVisitors(passengers, port);
+    else {
+      pierVisitors(passengers, false);
+      museumShip(passengers);
+      if (!passenger) richPassage(passengers);
+    }
     const westCount = passengers.vertices.length;
     pierVisitors(passengers, true);
     harborCruiser(passengers);
@@ -934,6 +939,8 @@ export function ferry(
             );
           }
         }
+      }
+      if (east > 20000 || east < 1000 || (western && east < 10500)) {
         const first = east > 20000 ? westCount : 0;
         const count = east > 20000 ? eastCount : westCount;
         gl.uniform1i(u.parked ?? null, 3);

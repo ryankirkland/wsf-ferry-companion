@@ -98,7 +98,13 @@ function createScene(
   const overflow = data.blocks.find(
     ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
   );
-  const selectShip = ferry(gl, device, overflow?.[6], data.passenger),
+  const selectShip = ferry(
+      gl,
+      device,
+      overflow?.[6],
+      data.passenger,
+      data.line.fast,
+    ),
     foam = wake(gl, device, track);
   const plantings: number[] = [];
   const towns = city(
@@ -185,6 +191,9 @@ function createScene(
       motion,
       profile.longitudinal,
       "design" in model ? model.beamM : undefined,
+      data.line.fast && "design" in model
+        ? { port: data.line.fast, design: model.design }
+        : undefined,
     );
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);

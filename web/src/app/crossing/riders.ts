@@ -304,3 +304,54 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     );
   }
 }
+
+// Use the local deck heights of the floating pier and trestle. Keep
+// groups in the queue and one attendant outside its running width.
+export function fastVisitors(yard: Yard, port: "kingston" | "southworth") {
+  const king = port === "kingston";
+  const a = king ? Math.atan2(117.19, 33.74) : Math.atan2(-127.62, 104.49);
+  const c = Math.cos(a),
+    s = Math.sin(a);
+  const coats = [0x343a46, 0x854836, 0x305356, 0xcaa873, 0x323237, 0x496283];
+  const positions = king
+    ? [
+        [21.7, 8.8],
+        [20, 9.3],
+        [19.45, 10.4],
+        [18.5, 11.1],
+        [17.2, 11.7],
+        [15, 10.8],
+        [13.9, 10.6],
+        [12.7, 11.3],
+        [10.1, 11.8],
+        [9.3, 11.1],
+      ]
+    : [
+        [-12.2, 1.83],
+        [-46.8, 9],
+        [-48.3, 9.35],
+        [-49, 8.5],
+        [-50.5, 8.45],
+        [-52.9, 9.43],
+        [-53.7, 8.9],
+        [-58.3, 8.74],
+        [-59.3, 9.2],
+        [-63.2, 8.86],
+      ];
+  positions.forEach(([u = 0, v = 0], i) => {
+    const x = (king ? 9749.41 : 9716.51) + u * c - v * s;
+    const z = (king ? -25791.14 : 5451.62) + u * s + v * c;
+    figure(
+      yard,
+      [x, king ? 1.61 : i === 0 ? 3.585 : 3.72, z],
+      a - (king && i < 3 ? Math.PI : Math.PI / 2) + 0.51 * Math.sin(i * 5.11),
+      0.97 + 0.075 * Math.sin(i * 2.35),
+      i ? coats[i % 6]! : 0xd27326,
+      navy,
+      i % 3 ? 0xcc916b : 0x825643,
+      !i,
+      !i,
+      i % 2 ? "rest" : "hip",
+    );
+  });
+}

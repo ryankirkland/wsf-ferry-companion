@@ -16,22 +16,31 @@ export const finish = `
      vec2 gaze=vec2(dot(view.xz,vec2(-boat.w,boat.z)),dot(view.xz,boat.zw));
      vec2 room=p.xz-gaze*(.74/max(.29,abs(dot(normal,view))));
      float level=p.y-view.y*.74/max(.29,abs(dot(normal,view)));
-     float seat=fract(room.y*1.09+room.x*.32);
-     float shade=smoothstep(.14,.43,seat)*(1.-smoothstep(.65,.96,seat));
-     vec3 inside=mix(vec3(.043,.087,.123),vec3(.193,.213,.199),shade*.57);
-     float chair=n(floor(room*vec2(.73,1.09)));
-     float crown=smoothstep(.18,.48,chair)*smoothstep(.48,1.23,mod(level,2.63));
-     inside+=.091*chair;
-     float occupant=length(vec2((seat-.5)*2.7,(level-(hullScale.y<.26?2.89:3.85)-.15*chair)*2.7));
-     float silhouette=(1.-smoothstep(.33,.48,occupant))*smoothstep(.59,.78,chair);
-     float shoulder=length(vec2((seat-.5)*1.47,(level-(hullScale.y<.26?2.5:3.46)-.15*chair)*1.7));
-     silhouette=max(silhouette,(1.-smoothstep(.32,.49,shoulder))*smoothstep(.59,.78,chair));
-     inside*=1.-.32*silhouette-.19*crown;
-     float back=abs(seat-.5);
-     float sill=mod(level,2.63);
-     float seatTop=1.28+.21*chair-.37*back*back;
-     inside+=vec3(.039,.068,.082)*(1.-smoothstep(.32,.42,back))*
-             smoothstep(.12,.31,sill)*(1.-smoothstep(seatTop-.04,seatTop,sill));
+     // The sunlit opposite windows are visible only if the line of
+     // sight clears both the interior floor and the luggage rack.
+     float floorY=hullScale.y<.26?1.67:(hullScale.x<.44?3.22:2.66);
+     float deckHeight=hullScale.y<.26?2.38:2.72;
+     if(p.y>floorY+deckHeight)floorY+=deckHeight;
+     float farDist=abs(p.x)*1.72/max(.23,abs(gaze.x));
+     float farY=p.y-view.y*farDist-floorY;
+     float windowZ=p.z-gaze.y*farDist;
+     float daylight=smoothstep(.73,1.,farY)*(1.-smoothstep(1.76,2.06,farY))*
+       smoothstep(.04,.12,abs(fract(windowZ*.71)-.5));
+     float row=floor(room.y*1.084);
+     float seat=fract(room.y*1.084);
+     float shade=smoothstep(.07,.19,seat)*(1.-smoothstep(.24,.38,seat));
+     float chair=n(vec2(row,sign(p.x)*21.+floorY));
+     float ySeat=level-floorY;
+     vec3 inside=mix(vec3(.039,.072,.093),vec3(.56,.66,.72),daylight*.69);
+     float top=1.19+.15*chair-.21*pow(abs(seat-.24),2.);
+     float seatBack=shade*(1.-smoothstep(top-.04,top+.02,ySeat));
+     inside=mix(inside,vec3(.13,.224,.263)*(.65+.92*chair),seatBack);
+     float head=length((vec2(seat,ySeat)-vec2(.51,1.28+.19*chair))*vec2(1.32,1.));
+     float shoulder=length((vec2(seat,ySeat)-vec2(.48,.92+.19*chair))*vec2(.99,.73));
+     float silhouette=(1.-smoothstep(-.019,.025,min(head-.133,shoulder-.224)))*step(.44,chair);
+     inside+=vec3(.12,.096,.073)*smoothstep(1.23,1.34,ySeat)*silhouette;
+     inside*=1.-.53*silhouette;
+     inside+=vec3(.22,.205,.164)*smoothstep(1.84,1.92,ySeat)*(.21+.7*chair);
      vec2 glint=vec2(p.z+p.x,p.y);
      float strip=n(vec2(floor(glint.x*.83),12.));
      float horizon=ray.y+.038*(strip-.5);
@@ -41,17 +50,18 @@ export const finish = `
      vec3 reflectance=mix(sky,vec3(.59,.719,.792),.31*smoothstep(-.42,.13,ray.y+.05*sin(3.2*p.z)));
      float pane=n(floor(vec2((p.z+p.x)*.87,p.y*.44)));
      inside*=.68+.48*pane;
-     // The lighter blue cabin tint on the two-deck boats admits more
-     // bounced light. The water image shifts beneath the reflected skyline.
-     if(pigment.b>.31){
-       vec2 waterUV=glint*vec2(.52,2.6)+ray.xz*4.1;
-       float ripple=n(waterUV+vec2(time*.14,0.));
-       vec3 sea=mix(vec3(.07,.175,.22),vec3(.5,.68,.72),ripple*ripple);
-       reflectance=mix(reflectance,sea,smoothstep(.03,.32,-ray.y));
-       inside+=vec3(.08,.115,.134)*shade*(.25+.75*chair);
-       inside*=1.-.49*silhouette;
-     }
-     c=mix(inside,reflectance,.22+.19*pane+.55*pow(edge,3.))+vec3(.91,.8,.66)*specular;
+     // Trace the reflected ray to sea level. Nearby foam and the
+     // horizon move at different rates as the camera orbits.
+     vec2 waterUV=world.xz+ray.xz*world.y/max(.085,-ray.y);
+     float ripple=.57*n(waterUV*.92+time*.31)+.43*n(waterUV*2.87-time*.41);
+     vec3 sea=mix(vec3(.062,.179,.212),vec3(.46,.603,.627),ripple*ripple);
+     sea+=vec3(.31,.32,.29)*smoothstep(.64,.83,ripple);
+     reflectance=mix(reflectance,sea,smoothstep(.03,.29,-ray.y));
+     float facingWater=smoothstep(.19,.61,-ray.y);
+     float railImage=abs(fract((p.y+ray.y*.51)*3.71)-.5);
+     reflectance+=vec3(.14)*facingWater*(1.-smoothstep(.02,.11,railImage))*
+        (1.-smoothstep(1.07,1.65,p.y-floorY));
+     c=mix(inside,reflectance,.28+.26*pane+.43*pow(edge,3.))+vec3(.91,.8,.66)*specular;
    }else{
      float side=abs(dot(normal.xz,vec2(-boat.w,boat.z)));
      float t=p.z/(50.*hullScale.y);
@@ -116,7 +126,20 @@ export const finish = `
      c*=1.-.24*exp(-abs(p.y-top)*2.7)*side;
      c-=vec3(.052,.048,.041)*smoothstep(.57,.89,drain)*exp(-abs(p.y-deck-.43));
      c=mix(c,sky,.21*wet);
-     c*=.36+.29*ambient+.54*facing*light;
+     // Indirect blue-green water light and short contact shadows
+     // where the cabin skirt, bridge coaming and machinery meet the deck.
+     float rimY=abs(p.y-deck);
+     float overhang=exp(-abs(p.y-top-.08)*7.);
+     float occlusion=1.-.29*side*(exp(-rimY*6.)+overhang);
+     float axisX=abs(p.x);
+     float ventZ=50.*hullScale.y*(small?-.71:finest?-.72:solano?-.55:-.49)+1.27;
+     vec2 ventGap=max(abs(vec2(axisX-6.72*hullScale.x,p.z-ventZ))-vec2(.62,.78),0.);
+     float roofY=top+((finest||solano)?2.36:.14);
+     float ventShadow=exp(-length(ventGap)*3.1-abs(p.y-roofY)*6.);
+     occlusion*=1.-.42*ventShadow;
+     float waveLight=n(vec2(p.z*.71+time*.18,p.y*3.1-time*.48));
+     c+=vec3(.035,.069,.082)*waveLight*side*(1.-smoothstep(.14,deck,p.y));
+     c*=occlusion*(vec3(.336,.362,.393)+.25*ambient+vec3(.51,.474,.42)*facing*light);
      c*=.68+.32*smoothstep(-.08,.61,p.y);
      c=mix(c,sky,.031+.13*edge*edge)+specular*.28;
      if(night)c+=pigment*.16;

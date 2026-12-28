@@ -43,7 +43,7 @@ for way in (
 for pts in courses.values():
     pts[-2:] = [(21310, -4330), (21514, -4330)]
 # Align the departure with the outer side of the passenger pontoon.
-courses["bremerton"][:1] = [(123, 57), (185, 150), (227, 168)]
+courses["bremerton"][:1] = [(129.291, 63.044), (191.435, 156.220), (227, 168)]
 courses["southworth"][1] = (9821, 5324)
 assert len(courses) == 3
 Path("web/src/app/crossing/fastTracks.json").write_text(

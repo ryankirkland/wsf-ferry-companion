@@ -358,6 +358,13 @@ void main(){
   // across a wide band of open water far from its reflection.
   float grazing=smoothstep(.0,.17,-r.y);
   vec2 scatter=(g+.41*reach*chop)*mix(vec2(.079,.31),vec2(.31,.84),reach);
+  #ifdef PASSENGER
+  // A narrow hull reflects across a short path. Keep the mirror close
+  // to the waterline and spread it over the longer wave faces offshore.
+  float keel=max((hull.x-50.)*hullScale.y,(abs(hull.y-8.64)-2.8)*hullScale.x);
+  float nearHull=1.-smoothstep(.3,6.5,keel);
+  scatter*=1.-.79*nearHull;
+  #endif
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
   scatter+=waterfront*vec2(.013,.034)*crossBand;
@@ -443,6 +450,10 @@ void main(){
   body+=vec3(.042,.065,.061)*(1.-smoothstep(.64,1.1,gust));
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
       ((waterfront*.21+pier*.32+harbor*.32)*(1.-.82*aerial)+bay*.23)*land.a));
+  #ifdef PASSENGER
+  c=mix(c,reflected,.34*nearHull*land.a);
+  c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
+  #endif
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);

@@ -123,6 +123,11 @@ void main(){
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
+ if(face==2&&center.x==21606.&&size.x==267.){
+   pavement=2;
+   // Recover the local parking axes using the mapped pier heading.
+   detail.xy=mat2(c,-s,s,c)*p.xz;
+ }
  world=p+origin+vec3(0.,y,0.);
  // Traffic reuses foundation for signed speed and initial distance.
  // Clip the two ends below the pavement and omit moving objects
@@ -279,6 +284,36 @@ void main(){
    vec2 slab=abs(fract((world.xz-vec2(21534.,-4622.))/3.)-.5);
    float joint=smoothstep(.448,.498,max(slab.x,slab.y))*(1.-smoothstep(135.,415.,length(world-eye)));
    c*=.93+.09*n(world.xz*1.73)-.18*joint;
+ }
+ // Pier 48. Old striping on the overflow deck fades toward the
+ // service yard. Preserve the fresh painted stalls under parked cars.
+ if(pavement==2){
+   vec2 q=detail.xy;
+   vec2 footprint=pixel.xz+.031*pixel.zx;
+   float grit=surfaceNoise(q*5.2,footprint*5.2);
+   float salt=surfaceNoise(q*.19,footprint*.19);
+   vec2 strip=vec2(q.x+q.y*.014,q.y);
+   float repair=n(floor(strip/vec2(27.,5.6))+.5);
+   float aggregate=surfaceNoise(q*vec2(.21,3.4),footprint*vec2(.21,3.4));
+   c*=.68+.22*salt+.23*grit+.18*aggregate+.17*repair;
+   c*=1.-.17*smoothstep(.74,.91,repair);
+   float curb=min(133.5-abs(q.x),78.-abs(q.y));
+   c*=.66+.34*smoothstep(.28,3.6,curb+.68*grit);
+   // Two rows face each other across a narrow stop line.
+   float aisle=abs(mod(q.y-5.,17.)-8.5);
+   float tire=abs(abs(aisle-6.81+.42*(salt-.5))-.83);
+   c*=1.-.19*(1.-smoothstep(.09,.59,tire))*aggregate;
+   float bay=abs(mod(q.x-22.+1.605,3.21)-1.605);
+   float aa=max(.08,footprint.x);
+   float lines=(1.-smoothstep(0.,aa,bay))*min(1.,.17/aa);
+   float edge=max(abs(q.x+51.)-61.,abs(q.y+3.5)-51.);
+   edge=max(edge,6.-abs(q.y));
+   float stall=lines*(1.-smoothstep(4.66,5.02,aisle));
+   float divider=1.-smoothstep(.04,.14+.5*footprint.y,aisle);
+   float border=abs(abs(q.y)-69.);
+   float lane=1.-smoothstep(.09,.24+.4*footprint.y,border);
+   float paint=max(lane,max(stall,divider)*step(edge,0.));
+   c=mix(c,vec3(.83,.76,.56),paint*(.24+.49*salt+.21*grit));
  }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
@@ -443,6 +478,16 @@ void main(){
    c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
    bounce=max(bounce,.84*daylightEdge);
  }
+ // The two standing-seam roofs drain toward the outer gutters.
+ if(world.x>21473.&&world.x<21595.&&abs(world.z+4384.)<10.&&
+    (abs(world.y-9.84)<.005||abs(world.y-9.21)<.005||abs(world.y-9.55)<.005)){
+   float panel=n(vec2(floor((world.x-21474.)*.5)+.5,sign(world.z+4384.)));
+   float streak=surfaceNoise(world.xz*vec2(1.6,.16),pixel.xz*vec2(1.6,.16));
+   float edge=abs(world.z+4384.);
+   float sky=pow(1.-abs(normalize(eye-world).y),3.);
+   c*=.78+.23*panel+.28*streak-.21*smoothstep(8.8,9.92,edge);
+   c+=vec3(.14,.19,.22)*sky;
+ }
  // Rough cast fascia, runoff beneath the cap blocks and expansion
  // joints at the beam stations on the passenger pier.
  if(world.x>21471.&&world.x<21596.&&abs(world.z+4382.)<23.&&world.y<3.31){
@@ -453,6 +498,17 @@ void main(){
    float dirt=1.-smoothstep(.04,.84,joint);
    c*=.91+.23*grit-.17*dirt-.31*smoothstep(.63,.92,runoff);
    c*=.78+.22*smoothstep(.014,.082,joint);
+   if(abs(world.y-3.295)<.005){
+     vec2 slab=(world.xz-vec2(21473.5,-4359.5))/5.;
+     vec2 seam=abs(fract(slab+.5)-.5)*5.;
+     float edge=min(seam.x,seam.y);
+     float tone=n(floor(slab)+.5);
+     float margin=22.5-abs(world.z+4382.);
+     float washed=surfaceNoise(world.xz*.48,pixel.xz*.48);
+     c=pigment*(.74+.21*tone+.13*washed+.09*wear);
+     c*=.81+.19*smoothstep(.01,.105,edge);
+     c*=.62+.38*smoothstep(.17,1.46,margin+.37*washed);
+   }
  }
  // The restaurant reflects low across the Sound. Behind the upper
  // glass, roller blinds share a setting within a single office.

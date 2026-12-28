@@ -141,3 +141,40 @@ test("Southworth backs clear, turns offshore and approaches bow first on the ret
     5,
   );
 });
+
+test("alternate Fast Ferries clear the Bremerton fenders and Southworth apron in both directions", () => {
+  for (const port of ["bremerton", "southworth"] as const) {
+    const points = tracks[port] as Point[];
+    const track = course(
+      points,
+      1560,
+      false,
+      undefined,
+      false,
+      port === "southworth",
+    );
+    const [[x, z], [u, v]] = points as [Point, Point, ...Point[]];
+    const heading = Math.atan2(v - z, u - x),
+      c = Math.cos(heading),
+      s = Math.sin(heading);
+    for (const boat of fastFerries)
+      for (const reverse of [false, true]) {
+        track.orient({ reverse, speed: 0 }, boat.lengthM / 100, boat.beamM, {
+          port,
+          design: boat.design,
+        });
+        const atPier50 = track.at(reverse ? 0 : 1560);
+        expect(atPier50.z - boat.beamM / 2).toBeCloseTo(-4337.23, 5);
+        expect(atPier50.x + boat.lengthM / 2).toBeCloseTo(points.at(-1)![0], 5);
+        const b = track.at(reverse ? 1560 : 0);
+        if (port === "bremerton") {
+          const off = (b.z - 37) * c - (b.x - 145) * s;
+          expect(off - boat.beamM / 2 - 0.073).toBeGreaterThan(22.635);
+        } else {
+          const gap = (b.x - x) * c + (b.z - z) * s - boat.lengthM / 2;
+          if (boat.design === "enetai") expect(gap).toBeCloseTo(0);
+          else expect(gap).toBeGreaterThan(1.05);
+        }
+      }
+  }
+});

@@ -60,10 +60,26 @@ out vec2 point;
 out vec3 slope;
 out float relief;
 float displacement(float x,float d,float distanceAtRelease,float age,float load){
+ #ifdef PASSENGER
+ float transverseDistance=abs(x)-8.64;
+ float energy=smoothstep(92.,100.,d)*exp(-age*.185-transverseDistance*transverseDistance/98.);
+ #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
+ #endif
  // Outside the jet, retain the bow term without evaluating six
  // turbulence samples for each of the five normal taps.
+ #ifdef PASSENGER
+ // The chart uses 96 normalized stations along the hull. Pressure
+ // waves expand laterally in physical metres, even on the short boats.
+ float run=max(0.,d*hullScale.y-.42);
+ float beam=mix(hullScale.x,1.,smoothstep(96.,146.,d));
+ float offsetM=abs(x)*beam-8.64*hullScale.x;
+ float ridgeM=offsetM-2.78*hullScale.x*(1.-exp(-d*.162))-.29*run;
+ float lipM=ridgeM/(.44+.094*run);
+ float bowLift=load*(.12+.19*exp(-lipM*lipM))*exp(-run*.058);
+ #else
  float bowLift=.32*load*exp(-d*.035);
+ #endif
  if(energy<.001)return bowLift;
  float lateral;
  vec4 source=jetOrigin(x,max(0.,d-96.),distanceAtRelease,age,load,lateral);
@@ -150,7 +166,7 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  #ifdef PASSENGER
  float aft=max(0.,d-96.);
  float plume=nozzle(x+min(2.1,aft*.42)*curl,aft);
- float feedLift=smoothstep(93.,96.,d)*plume*(.085+.46*boil+.19*curl+.19*shatter);
+ float feedLift=smoothstep(93.,96.,d)*plume*(.18+.83*boil+.26*curl+.27*shatter);
  lift=mix(feedLift,lift*(hullScale.y<.26?.48:.76),smoothstep(0.,26.,aft));
  #endif
  return bowLift+load*energy*lift;
@@ -568,7 +584,29 @@ void main(){
  sprayJet+=.48*sqrt(plumeJet)*smoothstep(.28,.61,threads);
  alpha=mix(alpha,min(.97,alpha*.32+sprayJet*strength),exitMask);
  c=mix(c,spindrift,exitMask*plumeJet*(.18+.49*burst+.29*micro));
- if(hullScale.y<.26)alpha*=1.-.52*smoothstep(5.,18.,abs(side))*stern;
+ // Follow the bow pressure front downstream. Keep the aerated
+ // boundary layer close to each demi-hull after the crest has split.
+ float runM=max(0.,d*hullScale.y-.42);
+ float spanM=mix(hullScale.x,1.,smoothstep(96.,146.,d));
+ float axisM=abs(side)*spanM-8.64*hullScale.x;
+ float flare=2.78*hullScale.x*(1.-exp(-d*.162));
+ vec2 filmUV=vec2(side*spanM,released.x-d*(hullScale.y-1.));
+ vec2 bendM=vec2(froth(filmUV*.63),froth(filmUV*.45+47.))-.5;
+ vec2 folded=filmUV+vec2(.53,.85)*bendM;
+ float cellsM=.46*froth(folded*vec2(2.8,1.63))+.34*froth(folded*5.9)+.2*froth(folded*13.);
+ float strandsM=1.-smoothstep(.014,.077,abs(cellsM-.53));
+ float cloud=smoothstep(.22,.74,cellsM+.32*bendM.x);
+ float shell=(abs(axisM)-flare-.09+.29*bendM.y)/(.34+.31*cloud);
+ float skin=exp(-shell*shell)*(.4+.58*cloud+.25*strandsM);
+ float arc=(axisM-flare-.29*runM+.89*bendM.x)/(.44+.094*runM);
+ float spreading=exp(-arc*arc)*exp(-runM*.046)*(.17+.71*cloud+.41*strandsM);
+ float tunnel=exp(-abs(axisM+flare)*.96)*(.26+.31*cloud);
+ float fringeM=(skin+spreading+tunnel)*smoothstep(.1,1.4,runM)*(1.-smoothstep(89.,101.,d));
+ float boilM=exitMask*sqrt(plumeJet)*(.38+.79*cloud+.38*strandsM);
+ float airM=clamp(fringeM+boilM,0.,1.)*smoothstep(.1,.83,load);
+ vec3 milk=mix(vec3(.25,.47,.48),vec3(.94,.982,.947),clamp(.1+.78*cloud+.43*strandsM,0.,1.));
+ c=mix(c,milk,smoothstep(.04,.65,airM));
+ alpha=max(alpha,.93*airM);
 
  #endif
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));

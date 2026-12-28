@@ -88,6 +88,9 @@ export function boardingFloat(add: Add, x: number, z: number, a: number) {
   for (let j = 0; j <= 8; j++) {
     const u = start + pitch * j;
     member(u, 3.26, 0, 0.17, 0.25, 4.64, iron, 0);
+    member(u, 3.566, 0, 0.081, 0.056, 5.09, 0x869394);
+    if (j % 2 === 1)
+      member(u, 3.09, 0, 0.23, 0.12, 2.46, 0xe9e2ca, 0);
     for (const side of [-1, 1]) {
       const edge = side * 2.2;
       member(u, 1.61, edge, 0.16, 3.56, 0.17, iron, 0);

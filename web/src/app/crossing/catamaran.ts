@@ -561,7 +561,30 @@ export function catamaran(boat: FastFerry) {
         [s * (B * 0.955), D, nose * L],
       );
     const start = foil ? -0.97 : -0.98;
-    rails(yard, [s * B * 0.925, D, start * L], [s * B * 0.925, D, back * L]);
+    if (foil) {
+      // The stern loading gate faces the pontoon. A removable pair
+      // of safety lines spans the clear width between the jambs.
+      const x = s * B * 0.925;
+      const aft = -L + 1.25,
+        forward = back * L - 0.09;
+      rails(yard, [x, D, start * L], [x, D, aft]);
+      for (const z of [aft, forward]) {
+        rod([x, D, z], [x, D + 1.13, z], 0.052, metal);
+        plate(x, D + 1.11, z, 0.12, 0.12, 0.12, 0xf1ae34);
+      }
+      plate(
+        x,
+        D + 0.028,
+        (aft + forward) / 2,
+        0.24,
+        0.05,
+        forward - aft,
+        0xf1ae34,
+      );
+      for (const h of [0.53, 0.95])
+        rod([x, D + h, aft], [x, D + h, forward], 0.022, 0xd9ad57);
+    } else
+      rails(yard, [s * B * 0.925, D, start * L], [s * B * 0.925, D, back * L]);
     rails(
       yard,
       [s * (finest ? B * 0.85 : w), D, (finest ? 0.83 : nose) * L],

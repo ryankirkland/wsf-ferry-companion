@@ -240,6 +240,7 @@ export function passengerPier(add: Add) {
         );
     }
   }
+  apron(add);
   // Continue the edge guard around the exposed west end of the apron.
   for (let i = 0; i <= 13; i++) {
     const z = -4403.35 + i * 3.3;
@@ -272,5 +273,85 @@ export function passengerPier(add: Add) {
       for (const h of [3.54, 3.89, 4.17])
         add(x + 2, h, z, 4.04, 0.031, 0.031, 0x898985);
     }
+  }
+}
+
+// Outside the shelter the queue turns toward the reader at the landing.
+// Leave a clear cross aisle between the rail ends and the gate.
+function apron(add: Add) {
+  for (const z of [-4367.24, -4363.96]) {
+    for (let i = 0; i < 10; i++) {
+      const x = 21500 + 2.7 * i;
+      add(x, 3.82, z, 0.093, 1.08, 0.093, frame);
+      add(x, 3.34, z, 0.27, 0.083, 0.27, frame);
+      if (i === 9 || i === 3) continue;
+      add(x + 1.35, 4.34, z, 2.77, 0.1, 0.1, 0xbcc4c4);
+      add(x + 1.35, 4.05, z, 2.7, 0.14, 0.053, 0x245577);
+    }
+  }
+  for (const x of [21480, 21498, 21539, 21567, 21587]) {
+    const z = -4361.53;
+    add(x, 6.02, z, 0.145, 5.48, 0.145, frame);
+    add(x, 3.76, z, 0.32, 0.96, 0.32, frame);
+    add(x, 8.78, z - 0.54, 0.43, 0.16, 1.35, frame);
+    add(x, 8.67, z - 0.93, 0.39, 0.084, 0.56, ivory);
+    add(x + 1.04, 3.84, z, 0.71, 1.09, 0.72, 0x374348);
+    add(x + 1.04, 4.36, z, 0.8, 0.11, 0.81, 0x829297);
+    add(x + 1.04, 4.42, z, 0.48, 0.02, 0.39, 0x1a2124);
+    for (const side of [-1, 1]) {
+      const seat = x + side * 4.8;
+      for (const end of [-1, 1]) {
+        add(seat + end * 1.42, 3.55, z, 0.16, 0.52, 0.73, frame);
+        add(seat + end * 1.42, 4, z + 0.33, 0.13, 0.66, 0.12, frame);
+      }
+      add(seat, 3.78, z, 3.8, 0.12, 0.77, 0x89654c);
+      for (let i = 0; i < 3; i++)
+        add(seat, 3.97 + i * 0.14, z + 0.33, 3.8, 0.11, 0.083, 0xaf875e);
+    }
+  }
+  // Raised vent caps over the service bays, with a dark gap under
+  // each flashing. A continuous ridge covers the center joint.
+  for (const [x, y, length] of [[21503.5, 9.84, 61], [21568.5, 9.55, 53]] as const) {
+    add(x, y + 0.119, -4384, length, 0.17, 0.58, 0x829094);
+    for (const side of [-1, 1]) {
+      for (const offset of [-13, 10]) {
+        const u = x + offset + side * 2.1;
+        const z = -4384 + side * 5.5;
+        add(u, y + 0.18, z, 3.36, 0.31, 1.97, 0x737f82);
+        add(u, y + 0.48, z, 2.92, 0.31, 1.66, 0x30393c);
+        add(u, y + 0.69, z, 3.39, 0.14, 2.04, 0xa9afac);
+      }
+    }
+  }
+  // Walkway beside the end of Alaskan Way. Tie the pavement into
+  // the shed entrance and face the exposed fill with a retaining wall.
+  add(21606.5, 2.94, -4369.75, 23, 0.71, 20.5, 0xa29e94);
+  add(21606.5, 1.36, -4359.74, 23, 3.78, 0.69, 0x76746e);
+  for (let i = 0; i < 6; i++) {
+    const x = 21595.7 + i * 4.3;
+    add(x, 3.316, -4370, 0.065, 0.044, 19.8, 0x77756f);
+    add(x, 1.44, -4359.45, 0.86, 3.89, 0.68, 0x87847c);
+    add(x, 3.93, -4360.1, 0.12, 1.29, 0.12, frame);
+  }
+  for (const y of [3.76, 4.12, 4.52])
+    add(21606.45, y, -4360.1, 21.6, 0.09, 0.09, frame);
+  // Low interlocking armor stones protect the foot of the seawall.
+  const stone = [0x706e66, 0x817d76, 0x626463, 0x8e887e, 0x575959];
+  for (let i = 0; i < 51; i++) {
+    const x = 21596 + i * 1.32;
+    const drift = Math.sin(i * 13.6);
+    for (let row = 0; row < 3; row++) {
+      const z = -4358.52 + row * 1.26 + drift * 0.52;
+      add(
+        x + row * 0.51, 0.86 - row * 0.56, z,
+        2.28 + 0.42 * drift, 2.54 + 0.76 * Math.cos(i * 3.2 + row), 2.4,
+        stone[(i * 3 + row) % stone.length]!, i * 2.37 + row, 0, 0.49 + 0.23 * drift,
+      );
+    }
+  }
+  for (const z of [-4376, -4367]) {
+    add(21599, 5.38, z, 0.25, 4.19, 0.25, frame);
+    add(21599, 6.46, z + 0.93, 0.18, 1.68, 1.8, 0x215773);
+    add(21599, 5.63, z + 0.93, 0.2, 0.13, 1.8, 0xd2ac5b);
   }
 }

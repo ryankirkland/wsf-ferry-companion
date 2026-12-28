@@ -84,6 +84,50 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
   for (let row = 0; row < 6; row++)
     for (let i = 0; i <= 28; i++)
       part(22 + i * 3.21, 15 + row * 9.4, 3.38, 0.11, 5.9, 0.03, 0xcebf92);
+  // Access from the landward end, with a clear two-way aisle between
+  // the overflow bays and equipment stacks. Keep the gate open.
+  for (const side of [-1, 1]) {
+    part(-131, side * 41, 4.52, 0.12, 71, 0.12, 0x676963);
+    for (let j = 0; j < 18; j++)
+      part(-131, side * (5.5 + j * 4.16), 4.49, 0.13, 0.13, 2.26, 0x60605c);
+    part(-119, side * 6.6, 3.84, 16, 0.78, 0.97, 0xb3afa3, 0.29);
+    part(-128, side * 5.5, 5.71, 0.43, 0.43, 4.7, 0x454c4c);
+    part(-128, side * 5.5, 4.11, 0.52, 0.52, 1.5, 0xdda548);
+    part(-128, side * 5.5, 8.1, 1.62, 0.73, 0.22, 0xe4decc);
+    part(-128, side * 5.5, 5.98, 0.19, 2.3, 1.06, 0x255065);
+    for (const v of [10, 66]) {
+      part(66.9, v * side, 3.38, 91, 0.18, 0.03, 0xc7b690);
+      for (let i = 0; i < 6; i++) {
+        const u = 24 + i * 17;
+        part(u, side * (v + 0.74), 3.375, 1.4, 0.68, 0.022, 0x313336);
+        for (let j = -3; j <= 3; j++)
+          part(u + j * 0.18, side * (v + 0.74), 3.393, 0.062, 0.66, 0.018, 0x767879);
+      }
+    }
+  }
+  for (let j = -10; j <= 10; j++)
+    part(j * 11, 0, 3.38, 4.9, 0.18, 0.03, 0xe1c072);
+
+  // Illustrative storage along the service edge. Corrugations, door
+  // bars and corner castings share the deck's local coordinates.
+  const paints = [0x8b4d3d, 0x42626d, 0xb2b0a4, 0x516461, 0x955f40];
+  for (const [u, v, level, paint] of [
+    [31, -56, 0, 1], [45, -56, 0, 4], [59, -56, 0, 0],
+    [45, -56, 1, 2], [59, -56, 1, 1], [31, -52, 0, 3],
+    [45, -52, 0, 1], [82, -23, 0, 2], [96, -23, 0, 0],
+    [96, -19, 0, 3], [-82, -63, 0, 0], [-68, -63, 0, 2],
+    [-54, -63, 0, 3], [-68, -63, 1, 1], [-29, 61, 0, 4],
+    [-15, 61, 0, 1], [-29, 57, 0, 2],
+  ] as const) {
+    const y = 4.66 + 2.6 * level;
+    part(u, v, y, 12.2, 2.44, 2.6, paints[paint]!);
+    if (!level) part(u, v, 3.374, 12.55, 2.86, 0.022, 0x383938);
+    for (const side of [-1, 1]) {
+      part(u + 6.14, v + side * 0.54, y, 0.11, 0.085, 2.5, 0xaaa89d);
+      for (let j = -9; j <= 9; j++)
+        part(u + j * 0.64, v + side * 1.22, y, 0.14, 0.09, 2.41, paints[paint]!);
+    }
+  }
   // Short contact shadows under parked cars beyond the ship shadow map.
   for (const group of parking(angle))
     for (let j = 0; j < group.length; j += 4)
