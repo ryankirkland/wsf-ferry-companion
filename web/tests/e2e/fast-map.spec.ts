@@ -26,6 +26,9 @@ test("Fast Ferries are selectable and independent of WSF filters", async ({ page
   await page.goto("/");
   const fast = page.locator('[data-operator="kitsap"]');
   await expect(fast).toHaveCount(3);
+  const offsetBoat = page.locator('[data-operator="kitsap"].offset .boat').first();
+  await expect(offsetBoat).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(offsetBoat).toHaveCSS("box-shadow", "none");
   await page.getByLabel("View ferry Commander", {exact:true}).click();
   const card = page.getByTestId("vessel-card");
   await expect(card).toContainText("No route reported");

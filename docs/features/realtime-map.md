@@ -418,5 +418,6 @@ marker pools keep the minute-scale updates independent of WSF interpolation.
 A fix over 150 seconds old dims and drops after 300 seconds at the next poll.
 Invalid responses age out the last good snapshot. An empty fleet clears it.
 At overview zoom nearby icons can move apart with leaders back to their fixes.
+Both offset and unshifted boats keep transparent silhouettes.
 Markers are deliberately legible at phone size. Use the card for real dimensions.
 See [Fast Ferries](kitsap-fast-ferries.md) for identity and assignment rules.
