@@ -353,13 +353,31 @@ result, route, trip and fix time. Verify aliases against the fleet,
 never by terminal alone. Add a regression for each confirmed code,
 then check fresh fleet.json and both metrics after deployment.
 
-KitsapAssignmentLookupFailed checks the timetable read on minutes with
-a Fast Ferry route claim. Three failed minutes in five trigger
+KitsapAssignmentLookupFailed checks the timetable read every minute. Three failed minutes in five trigger
 wsf-prod-kitsap-assignment-lookup. Check schedule.json checked time,
-Pacific date coverage and s3:GetObject for this key. Missing samples
-are normal outside service. KitsapUnverifiedTrip logs rejected claims
+Pacific date coverage and s3:GetObject for this key. KitsapUnverifiedTrip logs rejected claims
 with route, trip, start date, vehicle and GPS time. Expect old trips
 during layovers. KitsapSample appends vehicle label, start date and
 numeric schedule relationship after speed. Null speed means unavailable.
 KitsapTripConflict reports multiple distinct vessels claiming one trip in
 a snapshot. Inspect their latest fixes before attributing service.
+
+KitsapTripsOK measures the trip read separately. KitsapActiveTrips and
+KitsapUnconfirmedTrips count scheduled crossings at each poll excluding
+confirmed suspensions and dated cancellations. Zero active trips can
+also mean the timetable lookup failed. Check that metric first. Known
+coverage gaps do not page operators. Use CloudWatch Logs Insights over
+one Pacific service day to find completely uncovered rotations.
+
+```
+fields @message
+| filter @message like /KitsapCoverage/
+| parse @message /KitsapCoverage (?<payload>.*)/
+| fields jsonParse(payload) as report
+| stats count(*) as minutes by report.block, report.route, report.trip, report.confirmed
+```
+
+KitsapObservation logs decoded ferry entities including stop updates and
+unassigned known boats. Compare source timestamps and descriptors before
+attributing an assignment. Unrecognized unassigned vehicles without a
+ferry trip cannot be distinguished reliably from buses.

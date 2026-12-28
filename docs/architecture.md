@@ -22,7 +22,7 @@ flowchart LR
 flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
     KTA --> KID[Unresolved Fast Ferry identities] --> KAL[CloudWatch alarm and SNS]
-    KTR[Kitsap GTFS realtime] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
+    KTR[Kitsap positions, trips and alerts] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
     DATA -->|Read Kitsap timetable for trip checks| KTA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
     WSF[WSDOT Ferries API]
@@ -320,6 +320,8 @@ erDiagram
     KITSAP_TRIP |o--o{ KITSAP_POSITION : validates
     SCENIC_COURSE |o..o{ KITSAP_SERVICE : depicts
     KITSAP_DESIGN ||..|| CATAMARAN_PLAN : shapes
+    KITSAP_BLOCK |o--o{ KITSAP_TRIP : groups
+    KITSAP_TRIP |o--o{ KITSAP_UPDATE : corroborates
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules
     KITSAP_SERVICE }o--|| KITSAP_DOCK : departs
     KITSAP_SERVICE }o--|| KITSAP_DOCK : arrives

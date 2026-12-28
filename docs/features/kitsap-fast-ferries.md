@@ -55,7 +55,7 @@ on Dec 27. Relnce appeared on both 400 and 403 on Dec 28. Its unique
 abbreviation matches Reliance in the operator's fleet. The trip does
 not determine identity. A recognized label can resolve an unknown ID.
 Reject conflicting known identities. Keep an unassigned recognized
-boat's route null. See the [identity monitoring runbook](../runbooks/observability.md#kitsap). The /trips feed remains diagnostic.
+boat's route null. See the [identity monitoring runbook](../runbooks/observability.md#kitsap).
 Never project a position from a schedule.
 
 ## Sailing board
@@ -105,7 +105,7 @@ has no marker, even if its usual berth is known.
 ## Checking assignments
 
 The realtime poller reads only data/kitsap/schedule.json from the data
-bucket when the tracker names a Fast Ferry route. Validate the tuple
+bucket every minute, including when no boat has a route. Validate the tuple
 (Pacific day, route ID, trip ID) against the same timetable used by the
 board. Require a scheduled trip, a matching start date if supplied and a
 fix from five minutes before departure through scheduled arrival
@@ -118,7 +118,7 @@ positions out of GPS-only scenery selection. A genuinely absent claim
 can still qualify for GPS-only tracking. routeUntil is the scheduled end
 in epoch seconds, rechecked when the client processes a cached fix.
 A failed timetable read degrades to positions without route claims.
-One small read per active minute avoids downloading the schedule for
+One small read per minute avoids downloading the schedule for
 every map viewer and keeps the public feed consistent across consumers.
 
 ## Field audit, Dec 28 2026 Pacific
@@ -144,8 +144,7 @@ The public schedule is a timetable, never a vessel manifest.
 
 All seven remaining Kingston trips in the 10:28 trip update sample were
 marked CANCELED and agreed with the service alert. None specified a
-service date. Keep these updates diagnostic until date semantics are
-confirmed. An alert expiry is not a promise of restored service. While
+service date. An undated cancellation alone leaves the matching trip today unconfirmed. An alert expiry is not a promise of restored service. While
 an active route-wide notice reports indefinite repairs, mark later
 times beyond its interval unconfirmed. Recheck after the operator's
 next update. Missing or stale alerts also leave timings unconfirmed.
@@ -157,3 +156,24 @@ in fresh alerts, including across the expiry boundary. An updated feed
 without the notice clears that warning. Within two minutes of a scheduled
 departure, keep the time visible but skip it for the next ticket, per
 Kitsap's posted boarding cutoff. The board clock refreshes every 30 seconds.
+
+## Trip evidence and coverage
+
+Retain GTFS block and service (YYYYMMDD) on each schedule row. A block
+links planned trips, never a physical vessel. Service can precede the
+civil date for trips after midnight. Only expose a GPS route when one
+matching trip update also identifies that boat within five minutes and
+no applicable suspension blocks it. Conflicts, unavailable trip updates
+and expired claims leave the GPS marker visible without a direction.
+
+The alerts snapshot includes updates with its own producer time in ms
+and cancellations keyed by route, trip and service. An exact dated match
+cancels one sailing. An undated match today or unavailable trip updates
+withhold the recommendation. Never infer a restart from missing records.
+The board links to Kitsap's alternate Southworth timetable. The shared
+dock depends on WSF service, so boat counts cannot select that timetable.
+
+The Dec 28 morning audit found tracker IDs on all six BREM1 trips
+before 10:29 and none on six BREM2 or seven SW trips. Both tracker
+codes appeared on each BREM1 trip at different times. These are
+observations of feed coverage, never evidence of missed service.

@@ -29,7 +29,7 @@ def identify(value):
     return CODES.get("".join(value.casefold().split()))
 
 
-def positions(feed, now, timetable):
+def positions(feed, now, timetable, evidence=None):
     unresolved = recovered = 0
     by_boat = {}
     claims = {}
@@ -84,7 +84,7 @@ def positions(feed, now, timetable):
             "bearing": bearing,
             "route": verified,
             "unverified": bool(route and not verified),
-            "routeUntil": timetable[(route, v.trip.trip_id)][1] if verified else None,
+            "routeUntil": timetable[(route, v.trip.trip_id)].arrive if verified else None,
         }
     # Only compare each vessel's newest report. Two boats cannot both
     # establish an exclusive assignment to the same trip.
@@ -97,5 +97,10 @@ def positions(feed, now, timetable):
             print("KitsapTripConflict", json.dumps([key, boats]))
             for boat in boats:
                 by_boat[boat].update(route=None, unverified=True, routeUntil=None)
+    if evidence is not None:
+        for boat, key in claims.items():
+            fix = by_boat[boat]
+            if fix["route"] and not evidence.confirm(key, boat, now):
+                fix.update(route=None, unverified=True, routeUntil=None)
     emit(KitsapUnresolvedIdentity=unresolved, KitsapLabelRecovery=recovered)
     return {"v": 1, "asOf": feed.header.timestamp, "positions": list(by_boat.values())}

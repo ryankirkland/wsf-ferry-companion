@@ -24,7 +24,11 @@ def archive(service="wk"):
         )
         table("routes", "route_id,route_type", [f"{r},4" for r in STOPS])
         table("stops", "stop_id", ["261", "230", "246", "969"])
-        table("trips", "trip_id,route_id,service_id", [f"t{r},{r},{service}" for r in STOPS])
+        table(
+            "trips",
+            "trip_id,route_id,service_id,block_id",
+            [f"t{r},{r},{service},SW" for r in STOPS],
+        )
         table(
             "stop_times",
             "trip_id,stop_id,stop_sequence,departure_time,arrival_time",
@@ -47,6 +51,8 @@ def archive(service="wk"):
 
 def test_calendar_exceptions_and_late_tail():
     result = project(archive(), date(2027, 1, 1))
+    assert result["days"]["2027-01-01"]["402"][0]["service"] == "20261231"
+    assert result["days"]["2027-01-01"]["402"][0]["block"] == "SW"
     assert result["fares"]["400"] == "2.00"
     assert result["fares"]["403"] == "13.00"
     assert [len(day["400"]) for day in result["days"].values()] == [1, 0, 1]

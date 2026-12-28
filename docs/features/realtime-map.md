@@ -436,3 +436,5 @@ See [Fast Ferries](kitsap-fast-ferries.md) for identity and assignment rules.
 
 A fresh position can carry an expired trip. Retain the marker but hide
 the direction when the timetable cannot verify it. See [Kitsap assignment checks](kitsap-fast-ferries.md#checking-assignments).
+
+See [Fast Ferry trip evidence](kitsap-fast-ferries.md#trip-evidence-and-coverage) for assignment checks, dated cancellations and Southworth timetable guidance.

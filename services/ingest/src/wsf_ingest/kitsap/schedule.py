@@ -85,7 +85,14 @@ def trips(feed):
         pair = first["stop_id"], last["stop_id"]
         if pair != STOPS[route] or not stops.issuperset(pair):
             raise ValueError(f"Unexpected boarding locations for {route}")
-        yield route, trip["service_id"], key, first["departure_time"], last["arrival_time"]
+        yield (
+            route,
+            trip["service_id"],
+            key,
+            trip.get("block_id", ""),
+            first["departure_time"],
+            last["arrival_time"],
+        )
 
 
 def instant(day, clock):
@@ -114,7 +121,7 @@ def project(data: bytes, today: date) -> dict:
         days = {d.isoformat(): {r: [] for r in STOPS} for d in dates if d >= today}
         seen = set()
         for day, active in active_services(feed, dates, schedule):
-            for route, service, key, departure, arrival in schedule:
+            for route, service, key, block, departure, arrival in schedule:
                 if service not in active:
                     continue
                 depart = instant(day, departure)
@@ -124,7 +131,15 @@ def project(data: bytes, today: date) -> dict:
                 seen.add((route, depart))
                 civil = datetime.fromtimestamp(depart / 1000, PACIFIC).date().isoformat()
                 if civil in days:
-                    days[civil][route].append({"trip": key, "depart": depart, "arrive": arrive})
+                    days[civil][route].append(
+                        {
+                            "trip": key,
+                            "depart": depart,
+                            "arrive": arrive,
+                            "service": day.strftime("%Y%m%d"),
+                            "block": block,
+                        }
+                    )
         for routes in days.values():
             for rows_for_route in routes.values():
                 rows_for_route.sort(key=lambda row: row["depart"])

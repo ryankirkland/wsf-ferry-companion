@@ -3,7 +3,7 @@ import type { Sailing } from "./types";
 import type { Signal } from "./signal";
 import { soundDate } from "@/lib/time/sound-time";
 
-type Trip = { trip: string; depart: number; arrive: number };
+type Trip = { service?: string; trip: string; depart: number; arrive: number };
 export type Timetable = {
   v: 1; checked: number; expires: string; fares: Record<string, string>;
   days: Record<string, Record<string, Trip[]>>;
@@ -12,7 +12,11 @@ export type Notice = {
   title: string; body: string; routes: string[]; suspended: boolean;
   periods: [number, number | null][];
 };
-export type Notices = { v: 1; asOf: number; items: Notice[] };
+type Cancellation = { route: string; trip: string; service: string };
+export type Notices = {
+  v: 1; asOf: number; items: Notice[];
+  updates?: { asOf: number; cancellations: Cancellation[] } | null;
+};
 
 function dock(name: string) {
   if (name === "Seattle") return "Pier 50";
@@ -46,10 +50,22 @@ export function fastDay(route: Route, date: string, now: number,
   const notices = applicable.filter(n => uncertain.includes(n) ||
     n.periods.some(([from, to]) => soundDate(new Date(from)) <= date &&
       (to === null || (to > now && soundDate(new Date(to - 1)) >= date))));
+  const updates = alerts?.updates;
+  const current = updates && updates.asOf <= now + 60000 && now - updates.asOf < 600000 &&
+    Array.isArray(updates.cancellations);
+  const updatesMissing = fresh && alerts.updates !== undefined && !current;
+  const cancellations = current ? updates.cancellations.filter(c =>
+    c?.route === id && typeof c.trip === "string" && c.trip && typeof c.service === "string") : [];
+  const today = soundDate(new Date(now));
   const items = (known ? trips : []).map(t => {
-    const cancelled = applicable.some(n => n.suspended === true &&
+    const suspended = applicable.some(n => n.suspended === true &&
       n.periods.some(([from, to]) => from <= t.depart && (to === null || t.depart < to)));
-    const unconfirmed = !cancelled && (!fresh || uncertain.some(n =>
+    // Trip IDs recur. A late trip can belong to the previous service day.
+    const cancelled = suspended || cancellations.some(c => c.trip === t.trip &&
+      /^\d{8}$/.test(c.service) && c.service === t.service);
+    const ambiguous = date === today && cancellations.some(c => c.trip === t.trip &&
+      (!c.service || !t.service));
+    const unconfirmed = !cancelled && (!fresh || updatesMissing || ambiguous || uncertain.some(n =>
       n.periods.some(([from, to]) => from <= now && to !== null && t.depart >= to)));
     const cutoffPassed = t.depart - 120000 <= now;
     const warning = unconfirmed ? "Unconfirmed" : cutoffPassed ? "Boarding cutoff passed" : undefined;
@@ -62,9 +78,11 @@ export function fastDay(route: Route, date: string, now: number,
     };
     const signal: Signal = { live: false, tone: "muted", detail: null, headline: "Scheduled",
       state: cancelled ? "cancelled" : t.depart <= now ? "gone" : "comfortable" };
-    return { sailing, signal, cancelledReason: cancelled ? "Fast Ferry service suspended" : null };
+    return { sailing, signal, cancelledReason: suspended ? "Fast Ferry service suspended" : cancelled ? "Kitsap Transit cancelled this sailing" : null };
   });
   const port = route.depName === "Seattle" ? route.arrName : route.depName;
   const source = "https://www.kitsaptransit.com/service/fast-ferry/" + port.toLowerCase() + "-fast-ferry";
-  return { items, notices, known, fresh, source, uncertain: uncertain.length > 0 };
+  return { items, notices, known, fresh, source,
+    alternate: (id === "402" || id === "405") && known && trips.length > 0 ? source + "-wsf-2-boat-schedule" : null,
+    updatesMissing, uncertain: uncertain.length > 0 };
 }
