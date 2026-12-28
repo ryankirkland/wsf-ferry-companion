@@ -1,3 +1,4 @@
+import type { Region } from "./routes";
 import { standard } from "./fleet";
 import type { Rotation } from "./orbit";
 import { clamp, duration, type course } from "./course";
@@ -19,6 +20,7 @@ export function camera(
   rotation: Rotation = { yaw: 0, tilt: 0 },
   aspect = 16 / 9,
   profile = standard,
+  region?: Region,
 ) {
   const b = track.at(seconds);
   const zoom = rotation.zoom ?? 1;
@@ -57,14 +59,17 @@ export function camera(
     // The city grows beyond the open-water lens. Ease into a wider
     // composition before the Great Wheel passes behind the ferry.
     const t = clamp((b.x - 17500) / 3150);
-    const city = t * t * (3 - 2 * t);
+    const city = region ? 0 : t * t * (3 - 2 * t);
     // Look toward Winslow from the water on a westbound crossing.
-    const lensAngle =
-      (b.dx < 0 && track.westbound ? -1 : 1) * (1.045 + city * 0.024);
-    const range = 262;
+    const leaving = clamp(1 - b.s / 920);
+    const turn = leaving * leaving * (3 - 2 * leaving);
+    const lensAngle = region
+      ? 1.01 + turn * 1.4
+      : (b.dx < 0 && track.westbound ? -1 : 1) * (1.045 + city * 0.024);
+    const range = region ? 293 : 262;
     ahead = -range * Math.cos(lensAngle);
     side = range * Math.sin(lensAngle);
-    height = 68;
+    height = region ? 78 : 68;
     pitch = aspect < 1 ? -0.168 + 0.064 * city : -0.134 + 0.079 * city;
     yaw = bearing - lensAngle;
     fov = 0.312 + 0.087 * city;

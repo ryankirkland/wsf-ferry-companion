@@ -13,6 +13,7 @@ export function course(
   points: Point[],
   duration = defaultDuration,
   westbound = false,
+  land?: Uint8Array,
 ) {
   const distances = [0];
   for (let i = 1; i < points.length; i++) {
@@ -41,7 +42,7 @@ export function course(
     ];
   }
   // A symmetric acceleration ramp leaves time for both terminal manoeuvres.
-  const ramp = 240,
+  const ramp = Math.min(240, duration / 4),
     cruise = length / (duration - ramp);
   let motion: Motion | undefined;
   let extra = 0;
@@ -96,10 +97,27 @@ export function course(
     // Move the vessel centre clear of the ramp at each berth, tapering
     // the correction to zero before joining the main channel.
     const offset = extra * (clamp(1 - s / 155) - clamp(1 - (length - s) / 155));
+    // Limit lateral corrections in narrow channels. Walk along the
+    // displacement in steps smaller than the available clearance.
+    let east = motion?.east ?? 0,
+      south = motion?.south ?? 0;
+    if (land && (east || south)) {
+      const span = Math.hypot(east, south);
+      let step = 0;
+      while (step < span) {
+        const i = Math.floor((4000 + x + (east * step) / span) / 5);
+        const j = Math.floor((14000 + z + (south * step) / span) / 5);
+        const clearance = (64 - (land[j * 6400 + i] ?? 255)) * 5;
+        if (clearance <= 100) break;
+        step += clearance - 100;
+      }
+      const fraction = clamp(step / span);
+      east *= fraction;
+      south *= fraction;
+    }
     return {
-      x: x + (motion?.east ?? 0) + (offset * (c - a)) / l + (a + c - 2 * x) * w,
-      z:
-        z + (motion?.south ?? 0) + (offset * (e - b)) / l + (b + e - 2 * z) * w,
+      x: x + east + (offset * (c - a)) / l + (a + c - 2 * x) * w,
+      z: z + south + (offset * (e - b)) / l + (b + e - 2 * z) * w,
       dx: (sign * (c - a)) / l,
       dz: (sign * (e - b)) / l,
       speed: motion?.speed ?? cruise * clamp(u / ramp),

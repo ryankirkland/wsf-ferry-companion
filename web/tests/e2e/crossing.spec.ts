@@ -446,3 +446,24 @@ test("short phones fit privacy choices between the logo and controls", async ({ 
     await expect(button).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("regional routes follow the same boat across an island leg change and support offline simulation", async ({page})=>{
+ await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null});
+ const boat={id:69,name:"Samish",lat:48.507351,lon:-122.677,speed:0,heading:0,state:"docked",insvc:true,age_s:10,dep:1,arr:15,routes:["ana-sj"]};
+ let polls=0;
+ await page.route("**/data/fleet.json",r=>{
+ polls++;
+ return r.fulfill({json:{v:1,generated_at:new Date().toISOString(),vessels:[boat]}});
+ });
+ await page.goto("/crossing/anacortes-friday-harbor/?vessel=69&live=1");
+ await expect(page).toHaveURL(/anacortes-orcas-island\/\?vessel=69&live=1/);
+ await expect(page.getByLabel("Follow ferry")).toHaveValue("69");
+ await expect(page.getByLabel("Crossing controls").getByText("Anacortes → Orcas Island",{exact:true})).toBeVisible();
+ await expect(page.getByLabel("Choose crossing").locator("option")).toHaveCount(20);
+ await page.getByRole("button",{name:"Simulation"}).click();
+ const before=polls;
+ await page.getByLabel("Choose crossing").selectOption("/crossing/point-defiance-tahlequah/");
+ await expect(page.getByLabel("Ferry model")).toHaveValue("65");
+ await expect(page.getByRole("slider")).toHaveAttribute("max","900");
+ expect(polls).toBe(before);
+});

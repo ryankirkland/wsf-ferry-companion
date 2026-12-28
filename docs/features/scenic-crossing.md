@@ -2,6 +2,18 @@
 
 People who want to leave the Sound on a television can follow a simulated MV Kitsap from Bremerton to Colman Dock at `/crossing/`. This is a looping hour-long sailing. Cinematic playback takes ten minutes. By default it follows a fixed course independently of fleet reports, weather and service disruptions.
 
+## Route coverage
+
+Use **Routes** in the crossing controls to choose any of the 19 WSF terminal pairs. Live tracking works in either direction. The original Seattle pages keep their URLs. Each of the other 17 pages uses a schedule slug such as `/crossing/anacortes-friday-harbor/`. A shared link opens live by default. Add `?live=0&pause=1&v=3&t=75` to inspect the simulated departure. The simulation direction, nominal length and example vessel are configured in `web/src/lib/data/scenic.ts`. These lengths are for playback and do not predict arrival times. Kitsap Transit passenger-only service is outside this WSF feed.
+
+For a map link, keep the vessel ID pinned. For the Triangle and San Juan services, a boat docked with no destination shows its current terminal only. The initial page supplies the local scenery until the next destination is known. If a fresh report confirms a different leg in the same service, replace the current page with that leg and preserve the vessel. If an underway report lacks a destination, wait for a confirmed pair. The illustrated version follows the same rules.
+
+### Regional geography
+
+Run `uv run tools/crossing/regions.py` from the project root with the same local Washington OSM source used below. This builds six regional coast distance fields, nearby building envelopes, marina segments, individual street masks and a build-time course index. Direct OSM ferry ways supply the tracks. Approach points are aligned with each ramp. The generated pages serialize just their own points. A 3D session fetches one region and the two endpoint street masks. The illustrated fallback does not download terrain. Reusing a region across island pairs avoids shipping ten copies of the same coastline.
+
+Regional loading lanes, towers, passenger buildings and floats are procedural interpretations fitted to the mapped shore. Pier lengths and orientation depend on the selected approach. They do not establish exact slip assignments or represent live vehicle queues. Offshore, reported lateral offsets ease out near the terminals and are limited by available water in narrow passages. The route tests check both directions, terrain clearance, masks and scheduled pair coverage.
+
 ## Seattle and Bainbridge Island
 
 Open `/crossing/bainbridge/` to follow a ferry live. A link in the controls switches crossings. The More drawer also links to both pages. The initial selection favors an underway westbound vessel, then an eastbound sailing, then a docked ferry. A vessel link from the map takes priority. Direction comes from the departure terminal, including the return to Seattle. Both routes share the poller, lighting, cameras, boat profiles, terrain and illustrated fallback. No new position service or storage is involved.
@@ -160,4 +172,4 @@ Run the crossing unit test to check coast clearance and camera transforms. The P
 
 ## Guided first visit
 
-The optional first-visit preview opens a paused simulation (Seattle to Bainbridge for that pair, Bremerton to Seattle otherwise) with playback and camera controls on portrait phones. Skipping it avoids loading the scene. See [First visit](first-visit.md).
+The optional first-visit preview opens a paused simulation of the selected WSF pair with playback and camera controls on portrait phones. Skipping it avoids loading the scene. See [First visit](first-visit.md).

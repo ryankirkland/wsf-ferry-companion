@@ -5,7 +5,7 @@ const directions = {
   dusk: [-0.89, 0.087, -0.449],
   night: [-0.61, 0.32, -0.72],
 } as const;
-export function gpu(gl: WebGL2RenderingContext, island = false) {
+export function gpu(gl: WebGL2RenderingContext, island = false, regional = "") {
   let mode: Mode = "day";
   const cleanup: Array<() => void> = [];
   const tiled = gl.getParameter(gl.MAX_TEXTURE_SIZE) < 6400;
@@ -19,12 +19,13 @@ export function gpu(gl: WebGL2RenderingContext, island = false) {
       const s = gl.createShader(type)!;
       gl.shaderSource(
         s,
-        tiled || island
+        tiled || island || regional
           ? source.replace(
               "#version 300 es",
               "#version 300 es" +
                 (tiled ? "\n#define TILED_COAST" : "") +
-                (island ? "\n#define EAGLE_HARBOR" : ""),
+                (island ? "\n#define EAGLE_HARBOR" : "") +
+                regional,
             )
           : source,
       );

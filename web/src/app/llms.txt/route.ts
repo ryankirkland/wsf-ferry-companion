@@ -17,7 +17,7 @@ export function GET() {
 - [Schedules and fares](${origin}/trip/): Choose a direction and travel date.
 - [Service alerts](${origin}/alerts/): Check disruptions before traveling.
 - [Reliability](${origin}/stats/): Historical departure performance, not arrival predictions.
-- [Scenic crossing](${origin}/crossing/): A simulation, not a live sailing.
+- [Scenic crossing](${origin}/crossing/): Explore all Washington State Ferries crossings in 3D or follow an estimated position from fleet reports.
 - [Official WSF schedules](https://wsdot.com/ferries/schedule/): Confirm travel details with the operator.
 
 ## Directional schedules

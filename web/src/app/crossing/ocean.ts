@@ -258,6 +258,9 @@ void main(){
   float basin=smoothstep(21350.,21410.,p.x)*(1.-smoothstep(21445.,21456.,p.x))
     *smoothstep(-4819.,-4810.,p.y)*(1.-smoothstep(-4776.,-4765.,p.y));
   float dockWater=max(basin,max(parkWater,pierWater));
+  #ifdef REGIONAL
+  dockWater=0.;
+  #endif
   float coastDistance=mix(shore(p),-18.,dockWater);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
@@ -441,6 +444,9 @@ void main(){
   // a texel with the slope of each wave to soften the tidal boundary.
   float boundary=min(length(p-westOrigin-vec2(80.,-150.))-620.,
     max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
+  #ifdef REGIONAL
+  boundary=min(distance(p,PORT_A),distance(p,PORT_B))-620.;
+  #endif
   vec3 dockLight=vec3(1.);
   if(boundary<0.){
     float quay=1.-smoothstep(-48.,0.,boundary);
@@ -498,6 +504,7 @@ void main(){
   // At Colman the braking jet meets the ramp and divides. Measure
   // travel around the bow, then along the straight sides. The spent
   // current broadens and slows as it runs back between the dolphins.
+  #ifndef REGIONAL
   if(speed>0.&&boat.z>0.&&boat.x>21376.&&station>1.&&station<62.&&beam<23.){
     float across=dot(ab,vec2(-boat.w,boat.z));
     float turn=max(0.,station-43.);
@@ -524,6 +531,7 @@ void main(){
     vec3 churn=mix(vec3(.14,.355,.35),vec3(.86,.91,.87),air);
     c=mix(c,churn*dockLight*(.65+.24*direct+.18*spray),backflow*(.31+.65*boil));
   }
+  #endif
   c=fog(c,d*.62);
   // Keep the reflected light from windows warm after atmospheric shading.
   if(night)c+=max(land.rgb-vec3(.071,.105,.154)*land.a,vec3(0.))*(contact+.87*bay)*(.99+.43*fres);

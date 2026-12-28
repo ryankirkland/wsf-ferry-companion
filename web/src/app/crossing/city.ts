@@ -534,7 +534,11 @@ void main(){
    grid.x=detail.x/(1.17+.28*mod(module,4.));
    grid.y=world.y/(3.32+.22*mod(module,3.));
  }
+ #ifdef REGIONAL
+ bool cottage=kind==1.;
+ #else
  bool cottage=world.x>800.&&world.x<12500.&&kind==1.;
+ #endif
  if(cottage){
    // Index floors down from the eaves so embedded foundations
    // do not leave half windows cut off by the roof line.
@@ -829,6 +833,7 @@ export function city(
   sections: Sections = {},
   plantings: number[] = [],
   harborScene?: typeof import("./eagleHarbor").eagleHarbor,
+  ports?: (district: ReturnType<typeof boxes>) => void,
 ) {
   const island = !!harborScene;
   const walls: number[] = [];
@@ -839,6 +844,10 @@ export function city(
   const district = boxes(),
     { add, anchored, data } = district,
     rand = random(417);
+  if (ports) ports(district);
+  else buildCentralSound();
+
+  function buildCentralSound() {
   for (const [id, [x, z, w, d, h, pier, angle]] of blocks.entries()) {
     if (pier && x < 300 && z < 120 && x > 0) {
       harbor(add, x, z, w, d, angle);
@@ -1175,6 +1184,7 @@ export function city(
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270), island);
   promenade(anchored(340, 270));
+  }
   const draw = uploadDistricts(gl, device, data);
   const drawSections = upload(gl, device, walls, "triangles");
   skyline(gl, device, (western) => {

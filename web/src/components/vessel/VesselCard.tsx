@@ -1,5 +1,6 @@
 "use client";
 
+import { regionalLeg } from "@/lib/data/scenic";
 import { modelFor, onScenicRoute } from "@/lib/data/ferry-models";
 import { vesselProfile } from "@/lib/data/vessel-profile";
 import { useEffect, useRef, useState } from "react";
@@ -104,7 +105,9 @@ export function VesselCard({
 
   const status = statusLine(fix);
   const island = onScenicRoute(fix, 3);
-  const liveCrossing = island || onScenicRoute(fix);
+  const leg = regionalLeg(fix);
+  const liveCrossing = leg || island || onScenicRoute(fix);
+  const path = leg?.path ?? (island ? "/crossing/bainbridge/" : "/crossing/");
   const leftAt = fix.left ? soundClock(new Date(fix.left)) : null;
   const departureLateMin = departureLateMinutes(fix);
   const eta = fix.eta && fix.state === "underway" ? soundClock(new Date(fix.eta)) : null;
@@ -131,7 +134,7 @@ export function VesselCard({
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>
       </div>
       {dim && <p className={styles.klass}>{dim.class} class
-        {modelFor(fix.id)?.name === fix.name && <> · <a href={`/crossing/${island ? "bainbridge/" : ""}?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
+        {modelFor(fix.id)?.name === fix.name && <> · <a href={`${path}?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
           {liveCrossing ? "Follow in 3D" : "Preview in 3D"}
         </a></>}
       </p>}

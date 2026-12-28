@@ -64,8 +64,10 @@
 .bar small {
   color: #bdd0d6;
 }
-.bar header a {
+.bar header select.routes {
   margin-left: auto;
+  width: 5.6rem;
+  flex: 0 0 5.6rem;
   font-size: 0.83em;
 }
 .bar small {
