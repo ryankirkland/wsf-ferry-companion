@@ -285,8 +285,7 @@ void main(){
    float joint=smoothstep(.448,.498,max(slab.x,slab.y))*(1.-smoothstep(135.,415.,length(world-eye)));
    c*=.93+.09*n(world.xz*1.73)-.18*joint;
  }
- // Pier 48. Old striping on the overflow deck fades toward the
- // service yard. Preserve the fresh painted stalls under parked cars.
+ // Pier 48. Repaired asphalt and worn paint on the overflow deck.
  if(pavement==2){
    vec2 q=detail.xy;
    vec2 footprint=pixel.xz+.031*pixel.zx;
@@ -299,17 +298,17 @@ void main(){
    c*=1.-.17*smoothstep(.74,.91,repair);
    float curb=min(133.5-abs(q.x),78.-abs(q.y));
    c*=.66+.34*smoothstep(.28,3.6,curb+.68*grit);
-   // Two rows face each other across a narrow stop line.
-   float aisle=abs(mod(q.y-5.,17.)-8.5);
-   float tire=abs(abs(aisle-6.81+.42*(salt-.5))-.83);
+   // Match the 28 by 6 parking grid in parking(). Filter the paint
+   // across the pixel instead of drawing 174 thin boxes over the deck.
+   float aisle=abs(mod(q.y-15.+4.7,9.4)-4.7);
+   float tire=abs(abs(aisle-4.36+.42*(salt-.5))-.83);
    c*=1.-.19*(1.-smoothstep(.09,.59,tire))*aggregate;
    float bay=abs(mod(q.x-22.+1.605,3.21)-1.605);
-   float aa=max(.08,footprint.x);
-   float lines=(1.-smoothstep(0.,aa,bay))*min(1.,.17/aa);
-   float edge=max(abs(q.x+51.)-61.,abs(q.y+3.5)-51.);
-   edge=max(edge,6.-abs(q.y));
-   float stall=lines*(1.-smoothstep(4.66,5.02,aisle));
-   float divider=1.-smoothstep(.04,.14+.5*footprint.y,aisle);
+   float aa=max(.055,footprint.x*.55);
+   float lines=(1.-smoothstep(.012,.012+aa,bay))*min(1.,.115/aa);
+   float edge=max(abs(q.x-66.94)-45.04,abs(q.y-38.5)-26.55);
+   float stall=lines*(1.-smoothstep(2.85,3.,aisle));
+   float divider=(1.-smoothstep(.025,.11+.45*footprint.y,abs(aisle-2.91)))*min(1.,.24/max(.01,footprint.y));
    float border=abs(abs(q.y)-69.);
    float lane=1.-smoothstep(.09,.24+.4*footprint.y,border);
    float paint=max(lane,max(stall,divider)*step(edge,0.));

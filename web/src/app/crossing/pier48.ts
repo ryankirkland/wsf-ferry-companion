@@ -81,9 +81,6 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
     }
   }
   part(132, 0, 3.55, 0.87, 156, 0.41, 0xc5c3b1);
-  for (let row = 0; row < 6; row++)
-    for (let i = 0; i <= 28; i++)
-      part(22 + i * 3.21, 15 + row * 9.4, 3.38, 0.11, 5.9, 0.03, 0xcebf92);
   // Access from the landward end, with a clear two-way aisle between
   // the overflow bays and equipment stacks. Keep the gate open.
   for (const side of [-1, 1]) {
