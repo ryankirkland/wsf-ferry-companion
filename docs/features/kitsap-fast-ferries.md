@@ -51,8 +51,11 @@ at (GPS fix) are epoch seconds. Coordinates are degrees, speed_kn is
 converted from metres per second and bearing is optional. Retain only
 recognized names or tracker IDs within the central Sound, newest fix
 per boat within five minutes. Comandr and LdySwft were observed live
-on Dec 27. Do not infer active service from position alone. New codes
-remain excluded until identified. The /trips feed remains diagnostic.
+on Dec 27. Relnce appeared on both 400 and 403 on Dec 28. Its unique
+abbreviation matches Reliance in the operator's fleet. The trip does
+not determine identity. A recognized label can resolve an unknown ID.
+Reject conflicting known identities. Keep an unassigned recognized
+boat's route null. See the [identity monitoring runbook](../runbooks/observability.md#kitsap). The /trips feed remains diagnostic.
 Never project a position from a schedule.
 
 ## Sailing board

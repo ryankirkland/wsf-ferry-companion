@@ -337,3 +337,18 @@ On first deployment, check the previous CloudWatch state and compare
 the transition time with the first successful S3 write. New gap alarms
 can count periods before creation as misses. Confirm the corresponding
 OK metric and a fresh object before treating a startup email as resolved.
+
+For fresh vehicle reports on routes 400 through 405, the minute poller
+emits two WSF/Ingest counts before location checks and deduplication.
+KitsapUnresolvedIdentity counts unknown or conflicting identities.
+KitsapLabelRecovery counts unfamiliar or absent IDs resolved by label.
+Both emit zero on clean reads. Counts are records, not unique vessels.
+Unassigned vehicles and trip updates do not establish Fast Ferry identity.
+
+The wsf-prod-kitsap-unresolved-identity alarm sends SNS on entry to
+ALARM when unresolved reports occur in three of five minutes. Missing
+samples do not trigger this alarm. The fleet gap alarm covers silence.
+Search the realtime Lambda logs for KitsapIdentity. Inspect ID, label,
+result, route, trip and fix time. Verify aliases against the fleet,
+never by terminal alone. Add a regression for each confirmed code,
+then check fresh fleet.json and both metrics after deployment.

@@ -134,3 +134,18 @@ resource "aws_cloudwatch_metric_alarm" "kitsap_fleet_gap" {
   alarm_actions       = [var.alarms_topic_arn]
   ok_actions          = [var.alarms_topic_arn]
 }
+
+resource "aws_cloudwatch_metric_alarm" "kitsap_identity" {
+  alarm_name          = "wsf-prod-kitsap-unresolved-identity"
+  alarm_description   = "Unidentified Fast Ferry on an assigned route in 3 of 5 minutes. Check KitsapIdentity in /aws/lambda/wsf-prod-ingest-kitsap-realtime and verify the ID against the fleet before mapping it."
+  namespace           = "WSF/Ingest"
+  metric_name         = "KitsapUnresolvedIdentity"
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarms_topic_arn]
+}

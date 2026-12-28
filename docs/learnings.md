@@ -249,6 +249,12 @@ because a null GTFS trip had been treated like an explicit WSF service
 flag. Apply source-specific filters only to the source that supplies the
 signal. Verify with both feeds present and the saved filter switched on.
 
+**Publication success can hide missing boats (Dec 28).**
+KitsapFleetOK stayed green while Relnce was missing from the identity
+table. The historical sample omitted labels, so it could not distinguish a
+dropped ID from a successful label match. Measure unresolved identities
+and label recoveries separately from successful writes.
+
 ## 5. Static export and CDN traps
 
 - A `useSearchParams` Suspense boundary placed too high leaves the
