@@ -10,6 +10,8 @@
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
+  cursor: grab;
 }
 .stage canvas[hidden] {
   visibility: hidden;
@@ -31,159 +33,8 @@
   filter: drop-shadow(0 0 2px var(--halo));
 }
 
-.bar {
-  position: absolute;
-  max-height: 49dvh;
-  overflow-y: auto;
-  bottom: max(env(safe-area-inset-bottom), 4vh);
-  left: 50%;
-  transform: translateX(-50%);
-  --panel-width: min(94vw, 36rem);
-  width: var(--panel-width);
-  padding: 1rem 1.2rem;
-  background: rgb(9 25 34/0.86);
-  border: 1px solid #ffffff38;
-  border-radius: 18px;
-  backdrop-filter: blur(16px);
-  transition: opacity 0.45s;
-  font-size: 0.91rem;
-}
-.bar header,
-.bar div {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-.bar a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.bar span,
-.bar small {
-  color: #bdd0d6;
-}
-.bar header select.routes {
-  margin-left: auto;
-  width: 5.6rem;
-  flex: 0 0 5.6rem;
-  font-size: 0.83em;
-}
-.bar small {
-  display: block;
-  margin-top: 0.8rem;
-  font-size: 0.72rem;
-}
-.bar input {
-  width: 100%;
-  accent-color: #96ded1;
-  height: 1.85rem;
-  margin: 0.25rem 0;
-  cursor: pointer;
-}
-.bar select,
-.bar button {
-  flex: auto;
-  background: #26424e;
-  border: 1px solid #ffffff30;
-  border-radius: 8px;
-  color: inherit;
-  font: inherit;
-  padding: 0.53rem;
-  cursor: pointer;
-}
-.bar :is(select, button):hover {
-  background-color: #355765;
-}
-.stage[data-idle="true"] {
-  cursor: none;
-}
-.stage[data-idle="true"] .bar:not(:has(:focus-visible, [data-waiting="true"])) {
-  opacity: 0;
-  pointer-events: none;
-}
-.stage canvas {
-  touch-action: none;
-  cursor: grab;
-}
 .stage canvas:active {
   cursor: grabbing;
-}
-.stage[data-idle="true"] canvas {
-  cursor: none;
-}
-.bar footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 0.65rem;
-  font-size: 0.83rem;
-  gap: 0.5rem;
-}
-.bar footer button {
-  flex: none;
-  padding: 0.35rem 0.65rem;
-}
-.stage:has(canvas[data-dragging]) .bar {
-  opacity: 0;
-  pointer-events: none;
-  transition-duration: 0.12s;
-}
-
-/* Leave the ship and the center of the screen free for a one-finger drag. */
-@media (max-width: 34rem) {
-  .bar {
-    padding: 0.55rem 0.72rem;
-    font-size: 0.8rem;
-    border-radius: 13px;
-  }
-  .bar header {
-    gap: 0.35rem;
-    font-size: 0.75rem;
-  }
-  .bar header span {
-    font-size: 0.71rem;
-  }
-  .bar input {
-    margin: 0;
-    height: 1.65rem;
-  }
-  .bar div {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.3rem;
-  }
-  .bar button,
-  .bar select {
-    min-width: 0;
-    height: 2.15rem;
-    padding: 0.3rem;
-  }
-  .bar select {
-    appearance: none;
-    padding-right: 1.05rem;
-    background-image:
-      linear-gradient(45deg, transparent 50%, currentColor 50%),
-      linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-position:
-      right 0.63rem center,
-      right 0.4rem center;
-    background-size: 0.25rem 0.25rem;
-    background-repeat: no-repeat;
-  }
-  .bar footer {
-    margin-top: 0.28rem;
-    font-size: 0.76rem;
-  }
-  .bar footer button {
-    padding: 0.2rem 0.5rem;
-    min-height: 1.9rem;
-  }
-  .bar small {
-    font-size: 0.65rem;
-    margin-top: 0.25rem;
-  }
 }
 .sound[data-stopped] [data-ship] > path {
   opacity: 0;
@@ -196,222 +47,34 @@
   pointer-events: none;
 }
 
-/* Leave the ferry above the transport controls on compact screens. */
 .stage:has(canvas[hidden]) {
   background: #0b3349;
 }
-.stage[data-idle="false"] .sound {
-  top: min(0px, calc(21vh - 155px));
-}
-@media (orientation: landscape) and (max-height: 550px) {
-  .stage[data-idle="false"] .sound {
-    top: -29vh;
-  }
-}
-
-@media (max-width: 34rem) {
-  .bar div button:last-child:nth-child(3) {
-    grid-column: span 2;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sound {
-    transition: top 0.6s ease;
-  }
-}
-
-/* Leave the controls usable during a slow download. */
 .launch {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  padding-bottom: min(32dvh, 15rem);
+  padding-bottom: var(--dock-height, 0px);
   background: var(--paper);
 }
-@media (max-height: 540px) {
-  .launch {
-    padding-bottom: 42dvh;
-    padding-top: 10dvh;
-  }
-  .launch > div {
-    width: min(62vw, 58dvh);
-  }
-}
-.bar div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.bar div > :last-child:nth-child(5) {
-  grid-column: span 2;
-}
-.bar select {
-  min-width: 0;
-}
-.bar button[aria-pressed] {
-  color: #acf5e0;
-}
-.bar input:disabled {
-  cursor: default;
-}
-:global(html[data-mode="night"]) .sound {
-  filter: brightness(0.43) hue-rotate(18deg);
-}
-:global(html[data-mode="dusk"]) .sound {
-  filter: saturate(1.45) sepia(0.23);
-}
-@media (max-width: 34rem) {
-  .bar div {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
 
-/* Keep the ferry visible above the controls in a short landscape view. */
-@media (min-width: 44rem) and (max-height: 44rem) {
-  .bar {
-    --panel-width: min(96vw, 51rem);
-    bottom: max(0.4rem, env(safe-area-inset-bottom));
-    padding: 0.4rem 0.65rem;
-    font-size: 0.78rem;
-  }
-  .bar header,
-  .bar div {
-    gap: 0.34rem;
-  }
-  .bar header select {
-    flex: 0 1 9rem;
-  }
-  .bar input {
-    height: 1.35rem;
-    margin: 0;
-  }
-  .bar div {
-    display: flex;
-    flex-wrap: nowrap;
-  }
-  .bar select,
-  .bar button {
-    padding: 0.31rem;
-  }
-  .bar footer,
-  .bar small {
-    margin-top: 0.23rem;
-    font-size: 0.7rem;
-  }
-  .bar footer button {
-    padding: 0.2rem 0.55rem;
-  }
-}
-@media (min-width: 22rem) and (max-width: 34rem) {
-  .bar:has(input:disabled) div {
-    grid-template-columns: 0.8fr 1.2fr 1fr;
-  }
-  .bar:has(input:disabled) select {
-    font-size: 0.75rem;
-  }
-}
-@media (min-width: 44rem) and (max-height: 44rem) {
-  .bar header select {
-    min-height: 2rem;
-    height: 2rem;
-  }
-  .bar input:disabled {
-    height: 0.5rem;
-    margin: 0.25rem 0;
-    display: block;
-  }
-}
-
-.model {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 8px;
-  padding: 0.38rem 0.54rem;
-  border: 1px solid #ffffff36;
-  background: #26424e;
-}
-.model::after {
-  content: "";
-  width: 0.36rem;
-  height: 0.36rem;
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: translateY(-0.1rem) rotate(45deg);
-}
-.model:focus-within {
-  outline: 2px solid #acf5e0;
-}
-/* Constrain the native hit area to its visible label, including on
-   phones where standalone selects have a 48px minimum target. */
-.bar .model select {
-  min-height: 0;
+.status {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
+  bottom: calc(var(--dock-height, 0px) + 1rem);
+  right: 1rem;
+  display: grid;
+  justify-items: end;
+  gap: .4rem;
+  pointer-events: none;
 }
-
-/* The dock remains available when playback controls fade. */
-@media (max-width: 1119px) {
-  .bar {
-    bottom: calc(var(--dock-height) + .5rem);
-    max-height: min(49dvh, calc(100dvh - var(--dock-height) - 2rem - var(--crossing-notice-space, 0px)));
-  }
+.status span {
+  padding: .25rem .65rem;
+  border-radius: 1rem;
+  background: #091922db;
+  font-size: .8rem;
 }
-
-/* Keep the middle of a phone in landscape free for steering. */
-@media (min-width: 40rem) and (max-width: 1119px) and (max-height: 34rem) {
-  .bar {
-    left: auto;
-    right: max(.5rem, env(safe-area-inset-right));
-    transform: none;
-    width: min(42vw, 23rem);
-    padding: .5rem;
-    font-size: .78rem;
-    max-height: calc(100dvh - var(--dock-height) - 1rem);
-  }
-  .bar div {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .3rem;
-  }
-  .bar div :is(select, button) {
-    padding-block: .3rem;
-    height: 2.25rem;
-  }
-}
-
-/* Wide screens use the floating shortcuts in the lower left. */
-@media (min-width: 1120px) {
-  .bar {
-    --available: min(var(--panel-width), 100vw - 22rem);
-    width: var(--available);
-    left: max(50%, 21rem + var(--available) / 2);
-  }
-}
-
-/* Lift the shot above the panel on shorter phones without reallocating
-   the WebGL drawing buffer as the controls appear and disappear. */
-@media (orientation: portrait) and (max-width: 34rem) and (max-height: 50rem) {
-  .stage[data-idle="false"] canvas:not([data-dragging]) {
-    transform: translateY(min(0px, 40dvh - 17rem - var(--dock-height)));
-    mask-image: linear-gradient(black 85%, transparent);
-  }
-}
-
-/* The first visit introduces playback and camera choice. Leave room for
-   the boat between the guide and the controls on portrait phones. */
-@media (max-width: 44rem) and (orientation: portrait) {
-  body:has([data-tour="scene"]) .bar {
-    max-height: 37dvh;
-    padding: .6rem;
-  }
-  body:has([data-tour="scene"]) .bar div > :nth-child(n+3),
-  body:has([data-tour="scene"]) .bar footer { display: none; }
-  body:has([data-tour="scene"]) .stage[data-idle="false"] canvas:not([data-dragging]) {
-    transform: translateY(-4dvh);
-  }
+.stage:not(:has([data-waiting="true"])) .waiting,
+.stage:has(:popover-open) .status {
+  display: none;
 }

@@ -76,8 +76,10 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
   await expect(page.getByTestId("route-count")).toHaveText("1");
   await step("Try 3D");
-  await expect(page.getByRole("region", { name: "Crossing controls" })).toBeVisible();
   await checkHint("scene");
+  await page.getByRole("button", { name: "Open crossing controls" }).click();
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Close crossing controls" }).click();
   await step("All alerts");
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();

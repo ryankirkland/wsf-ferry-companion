@@ -42,7 +42,7 @@ The tour can still advance during a feed outage.
 2. Tap the highlighted date to compare days and scroll for later sailings.
 3. Tap a boat on the live map or use the shortcuts for the selected route.
 4. Open Routes and choose which boats to show. Only an explicit action saves filters.
-5. Try a paused simulation of the selected WSF terminal pair. Skip 3D avoids the download.
+5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and press Play. Skip 3D avoids the download.
 6. Browse all alerts, search and filter them.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.

@@ -1,6 +1,11 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 test.use({ viewport: { width: 512, height: 360 } });
+
+async function openControls(page: Page) {
+  await page.getByRole("button", { name: "Open crossing controls" }).click();
+  await expect(page.getByRole("region", { name: "Crossing controls" })).toBeVisible();
+}
 
 test("scenic simulation can seek, change view and loop without the live feed", async ({
   page,
@@ -15,14 +20,15 @@ test("scenic simulation can seek, change view and loop without the live feed", a
     if (r.url().includes("/data/fleet.json")) fleet.push(r.url());
   });
   await page.goto("/crossing/?pause=1&t=830&v=1");
+  await openControls(page);
   const position = page.getByRole("slider");
-  await expect(page.getByText(/Simulation · MV Kitsap/)).toBeVisible();
+  await expect(page.getByLabel("Ferry model").locator("option:checked")).toHaveText("MV Kitsap");
   if (
     !(await page.evaluate(
       () => !!document.createElement("canvas").getContext("webgl2"),
     ))
   ) {
-    await expect(page.getByText(/Illustrated view/)).toBeVisible();
+    await expect(page.getByText(/Illustrated view/).filter({ visible: true })).toBeVisible();
     return;
   }
   await expect(position).toHaveValue("830", { timeout: 30000 });
@@ -146,7 +152,7 @@ test.describe("retina presentation", () => {
         () => !!document.createElement("canvas").getContext("webgl2"),
       ))
     ) {
-      await expect(page.getByText(/Illustrated view/)).toBeVisible();
+      await expect(page.getByText(/Illustrated view/).filter({ visible: true })).toBeVisible();
       return;
     }
     const canvas = page.locator("canvas");
@@ -191,6 +197,7 @@ test("illustrated playback works without downloading terrain when WebGL is disab
       requests.push(r.url());
   });
   await page.goto("/crossing/?t=720&pause=1");
+  await openControls(page);
   await expect(
     page.getByRole("img", { name: /Illustrated sailing/ }),
   ).toBeVisible();
@@ -209,6 +216,7 @@ test("terrain failure can be retried without resetting the trip", async ({
 }) => {
   await page.route("**/sound.gz", (r) => r.fulfill({ status: 503 }));
   await page.goto("/crossing/?pause=1&t=124");
+  await openControls(page);
   if (
     !(await page.evaluate(
       () => !!document.createElement("canvas").getContext("webgl2"),
@@ -300,6 +308,7 @@ test("map clock and live crossing work without WebGL and restore the simulation"
     });
   });
   await page.goto("/crossing/?pause=1&t=830");
+  await openControls(page);
   const html = page.locator("html"),
     position = page.getByRole("slider");
   await expect(html).toHaveAttribute("data-mode", "dusk");
@@ -381,14 +390,16 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
     }),
   );
   await page.goto("/crossing/bainbridge/");
+  await openControls(page);
   const ferry = page.getByLabel("Follow ferry");
   await expect(ferry).toHaveValue("37");
-  const controls = page.getByLabel("Crossing controls");
+  const controls = page.getByRole("region", { name: "Crossing controls" });
   await expect(controls.getByText("Seattle → Bainbridge", { exact: true })).toBeVisible();
   const slider = page.getByRole("slider");
   await expect(slider).toBeDisabled();
   await expect(slider).toHaveAttribute("max", "2100");
   await page.goto("/crossing/bainbridge/?vessel=32&live=1&v=3");
+  await openControls(page);
   await expect(ferry).toHaveValue("32");
   await expect(controls.getByText("Bainbridge → Seattle", { exact: true })).toBeVisible();
   await expect(page.getByText(/Docked/)).toBeVisible();
@@ -396,17 +407,30 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
   await expect(slider).toBeEnabled();
   await expect(page.getByLabel("Ferry model")).toHaveValue("32");
   await page.goto("/crossing/bainbridge/?vessel=74&live=1");
-  await expect(page.getByText("Waiting for a current report")).toBeVisible();
+  await openControls(page);
+  await expect(controls.getByText("Waiting for a current report")).toBeVisible();
   await expect(ferry).toHaveValue("74");
 });
 
-test("crossing keeps Map and Schedule reachable after controls fade", async ({ page }) => {
+test("pointer movement leaves the drawer closed and navigation reachable", async ({ page }) => {
   await page.route("**/sound.gz", (route) => route.abort());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/crossing/");
   const links = page.getByRole("navigation", { name: "Quick links" });
-  const controls = page.getByLabel("Crossing controls");
-  await expect(controls).toHaveCSS("opacity", "0", { timeout: 15000 });
+  const controls = page.getByRole("region", { name: "Crossing controls" });
+  await page.mouse.move(150, 160);
+  await expect(controls).toBeHidden();
+  await openControls(page);
+  await expect(controls.locator("label").filter({ hasText: "Playback speed" })).toBeVisible();
+  await page.getByLabel("Playback speed").selectOption("6");
+  await page.keyboard.press("Escape");
+  await expect(controls).toBeHidden();
+  await page.mouse.move(180, 260);
+  await expect(controls).toBeHidden();
+  await openControls(page);
+  await expect(page.getByLabel("Playback speed")).toHaveValue("6");
+  await page.getByRole("button", { name: "Close crossing controls" }).click();
+  await expect(controls).toBeHidden();
   const logo = page.getByRole("link", { name: "Sound Ferries", exact: true });
   await expect(logo).toBeInViewport({ ratio: 1 });
   await expect(logo).toHaveAttribute("href", "/");
@@ -421,15 +445,16 @@ test("crossing keeps Map and Schedule reachable after controls fade", async ({ p
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto("/crossing/?pause=1");
-  await expect(controls).toBeVisible();
+  await openControls(page);
   const map = links.getByRole("link", { name: "Map" });
+  await expect.poll(() => controls.evaluate(el => el.getBoundingClientRect().right)).toBeCloseTo(844);
   const panel = (await controls.boundingBox())!;
   expect(panel.y + panel.height).toBeLessThan((await map.boundingBox())!.y);
   await map.click();
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("short phones fit privacy choices between the logo and controls", async ({ page }) => {
+test("short phones fit privacy choices below the logo and controls button", async ({ page }) => {
   test.skip(!process.env.NEXT_PUBLIC_GA_ID, "Requires the consent banner");
   await page.route("**/sound.gz", (route) => route.abort());
   await page.setViewportSize({ width: 320, height: 440 });
@@ -437,11 +462,12 @@ test("short phones fit privacy choices between the logo and controls", async ({ 
   const banner = page.getByTestId("consent-banner");
   await expect(banner).toBeVisible();
   const logo = page.getByRole("link", { name: "Sound Ferries", exact: true });
-  const controls = page.getByLabel("Crossing controls");
+  const trigger = page.getByRole("button", { name: "Open crossing controls" });
   const mark = (await logo.boundingBox())!;
   const notice = (await banner.boundingBox())!;
   expect(mark.y + mark.height).toBeLessThan(notice.y);
-  expect(notice.y + notice.height).toBeLessThan((await controls.boundingBox())!.y);
+  const icon = (await trigger.boundingBox())!;
+  expect(icon.y + icon.height).toBeLessThan(notice.y);
   for (const button of await banner.getByRole("button").all()) {
     await expect(button).toBeInViewport({ ratio: 1 });
   }
@@ -457,12 +483,15 @@ test("regional routes follow the same boat across an island leg change and suppo
  });
  await page.goto("/crossing/anacortes-friday-harbor/?vessel=69&live=1");
  await expect(page).toHaveURL(/anacortes-orcas-island\/\?vessel=69&live=1/);
+ await openControls(page);
  await expect(page.getByLabel("Follow ferry")).toHaveValue("69");
- await expect(page.getByLabel("Crossing controls").getByText("Anacortes → Orcas Island",{exact:true})).toBeVisible();
- await expect(page.getByLabel("Choose crossing").locator("option")).toHaveCount(20);
+ await expect(page.getByRole("region",{name:"Crossing controls"}).getByText("Anacortes → Orcas Island",{exact:true})).toBeVisible();
+ await expect(page.getByLabel("Choose crossing").locator("option")).toHaveCount(19);
  await page.getByRole("button",{name:"Simulation"}).click();
  const before=polls;
  await page.getByLabel("Choose crossing").selectOption("/crossing/point-defiance-tahlequah/");
+ await page.waitForURL("**/point-defiance-tahlequah/?live=0");
+ await openControls(page);
  await expect(page.getByLabel("Ferry model")).toHaveValue("65");
  await expect(page.getByRole("slider")).toHaveAttribute("max","900");
  expect(polls).toBe(before);

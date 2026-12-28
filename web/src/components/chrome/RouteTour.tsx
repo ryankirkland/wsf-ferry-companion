@@ -16,7 +16,7 @@ const stops = [
   ["dates", "Plan another crossing", "Tap the date to see sailings on another day.", "Live map"],
   ["map", "Where are the boats?", "Tap a boat’s name to see where it is and when it sails.", "Show routes"],
   ["routes", "Choose map routes", "Tap the two boats to choose which routes appear.", "Try 3D"],
-  ["scene", "Explore in 3D", "Tap Play to watch a simulated trip from Bremerton to Seattle.", "All alerts"],
+  ["scene", "Explore in 3D", "Open crossing controls, then tap Play to sail from Bremerton to Seattle.", "All alerts"],
   ["alerts", "Service alerts", "Tap the route filter to see alerts for your crossing.", "Email alerts"],
   ["email", "Optional email alerts", "", "My schedule"],
 ] as const;
@@ -142,9 +142,9 @@ export function RouteTour({ children }: { children: ReactNode }) {
   } : null;
   const pair = visit && PAIRS[visit.slug];
   const preview = visit && stop?.[0] === "scene" && scenicLeg(visit.slug);
-  const tip = preview ? `Tap Play to watch a simulation between ${preview.depName} and ${preview.arrName}.`
+  const tip = preview ? `Open crossing controls, then tap Play to watch a simulation between ${preview.depName} and ${preview.arrName}.`
     : visit && stop?.[0] === "scene" && isBainbridge(visit.slug)
-    ? "Tap Play to watch a simulated trip from Seattle to Bainbridge."
+    ? "Open crossing controls, then tap Play to watch a simulated trip from Seattle to Bainbridge."
     : stop?.[2];
   const backBy = skippedScene && stop?.[0] === "alerts" ? 2 : 1;
 
