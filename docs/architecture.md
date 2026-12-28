@@ -12,6 +12,7 @@ flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
     KTR[Kitsap GTFS realtime] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
+    KTBOATS --> KTMESH[Shipyard catamaran meshes] --> KTGLB[Offline GLB export]
     WSF[WSDOT Ferries API]
     U([Rider's browser])
     U --> TOUR[Local tour dismissal flag]

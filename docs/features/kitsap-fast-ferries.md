@@ -81,3 +81,6 @@ service assignment. A stationary fix does not establish a berth, route,
 sailing or passenger availability. Deep links such as /?vessel=-406
 require a current position. A separate marker pool reuses map controls
 without feeding Kitsap fixes into WSF sailing predictions.
+
+For 3D rendering use the [shipyard and GLB export](scenic-crossing.md#fast-ferry-rendering-assets).
+The separate exporter works offline, including for vessels without GPS.
