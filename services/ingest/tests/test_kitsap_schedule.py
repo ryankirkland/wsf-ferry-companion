@@ -65,10 +65,10 @@ def test_reject_unknown_service():
 
 def test_publish_keeps_last_good_on_failure(aws, monkeypatch):
     import json
+    import os
     from datetime import datetime
     from zipfile import BadZipFile
 
-    from conftest import DATA_BUCKET
     from wsf_ingest.kitsap import publish
 
     now = datetime.fromisoformat("2027-01-01T00:00:00-08:00")
@@ -77,5 +77,5 @@ def test_publish_keeps_last_good_on_failure(aws, monkeypatch):
     monkeypatch.setattr(publish, "download", lambda *_: b"invalid")
     with pytest.raises(BadZipFile):
         publish.refresh(now)
-    obj = aws["s3"].get_object(Bucket=DATA_BUCKET, Key="data/kitsap/schedule.json")
+    obj = aws["s3"].get_object(Bucket=os.environ["DATA_BUCKET"], Key="data/kitsap/schedule.json")
     assert json.loads(obj["Body"].read())["days"]["2027-01-01"]["400"]
