@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2 as gt
 
 from wsf_ingest.metrics import emit
 
+from .positions import positions
 from .publish import download, publish
 from .schedule import STOPS
 
@@ -89,30 +90,43 @@ def notices(feed):
     return {"v": 1, "asOf": feed.header.timestamp * 1000, "items": items}
 
 
-def observe():
-    # CloudWatch only until active weekday vessel IDs and joins are verified.
-    for source in ("vehicles", "trips"):
-        feed = read(TRACKER + source)
-        matches = []
-        for entity in feed.entity:
-            item = entity.vehicle if source == "vehicles" else entity.trip_update
-            if item.trip.route_id in STOPS:
-                matches.append(
-                    [
-                        item.trip.route_id,
-                        item.trip.trip_id,
-                        item.vehicle.id,
-                        item.timestamp,
-                        round(item.position.speed, 1) if source == "vehicles" else None,
-                    ]
-                )
-        print("KitsapSample", source, json.dumps(matches))
+def sample(feed, source):
+    # Retain trip evidence in logs, including unrecognized vehicle codes.
+    matches = []
+    for entity in feed.entity:
+        item = entity.vehicle if source == "vehicles" else entity.trip_update
+        if item.trip.route_id in STOPS:
+            matches.append(
+                [
+                    item.trip.route_id,
+                    item.trip.trip_id,
+                    item.vehicle.id,
+                    item.timestamp,
+                    round(item.position.speed, 1) if source == "vehicles" else None,
+                ]
+            )
+    print("KitsapSample", source, json.dumps(matches))
 
 
 def lambda_handler(event, context):
-    publish("alerts", notices(read(ALERTS)), 60)
-    emit(KitsapAlertsOK=1)
+    # Neither feed can block the other. Preserve Lambda error reporting after
+    # both publications and the diagnostic trip sample have been attempted.
+    failures = []
     try:
-        observe()
+        feed = read(TRACKER + "vehicles")
+        sample(feed, "vehicles")
+        publish("fleet", positions(feed, time.time()), 15)
+        emit(KitsapFleetOK=1)
+    except Exception as exc:
+        failures.append(exc)
+    try:
+        publish("alerts", notices(read(ALERTS)), 60)
+        emit(KitsapAlertsOK=1)
+    except Exception as exc:
+        failures.append(exc)
+    try:
+        sample(read(TRACKER + "trips"), "trips")
     except Exception as exc:
         print("Kitsap tracker sample unavailable", str(exc))
+    if failures:
+        raise ExceptionGroup("Kitsap publication failed", failures)

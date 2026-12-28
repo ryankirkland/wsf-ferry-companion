@@ -22,8 +22,8 @@ Use individual arrivals. Southworth durations varied from 21 to 36 minutes.
 
 The schedule alone still lists suspended Kingston service. The separate
 GTFS-RT alert targeted 401 and 404 with NO_SERVICE. Sunday GPS samples
-contained vessel codes without fast route assignments. Require operating
-weekday evidence for positions and trip matching before plotting.
+contained vessel codes without fast route assignments. Show unassigned positions without inferring a trip.
+Use weekday evidence before relying on trip matching.
 
 ## Publication
 
@@ -43,9 +43,17 @@ suspension only with a matching NO_SERVICE effect, unqualified route
 selector and explicit all-sailings headline. Other notices remain visible.
 Do not feed this document into WSF email deduplication.
 
-kttracker.com/gtfsrt/vehicles and /trips are sampled for operational
-validation only. Match by service, trip ID and service date before using a
-fix. No extrapolation from timetable or parked vessels.
+## Map positions
+
+The same minute Lambda projects kttracker.com/gtfsrt/vehicles into
+/data/kitsap/fleet.json independently of alerts. Both asOf (header) and
+at (GPS fix) are epoch seconds. Coordinates are degrees, speed_kn is
+converted from metres per second and bearing is optional. Retain only
+recognized names or tracker IDs within the central Sound, newest fix
+per boat within five minutes. Comandr and LdySwft were observed live
+on Dec 27. Do not infer active service from position alone. New codes
+remain excluded until identified. The /trips feed remains diagnostic.
+Never project a position from a schedule.
 
 ## Sailing board
 

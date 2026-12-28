@@ -119,3 +119,18 @@ resource "aws_cloudwatch_metric_alarm" "kitsap_expiry" {
   alarm_actions       = [var.alarms_topic_arn]
   ok_actions          = [var.alarms_topic_arn]
 }
+
+resource "aws_cloudwatch_metric_alarm" "kitsap_fleet_gap" {
+  alarm_name          = "wsf-prod-kitsap-fleet-gap"
+  alarm_description   = "No Kitsap fleet publication in five minutes. Check the tracker and /aws/lambda/wsf-prod-ingest-kitsap-realtime."
+  namespace           = "WSF/Ingest"
+  metric_name         = "KitsapFleetOK"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [var.alarms_topic_arn]
+  ok_actions          = [var.alarms_topic_arn]
+}
