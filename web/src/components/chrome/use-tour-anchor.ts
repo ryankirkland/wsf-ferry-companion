@@ -1,0 +1,112 @@
+import { useLayoutEffect, useState, type RefObject } from "react";
+
+// A step may open another control, or the feed may supply an empty state.
+const alternatives: Record<string, string[]> = {
+  dates: ["tomorrow", "dates"],
+  map: ["mapRetry", "map"],
+  routes: ["mapRetry", "only", "routes"],
+  alerts: ["alerts", "retry", "empty"],
+  email: ["crossing", "email"],
+};
+
+export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>, ring: RefObject<HTMLElement | null>, compact: boolean) {
+  const [name, setName] = useState("");
+  useLayoutEffect(() => {
+    const box = panel.current!;
+    const focus = ring.current!;
+    const viewport = window.visualViewport;
+    if (compact) {
+      focus.setAttribute("hidden", "");
+      box.setAttribute("data-side", "");
+      box.style.removeProperty("left");
+      box.style.removeProperty("top");
+      return;
+    }
+    const names = alternatives[step] ?? [step];
+    let target: HTMLElement | undefined;
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(place);
+    };
+    const resize = new ResizeObserver(schedule);
+    resize.observe(box);
+
+    function place() {
+      frame = 0;
+      const match = names.map((key) => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
+        .find((el) => el && el.getClientRects().length &&
+          (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
+      const changed = match !== target;
+      if (changed) {
+        if (target) resize.unobserve(target);
+        target = match;
+        if (target) resize.observe(target);
+        setName(target?.dataset.guide ?? "");
+      }
+
+      const top = (viewport?.offsetTop ?? 0) + 10;
+      const width = document.documentElement.clientWidth;
+      const dock = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
+      const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
+        dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+      const { width: w, height: h } = box.getBoundingClientRect();
+      let rect = target?.getBoundingClientRect();
+      if (changed && target && rect && (rect.top < top || rect.bottom > bottom || rect.left < 0 || rect.right > width)) {
+        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        rect = target.getBoundingClientRect();
+      }
+
+      // Stay clear of the target. On very short screens or after scrolling
+      // away, keep navigation available without pointing at unrelated UI.
+      const gap = 16;
+      let x = (width - w) / 2;
+      let y = top;
+      let side = "";
+      if (rect && rect.top >= top - 10 && rect.bottom <= bottom + 10 && rect.left >= 0 && rect.right <= width) {
+        const center = rect.left + rect.width / 2;
+        x = Math.max(10, Math.min(center - w / 2, width - w - 10));
+        const above = rect.top - top;
+        const below = bottom - rect.bottom;
+        if (below >= h + gap || above >= h + gap) {
+          side = above >= h + gap && (above > below || target?.dataset.guide === "only") ? "above" : "below";
+          y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
+          box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
+        } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
+          side = rect.left > w + gap + 10 ? "left" : "right";
+          x = side === "left" ? rect.left - gap - w : rect.right + gap;
+          y = Math.max(top, Math.min(bottom - h, rect.top + rect.height / 2 - h / 2));
+          box.style.setProperty("--tip-y", Math.max(18, Math.min(h - 18, rect.top + rect.height / 2 - y)) + "px");
+        } else {
+          y = above > below ? top : bottom - h;
+        }
+        Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
+          width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
+      } else if (!rect && step === "map") {
+        y = bottom - h - 60;
+      }
+      if (focus.hidden !== !side) focus.hidden = !side;
+      box.dataset.side = side;
+      box.style.left = x + "px";
+      box.style.top = Math.max(top, y) + "px";
+    }
+
+    // Next mounts page content and live controls after the tour changes.
+    const changes = new MutationObserver(schedule);
+    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    viewport?.addEventListener("resize", schedule);
+    viewport?.addEventListener("scroll", schedule);
+    schedule();
+    return () => {
+      changes.disconnect();
+      resize.disconnect();
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("resize", schedule);
+      viewport?.removeEventListener("scroll", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, [step, panel, ring, compact]);
+  return name;
+}

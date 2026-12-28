@@ -38,7 +38,7 @@ export function AllActiveAlerts() {
     return (
       <div className={styles.error}>
         <p role="alert">We couldn’t load service alerts. Check again before traveling.</p>
-        <button type="button" onClick={() => {
+        <button data-guide="retry" type="button" onClick={() => {
           setSettled(false);
           setAttempt((n) => n + 1);
         }}>Try again</button>
@@ -49,7 +49,7 @@ export function AllActiveAlerts() {
   const items = alerts.alerts;
   if (items.length === 0) {
     return (
-      <p className={tripStyles.rangeNote} data-testid="all-alerts-empty">
+      <p className={tripStyles.rangeNote} data-guide="empty" data-testid="all-alerts-empty">
         No active service alerts right now.
       </p>
     );
@@ -70,7 +70,7 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   return (
     <div data-testid="all-alerts">
       <div className={styles.filters}>
-        <select aria-label="Filter by route" value={route} onChange={(event) => setRoute(event.target.value)}>
+        <select data-guide="alerts" aria-label="Filter by route" value={route} onChange={(event) => setRoute(event.target.value)}>
           <option value="">All routes</option>
           <option value="system">Systemwide only</option>
           {options.filter(([, item]) => item.terminals.length).map(([id, item]) => (

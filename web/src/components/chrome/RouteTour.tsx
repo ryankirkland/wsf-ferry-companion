@@ -5,18 +5,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { PAIRS } from "@/lib/trip/pairs";
 import { readStorage, TOUR_SEEN_KEY, writeStorage } from "@/lib/storage";
 import { useTripMemory } from "../nav/TripMemory";
-import { CrossingPicker } from "../trip/PairPicker";
+import { TourWelcome } from "./TourWelcome";
+import { TourHint } from "./TourHint";
 import { ConstructionNotice } from "./ConstructionNotice";
-import { brand } from "./Brand";
-import styles from "./tour.module.css";
+
 
 const stops = [
-  ["schedule", "Your next sailing", "Choose Driving or Walking on for your trip.", "More sailings"],
-  ["dates", "Plan another crossing", "Pick another day or scroll down to compare boats.", "Live map"],
-  ["map", "Where are the boats?", "Tap a ferry to check its status and next sailings.", "Show routes"],
-  ["routes", "Choose what stays on the map", "Check the routes you want to see on this device.", "Try 3D"],
-  ["scene", "Explore in 3D", "Press Play to simulate Bremerton to Seattle. Find it again under Scenic crossing.", "All alerts"],
-  ["alerts", "Service alerts", "Filter by route or open a headline for details.", "Email alerts"],
+  ["schedule", "Your next sailing", "Tap Driving if you’re bringing a car. Otherwise, tap Walking on.", "More sailings"],
+  ["dates", "Plan another crossing", "Tap the date to see sailings on another day.", "Live map"],
+  ["map", "Where are the boats?", "Tap a boat’s name to see where it is and when it sails.", "Show routes"],
+  ["routes", "Choose map routes", "Tap the two boats to choose which routes appear.", "Try 3D"],
+  ["scene", "Explore in 3D", "Tap Play to watch a simulated trip from Bremerton to Seattle.", "All alerts"],
+  ["alerts", "Service alerts", "Tap the route filter to see alerts for your crossing.", "Email alerts"],
   ["email", "Optional email alerts", "", "My schedule"],
 ] as const;
 
@@ -65,7 +65,6 @@ export function RouteTour({ children }: { children: ReactNode }) {
   const [welcome, setWelcome] = useState(false);
   const [pending, transition] = useTransition();
   const replay = useRef<HTMLButtonElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const coach = useRef<HTMLElement>(null);
 
   // Only a fresh landing on the map. Shared vessel and schedule links go straight through.
@@ -76,9 +75,6 @@ export function RouteTour({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(timer);
   }, []);
 
-  useEffect(() => {
-    if (welcome) dialog.current?.showModal();
-  }, [welcome]);
 
   const stop = visit && stops[visit.index];
   // Following a normal link leaves the walkthrough. Never pull riders back.
@@ -92,7 +88,6 @@ export function RouteTour({ children }: { children: ReactNode }) {
       document.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
     } else {
       coach.current?.focus({ preventScroll: true });
-      window.scrollTo(0, 0);
     }
     function escape(event: KeyboardEvent) {
       if (event.key === "Escape" && !event.defaultPrevented &&
@@ -104,7 +99,6 @@ export function RouteTour({ children }: { children: ReactNode }) {
 
   function closeWelcome() {
     writeStorage(TOUR_SEEN_KEY, "1");
-    dialog.current?.close();
     setWelcome(false);
   }
 
@@ -139,45 +133,26 @@ export function RouteTour({ children }: { children: ReactNode }) {
   } : null;
   const pair = visit && PAIRS[visit.slug];
   const tip = visit && stop?.[0] === "scene" && isBainbridge(visit.slug)
-    ? "Press Play to simulate Seattle to Bainbridge. Find it again under Bainbridge crossing."
+    ? "Tap Play to watch a simulated trip from Seattle to Bainbridge."
     : stop?.[2];
   const backBy = skippedScene && stop?.[0] === "alerts" ? 2 : 1;
 
   return (
     <CurrentTour.Provider value={tour}>
-      {visit && stop && pair && (
-        <section className={styles.coach} data-tour={stop[0]} ref={coach} tabIndex={-1} aria-label="Guided tour">
-          <div className={styles.inner}>
-            <div className={styles.copy} aria-live="polite" aria-atomic="true">
-              <strong><span>{visit.index + 1} / {stops.length}</span> {stop[1]}</strong>
-              <p>{tip || `${pair.depName} → ${pair.arrName}`}</p>
-            </div>
-            <div className={styles.actions}>
-              <button disabled={pending} onClick={() => move(visit.index - backBy, visit.slug)}>Back</button>
-              <button disabled={pending} onClick={() => setVisit(null)}>End tour</button>
-              {stop[0] === "routes" && (
-                <button disabled={pending} onClick={() => { setSkippedScene(true); tour?.go("alerts"); }}>Skip 3D</button>
-              )}
-              <button disabled={pending} className={styles.next} onClick={() => move(visit.index + 1, visit.slug)}>
-                {pending ? "Opening…" : stop[3]} →
-              </button>
-            </div>
-          </div>
-        </section>
+      {visit && stop && pair && !welcome && (
+        <TourHint key={stop[0]} panel={coach} step={stop[0]} title={stop[1]}
+          tip={tip || `Enter your email for ${pair.depName} → ${pair.arrName}.`}
+          progress={`${visit.index + 1} / ${stops.length}`} next={stop[3]} pending={pending}
+          back={() => move(visit.index - backBy, visit.slug)}
+          end={() => setVisit(null)}
+          skipScene={() => { setSkippedScene(true); tour?.go("alerts"); }}
+          advance={() => move(visit.index + 1, visit.slug)} />
       )}
       {children}
       {!visit && <ConstructionNotice replay={replay} onReplay={() => setWelcome(true)} />}
       {welcome && (
-        <dialog ref={dialog} className={styles.welcome} aria-labelledby="welcome-title"
-          onCancel={(event) => { event.preventDefault(); skipWelcome(); }}>
-          {brand}
-          <h2 id="welcome-title">Welcome to Sound Ferries</h2>
-          <p>Which crossing are you interested in? We’ll use it to show you around.</p>
-          <CrossingPicker initialSlug={visit?.slug} onChoose={(slug) => { closeWelcome(); move(0, slug); }} />
-          <button className={styles.skip} onClick={skipWelcome}>
-            Skip tour
-          </button>
-        </dialog>
+        <TourWelcome initialSlug={visit?.slug} skip={skipWelcome}
+          start={(slug) => { closeWelcome(); move(0, slug); }} />
       )}
     </CurrentTour.Provider>
   );

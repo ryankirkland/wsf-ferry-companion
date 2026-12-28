@@ -406,4 +406,4 @@ public fleet ID. Opening a vessel deep link does not count as a selection.
 
 ## Guided first visit
 
-The guided map step shows in-service boats for the chosen route group from the existing live snapshot. It opens the same Routes checklist and offers a shortcut to show just that group. See [First visit](first-visit.md).
+The guided map step shows in-service boats for the chosen route group from the existing live snapshot. It highlights the Routes button, waits for a tap and offers a shortcut to show just that group. See [First visit](first-visit.md).

@@ -198,7 +198,7 @@ function Manager({
       <div className={styles.card} data-testid="add-subscription">
         <label>
           Crossing
-          <select aria-label="Crossing" value={slug} onChange={(e) => setSlug(e.target.value)}>
+          <select data-guide="crossing" aria-label="Crossing" value={slug} onChange={(e) => setSlug(e.target.value)}>
             <option value="">Choose a crossing…</option>
             {crossings.map((c) => (
               <option key={c.slug} value={c.slug}>

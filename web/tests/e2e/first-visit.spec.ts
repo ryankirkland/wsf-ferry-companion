@@ -10,8 +10,9 @@ test.beforeEach(async ({ page }) => {
 test("tour is optional, keyboard accessible, remembered and replayable", async ({ page }) => {
   const welcome = page.getByRole("dialog", { name: "Welcome to Sound Ferries" });
   await expect(welcome).toBeVisible();
-  await expect(welcome.getByLabel("From")).toBeFocused();
-  await expect(welcome.getByLabel("To", { exact: true })).toBeDisabled();
+  await expect(welcome.getByRole("heading")).toBeFocused();
+  await expect(welcome.locator("select")).toHaveCount(0);
+  await expect(welcome.getByRole("button", { name: /^To / })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(welcome).toBeHidden();
   const replay = page.getByRole("button", { name: "Quick tour" });
@@ -19,7 +20,14 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   await page.reload();
   await expect(replay).toBeVisible();
   await replay.click();
-  await expect(welcome).toBeVisible();
+  await expect(welcome.getByRole("heading")).toBeFocused();
+  const from = welcome.getByRole("button", { name: /^From / });
+  await from.click();
+  const list = page.getByRole("dialog", { name: "Where are you leaving from?" });
+  await expect(list.getByRole("button", { name: "Seattle", exact: true })).toBeVisible();
+  expect(await list.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(from).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(replay).toBeFocused();
 });
@@ -28,25 +36,52 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await page.route("**/sound.gz", (r) => r.abort());
   const tour = page.getByRole("region", { name: "Guided tour" });
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
-  await page.getByLabel("From", { exact: true }).selectOption("4");
-  await page.getByLabel("To", { exact: true }).selectOption("bremerton-seattle");
+  const welcome = page.getByRole("dialog");
+  await welcome.getByRole("button", { name: /^From / }).click();
+  await welcome.getByRole("button", { name: "Bremerton", exact: true }).click();
+  await welcome.getByRole("button", { name: /^To / }).click();
+  await welcome.getByRole("button", { name: "Seattle", exact: true }).click();
   await page.getByRole("button", { name: "Next sailings" }).click();
   await expect(page).toHaveURL(/trip\/bremerton-seattle/);
+  const checkHint = async (target: string) => {
+    await expect.poll(() => tour.evaluate((hint, key) => {
+      const control = document.querySelector(`[data-guide="${key}"]`);
+      if (!control || !hint.dataset.side) return false;
+      const a = hint.getBoundingClientRect();
+      const b = control.getBoundingClientRect();
+      const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
+      return !!ring && Math.abs(ring.x + ring.width / 2 - b.x - b.width / 2) < 1 &&
+        Math.abs(ring.y + ring.height / 2 - b.y - b.height / 2) < 1 && a.top >= 0 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth &&
+        (a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left);
+    }, target)).toBe(true);
+  };
+  await checkHint("schedule");
   await page.getByRole("button", { name: "Walking on" }).click();
+  await expect(tour.getByRole("button", {name: "Show tip"})).toBeVisible();
   await step("More sailings");
+  await expect(tour).toContainText("Tap the date");
+  await checkHint("dates");
+  await page.getByTestId("travel-date").click();
+  await expect(tour).toContainText("Tap Tomorrow");
+  await checkHint("tomorrow");
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await expect(page).toHaveURL(/date=/);
   const tomorrow = page.url();
   await step("Live map");
   await expect(page.getByTestId("map-container")).toBeVisible();
   await step("Show routes");
+  await checkHint("routes");
+  await page.getByRole("button", { name: "Routes", exact: true }).click();
+  await checkHint("only");
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
   await expect(page.getByTestId("route-count")).toHaveText("1");
   await step("Try 3D");
   await expect(page.getByRole("region", { name: "Crossing controls" })).toBeVisible();
+  await checkHint("scene");
   await step("All alerts");
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await checkHint("retry");
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").click();
   await expect.soft(tour).toContainText("Optional email alerts");
   const mine = page.getByTestId("tab-mine-alerts");
@@ -60,6 +95,7 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await expect(tour).toContainText("Bremerton → Seattle");
   await expect(page).toHaveURL(/dep=4&arr=7/);
   await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await checkHint("email");
   await page.getByRole("button", { name: "Back to sign in" }).click();
   await expect(page.getByTestId("account-form").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await step("My schedule");

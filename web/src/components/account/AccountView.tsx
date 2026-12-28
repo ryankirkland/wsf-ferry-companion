@@ -116,7 +116,7 @@ export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void 
           {error && <p className={styles.error}>{error}</p>}
 
           {needsEmail && (
-            <label>
+            <label data-guide="email">
               Email
               <input
                 type="email"
