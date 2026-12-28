@@ -58,6 +58,10 @@ On either Bremerton crossing, look back west across the shipyard for the Green a
 
 The two spans use OpenStreetMap endpoints and share the waterfront sea datum. Warren Avenue uses approximate span proportions from the [city bridge plans, sheet 15](https://www.bremertonwa.gov/DocumentCenter/View/13060/Warren-Avenue-Bridge---30-Plans-PDF#page=15). The deck grades, pier shapes and lights are illustrative.
 
+For the shipyard view, pause at 188 seconds and rotate west-southwest until the green No. 28 hammerhead comes into view. Compare its height and location on Pier 6 with the [Navy waterfront reference](https://www.navsea.navy.mil/Home/Shipyards/PSNS-IMF/Welcome/). Ten simplified OpenStreetMap pier footprints share the water datum with eight portal cranes and the hammerhead. The moored ships are representative scenery, not a live inventory. The carriers use [Navy flight deck proportions](https://www.airpac.navy.mil/Organization/Distinguished-Visitor-Info/Important-Links-and-Info/). The cranes and vessels use the existing district batches so they share the city's culling and reflections.
+
+Check the green parapet and projecting overlooks at the Manette piers against the [bridge design profile](https://www.pci.org/PCI/Project_Resources/Project_Profile_Details.aspx?ID=23569). At long range the Warren Avenue deck can line up with Manette, with the far supports visible between the near piers. In the mountains, look for exposed rock ribs through the snow and softer light in the valleys.
+
 Rebuild the five western profiles with `uv run tools/crossing/olympics.py /tmp/olympic-tiles`. The generator samples [Mapzen Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (USGS, NOAA and other contributors) into a 1536 by 5 single-channel table. The table travels with the renderer so phones need no tile requests. Each band shifts with the camera using a representative distance. For wide shots the renderer scales the distant relief by 1.35 and the nearest hills by 0.88. Snow and rock shading are procedural and do not represent live weather.
 
 ## Seattle and Bainbridge Island

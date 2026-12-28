@@ -65,7 +65,15 @@ export function narrows(add: ReturnType<typeof boxes>["add"]) {
     beam(length / 2, 0, -0.5, length, 1, width, stone);
     for (const side of [-1, 1]) {
       beam(length / 2, edge * side, 0.33, length, 0.66, 0.46, stone);
-      beam(length / 2, edge * side, 1.14, length, 0.15, 0.18, 0x505a5a);
+      beam(
+        length / 2,
+        edge * side,
+        1.14,
+        length,
+        0.23,
+        0.22,
+        warren ? 0x505a5a : 0x215745,
+      );
     }
     // Both mapped decks end above the coarse shoreline mesh. Seat each
     // end on a concrete bent and carry the road back into the hillside.
@@ -137,13 +145,23 @@ export function narrows(add: ReturnType<typeof boxes>["add"]) {
           if (!warren)
             beam(u + side * 7, 0, -3.75, 15, 2, 12, stone, grade + side * 0.14);
         }
+        if (!warren) {
+          // Outboard pilasters frame the pedestrian viewing bays.
+          for (const side of [-1, 1]) {
+            beam(u, side * 7.62, -4.1, 3.4, 9.4, 1.46, stone);
+            beam(u, side * 8.1, -0.62, 7.7, 1.35, 2.68, stone);
+            beam(u, side * 9.35, 0.6, 7.6, 1.2, 0.21, 0x245745);
+            beam(u, side * 8.38, -4.8, 1.69, 5.1, 0.24, 0x918777);
+          }
+        }
         beam(u, 0, -4.2, 6, 2.3, width - 1, stone);
         beam(u, 0, 0.4 - top, 7, 2.8, width - 2, 0x726f65, 0);
       }
       u += span;
     }
-    for (let i = 0; i <= spans.length * 2; i++) {
-      const at = (length * i) / (spans.length * 2),
+    const lightIntervals = Math.round(length / 35);
+    for (let i = 0; i <= lightIntervals; i++) {
+      const at = (length * i) / lightIntervals,
         side = i % 2 ? 1 : -1;
       beam(at, side * edge, 4.1, 0.22, 8.2, 0.22, 0x596364, 0);
       beam(at, side * (edge - 1), 8.2, 0.25, 0.22, 2.2, 0x596364);

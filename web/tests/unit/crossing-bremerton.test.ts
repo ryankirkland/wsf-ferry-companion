@@ -1,5 +1,7 @@
 import { expect, test } from "vitest";
 import { boxes } from "@/app/crossing/boxes";
+import { navalYard, navyPiers } from "@/app/crossing/navalYard";
+import { navalShips } from "@/app/crossing/navalShips";
 import { narrows } from "@/app/crossing/narrows";
 import { olympicRidges } from "@/app/crossing/olympicRidges";
 
@@ -46,4 +48,42 @@ test("The Brothers and Constance clear the foreground hills west of Bremerton", 
     expect(crest(2)).toBeGreaterThan(180);
     expect(crest(2)).toBeGreaterThan(Math.max(crest(3), crest(4)));
   }
+});
+
+test("naval scenery fits one static district batch and the tower reaches the skyline", () => {
+  const yard = boxes();
+  navalYard(yard.anchored(340, 270));
+  expect(yard.data.length / 14).toBeLessThan(2000);
+  expect(yard.data.every(Number.isFinite)).toBe(true);
+  const members = Array.from({ length: yard.data.length / 14 }, (_, i) =>
+    yard.data.slice(14 * i, 14 * i + 14),
+  );
+  expect(members.every((m) => m[12] === 340 && m[13] === 270)).toBe(true);
+  const hammer = members.filter(
+    (m) => Math.abs(m[0]! + 404) < 30 && Math.abs(m[2]! - 501) < 75,
+  );
+  expect(Math.max(...hammer.map((m) => m[1]! + m[4]! / 2))).toBeCloseTo(76, 0);
+});
+
+test("moored hulls leave clear water alongside each Navy pier", () => {
+  const yard = boxes();
+  navalShips(yard.anchored(340, 270));
+  let waterline = 0;
+  for (let i = 0; i < yard.data.length; i += 14) {
+    const [x, y, z, length, height, beam] = yard.data.slice(i, i + 6) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    if (y - height / 2 > 0) continue;
+    waterline++;
+    for (const [cx, start, end, width] of navyPiers) {
+      if (z + length / 2 < start || z - length / 2 > end) continue;
+      expect(Math.abs(x - cx) - (beam + width) / 2).toBeGreaterThan(2);
+    }
+  }
+  expect(waterline).toBeGreaterThanOrEqual(8);
 });

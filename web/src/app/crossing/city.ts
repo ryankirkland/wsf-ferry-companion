@@ -1,3 +1,4 @@
+import { navyPiers } from "./navalYard";
 import { kingstonContacts, queueMotion } from "./kingstonQueue";
 import { seventh, towerTrim } from "./northTowers";
 import { centerDolphin } from "./dolphin";
@@ -185,7 +186,7 @@ void main(){
  }
  float facing=face<2?-s*side:c*side;
  float slope=face<2?c*side:s*side;
- if(shape.y==0.&&shape.z< -1.&&face<2){
+ if((shape.y==0.||shape.y==21.)&&shape.z< -1.&&face<2){
    vec2 normal=normalize(vec2(facing,slope)-vec2(c,s)*(.5*size.z*(shape.z+1.)/size.x));
    facing=normal.x;
    slope=normal.y;
@@ -1313,6 +1314,17 @@ void main(){
    float panel=n(floor(uv/pitch)+vec2(.5,facade.x*70.));
    c*=1.+.43*(panel-.5)*fade.x*fade.y-.33*dot(seam,fade);
    c*=.69+.36*smoothstep(0.,5.,uv.y);
+ }else if(kind==21.){
+   // Haze gray plating. Break long runs with panel tones and salt streaks
+   // below the flight deck, filtering out seams at ferry viewing distances.
+   vec2 plate=vec2(world.z/7.5,world.y/2.4);
+   float wear=n(vec2(world.z*.63,world.y*.085));
+   float tone=n(floor(plate));
+   float fade=1.-smoothstep(.42,2.4,facePixel.x);
+   float belt=smoothstep(2.,4.2,world.y)*(1.-smoothstep(12.,15.,world.y));
+   c*=1.+.12*(tone-.5)+belt*(.14*fade*(wear-.5)-.055);
+   bounce=max(bounce,.91);
+   if(night)emission=c*vec3(.044,.055,.069)*smoothstep(8.,22.,world.y);
  }else if(kind==20.){
    if(night)emission=pigment*3.2;
  }else if(kind>.5){
@@ -1923,6 +1935,8 @@ export function city(
       harbor(add, x, z, w, d, angle,passenger);
       continue;
     }
+    // The long Navy piers and their berths share a sea-level datum.
+    if (pier && x < 0 && navyPiers.some(([cx,start,end]) => x===cx && Math.abs(z-(start+end)/2)<2)) continue;
     if (!w || !d || w > 380 || d > 380) continue;
     if (
       pier &&
