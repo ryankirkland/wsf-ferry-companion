@@ -76,6 +76,17 @@ class CrossingTests(unittest.TestCase):
         self.assertEqual(notices.coverage, "systemwide_only")
         self.assertEqual([a.title for a in notices.items], ["all"])
 
+    def test_overnight_cancel_keeps_destination_uncertainty(self):
+        adj = dict(type="cancel", time_local="00:30", terminal_id=3, tidal=True, matched=False)
+        self.schedule["adjustments"] = [adj]
+        self.assertEqual(
+            self.cross().scheduled_departures[0].schedule_status, "possible_cancellation"
+        )
+        adj["matched"] = True
+        self.assertEqual(self.cross().scheduled_departures[0].schedule_status, "cancelled")
+        adj["time_local"] = "00:40"
+        self.assertEqual(self.cross().scheduled_departures[0].schedule_status, "scheduled")
+
     def test_empty_vs_missing(self):
         self.assertEqual(self.cross().current_bulletins.items, [])
         for value in [None, {"alerts": [{"invalid": True}]}]:

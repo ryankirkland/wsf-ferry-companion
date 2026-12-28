@@ -4,7 +4,7 @@
 # ///
 """Run with uv run tools/mcp/ferries.py. Standard output belongs to MCP."""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -48,6 +48,10 @@ class Sailing(BaseModel):
     after_midnight: StrictBool
 
 
+class Departure(Sailing):
+    schedule_status: Literal["scheduled", "cancelled", "possible_cancellation"]
+
+
 class Adjustment(BaseModel):
     type: Literal["add", "cancel"]
     time_local: str
@@ -88,11 +92,13 @@ class Crossing(BaseModel):
     source: str
     service_date: date
     schedule_generated_at: AwareDatetime
-    scheduled_departures: list[Sailing]
+    scheduled_departures: list[Departure]
     adjustments: list[Adjustment]
     current_bulletins: Notices
     scope: str = (
         "Published schedule only. Bulletin snapshots may concern other dates or directions. "
+        "Matched cancellations override listed times. Unmatched cancellations may concern "
+        "another destination. Adjustment times before 03:00 Pacific refer to the next morning. "
         "No live status or confirmation that a sailing will run."
     )
 
@@ -109,6 +115,22 @@ def read[T: Feed](client: httpx.Client, path: str, model: type[T]) -> T:
 def terminal(name: str) -> str:
     key = name.strip().casefold()
     return "bainbridge island" if key == "bainbridge" else key
+
+
+def departure(row: Sailing, schedule: Schedule) -> Departure:
+    local = row.depart.astimezone(PACIFIC)
+    status = "scheduled"
+    for adj in schedule.adjustments:
+        if adj.type != "cancel" or adj.time_local != local.strftime("%H:%M"):
+            continue
+        day = schedule.service_date + timedelta(days=int(local.hour < 3))
+        if day != local.date():
+            continue
+        if adj.matched:
+            status = "cancelled"
+            break
+        status = "possible_cancellation"
+    return Departure(**row.model_dump(exclude={"depart"}), depart=local, schedule_status=status)
 
 
 def lookup(client: httpx.Client, origin: str, destination: str, day: date) -> Crossing:
@@ -149,9 +171,7 @@ def lookup(client: httpx.Client, origin: str, destination: str, day: date) -> Cr
         source=f"https://soundferries.com/trip/{pair.slug}",
         service_date=day,
         schedule_generated_at=schedule.generated_at,
-        scheduled_departures=[
-            s.model_copy(update={"depart": s.depart.astimezone(PACIFIC)}) for s in schedule.sailings
-        ],
+        scheduled_departures=[departure(s, schedule) for s in schedule.sailings],
         adjustments=schedule.adjustments,
         current_bulletins=notices,
     )

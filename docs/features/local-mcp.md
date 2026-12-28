@@ -35,7 +35,11 @@ the [schedule and alert snapshots](trip-planner.md). Its only network reads
 go to soundferries.com. It defaults to today's Pacific service date, including
 departures already past and the service day's overnight tail. For a trip
 just after midnight also check the preceding service date when available.
-Adjustments are annotations already reflected in the published schedule.
+Check each row's schedule_status. Matched cancellations override listed
+times, while unmatched cancellations may concern another destination and
+are marked possible_cancellation. Adjustment times before 03:00 Pacific
+refer to the next morning. Check the separate adjustments for cancelled
+slots already removed from the schedule. Prose bulletins are not parsed.
 
 Current bulletins can cover other dates or the opposite direction. Compare
 their publication times and the snapshot generation time. Generation time
