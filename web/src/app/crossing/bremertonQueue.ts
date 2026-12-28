@@ -17,3 +17,17 @@ export const bremertonQueue = [
   [4.13, -17.14, -2.52],
   [4.75, -17.79, 0.72],
 ] as const;
+
+// Waterfront promenade from the end of the covered pier toward the plaza.
+// Follow the inner shoulder of the path, clear of the mapped street.
+export const promenadePoint = (u: number, offset: number) => {
+  const v = offset - 1.8;
+  return [25 + (u + v) * Math.SQRT1_2, -66.5 + (v - u) * Math.SQRT1_2] as const;
+};
+
+export const arrivals = [
+  [34.2, 0.7, -2.52, 1.02, 0x2e4556],
+  [35, -0.32, -1.99, 0.94, 0xae5038],
+  [40.1, 0.04, -2.37, 1.06, 0x36423c],
+  [53.7, -0.74, 0.84, 0.96, 0xc68e43],
+] as const;

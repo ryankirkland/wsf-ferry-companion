@@ -1,3 +1,4 @@
+import { promenadePoint } from "./bremertonQueue";
 import { transferTower } from "./transferTower";
 import { shipyardCranes } from "./waterfront";
 import type { boxes } from "./boxes";
@@ -469,9 +470,48 @@ export function conference({ anchored }: Yard) {
   }
 }
 
+// The promenade follows the diagonal waterfront path from the covered
+// pier to the conference center. Keep the seawall on the pier datum even
+// where the sampled coastline falls away under the concrete cap.
+function landingWalk(add: Yard["add"]) {
+  const length = 58 * Math.SQRT2;
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    color: number,
+  ) {
+    const [x, z] = promenadePoint(u, v);
+    add(x, y, z, w, h, d, color, -Math.PI / 4);
+  }
+  place(length / 2, 0, 0.92, length, 2.68, 3.2, 0x746e63);
+  place(length / 2, 0, 2.75, length, 2.9, 0.54, 0xc7baa5);
+  for (const sign of [-1, 1])
+    place(length / 2, sign * 1.25, 3.013, length, 0.28, 0.065, 0x976f59);
+  for (let u = 8; u < length; u += 4)
+    place(u, 0, 3.016, 0.074, 2.23, 0.052, 0x928877);
+
+  // Leave the full width of the pier end clear for arrivals.
+  const rail = 0x344345;
+  for (const y of [3.47, 3.77, 4.08])
+    place(47, 1.14, y, 34, 0.093, 0.085, rail);
+  for (let u = 30; u <= 64; u += 2)
+    place(u, 1.14, 3.55, 0.116, 0.116, 1.13, rail);
+  for (const u of [30, 47, 64]) {
+    place(u, 1.02, 3.33, 0.56, 0.56, 0.65, 0x746d60);
+    place(u, 1.02, 5.64, 0.14, 0.14, 4.56, rail);
+    place(u, 1.02, 8.05, 0.44, 0.44, 0.66, 0xe1d5b4);
+    place(u, 1.02, 8.43, 0.57, 0.57, 0.15, rail);
+  }
+}
+
 // Position planting and lights in the plaza coordinate frame. Each
 // lamp shares a single grade sample with its base and lantern.
 export function marinaWalk({ anchored }: Yard, plantings: number[]) {
+  landingWalk(anchored(340, 270));
   const c = Math.cos(1.036),
     s = Math.sin(1.036);
   const at = (u: number, v: number) =>

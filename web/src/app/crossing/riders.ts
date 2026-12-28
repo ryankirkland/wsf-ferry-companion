@@ -1,4 +1,4 @@
-import { bremertonQueue } from "./bremertonQueue";
+import { arrivals, bremertonQueue, promenadePoint } from "./bremertonQueue";
 import { pier50Queue } from "./pier50Queue";
 import { kingstonQueue } from "./kingstonQueue";
 import { avenuePoint } from "./alaskan";
@@ -305,6 +305,21 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
   const a = -2.159,
     c = Math.cos(a),
     s = Math.sin(a);
+  for (const [i, [u, v, heading, scale, coat]] of arrivals.entries()) {
+    const [x, z] = promenadePoint(u, v);
+    figure(
+      yard,
+      [x, 3.02, z],
+      heading,
+      scale,
+      coat,
+      navy,
+      tones[i]!,
+      false,
+      false,
+      i === 1 ? "hip" : i === 2 ? "ready" : "rest",
+    );
+  }
   // Bremerton, on the bench nearest the diagonal finger. Both piers
   // have a 0.525 m seat height. Leave the middle armrest clear.
   const seatU = -25.03,

@@ -82,6 +82,8 @@ export function harbor(
         z + along * s + side * 3.16 * c,
         a,
         x,
+        1,
+        z > -106 ? -side * (3.16 - Math.max(1.25, d) / 2) : 0,
       );
     }
     // Guest berths on the inside of the southern float. Keep the
@@ -98,6 +100,8 @@ export function harbor(
           z + s * u - 8.1 * c,
           a - Math.PI / 2,
           j * 9 + 8,
+          1,
+          -3.8 + 1.07 / 2,
         );
       }
     }

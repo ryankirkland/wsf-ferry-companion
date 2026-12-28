@@ -429,6 +429,25 @@ void main(){
     // wavelengths differently on the 72 ft and 128 ft boats.
     flank=(beam-8.64)*hullScale.x;
     run*=hullScale.y;
+    if(hullScale.x<.35&&hullScale.y<.26&&run>6.&&run<29.){
+      // Residual bubbles ride the water outside the raised sheet.
+      // Broaden their footprint toward the stern, then leave the
+      // faster, more opaque jet wash to the wake mesh.
+      float gap=flank-2.78*hullScale.x;
+      float fan=smoothstep(6.,19.,run);
+      if(gap>.48&&gap<5.6){
+        vec2 parcel=p-across*time*.46;
+        float eddy=n(parcel*.88+shortBand*.39);
+        float distanceOut=gap-.52-.64*eddy;
+        float decay=1.-smoothstep(.1,1.1+3.27*fan,distanceOut);
+        float ripple=dot(shortBand+.68*crossBand,across);
+        float lace=n(parcel*vec2(3.1,5.4)+shortBand);
+        float shear=smoothstep(.49,.69,eddy+.27*(packet-.5)+.38*oblique.x);
+        shear*=smoothstep(.47,.69,lace+.71*ripple);
+        bow+=drive*fan*decay*shear*smoothstep(.48,1.14,gap)*
+          (1.-smoothstep(20.,29.,run))*(.36+.44*shear);
+      }
+    }
     #else
     // Broken water follows the pressure shoulder. Away from the
     // vessel most of the wave train is visible through slope alone.

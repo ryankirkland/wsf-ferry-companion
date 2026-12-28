@@ -277,6 +277,35 @@ export const finish = `
        occlusion*=1.-.68*exp(-3.86*feet-8.*abs(p.y-top-2.315));
        float collar=abs(p.y-top-.11);
        if(foilPair){
+         // Trace short shadows in vessel space so they turn with the
+         // sun. Keep a diffuse footprint beneath each raised fitting.
+         if(normal.y>.65 && (collar<.1 || abs(p.y-top-2.315)<.07)){
+           vec2 slope=vec2(dot(sun.xz,vec2(-boat.w,boat.z)),dot(sun.xz,boat.zw))/max(.46,sun.y);
+           float shadowStrength=.42*light*smoothstep(.0,.28,sun.y);
+           if(collar<.1){
+             vec2 hatch=vec2(p.x,p.z+33.*hullScale.y);
+             vec2 cradle=vec2(axisX,p.z)-vec2(9.264,-10.25)*hullScale;
+             vec2 offset=slope*vec2(sign(p.x),1.);
+             vec2 post=vec2(axisX-7.08*hullScale.x,cradle.y-.4);
+             post.y=min(abs(post.y),abs(abs(post.y)-1.02));
+             float pod=length(max(abs(cradle+.31*offset)-vec2(.26,.654),0.));
+             occlusion*=(1.-.62*exp(-5.2*length(post)))*(1.-shadowStrength*(1.-smoothstep(.01,.32,pod)));
+             // The low hatch seals flush to the sloping canopy. Shade
+             // only the canopy, leaving the flange itself exposed.
+             if(p.y<top+.12 && abs(hatch.y)<1.26){
+               float seal=length(max(abs(hatch)-vec2(1.11,.535),0.));
+               float cover=length(max(abs(hatch+.16*slope)-vec2(.99,.429),0.));
+               occlusion*=(1.-.41*exp(-15.*seal))*(1.-.71*shadowStrength*(1.-smoothstep(.035,.19,cover)));
+             }
+           }else{
+             vec2 stem=vec2(p.x,q.y);
+             vec2 end=slope*1.7+vec2(0.,.47);
+             float u=clamp(-dot(stem,end)/max(.001,dot(end,end)),0.,1.);
+             float penumbra=length(stem+end*u);
+             float pad=length(max(abs(q)-vec2(.2,.21),0.));
+             occlusion*=(1.-.51*exp(-4.6*pad))*(1.-shadowStrength*(1.-smoothstep(.06,.24+u*.26,penumbra)));
+           }
+         }
          float skirt=length(max(abs(vec2(axisX,p.z-mast-1.02))-vec2(1.84,1.61),0.));
          occlusion*=1.-.46*exp(-2.65*skirt-6.*collar);
          occlusion*=1.-.31*exp(-abs(p.y-top-2.071)*5.3)*side;

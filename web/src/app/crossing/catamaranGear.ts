@@ -227,9 +227,9 @@ export function deckGear(
             top - h,
             rack + u,
           ];
-          rod(hook(0.16, 0), hook(0.96, 0), 0.029, dark, 6);
-          rod(hook(0.96, 0), hook(0.96, -0.51), 0.028, dark, 6);
-          rod(hook(0.96, -0.51), hook(0.57, 0), 0.025, dark, 6);
+          rod(hook(0.16, 0), hook(0.96, 0), 0.017, 0x526068, 6);
+          rod(hook(0.96, 0), hook(0.96, -0.51), 0.016, 0x617077, 6);
+          rod(hook(0.96, -0.51), hook(0.57, 0), 0.014, 0x48565c, 6);
         }
       }
       continue;

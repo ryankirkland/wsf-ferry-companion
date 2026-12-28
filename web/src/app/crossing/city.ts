@@ -206,6 +206,11 @@ void main(){
      detail.x=detail.x/bay*count;
    }else detail.x=(detail.x/span+.5)*max(1.,floor(span/pitch+.5));
  }
+ // Retain the normal bay grid, then distinguish the two marina faces.
+ // All curved conference bays share the same foundation. The brick
+ // return is the third section of the mapped block at (48,-187).
+ if(detail.z==2.&&foundation.x==24.&&foundation.y== -146.)detail.z=16.;
+ if(detail.z==11.&&abs(center.x-71.814)<.02&&abs(center.z+175.76)<.02)detail.z=17.;
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
 
  gl_Position=overhead?vec4(overheadUV(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
@@ -1166,7 +1171,7 @@ void main(){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
  bool historic=kind==7.;
- bool portBlock=kind==10.||kind==11.;
+ bool portBlock=kind==10.||kind==11.||kind==17.;
  bool masonry=portBlock||historic||kind==4.||length(world.xz-vec2(22068.,-4450.))<24.;
  if(masonry){ribbon=false;glassTower=0.;}
  if(kind==3.)glassTower=1.;
@@ -1197,7 +1202,7 @@ void main(){
      (detail.y-.5*facade.y)*storeys/max(3.1,facade.y-${6 + floorRise}));
  }
  bool hall=kind==5.;
- bool concourse=kind==2.||hall;
+ bool concourse=kind==2.||kind==16.||hall;
  if(concourse)grid=(detail.xy+vec2(0.,2.25))/vec2(1.4425,4.5);
  if(hall)grid.y=detail.y/facade.y+.5;
  // Brick buildings along the lower waterfront alternate paired bays,
@@ -1313,6 +1318,7 @@ void main(){
    // The visible thickness of the jamb grows at an oblique angle.
    vec3 view=normalize(eye-world);
    float depth=(.065+.05*facade.x)/max(.28,dot(view.xz,wall));
+   if(kind==17.)depth*=1.+.84*step(1.5,mod(floor(grid.x*.5),3.));
    vec2 shift=vec2(tangentSign*dot(view.xz,vec2(wall.y,-wall.x)),view.y)*depth;
    vec2 back=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5-shift));
    float head=1.-smoothstep(.0,.21,1.-frame.y-cell.y);
@@ -1336,6 +1342,17 @@ void main(){
        glass=mix(glass,opposite,(.08+.43*suite)*(.36+.64*variation));
        glass=mix(glass,vec3(.69,.615,.498),.79*shade);
        c*=.91+.16*suite;
+     }
+     if(kind==17.){
+       // The paired sashes share a setback. Linen shades drop to
+       // different heights behind the glass, fixed to individual rooms.
+       float hem=.28+.35*suite;
+       float linen=smoothstep(.51,.72,room)*smoothstep(hem-aa.y,hem+aa.y,inset.y);
+       float sheen=smoothstep(-.22,.09,ray.y+.15*(room-.5));
+       vec3 marina=mix(vec3(.119,.221,.268),skyTint,sheen);
+       glass=mix(glass,marina,.2+.27*variation);
+       glass=mix(glass,vec3(.85,.776,.625),linen*.88);
+       bounce=mix(bounce,1.,.44*pane);
      }
      if(portBlock)pane*=smoothstep(7.8,8.12,detail.y+.5*facade.y);
      float rail=1.-smoothstep(.01,.038+aa.y,abs(inset.y-.54));
@@ -1499,6 +1516,25 @@ void main(){
    float light=max(0.,min(strip+halfPixel,.03)-max(strip-halfPixel,-.03))/(2.*halfPixel);
    glass+=vec3(.69,.48,.22)*opening*smoothstep(.51,.84,floorLight+variation*.3)*light;
    c=vec3(.71,.73,.694);
+   if(kind==16.){
+     // The tangent changes around the two curved galleries. With
+     // each panel reflecting its own view, water gives way to a dark
+     // shore band and then sky as the camera crosses the marina.
+     float slope=ray.y+.047*(variation-.5);
+     float horizon=.041+.071*cloud+.036*ray.z;
+     float openSky=smoothstep(horizon-.054,horizon+.042,slope);
+     float water=1.-smoothstep(-.22,-.046,slope);
+     vec3 inlet=mix(vec3(.094,.164,.175),vec3(.264,.445,.505),water*(.65+.45*cloud));
+     vec3 image=mix(inlet,skyTint+.084,openSky);
+     float lintel=1.-smoothstep(.76,.93,cell.y);
+     float angle=1.-clamp(abs(dot(ray.xz,wall)),0.,1.);
+     float gallery=.22+.47*variation+.22*opening;
+     glass=mix(glass*gallery,image*(.66+.58*variation),.58+.29*angle);
+     glass*=.81+.19*lintel;
+     glass+=vec3(.17,.138,.079)*smoothstep(.66,.83,variation)*opening;
+     bounce=mix(bounce,1.,pane*.71);
+     c=vec3(.48,.519,.525);
+   }
    // The six west-facing shop bays on the plaza share the concourse
    // glazing tag. Only these panes belong to the low brick frontage.
    if(abs(world.x-21674.)<1.&&abs(world.z+4395.)<22.&&world.y<8.1&&wall.x<-.9){
