@@ -407,6 +407,12 @@ test("crossing keeps Map and Schedule reachable after controls fade", async ({ p
   const links = page.getByRole("navigation", { name: "Quick links" });
   const controls = page.getByLabel("Crossing controls");
   await expect(controls).toHaveCSS("opacity", "0", { timeout: 15000 });
+  const logo = page.getByRole("link", { name: "Sound Ferries", exact: true });
+  await expect(logo).toBeInViewport({ ratio: 1 });
+  await expect(logo).toHaveAttribute("href", "/");
+  const corner = (await logo.boundingBox())!;
+  expect(corner.x).toBeLessThan(24);
+  expect(corner.y).toBeLessThan(24);
   await links.getByRole("link", { name: "Schedule" }).click();
   await expect(page).toHaveURL(/\/trip\/?$/);
 

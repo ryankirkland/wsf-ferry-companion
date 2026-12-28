@@ -7,6 +7,7 @@ import type { Sailing } from "./live";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BoatFab } from "@/components/nav/BoatFab";
+import { brand } from "@/components/chrome/Brand";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
 import { playback, type Mode } from "./playback";
@@ -153,6 +154,9 @@ export function Stage({
       <div hidden={ready || mode === "loading"}>
         <Sound scene={illustration} model={model} />
       </div>
+      <Link href="/" className={styles.logo}>
+        {brand}
+      </Link>
       <section aria-label="Crossing controls" className={styles.bar}>
         <header>
           {live ? (
