@@ -1,4 +1,9 @@
-import { arrivals, bremertonQueue, promenadePoint } from "./bremertonQueue";
+import {
+  arrivals,
+  bremertonQueue,
+  promenadePoint,
+  queueScale,
+} from "./bremertonQueue";
 import { pier50Queue } from "./pier50Queue";
 import { kingstonQueue } from "./kingstonQueue";
 import { avenuePoint } from "./alaskan";
@@ -372,7 +377,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     ];
     // Only the central grip strip is raised above the apron.
     if (v < -19.12 || v > -17.04) base[1] = 3;
-    const size = 0.96 + 0.092 * Math.sin(i * 4.2);
+    const size = queueScale(i);
     figure(
       yard,
       base,
@@ -383,9 +388,35 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       tones[i % 4]!,
       false,
       false,
-      i === 8 || i === 3 || i === 12 ? "hip" : i % 3 ? "ready" : "rest",
+      i === 8 || i === 3 || i === 11 || i === 12 || i === 14
+        ? "hip"
+        : i % 3
+          ? "ready"
+          : "rest",
     );
-    if (i !== 12) continue;
+    // The couple by the end post turn in toward one another. Rotate
+    // the shoulders about the spine without moving either planted foot.
+    if (i === 13 || i === 14) {
+      for (let j = first; j < yard.vertices.length; j += 10) {
+        const height = (yard.vertices[j + 1]! - base[1]) / size;
+        const blend = Math.max(0, Math.min(1, (height - 0.78) / 0.58));
+        const turn = (i === 13 ? -0.27 : -0.21) * blend;
+        const x = yard.vertices[j]! - base[0],
+          z = yard.vertices[j + 2]! - base[2];
+        const lean = (i === 13 ? 0.11 : -0.046) * blend;
+        yard.vertices[j] =
+          base[0] + x * Math.cos(turn) - z * Math.sin(turn) + lean * c;
+        yard.vertices[j + 2] =
+          base[2] + z * Math.cos(turn) + x * Math.sin(turn) + lean * s;
+        yard.vertices[j + 1] =
+          yard.vertices[j + 1]! - lean * 0.63 * (x * c + z * s);
+        const nx = yard.vertices[j + 3]!,
+          nz = yard.vertices[j + 5]!;
+        yard.vertices[j + 3] = nx * Math.cos(turn) - nz * Math.sin(turn);
+        yard.vertices[j + 5] = nz * Math.cos(turn) + nx * Math.sin(turn);
+      }
+    }
+    if (i !== 5 && i !== 8 && i !== 11 && i !== 12) continue;
     // Shoulder satchel shares the torso's animation tag. Let the
     // rider settle back onto the waist rail while keeping both feet set.
     const tag = yard.vertices[first + 9]!;
@@ -400,13 +431,59 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       base[2] + size * (Math.sin(a + heading) * x + Math.cos(a + heading) * z),
     ];
     const bag = yard.vertices.length;
+    if (i === 5 || i === 8) {
+      const canvas = i === 5 ? 0x303f52 : 0xc67832;
+      const height = i === 5 ? 1.26 : 1.13;
+      yard.rod(
+        point(0, 0.92, -0.23),
+        point(0, height, -0.186),
+        0.188,
+        canvas,
+        9,
+      );
+      yard.rod(
+        point(0, 0.97, -0.354),
+        point(0, 1.084, -0.329),
+        0.111,
+        strap,
+        8,
+      );
+      for (const side of [-1, 1]) {
+        const x = side * 0.135;
+        const shoulder = point(x, 1.465, 0.045);
+        yard.rod(point(x, height, -0.21), shoulder, 0.036, strap);
+        yard.rod(shoulder, point(x, 1.245, 0.17), 0.034, strap);
+      }
+      for (let j = bag; j < yard.vertices.length; j += 10)
+        yard.vertices[j + 9] = tag;
+      continue;
+    }
     for (const side of [-1, 1]) {
+      if (i === 11) {
+        const shoulder = point(0.147, 1.46, 0.037);
+        const chest = point(-0.013, 1.24, side * 0.186 + 0.038);
+        yard.rod(shoulder, chest, 0.03, 0xe2c394);
+        yard.rod(chest, point(-0.297, 0.92, side * 0.121), 0.03, 0xe2c394);
+        continue;
+      }
       yard.rod(
         point(0.16, 1.46, 0.04),
         point(0.33, 0.95, side * 0.16),
         0.023,
         strap,
       );
+    }
+    if (i === 11) {
+      yard.rod(
+        point(-0.297, 0.81, -0.13),
+        point(-0.297, 0.81, 0.15),
+        0.148,
+        0x293a44,
+        8,
+      );
+      for (let j = bag; j < yard.vertices.length; j += 10)
+        yard.vertices[j + 9] = tag;
+      continue;
     }
     yard.rod(
       point(0.326, 0.79, -0.125),

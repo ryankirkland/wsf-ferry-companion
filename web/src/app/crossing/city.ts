@@ -17,7 +17,7 @@ import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { berthRails } from "./landings";
-import { bremertonQueue } from "./bremertonQueue";
+import { bremertonQueue, queueScale } from "./bremertonQueue";
 import { pier50Queue } from "./pier50Queue";
 import { waitingRoom } from "./waiting";
 import { boardingSign } from "./footFerries";
@@ -746,6 +746,26 @@ void main(){
    c=mix(c,pigment,.72);
    c*=.98+.061*(1.-smoothstep(-.8,.01,drip))-.17*wet*(.43+.83*trace)
       -.13*dirt+.24*(grit-.5);
+   if(pavement==5&&q.y< -4.&&q.x> -44.51){
+     // Separate pours age at different rates. Worn aggregate runs
+     // from the double doors around the bench ends to the gate.
+     float row=step(-20.47,q.y)+step(-15.,q.y)+step(-11.51,q.y)+step(-8.1,q.y);
+     vec2 slab=vec2(floor(q.x*.2),row);
+     float tone=surfaceNoise(slab+vec2(32.5,51.5),vec2(1.));
+     float salt=n(q*.56+trace*.47);
+     float transverse=min(min(abs(q.y+20.47),abs(q.y+15.)),min(abs(q.y+11.51),abs(q.y+8.1)));
+     float seam=min(edge,transverse);
+     float stain=exp(-seam*(7.1+7.3*salt))*smoothstep(.22,.72,salt+.19*grit);
+     float turn=length(q-vec2(-30.7,-12.3));
+     float path=q.x< -30.7?(q.y> -12.3?abs(q.x+34.4):abs(turn-3.7)):
+                length(vec2(max(q.x+15.35,0.),q.y+16.));
+     float traffic=1.-smoothstep(.29,1.87,path+.58*(trace-.5));
+     float rub=traffic*smoothstep(.17,.69,.62*salt+.38*grit);
+     c*=.91+.18*tone-.13*stain+.12*(salt-.5);
+     c=mix(c,vec3(.59,.538,.456),.32*rub);
+     float damp=smoothstep(.53,.86,trace*.3+salt*.51+wet*.24+.06*stain);
+     c=mix(c,vec3(.198,.244,.265),.26*damp*(1.-traffic));
+   }
    // Sky obstruction beneath the long covered gangway and at the
    // shelter wall. Leave cast shadows to the directional light pass.
    float aisle=max(abs(q.x+17.)-29.,abs(q.y)-3.66);
@@ -1555,8 +1575,22 @@ void main(){
        float crown=1.-smoothstep(.018,.07+blur,abs(queue.y-3.905));
        reflected=mix(reflected,vec3(.065,.127,.186)+vec3(.39,.45,.47)*crown,rope);
        reflected=mix(reflected,vec3(.91,.895,.84),.89*rail);
-       float fresnel=.18+.16*bay+.36*pow(1.-cosine,2.);
-       glass=mix(glass,reflected,fresnel+.16*rail);
+       // Reflect the nearest queue positions at their actual setbacks.
+       // The seated passenger is much closer to the front panes.
+       if(boat.x<1000.){
+         const vec3 riders[5]=vec3[5](vec3(-25.03,.65,1.18),
+           ${[4,5,7,8].map(i=>{const [u,v]=bremertonQueue[i]!;return `vec3(${u},${(-v-13.34).toFixed(3)},${(1.65*queueScale(i)).toFixed(3)})`}).join(",")});
+         for(int i=0;i<5;i++){
+           vec2 delta=entry+riders[i].y*slope-vec2(riders[i].x,3.+riders[i].z);
+           float head=length(delta)-.118;
+           float torso=length(vec2(delta.x,delta.y+clamp(-delta.y,.32,.74)))-.215;
+           float silhouette=1.-smoothstep(-.06,.057+.68*blur,min(head,torso));
+           vec3 jacket=i==0||i==1?vec3(.43,.176,.123):i==2?vec3(.58,.54,.41):vec3(.044,.079,.111);
+           reflected=mix(reflected,head<torso?vec3(.18,.127,.086):jacket,.86*silhouette);
+         }
+       }
+       float fresnel=.22+.21*bay+.31*pow(1.-cosine,2.);
+       glass=mix(glass,reflected,fresnel+.16*rail+.13*rope);
        glass+=vec3(.046,.094,.119)*(.32+.68*bay)*(1.-smoothstep(4.4,6.,entry.y));
      }
    }

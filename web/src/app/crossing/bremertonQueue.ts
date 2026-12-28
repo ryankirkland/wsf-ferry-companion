@@ -12,11 +12,14 @@ export const bremertonQueue = [
   [-5.35, -17.04, -2.55],
   [-4.87, -17.81, 0.52],
   [-2.39, -18.97, 1.39],
-  [-1.62, -18.32, 1.74],
+  [-1.62, -18.32, 0.84],
   [1.67, -19.36, -0.12],
-  [4.13, -17.14, -2.52],
-  [4.75, -17.79, 0.72],
+  [4.02, -17.24, -2.06],
+  [4.91, -17.94, 1.13],
 ] as const;
+
+export const queueScale = (index: number) =>
+  0.96 + 0.092 * Math.sin(index * 4.2);
 
 // Waterfront promenade from the end of the covered pier toward the plaza.
 // Follow the inner shoulder of the path, clear of the mapped street.

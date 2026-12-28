@@ -1,4 +1,5 @@
 import { promenadePoint } from "./bremertonQueue";
+import { frame } from "./slip";
 import { transferTower } from "./transferTower";
 import { shipyardCranes } from "./waterfront";
 import type { boxes } from "./boxes";
@@ -9,6 +10,7 @@ const steel = 0x929da1,
 
 // Use a common sea-level datum for structures spanning land and water.
 export function bremerton({ anchored }: Yard) {
+  marinaFrontage(anchored);
   const add = anchored(340, 270);
   // Manette Bridge, from the mapped abutments. Deepen each girder
   // over its support with short stepped haunches.
@@ -310,6 +312,127 @@ export function yardSheds({ anchored }: Yard) {
     for (const sign of [-1, 1]) {
       add(x + sign * 10, 4, -23 + d / 2, 12, 13, 0.54, 0x787f7e);
       add(x + sign * 10, 10.81, -23 + d / 2, 14, 0.64, 3.2, 0x4f5758);
+    }
+  }
+}
+
+// These return walls overlook the marina, where the view from the
+// fast ferry runs almost parallel to the glass. Keep the same anchors
+// and shell dimensions as portBlock so the trim follows the hillside.
+function marinaFrontage(anchored: Yard["anchored"]) {
+  const stone = 0xd3c5ae,
+    bronze = 0x455051;
+  const blocks = [
+    // Mapped centre, frontage, depth, angle, subdivision, facing,
+    // return windows, upper storeys, trim.
+    [48, -187, 79, 23, 0.441, 2, 1, 7, 4, 0x935041],
+    [57, -241, 65, 30, -2.733, 0, -1, 11, 3, 0xb09d79],
+    [76, -281, 66, 39, 0.345, 1, 1, 14, 3, 0x738486],
+  ] as const;
+  for (const [
+    x,
+    z,
+    w,
+    d,
+    angle,
+    index,
+    face,
+    windows,
+    floors,
+    trim,
+  ] of blocks) {
+    const count = Math.round(w / 30);
+    const offset = w * ((index + 0.5) / count - 0.5);
+    const east = x + offset * Math.cos(angle),
+      south = z + offset * Math.sin(angle);
+    // Rotate both horizontal axes at the north-facing end of the block.
+    const part = frame(
+      anchored(east, south),
+      east,
+      south,
+      angle + (face < 0 ? Math.PI : 0),
+    );
+    const width = (w * 0.93) / count,
+      depth = d * 0.87;
+    const end = width / 2,
+      front = depth / 2;
+    const top = (floors + 1) * 3.3,
+      rise = (top - 4) / floors;
+    const pitch = depth / windows;
+    // Deep jambs divide groups of windows. The sills project past
+    // the dark underside of the head in a different rhythm on each wall.
+    const group = index === 0 ? 3 : 2;
+    for (let i = 0; i < windows; i += group) {
+      const span = Math.min(group, windows - i) * pitch;
+      const v = i * pitch - front;
+      part(end + 0.17, (top + 4) / 2, v, 0.45, top - 4, 0.38, trim);
+      for (let j = 0; j < floors; j++) {
+        const sill = 4 + rise * j + 0.38;
+        part(
+          end + 0.22,
+          sill,
+          v + span / 2,
+          0.57,
+          0.19,
+          span - 0.18,
+          index === 1 ? bronze : stone,
+        );
+        if (j === floors - 1 || index === 2)
+          part(
+            end + 0.17,
+            4 + rise * (j + 1) - 0.27,
+            v + span / 2,
+            0.48,
+            0.25,
+            span - 0.24,
+            trim,
+          );
+      }
+    }
+    part(end + 0.18, (top + 4) / 2, front, 0.49, top - 4, 0.44, trim);
+    part(end + 0.31, 4.06, 0, 0.87, 0.36, depth + 0.76, stone);
+    // The return has a continuous plinth in the generic block.
+    // Set display glazing behind a deep canopy with substantial piers.
+    const bays = Math.round(depth / 5);
+    const bay = depth / bays;
+    for (let j = 0; j < bays; j++) {
+      const v = -front + (j + 0.5) * bay;
+      part(end + 0.06, 1.95, v, 0.19, 3.77, bay - 0.2, 0x395260, 0, 14);
+      part(end + 0.32, 1.88, v - bay / 2, 0.77, 4.02, 0.48, trim);
+      part(end + 0.19, 2.92, v, 0.18, 0.14, bay - 0.26, bronze);
+      part(end + 0.21, 1.53, v, 0.22, 2.93, 0.125, bronze);
+      if ((j + index) % 3 !== 0)
+        part(
+          end + 0.68,
+          3.35,
+          v,
+          1.57,
+          0.24,
+          bay - 0.15,
+          index === 2 ? 0x355a58 : bronze,
+        );
+    }
+    part(end + 0.32, 1.88, front, 0.77, 4.02, 0.48, trim);
+
+    // The red corner building has four paired bays between the five
+    // existing pilasters. Retain their glass and add actual masonry
+    // depth at the heads, sills and receding side of each opening.
+    if (index === 2) {
+      const bay = width / 5;
+      for (const j of [-1.5, -0.5, 0.5, 1.5]) {
+        const u = j * bay;
+        part(u, (top + 4) / 2, front + 0.15, 0.27, top - 4, 0.41, trim);
+        for (let k = 0; k < floors; k++) {
+          const y = 4 + k * rise;
+          part(u, y + 0.43, front + 0.21, bay - 0.48, 0.18, 0.59, stone);
+          part(u, y + rise - 0.36, front + 0.16, bay - 0.47, 0.26, 0.46, trim);
+        }
+      }
+      // Two flues break the parapet above the recessed mechanical room.
+      for (const u of [-8.7, -7.56]) {
+        part(u, top + 1.46, -4.3, 0.91, 2.37, 1.19, trim);
+        part(u, top + 2.67, -4.3, 1.13, 0.19, 1.44, stone);
+      }
     }
   }
 }

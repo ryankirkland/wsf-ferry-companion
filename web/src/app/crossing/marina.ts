@@ -12,6 +12,7 @@ export function mooring(
   seed: number,
   scale = 1,
   fingerEdge = 0,
+  near = fingerEdge !== 0,
 ) {
   // Each slip gets a stable sequence. Spacings of 3, 5 or 9 in the
   // original pier indices must not force a row of identical craft.
@@ -63,11 +64,14 @@ export function mooring(
       taper,
     );
   }
+  // The guest fingers and the 14 m berths on A dock face the terminal.
   const freeboard = launch
     ? 0.69 + 0.16 * family
     : sail
       ? 0.77 + 0.49 * family
-      : 1.12 + 0.53 * next();
+      : near
+        ? 0.79 + 0.32 * next()
+        : 1.12 + 0.53 * next();
   const deck = freeboard + 0.3;
   const deckThickness = 0.31;
   // Successive sections share a chine and waterline. The taper
@@ -96,12 +100,61 @@ export function mooring(
       taper,
     );
   };
-  const shoulder = fingerEdge ? (sail ? 0.105 : launch ? 0.19 : 0.155) : 0.23;
-  const chine = fingerEdge ? (sail ? 0.51 : fishing ? 0.68 : 0.6) : 0.72;
-  section(-0.5, shoulder, 1, 1);
+  const shoulder = near ? (sail ? 0.105 : launch ? 0.19 : 0.155) : 0.23;
+  const chine = near ? (sail ? 0.51 : fishing ? 0.68 : 0.6) : 0.72;
+  if (near) {
+    // Narrow aft from the quarters to the transom. Rotate the taper
+    // about its own center so the full-beam end faces the bow.
+    const u = -0.41 * length;
+    const taper = sail ? -1.38 : launch ? -1.12 : -1.18;
+    const stern = (y: number, h: number, b: number, color: number) =>
+      add(
+        x + u * Math.cos(heading),
+        y,
+        z + u * Math.sin(heading),
+        0.18 * length,
+        h,
+        b,
+        color,
+        heading + Math.PI,
+        0,
+        taper,
+      );
+    stern((freeboard - 0.37) / 2, freeboard + 0.37, beam, hull);
+    stern(0.16, 0.29, beam + 0.056, 0x1d3036);
+    stern(deck - deckThickness / 2, deckThickness, beam * 0.965, paint);
+    stern(freeboard - 0.08, 0.103, beam + 0.025, 0x283b46);
+    section(-0.32, shoulder, 1, 1);
+    part(
+      (length * (shoulder - 0.32)) / 2,
+      freeboard - 0.08,
+      length * (0.32 + shoulder),
+      0.103,
+      beam + 0.025,
+      0x283b46,
+    );
+    // Recessed-looking cockpit sole, transom cap and aft coamings.
+    part(
+      -length * 0.374,
+      deck + 0.018,
+      length * 0.193,
+      0.048,
+      beam * (sail ? 0.55 : 0.7),
+      0x675e54,
+    );
+    part(
+      -length * 0.479,
+      deck + 0.105,
+      0.18,
+      0.23,
+      beam * (sail ? 0.63 : 0.81),
+      paint,
+      0.13,
+    );
+  } else section(-0.5, shoulder, 1, 1);
   section(shoulder, 0.375, 1, chine);
   section(0.375, 0.5, chine, 0.054);
-  if (fingerEdge) {
+  if (near) {
     const c = Math.cos(heading),
       s = Math.sin(heading);
     const point = (u: number, v: number) =>
@@ -132,39 +185,84 @@ export function mooring(
       );
     }
     for (const sign of [-1, 1]) {
-      const dock = sideAtDock * (beam / 2 + 0.47);
-      const target = sign * Math.min(length * 0.46, 3.48);
-      const [cx, cz] = point(target, dock);
-      add(cx, 0.88, cz, 0.39, 0.18, 0.12, 0x666765, heading);
-      const tie = sign * length * 0.29;
-      const rail = sideAtDock * beam * (sign > 0 ? 0.33 : 0.46);
-      line(tie, rail, deck, target, dock, 0.96, 0.053, 0xc5bda9);
-      const [fx, fz] = point(
-        sign * length * 0.105,
-        sideAtDock * (beam / 2 + 0.115),
-      );
-      add(
-        fx,
-        0.77,
-        fz,
-        0.24,
-        0.65,
-        0.246,
-        sign > 0 ? 0xe7e1ca : 0x324767,
-        heading,
-        0,
-        0.17,
-      );
+      if (fingerEdge) {
+        const dock = sideAtDock * (beam / 2 + 0.47);
+        const target = sign * Math.min(length * 0.46, 3.48);
+        const [cx, cz] = point(target, dock);
+        add(cx, 0.88, cz, 0.39, 0.18, 0.12, 0x666765, heading);
+        const tie = sign * length * 0.29;
+        const rail = sideAtDock * beam * (sign > 0 ? 0.33 : 0.46);
+        line(tie, rail, deck, target, dock, 0.96, 0.053, 0xc5bda9);
+        const [fx, fz] = point(
+          sign * length * 0.105,
+          sideAtDock * (beam / 2 + 0.115),
+        );
+        add(
+          fx,
+          0.77,
+          fz,
+          0.24,
+          0.65,
+          0.246,
+          sign > 0 ? 0xe7e1ca : 0x324767,
+          heading,
+          0,
+          0.17,
+        );
+        line(
+          sign * length * 0.105,
+          sideAtDock * beam * 0.47,
+          deck,
+          sign * length * 0.105,
+          sideAtDock * (beam / 2 + 0.115),
+          1.055,
+          0.044,
+          0xadaba2,
+        );
+      }
+      const aft = sign * beam * (sail ? 0.295 : 0.38);
       line(
-        sign * length * 0.105,
-        sideAtDock * beam * 0.47,
-        deck,
-        sign * length * 0.105,
-        sideAtDock * (beam / 2 + 0.115),
-        1.055,
-        0.044,
-        0xadaba2,
+        -0.48 * length,
+        aft,
+        deck + 0.15,
+        -0.265 * length,
+        sign * beam * 0.434,
+        deck + 0.16,
+        0.17,
+        paint,
       );
+      if (sail || (!fishing && !launch)) {
+        line(
+          -0.45 * length,
+          aft,
+          deck + 0.14,
+          -0.45 * length,
+          aft,
+          deck + 0.58,
+          0.074,
+          0xb5babe,
+        );
+        line(
+          -0.45 * length,
+          aft,
+          deck + 0.58,
+          -0.21 * length,
+          sign * beam * 0.408,
+          deck + 0.61,
+          0.067,
+          0xb5babe,
+        );
+        line(
+          -0.21 * length,
+          sign * beam * 0.408,
+          deck,
+          -0.21 * length,
+          sign * beam * 0.408,
+          deck + 0.61,
+          0.071,
+          0xb5babe,
+        );
+      }
       // Split bow pulpit follows the two forward chines.
       const high = deck + (launch ? 0.21 : 0.42);
       const v = sign * beam * chine * 0.48;
@@ -181,16 +279,172 @@ export function mooring(
       line(length * 0.375, v, high, length * 0.49, 0, high, 0.067, 0xc8cdcb);
       line(length * 0.375, v, deck, length * 0.375, v, high, 0.054, 0xa4aaab);
     }
-    // Stepped transom and contrasting rub strake.
-    part(-length * 0.51, 0.53, 0.48, 0.16, beam * 0.79, 0x8b8073);
     part(
-      (length * (shoulder - 0.5)) / 2,
-      freeboard - 0.08,
-      length * (0.5 + shoulder),
-      0.103,
-      beam + 0.025,
-      0x283b46,
+      -length * 0.51,
+      0.53,
+      0.48,
+      0.16,
+      beam * (sail ? 0.56 : 0.79),
+      0x8b8073,
     );
+    if (sail) {
+      const mast = length * (1.07 + 0.32 * next());
+      for (const sign of [-1, 1]) {
+        line(
+          length * 0.104,
+          0,
+          freeboard + 1 + mast,
+          sign * length * 0.466,
+          0,
+          deck,
+          0.044,
+          0x747b7e,
+        );
+        line(
+          length * 0.104,
+          0,
+          freeboard + 1 + mast * 0.72,
+          length * 0.061,
+          sign * beam * 0.448,
+          deck,
+          0.047,
+          0x8a8f90,
+        );
+      }
+      part(
+        -0.24 * length,
+        deck + 0.77,
+        0.124 * length,
+        0.71,
+        beam * 0.69,
+        canvas,
+        0.37,
+      );
+      part(
+        -0.277 * length,
+        deck + 0.82,
+        0.063 * length,
+        0.38,
+        beam * 0.47,
+        0x344956,
+        0.32,
+      );
+      part(
+        -0.24 * length,
+        deck + 0.32,
+        0.07 * length,
+        0.65,
+        beam * 0.56,
+        paint,
+      );
+      coachroof(mast);
+      return;
+    }
+    if (!fishing && !launch) {
+      // Single raked salon with an aft glass door, overhanging brow
+      // and open upper helm on the larger cabin cruisers.
+      const upper = next() < 0.58;
+      const height = upper ? 1.24 : 1.47;
+      part(0, deck + 0.21, length * 0.47, 0.46, beam * 0.83, paint, 0.09);
+      part(
+        0,
+        deck + 0.41 + height / 2,
+        length * 0.43,
+        height,
+        beam * 0.8,
+        0x223942,
+        0.24,
+      );
+      part(
+        -length * 0.03,
+        deck + 0.45 + height,
+        length * 0.48,
+        0.15,
+        beam * 0.81,
+        paint,
+        0.06,
+      );
+      part(
+        -length * 0.218,
+        deck + 0.23 + height / 2,
+        0.14,
+        height + 0.46,
+        beam * 0.68,
+        paint,
+      );
+      part(
+        -length * 0.226,
+        deck + 0.25 + height / 2,
+        0.09,
+        height + 0.27,
+        beam * 0.57,
+        0x354d55,
+      );
+      part(
+        -length * 0.231,
+        deck + 0.23 + height / 2,
+        0.064,
+        height + 0.4,
+        0.071,
+        0xb7bfc2,
+      );
+      const top = deck + height + 0.52;
+      for (const sign of [-1, 1]) {
+        for (const u of [-0.13, 0.073, 0.207])
+          line(
+            u * length,
+            sign * beam * 0.4,
+            deck + 0.42,
+            u * length * 0.76,
+            sign * beam * 0.303,
+            top - 0.085,
+            0.112,
+            paint,
+          );
+        line(
+          -length * 0.218,
+          sign * beam * 0.33,
+          top - 0.04,
+          -length * 0.117,
+          sign * beam * 0.28,
+          top + 0.82,
+          0.139,
+          paint,
+        );
+      }
+      part(-length * 0.117, top + 0.82, 0.18, 0.15, beam * 0.62, paint);
+      part(-length * 0.117, top + 1.02, 0.49, 0.26, 0.43, paint, 0.16);
+      if (upper) {
+        part(
+          0.054 * length,
+          top + 0.19,
+          0.22 * length,
+          0.4,
+          beam * 0.59,
+          paint,
+          0.09,
+        );
+        part(
+          0.065 * length,
+          top + 0.56,
+          0.18 * length,
+          0.39,
+          beam * 0.55,
+          0x324653,
+          0.32,
+        );
+        part(
+          -0.068 * length,
+          top + 0.34,
+          0.077 * length,
+          0.69,
+          beam * 0.48,
+          canvas,
+          0.35,
+        );
+      }
+      return;
+    }
     if (fishing || launch) {
       part(-length * 0.51, 0.79, 0.59, 0.94, 0.66, 0x252e39, 0.16);
       part(-length * 0.51, 1.26, 0.54, 0.091, 0.57, 0x576470);
@@ -200,7 +454,7 @@ export function mooring(
   // more open water and cockpit area between the taller cruisers.
   if (launch || fishing) {
     const forward = length * (launch ? 0.09 : 0.15);
-    const height = fingerEdge
+    const height = near
       ? launch
         ? 0.42
         : 1.11 + (family - 0.53) * 2.55
@@ -222,18 +476,18 @@ export function mooring(
       height,
       beam * 0.81,
       0x273e48,
-      fingerEdge ? (launch ? 0.39 : 0.27) : 0.23,
+      near ? (launch ? 0.39 : 0.27) : 0.23,
     );
     part(
       forward,
       deck + height,
-      length * (fingerEdge && fishing ? 0.38 : 0.31),
+      length * (near && fishing ? 0.38 : 0.31),
       0.15,
       beam * 0.72,
       launch ? canvas : paint,
     );
     part(forward, deck + 0.11, length * 0.32, 0.25, beam * 0.84, paint);
-    if (fingerEdge && fishing) {
+    if (near && fishing) {
       part(
         forward - length * 0.138,
         deck + height * 0.52,
@@ -287,43 +541,60 @@ export function mooring(
         heading,
       );
     }
-    if (!fingerEdge)
-      part(-length * 0.46, 0.81, 0.48, 0.93, 0.53, 0x30383c, 0.19);
+    if (!near) part(-length * 0.46, 0.81, 0.48, 0.93, 0.53, 0x30383c, 0.19);
     return;
   }
-  part(0, freeboard + 0.45, 0.46 * length, 0.46, beam * 0.83, paint, 0.14);
-  part(0, freeboard + 0.77, 0.392 * length, 0.39, beam * 0.75, 0x273d48, 0.17);
-  part(0, freeboard + 0.98, 0.37 * length, 0.13, beam * 0.73, paint);
-  if (sail) {
-    const mast = length * (1.07 + 0.32 * next());
+  function coachroof(mast: number) {
+    part(0, freeboard + 0.45, 0.46 * length, 0.46, beam * 0.83, paint, 0.14);
     part(
-      0.104 * length,
-      freeboard + 0.99 + mast / 2,
-      0.125,
-      mast + 0.12,
-      0.125,
-      paint,
+      0,
+      freeboard + 0.77,
+      0.392 * length,
+      0.39,
+      beam * 0.75,
+      0x273d48,
+      0.17,
     );
-    part(-0.081 * length, freeboard + 1.87, length * 0.38, 0.23, 0.19, canvas);
-    for (const t of [0.45, 0.72])
+    part(0, freeboard + 0.98, 0.37 * length, 0.13, beam * 0.73, paint);
+    if (mast) {
       part(
         0.104 * length,
-        freeboard + 1 + mast * t,
-        0.09,
-        0.09,
-        beam * 0.87,
+        freeboard + 0.99 + mast / 2,
+        0.125,
+        mast + 0.12,
+        0.125,
         paint,
       );
-  } else {
+      part(
+        -0.081 * length,
+        freeboard + 1.87,
+        length * 0.38,
+        0.23,
+        0.19,
+        canvas,
+      );
+      for (const t of [0.45, 0.72])
+        part(
+          0.104 * length,
+          freeboard + 1 + mast * t,
+          0.09,
+          0.09,
+          beam * 0.87,
+          paint,
+        );
+    }
+  }
+  coachroof(sail ? length * (1.07 + 0.32 * next()) : 0);
+  if (!sail) {
     const flybridge = next() < 0.58;
     part(
       -length * 0.295,
       freeboard + 0.62,
       0.22 * length,
-      fingerEdge ? 0.65 : 0.89,
+      0.89,
       beam * 0.85,
       canvas,
-      fingerEdge ? 0.33 : 0.13,
+      0.13,
     );
     part(
       0.038 * length,
