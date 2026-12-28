@@ -495,8 +495,16 @@ if(z>48.62&&z<49.2&&y>2.94){
  if(material==${surface.shell}){
    float railLine=smoothstep(.025,.085,abs(y-5.34));
    c*=.76+.24*railLine;
-   float seam=abs(fract((p.z+.3)/4.36)-.5);
-   c*=.94+.06*smoothstep(.002,.023,seam);
+   // Plate-to-plate gloss variation and narrow oxidized runs. Integrate
+   // welds across the pixel so they do not sparkle on distant sailings.
+   float station=(p.z+.3)/4.36;
+   float seam=abs(fract(station)-.5)*4.36;
+   float pixel=max(.005,fwidth(p.z));
+   float jointMask=1.-smoothstep(.02,.046+pixel,seam);
+   float panel=n(vec2(floor(station+.5),sign(p.x)*1.83));
+   c*=.955+.09*panel-.18*jointMask*(.044/(.044+pixel));
+   float trail=exp(-seam*6.4)*smoothstep(.41,.78,wear);
+   c-=vec3(.043,.106,.153)*trail*exp(-abs(y-4.06)*.61);
    if(galleryBay(z,y)){
       float frame=reveal(z,y);
       c*=.61+.39*smoothstep(.0,.058,frame);
@@ -508,7 +516,7 @@ if(z>48.62&&z<49.2&&y>2.94){
    c*=.966+.018*smoothstep(.13,.92,wear);
    float stain=pow(n(vec2(p.z*9.,y*.36)),4.)*smoothstep(3.,7.,y);
    c-=vec3(.03,.044,.06)*stain;
-   ao*=.93+.07*smoothstep(.1,.5,8.-y);
+   ao*=.77+.23*smoothstep(.1,.88,8.-y);
  }
  if(y>12.45&&y<12.55&&material==${surface.roof}){
    ao*=.47+.53*smoothstep(.39,.98,length(vec2(x,z-24.)));

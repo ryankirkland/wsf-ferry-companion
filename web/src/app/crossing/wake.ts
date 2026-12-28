@@ -307,6 +307,14 @@ void main(){
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
  float edge=(crest*.18*smoothstep(.38,.91,load)+shoulder*(.12+.71*smoothstep(.31,.69,field+.31*curl.x)))*exp(-d*.009);
+ #ifdef PASSENGER
+ // Demi-hull axes sit at 72% of half beam. Water separates at
+ // each stem and streams aft along the flared outer topsides.
+ float stem=8.64+3.74*smoothstep(1.,17.,d);
+ float sheet=exp(-abs(abs(side)-stem+.84*curl.x)/1.63);
+ edge+=sheet*(.26+.86*tuft)*smoothstep(.26,.68,contact+.12*roll.y)
+       *smoothstep(1.,7.,d)*(1.-smoothstep(42.,101.,d));
+ #endif
  float white=wash+edge+stern*vortices*.62*exp(-age*.052);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
@@ -521,6 +529,14 @@ void main(){
  float leeShade=curlLight*(1.-smoothstep(.02,.69,sunward));
  c=mix(c,deep,leeShade*(.42-.21*vein));
  c=mix(c,spindrift,curlLight*smoothstep(.38,.82,.62*tuft+.41*vein+.26*threads));
+ #ifdef PASSENGER
+ // A thin lip of white spray rides outside the blue-green subsurface
+ // bubbles. Fade with actual speed even on the final approach.
+ float lipFoam=sheet*strength*(1.-smoothstep(12.,63.,d))
+     *smoothstep(.19,.67,contact+.28*roll.y)*(.61+.39*micro);
+ c=mix(c,spindrift,smoothstep(.03,.36,lipFoam));
+ alpha=max(alpha,min(.89,1.48*lipFoam));
+ #endif
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
 }`;

@@ -12,11 +12,11 @@ export function portBlock(
   d: number,
   h: number,
   angle: number,
+  shed = x < -280 && z > -200,
 ) {
   const c = Math.cos(angle),
     s = Math.sin(angle);
   const seed = Math.floor(Math.abs(x * 17 + z * 11));
-  const shed = x < -280 && z > -200;
   const count = shed ? 1 : Math.max(1, Math.round(w / 30));
   const colors = [0xb87959, 0xd9cdb4, 0xc7b892, 0x9f6050, 0x83959b, 0xe3dfd4];
   for (let i = 0; i < count; i++) {

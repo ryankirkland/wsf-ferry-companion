@@ -1,5 +1,5 @@
 import type { boxes } from "./boxes";
-import { centerDolphin } from "./dolphin";
+import { guides } from "./guides";
 import { transferTower } from "./transferTower";
 
 type Add = ReturnType<typeof boxes>["add"];
@@ -34,6 +34,7 @@ export function slip(
   z: number,
   number: number,
   angle = 0.196,
+  dual = true,
 ) {
   const span = frame(add, x, z, angle);
   // The tower assembly faces west at Colman Dock. Rotate about its lip.
@@ -57,11 +58,5 @@ export function slip(
     for (const u of [7, 20, 33])
       span(-u, 3.62, side * 3.4, 2.3, 0.04, 0.12, zinc);
   }
-  // Three lines of guide structures serve the two slips.
-  for (const side of number === 1 ? [-1, 1] : [1]) {
-    for (const u of [18, 57, 105]) {
-      const v = side * 20.5;
-      centerDolphin(span, u, v, u === 57 ? 29 : 16, 7, 0);
-    }
-  }
+  guides(span, number, dual);
 }
