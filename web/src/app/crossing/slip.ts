@@ -61,14 +61,7 @@ export function slip(
   for (const side of number === 1 ? [-1, 1] : [1]) {
     for (const u of [18, 57, 105]) {
       const v = side * 20.5;
-      centerDolphin(
-        add,
-        x + Math.cos(angle) * u - Math.sin(angle) * v,
-        z + Math.sin(angle) * u + Math.cos(angle) * v,
-        u === 57 ? 29 : 16,
-        7,
-        angle,
-      );
+      centerDolphin(span, u, v, u === 57 ? 29 : 16, 7, 0);
     }
   }
 }

@@ -192,7 +192,11 @@ void main(){
  vec3 exterior=world+vec3(wall.x,0.,wall.y)*2.4;
  vec3 emission=vec3(0.);
  float bounce=1.;
+ #ifdef REGIONAL
+ if(min(distance(world.xz,PORT_A),distance(world.xz,PORT_B))<620.){
+ #else
  if(downtown||length(world.xz-vec2(65.,-105.))<535.){
+ #endif
    // The moving depth map covers the nearby terminal, including
    // gantry cables and railings. Fade in the coarser roof map at
    // the same boundary where sunshine() fades its depth samples.

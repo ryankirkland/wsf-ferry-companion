@@ -269,7 +269,9 @@ void main(){
               .31*smoothstep(-28.,14.,shore(p+upwind*216.))+
               .13*smoothstep(-42.,21.,shore(p+upwind*426.));
   float sheltered=fetch*(1.-smoothstep(65.,440.,-coastDistance));
+  #ifndef REGIONAL
   sheltered=mix(sheltered,1.,.86*basinShelter(p));
+  #endif
   float gust=(.42+.91*n(breeze)+.25*n(p*.006))*(1.-.53*sheltered);
   gust*=.81+.34*smoothstep(.28,.69,n(p*vec2(.017,.029)+.034*time));
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
@@ -358,8 +360,14 @@ void main(){
   // The shoreline mask ends at dry land. At overwater piers, use
   // the roof atlas to estimate the short path from wave to facade.
   float pier=0.;
-  if((length(p-westOrigin-vec2(80.,-150.))<580.||
-      (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.))&&clearance>0.){
+  #ifdef REGIONAL
+  float portDistance=min(distance(p,PORT_A),distance(p,PORT_B));
+  bool nearPier=portDistance<580.;
+  #else
+  bool nearPier=length(p-westOrigin-vec2(80.,-150.))<580.||
+      (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.);
+  #endif
+  if(nearPier&&clearance>0.){
     vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
     vec2 probe=p+chop*.74+g*1.73;
     vec3 seen=vec3(roofCoverage(district(probe+along*5.),.27,2.1),
@@ -417,8 +425,12 @@ void main(){
   reflected+=(land.rgb-reflected*land.a)*(contact+.87*bay);
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
+  #ifdef REGIONAL
+  float beach=smoothstep(125.,175.,portDistance);
+  #else
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
+  #endif
   beach*=1.-dockWater;
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
@@ -477,6 +489,9 @@ void main(){
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
+    #ifdef REGIONAL
+    c*=dockLight;
+    #else
     // The roof map has two-metre texels. Resolve the hard edge
     // separately under the exposed timber piles at Miners Landing.
     vec2 inside=vec2(81.,22.5)-abs(p-vec2(21323.,-4902.));
@@ -484,6 +499,7 @@ void main(){
     float cover=smoothstep(-.34,2.38,max(min(inside.x,inside.y),min(shed.x,shed.y)));
     direct*=1.-cover;
     c*=dockLight*(1.-.76*cover);
+    #endif
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
  if(dusk){c+=vec3(1.,.61,.23)*(.24*pow(glint,58.)+.62*pow(glint,420.)+7.*pow(glint,3600.))*direct;}else{c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;}
