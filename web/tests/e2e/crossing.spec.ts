@@ -408,7 +408,7 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
   await expect(page.getByLabel("Ferry model")).toHaveValue("32");
   await page.goto("/crossing/bainbridge/?vessel=74&live=1");
   await openControls(page);
-  await expect(controls.getByText("Waiting for a current report")).toBeVisible();
+  await expect(controls.getByText("Waiting for live GPS…")).toBeVisible();
   await expect(ferry).toHaveValue("74");
 });
 

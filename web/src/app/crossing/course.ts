@@ -86,7 +86,8 @@ export function course(
     return distance > length / 2 ? duration - u : u;
   }
   function project(x: number, z: number) {
-    let error = Infinity,
+    let bearing = 0,
+      error = Infinity,
       along = 0;
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1]!,
@@ -99,12 +100,13 @@ export function course(
       const delta = Math.hypot(x - a - f * (c - a), z - b - f * (e - b));
       if (delta < error) {
         error = delta;
+        bearing = Math.atan2(c - a, b - e);
         along = distances[i - 1]! + f * segment - 50;
       }
     }
     const distance = clamp(along / length) * length;
     const [px, pz] = sample(distance);
-    return { error, distance, east: x - px, south: z - pz };
+    return { bearing, error, distance, east: x - px, south: z - pz };
   }
   function at(seconds: number, age = 0) {
     const t = duration * clamp(seconds / duration);

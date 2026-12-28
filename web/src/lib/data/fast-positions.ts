@@ -4,6 +4,14 @@ import { ROUTES } from "@/lib/trip/routes";
 import { fastFerries } from "./fast-ferries";
 import type { VesselFix } from "./types";
 
+const FAST_CURRENT_S = 150;
+
+export function currentFastPosition(fix: VesselFix, now: number) {
+  if (!fix.fast || fix.state === "stale") return false;
+  const age = Math.floor(now / 1000) - fix.fast.at;
+  return age >= -15 && age <= FAST_CURRENT_S;
+}
+
 const services = new Map(Object.entries(ROUTES).filter(([, r]) => r.fast)
   .map(([slug, r]) => [r.fast!, { slug, ...r }]));
 const roster = new Map(fastFerries.map(f => [f.slug, f]));
@@ -39,10 +47,10 @@ export function fastPositions(value: unknown, now: number): VesselFix[] | null {
     fixes.set(boat.id, {
       id: boat.id, name: boat.name, lat: p.lat, lon: p.lon,
       age_s: Math.max(0, age), speed: speed ?? 0, heading: heading ?? 0,
-      state: age > 150 ? "stale" : speed !== null && speed >= 1 ? "underway" : "docked",
+      state: age > FAST_CURRENT_S ? "stale" : speed !== null && speed >= 1 ? "underway" : "docked",
       dep: service?.dep ?? 0, arr: service?.arr ?? null, routes: [route?.abbrev ?? FAST_UNASSIGNED],
       insvc: !!service, sched: null, eta: null, eta_basis: null, left: null, pos: null,
-      fast: { at: p.at, speed, heading, service },
+      fast: { at: p.at, routeMissing: p.route === null, speed, heading, service },
     });
   }
   return [...fixes.values()];

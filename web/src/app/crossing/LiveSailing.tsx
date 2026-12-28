@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { regionalLeg } from "@/lib/data/scenic";
 import { STALE_S } from "@/config";
 import { FEED_STALE_MS } from "@/lib/data/fleet-poller";
@@ -13,12 +14,14 @@ import { sailings, type Sailing } from "./live";
 import { course, type Point } from "./course";
 
 export function LiveSailing({
+  status,
   initial,
   points,
   route,
   follow,
   paused,
 }: {
+  status: HTMLDivElement | null;
   initial?: Model;
   points: Point[];
   route: CrossingRoute;
@@ -29,12 +32,12 @@ export function LiveSailing({
   const fast = useFastFleet(!!route.fast);
   const now = useNow(1000);
   const track = useMemo(
-    () => course(points, route.seconds, route.westbound),
+    () => (route.fast ? null : course(points, route.seconds, route.westbound)),
     [points, route],
   );
-  const boats = route.fast
-    ? passengerSailings(track, fast, now, route.terminal)
-    : sailings(track, update, now, route);
+  const boats = track
+    ? sailings(track, update, now, route)
+    : passengerSailings(fast, now, route.terminal);
   const [selected, select] = useState<{ id: number; name: string } | undefined>(
     initial,
   );
@@ -79,20 +82,36 @@ export function LiveSailing({
     }
   }, [current, selected, paused, route, update, now]);
   const age = current
-    ? Math.max(0, Math.round((now - current.reported) / 1000))
+    ? Math.max(0, Math.floor((now - current.reported) / 1000))
     : 0;
   const label =
     process.env.NODE_ENV === "development" && DATA_MODE === "fixture"
       ? "Demo"
       : "Live";
+  const waiting = !current || age >= 30;
+  const message = !current
+    ? "Waiting for live GPS…"
+    : age >= 30
+      ? `Last updated ${age}s ago`
+      : `${label} · ${current.docked ? "Docked · " : ""}${age}s ago`;
+  const badge = current?.gpsOnly
+    ? waiting
+      ? "GPS only · " + message
+      : "GPS only · No route reported"
+    : waiting
+      ? message
+      : null;
   return (
     <>
+      {status && !paused && badge && createPortal(<span>{badge}</span>, status)}
       <strong>
-        {current
-          ? current.awaitingDestination
-            ? "At " + (current.reverse ? route.other : route.name)
-            : direction(route, current.reverse)
-          : route.other + " ↔ " + route.name}
+        {current?.gpsOnly
+          ? current.name + " · No route reported"
+          : current
+            ? current.awaitingDestination
+              ? "At " + (current.reverse ? route.other : route.name)
+              : direction(route, current.reverse)
+            : route.other + " ↔ " + route.name}
       </strong>
       <label>
         Follow ferry
@@ -115,17 +134,12 @@ export function LiveSailing({
           ))}
         </select>
       </label>
-      <span data-waiting={!current || age >= 30}>
-        {paused
-          ? "Paused"
-          : !current
-            ? "Waiting for a current report"
-            : (age >= 30 ? "Last report" : label) +
-              " · " +
-              (current.docked ? "Docked · " : "") +
-              age +
-              "s ago"}{" "}
-        {current && !current.docked ? " · Route estimate" : ""}
+      <span data-waiting={waiting}>
+        {paused ? "Paused" : message}
+        {!paused &&
+          current &&
+          !current.docked &&
+          (current.gpsOnly ? " · GPS only" : " · Route estimate")}
       </span>
     </>
   );
