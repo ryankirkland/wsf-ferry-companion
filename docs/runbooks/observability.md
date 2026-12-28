@@ -327,3 +327,8 @@ missed minutes alarm. In /aws/lambda/wsf-prod-ingest-kitsap-realtime,
 KitsapSample logs list Fast Ferry route, trip, vehicle ID, timestamp and
 speed in m/s (vehicles only). Compare operating weekdays to GTFS and
 check unmatched trips and freshness before enabling any map features.
+
+KitsapFleetOK tracks publication of /data/kitsap/fleet.json. Five missed
+minutes alarm independently of alerts. Check the minute poller's
+KitsapSample vehicles log for new tracker codes before expanding the
+allowlist. Zero matched vessels can be normal outside operating hours.

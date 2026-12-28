@@ -56,3 +56,45 @@ def test_kingston_ramp_notice():
         "All Kingston Fast Ferry sailings are canceled until the dock ramp is repaired - 12/21",
         "404",
     )
+
+
+def test_fleet_positions():
+    data = feed()
+
+    def add(name, route="", at=990):
+        v = data.entity.add(id=str(len(data.entity))).vehicle
+        v.vehicle.id = name
+        v.trip.route_id = route
+        v.position.latitude, v.position.longitude = 47.56, -122.62
+        v.timestamp = at
+        return v
+
+    add("Comandr")
+    add("LdySwft", "400").position.speed = 15
+    add("Lady Swift", at=950)
+    add("AdmPete", "500")
+    add("NotABoat", "400")
+    add("Enetai", at=680)
+    add("Reliance", at=1050)
+    add("Finest").position.latitude = 0
+    add("Solano").vehicle.label = "Finest"
+    add("RP1", "500")
+    result = realtime.positions(data, 1000)
+    a, b = result["positions"]
+    assert a["boat"] == "commander" and a["route"] is None and a["speed_kn"] is None
+    assert b["boat"] == "lady-swift" and b["route"] == "400" and b["speed_kn"] == 29.2
+
+
+@pytest.mark.parametrize("failure", ["vehicles", "alerts"])
+def test_independent_publications(monkeypatch, failure):
+    def read(url):
+        if (url == realtime.ALERTS and failure == "alerts") or url.endswith("/" + failure):
+            raise ValueError("test outage")
+        return feed()
+
+    published = []
+    monkeypatch.setattr(realtime, "read", read)
+    monkeypatch.setattr(realtime, "publish", lambda key, *_: published.append(key))
+    with pytest.raises(ExceptionGroup):
+        realtime.lambda_handler(None, None)
+    assert published == (["alerts"] if failure == "vehicles" else ["fleet"])
