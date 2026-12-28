@@ -93,7 +93,7 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
       <div className={styles.results}>
         <span role="status">{count} {count === 1 ? "alert" : "alerts"}</span>
         {(route || search) && (
-          <button onClick={() => { setRoute(""); setSearch(""); }}>Clear filters</button>
+          <button data-guide="clearFilters" onClick={() => { setRoute(""); setSearch(""); }}>Clear filters</button>
         )}
       </div>
       {!count && <p className={styles.empty}>No alerts match these filters.</p>}

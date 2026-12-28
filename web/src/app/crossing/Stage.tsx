@@ -7,6 +7,7 @@ import type { Sailing } from "./live";
 import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
 import { BoatFab } from "@/components/nav/BoatFab";
+import { useRouteTour } from "@/components/chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
 import { Sound } from "./Sound";
@@ -33,6 +34,7 @@ export function Stage({
   island?: boolean;
   region?: Region;
 }) {
+  const tour = useRouteTour();
   const route = useMemo(
     () => (region ? regionalRoute(region) : island ? bainbridge : bremerton),
     [region, island],
@@ -251,9 +253,11 @@ export function Stage({
         <div className={drawer.actions}>
           <button
             className={drawer.primary}
+            data-guide={paused ? "play" : undefined}
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
+              if (paused && tour?.step === "scene") document.getElementById("crossing-controls")?.hidePopover();
             }}
           >
             {paused ? "Play" : "Pause"}

@@ -205,7 +205,7 @@ function AlertsLink({ current, query = "" }: { current?: boolean; query?: string
   const tourAlerts = useTourAlertsNavigation();
   const href = query ? `/alerts/?${query}` : "/alerts/";
   return (
-    <Link href={href} onNavigate={tourAlerts ?? (current ? (event) => {
+    <Link href={href} data-guide="service" onNavigate={tourAlerts ?? (current ? (event) => {
       event.preventDefault();
       window.history.replaceState(null, "", href);
       window.scrollTo(0, 0);

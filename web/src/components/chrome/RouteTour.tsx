@@ -31,10 +31,10 @@ export const useRouteTour = () => useContext(CurrentTour);
 // tour button. Leave ordinary links and modified clicks to Next.
 export function useTourAlertsNavigation() {
   const tour = useRouteTour();
-  if (tour?.step !== "alerts" && tour?.step !== "email") return undefined;
+  if (tour?.step !== "scene" && tour?.step !== "alerts" && tour?.step !== "email") return undefined;
   return (event: { preventDefault: () => void }) => {
     event.preventDefault();
-    tour.go("email");
+    tour.go(tour.step === "scene" ? "alerts" : "email");
   };
 }
 

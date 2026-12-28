@@ -27,7 +27,7 @@ export function AlertsTabs() {
     <>
       <div className={styles.tabs} role="tablist" aria-label="Alert views">
         {(["mine", "all"] as const).map((tab) => (
-          <button key={tab} role="tab" id={`tab-${tab}-alerts`} data-testid={`tab-${tab}-alerts`}
+          <button key={tab} role="tab" data-guide={tab === "mine" ? "mine" : undefined} id={`tab-${tab}-alerts`} data-testid={`tab-${tab}-alerts`}
             aria-selected={active === tab} aria-controls="alert-panel" tabIndex={active === tab ? 0 : -1}
             onClick={() => select(tab)}
             onKeyDown={(event) => {

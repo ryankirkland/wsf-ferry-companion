@@ -34,16 +34,17 @@ reappear on a later visit.
 The root layout keeps the current step and crossing in memory. The guide
 opens real pages so riders can act on live information as they learn.
 A short popup points to the current control and highlights it. It follows
-the control on scroll and resize, including when a panel opens. Using
-the highlighted control reduces the prompt to navigation and Show tip.
+the control on scroll and resize, including when a panel opens. Completing
+a highlighted action advances the guide. Opening a picker leaves it open
+until a choice is made. Manual navigation remains available to skip a task.
 The tour can still advance during a feed outage.
 
-1. Check the selected schedule and try driving or walking on.
-2. Tap the highlighted date to compare days and scroll for later sailings.
-3. Tap a boat on the live map or use the shortcuts for the selected route.
-4. Open Routes and choose which boats to show. Only an explicit action saves filters.
-5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and press Play. Skip 3D avoids the download.
-6. Browse all alerts, search and filter them.
+1. Tap Driving or Walking on to move straight to the date picker.
+2. Choose a date to remember that schedule and open the live map.
+3. Tap a boat on the live map or use the shortcuts for the selected route. Close the details to highlight Routes.
+4. Open Routes and choose which boats to show. Show only saves the filter and opens 3D. Individual checkboxes allow multiple edits.
+5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
+6. Filtering keeps the results visible and highlights Your alerts for signup.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.
    My schedule returns to the chosen day and route.
