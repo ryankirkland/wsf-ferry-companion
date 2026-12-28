@@ -388,11 +388,15 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       tones[i % 4]!,
       false,
       false,
-      i === 8 || i === 3 || i === 11 || i === 12 || i === 14
-        ? "hip"
-        : i % 3
-          ? "ready"
-          : "rest",
+      i === 10 || i === 6
+        ? "phone"
+        : i === 13
+          ? "talk"
+          : i === 8 || i === 3 || i === 11 || i === 12 || i === 14
+            ? "hip"
+            : i % 3
+              ? "ready"
+              : "rest",
     );
     // The couple by the end post turn in toward one another. Rotate
     // the shoulders about the spine without moving either planted foot.

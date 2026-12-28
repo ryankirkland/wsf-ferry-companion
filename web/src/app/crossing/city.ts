@@ -762,7 +762,14 @@ void main(){
      float traffic=1.-smoothstep(.29,1.87,path+.58*(trace-.5));
      float rub=traffic*smoothstep(.17,.69,.62*salt+.38*grit);
      c*=.91+.18*tone-.13*stain+.12*(salt-.5);
-     c=mix(c,vec3(.59,.538,.456),.32*rub);
+     // Scuffs collect near the mat and where the queue turns.
+     float turnWear=1.-smoothstep(.2,2.43,abs(q.x+15.46));
+     float mat=1.-smoothstep(1.1,4.7,length(q-vec2(-33.3,-10.)));
+     float fleck=surfaceNoise(q*vec2(3.2,1.83),pixel.xz*vec2(3.2,1.83));
+     float scuff=traffic*(.25*rub+.11*fleck)*(.28+.94*max(mat,turnWear));
+     c*=1.+scuff*(.49+.46*fleck);
+     float stanchion=length(vec2(abs(mod(q.x+5.,10.)-5.),q.y+21.71));
+     c*=1.-.39*exp(-stanchion*1.53)*(.77+.45*fleck);
      float damp=smoothstep(.53,.86,trace*.3+salt*.51+wet*.24+.06*stain);
      c=mix(c,vec3(.198,.244,.265),.26*damp*(1.-traffic));
    }
@@ -1543,7 +1550,7 @@ void main(){
        float cosine=clamp(dot(view.xz,outward),.16,1.);
        vec2 slope=-vec2(dot(view.xz,along),view.y)/cosine;
        vec2 entry=vec2(dot(offset,along),world.y);
-       vec2 seats=entry+1.87*slope;
+       vec2 seats=entry+.86*slope;
        float blur=clamp(facePixel.x+.4*facePixel.y,.025,.23);
        float row=1.-smoothstep(1.94,2.12,abs(mod(seats.x+17.,5.77)-2.885));
        float backs=1.-smoothstep(.23-blur,.23+blur,abs(seats.y-3.85));
@@ -1551,15 +1558,29 @@ void main(){
        float bay=surfaceNoise(vec2(floor(grid.x)+.5,33.5),vec2(1.));
        // Back wall behind the seating alcove. Project a return panel
        // at the entrance and vary the light from the far windows.
-       vec2 rear=entry+2.43*slope;
+       vec2 rear=entry+1.28*slope;
        float jamb=1.-smoothstep(.13,.19+blur,abs(mod(rear.x+19.885,5.77)-2.885));
        float reveal=smoothstep(-30.9,-30.3,rear.x)*(1.-smoothstep(-28.8,-28.3,rear.x));
        float baseboard=1.-smoothstep(.058,.094+blur,abs(rear.y-3.29));
-       glass*=.95+.56*bay;
+       // Light enters through two openings on the far side of
+       // the vestibule. Keep the wall stationary behind the sash.
+       float portal=min(abs(rear.x+26.1),abs(rear.x+9.7));
+       vec2 frame=abs(vec2(portal,rear.y-4.46))-vec2(1.38,1.27);
+       float opening=1.-smoothstep(-blur,blur,max(frame.x,frame.y));
+       float upright=1.-smoothstep(.024,.082+blur,portal);
+       float chair=1.-smoothstep(.15,.24+blur,abs(mod(rear.x,.76)-.38));
+       float rowShade=chair*(1.-smoothstep(3.89,4.08,rear.y));
+       vec3 lining=mix(vec3(.061,.117,.152),vec3(.383,.329,.257),.33+.31*sin(rear.x*1.27));
+       vec3 entrance=mix(vec3(.275,.434,.523),vec3(.96,.921,.78),smoothstep(3.23,4.72,rear.y));
+       lining=mix(lining,entrance*(1.-.78*upright),opening);
+       lining=mix(lining,vec3(.063,.097,.122),rowShade);
+       float floorHit=1.-smoothstep(2.94,3.08,rear.y);
+       lining=mix(lining,vec3(.104,.135,.152),floorHit);
+       glass=mix(glass*(.73+.62*bay),lining,.72);
        glass=mix(glass,mix(vec3(.077,.14,.17),vec3(.48,.57,.59),bay),.62*reveal);
        glass*=1.-.53*max(jamb,baseboard);
        float occupied=surfaceNoise(vec2(floor(seats.x/.71)+.5,78.5),vec2(1.));
-       glass=mix(glass,vec3(.43,.317,.224),row*backs*(.36+.49*split)*smoothstep(.01,.33,occupied));
+       glass=mix(glass,vec3(.43,.317,.224),row*backs*(.08+.29*split)*(.21+.76*bay)*smoothstep(.01,.33,occupied));
        vec2 outer=entry+8.37*slope;
        float dist=min(abs(outer.y-4.08),min(abs(outer.y-3.71),abs(outer.y-3.37)));
        float rail=(1.-smoothstep(.018,.061+blur,dist))*
@@ -1589,7 +1610,17 @@ void main(){
            reflected=mix(reflected,head<torso?vec3(.18,.127,.086):jacket,.86*silhouette);
          }
        }
-       float fresnel=.22+.21*bay+.31*pow(1.-cosine,2.);
+       float fresnel=.26+.23*bay+.26*pow(1.-cosine,2.)-.14*opening;
+       // From above, reflect the apron between the guard and sill.
+       // Keep its expansion joints and opening in the same local frame.
+       float apronDepth=(entry.y-3.)/max(.08,-slope.y);
+       float apronU=entry.x+slope.x*apronDepth;
+       float panel=surfaceNoise(vec2(floor(apronU/5.)+.5,56.5),vec2(1.));
+       float floorView=(1.-smoothstep(7.7,8.4,apronDepth))*smoothstep(.02,.18,-slope.y);
+       floorView*=smoothstep(-44.5,-44.,apronU)*(1.-smoothstep(12.,12.5,apronU));
+       float joint=1.-smoothstep(.03,.21+blur,abs(mod(apronU+2.5,5.)-2.5));
+       vec3 floorTone=mix(vec3(.166,.191,.207),vec3(.416,.436,.427),panel)*(.76+.4*bay-.23*joint);
+       reflected=mix(reflected,floorTone,.38*floorView*(1.-rope));
        glass=mix(glass,reflected,fresnel+.16*rail+.13*rope);
        glass+=vec3(.046,.094,.119)*(.32+.68*bay)*(1.-smoothstep(4.4,6.,entry.y));
      }

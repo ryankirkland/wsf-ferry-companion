@@ -19,7 +19,7 @@ export function figure(
   skinTone: number,
   watch = false,
   radio = false,
-  stance: "ready" | "rest" | "hip" | "commuter" = "ready",
+  stance: "ready" | "rest" | "hip" | "commuter" | "phone" | "talk" = "ready",
   patrol = false,
 ) {
   const commuter = stance === "commuter";
@@ -37,6 +37,18 @@ export function figure(
   const c = Math.cos(angle),
     s = Math.sin(angle);
   function at(x: number, y: number, z: number): V {
+    // A reader bends from the waist and tips their head toward
+    // the display. Keep the phone and both wrists in the same frame.
+    if (stance === "phone") {
+      const ahead = Math.max(0, y - 0.86);
+      z += 0.22 * ahead;
+      if (y > 1.49) {
+        const dy = y - 1.49,
+          dz = z - 0.205;
+        y = 1.49 + 0.866 * dy - 0.5 * dz;
+        z = 0.205 + 0.5 * dy + 0.866 * dz;
+      }
+    }
     return [
       base[0] + scale * (c * x * build - s * z * depth),
       base[1] + y * scale,
@@ -115,9 +127,15 @@ export function figure(
         vertices[i] = k < 0 ? surface.leftLeg : surface.rightLeg;
     const hip = stance === "hip" && k === 1;
     const down = stance === "rest" && (!radio || k === -1);
-    const elbow = hip
-      ? at(0.392, 1.17, -0.014)
-      : at(0.247 * k, 1.146, down ? -0.032 : 0.092);
+    const reading = stance === "phone";
+    const gesture = stance === "talk" && k === 1;
+    const elbow = reading
+      ? at(k * 0.245, 1.142, 0.13)
+      : gesture
+        ? at(0.29, 1.18, 0.196)
+        : hip
+          ? at(0.392, 1.17, -0.014)
+          : at(0.247 * k, 1.146, down ? -0.032 : 0.092);
     const sleeveStart = vertices.length;
     if ((watch || close) && !hip) {
       const ez = down ? -0.032 : 0.092;
@@ -140,17 +158,21 @@ export function figure(
     // The near forearm reaches out along the rail, the other rests
     // directly ahead. Both palms stay on the straight outer span.
     const grip = k < 0 ? -0.373 : 0.164;
-    const hand = commuter
-      ? at(grip, 1.096, 0.351)
-      : hip
-        ? at(0.207, 1, 0.114)
-        : down
-          ? at(k * 0.26, 0.871, 0.064)
-          : at(
-              k * 0.16,
-              raised ? 1.48 : watch ? 1.09 : 1.04,
-              raised ? 0.207 : watch ? 0.359 : 0.207,
-            );
+    const hand = reading
+      ? at(k * 0.064, 1.29, 0.383)
+      : gesture
+        ? at(0.384, 1.32, 0.433)
+        : commuter
+          ? at(grip, 1.096, 0.351)
+          : hip
+            ? at(0.207, 1, 0.114)
+            : down
+              ? at(k * 0.26, 0.871, 0.064)
+              : at(
+                  k * 0.16,
+                  raised ? 1.48 : watch ? 1.09 : 1.04,
+                  raised ? 0.207 : watch ? 0.359 : 0.207,
+                );
     const armStart = vertices.length;
     const speaking = watch && raised && radio;
     if (speaking)
@@ -242,6 +264,19 @@ export function figure(
         0.015 * scale,
         skinTone,
       );
+    } else if (reading) {
+      rod(hand, at(k * 0.041, 1.306, 0.412), 0.041 * scale, skinTone);
+      if (k === 1) {
+        rod(
+          at(0, 1.268, 0.422),
+          at(0, 1.416, 0.462),
+          0.043 * scale,
+          0x1b252d,
+          4,
+        );
+      }
+    } else if (gesture) {
+      rod(hand, at(0.419, 1.353, 0.516), 0.042 * scale, skinTone);
     } else if (commuter) {
       // The upper rail is 46 mm in radius. Fingers curl over its far edge.
       rod(hand, at(grip, 1.101, 0.416), 0.03, skinTone, 12);
