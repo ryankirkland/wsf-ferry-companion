@@ -126,8 +126,12 @@ export function camera(
       if (view === 3 && b.x > 21120) {
         const u = clamp((b.x - 21120) / 330),
           f = u * u * (3 - 2 * u);
-        height += 63 * f;
-        pitch -= 0.22 * f;
+        const angle = 1.069 - 0.81 * f;
+        ahead = -262 * Math.cos(angle);
+        side = 262 * Math.sin(angle);
+        yaw = bearing - angle;
+        height += 46 * f;
+        pitch -= 0.165 * f;
       }
       if (north && view === 0 && b.z < -25500) {
         const u = clamp((-25500 - b.z) / 220);

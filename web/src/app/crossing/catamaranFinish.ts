@@ -14,9 +14,10 @@ export const finish = `
      float seat=fract(p.z*.83+p.x*.53);
      float shade=smoothstep(.14,.43,seat)*(1.-smoothstep(.65,.96,seat));
      vec3 inside=mix(vec3(.043,.087,.123),vec3(.193,.213,.199),shade*.57);
+     inside+=.067*n(floor(p.zx*.88));
      if(night||dusk)inside+=vec3(.48,.33,.16)*(.33+.61*shade)*(.78+.22*sin(p.z*3.3));
      vec3 reflectance=mix(sky,vec3(.59,.719,.792),.31*smoothstep(-.42,.13,ray.y+.05*sin(3.2*p.z)));
-     c=mix(inside,reflectance,.27+.56*pow(edge,3.))+vec3(.91,.8,.66)*specular;
+     c=mix(inside,reflectance,.34+.54*pow(edge,3.))+vec3(.91,.8,.66)*specular;
    }else{
      float side=abs(dot(normal.xz,vec2(-boat.w,boat.z)));
      float t=p.z/(50.*hullScale.y);

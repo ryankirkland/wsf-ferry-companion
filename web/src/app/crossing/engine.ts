@@ -34,7 +34,8 @@ export function engine(
     data.ports?.defines ??
       (data.passenger
         ? "\n#define PASSENGER" +
-          (data.line.fast === "kingston" ? "\n#define NORTH_SOUND" : "")
+          (data.line.fast === "kingston" ? "\n#define NORTH_SOUND" : "") +
+          (data.western?.defines ?? "")
         : ""),
   );
   try {
@@ -106,7 +107,7 @@ function createScene(
     plantings,
     data.harborScene,
     data.ports?.build,
-    data.western,
+    data.western?.build,
     !!data.passenger,
   );
   const terrain = forest(
@@ -117,6 +118,7 @@ function createScene(
     data.land,
     !!data.ports,
     data.line.fast === "kingston",
+    data.western?.blocks,
   );
   const mirror = device.texture(2, 800, 450, null);
   // Four reductions cover a 16-pixel footprint in the reflection pass.

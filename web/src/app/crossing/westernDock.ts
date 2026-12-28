@@ -31,7 +31,20 @@ export async function westernDock(
   const floats: typeof data.floats = data.floats
     .filter(near)
     .map(([x, z, a, b]) => [X(x), Z(z), X(a), Z(b)]);
-  return (district: ReturnType<typeof boxes>) => {
+  const defines =
+    "\n#define WESTERN_RAMP vec2(" +
+    ramp.x.toFixed(2) +
+    "," +
+    ramp.z.toFixed(2) +
+    ")" +
+    "\n#define WESTERN_AXIS vec2(" +
+    ramp.c.toFixed(7) +
+    "," +
+    ramp.s.toFixed(7) +
+    ")" +
+    "\n#define WESTERN_REACH " +
+    ramp.reach.toFixed(1);
+  function build(district: ReturnType<typeof boxes>) {
     waterfront(district, [ramp], blocks, floats, king ? dock : undefined);
     if (!king) return;
     const place = frame(
@@ -61,5 +74,6 @@ export async function westernDock(
       for (let u = -18; u <= 32; u += 5)
         place(u, 3.24, v, 0.18, 3.3, 0.19, 0x9aa8a9);
     }
-  };
+  }
+  return { defines, blocks, build };
 }

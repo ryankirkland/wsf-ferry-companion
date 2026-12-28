@@ -13,6 +13,18 @@ const white = 0xedece7,
 export function catamaran(boat: FastFerry) {
   const yard = shipyard(),
     { plate, quad, rod, loft } = yard;
+  function facing(
+    sign: number,
+    a: V,
+    b: V,
+    c: V,
+    d: V,
+    color: number,
+    material = 0,
+  ) {
+    if (sign > 0) quad(a, b, c, d, color, material);
+    else quad(b, a, d, c, color, material);
+  }
   const { design } = boat,
     rp = design === "rich-passage",
     foil = rp || design === "reliance",
@@ -50,7 +62,7 @@ export function catamaran(boat: FastFerry) {
     };
     for (const [lo, hi, color] of [
       [-1.35, finest ? 0.87 : 0.38, black],
-      [finest ? 0.87 : 0.38, D, paint],
+      [finest ? 0.87 : 0.38, D - 0.024, paint],
     ] as const) {
       const rings = stations.map(([t, w]) => [
         ...ring(t, w, lo),
@@ -78,9 +90,10 @@ export function catamaran(boat: FastFerry) {
     }
     // Waterjet transoms, steering nozzles and reversing buckets.
     for (const off of foil ? [-0.34, 0.34] : [0]) {
-      const r = foil ? 0.26 : 0.53,
+      const darkJet = 0x273038,
+        r = foil ? 0.26 : 0.53,
         x = axis + off;
-      rod([x, 0.29, -L + 0.38], [x, 0.29, -L], r, metal, 14);
+      rod([x, 0.29, -L + 0.38], [x, 0.29, -L + 0.045], r, darkJet, 14);
       plate(x, 0.44, -L + 0.24, r * 2.2, 0.17, 0.46, black);
     }
   }
@@ -146,7 +159,8 @@ export function catamaran(boat: FastFerry) {
             edge ? b - 0.21 - lean * u - 0.36 * u ** 3 : z - step / 2 + 0.03,
           ];
           for (let k = 0; k < 8; k++)
-            quad(
+            facing(
+              -s,
               pane(k / 8, false),
               pane(k / 8, true),
               pane((k + 1) / 8, true),
@@ -191,7 +205,7 @@ export function catamaran(boat: FastFerry) {
       }
     }
     if (y === D) {
-      const depth = b - lean * 0.8 + 0.062;
+      const depth = b + 0.016;
       plate(
         0,
         y + 1.04,
@@ -205,10 +219,10 @@ export function catamaran(boat: FastFerry) {
         0.092,
         -lean * 0.74,
       );
-      const door = (x: number, v: number): V => [
+      const door = (x: number, v: number, inset = 0): V => [
         x,
         y + h * v,
-        b - lean * v + 0.075,
+        b - lean * v + 0.075 + inset,
       ];
       quad(
         door(-0.46, 0.01),
@@ -218,10 +232,10 @@ export function catamaran(boat: FastFerry) {
         white,
       );
       quad(
-        door(-0.35, 0.41),
-        door(0.35, 0.41),
-        door(0.35, 0.78),
-        door(-0.35, 0.78),
+        door(-0.35, 0.41, 0.022),
+        door(0.35, 0.41, 0.022),
+        door(0.35, 0.78, 0.022),
+        door(-0.35, 0.78, 0.022),
         glass,
         surface.tinted,
       );
@@ -231,7 +245,7 @@ export function catamaran(boat: FastFerry) {
       for (let i = 0; i < 8; i++) {
         if (dir > 0 && y === D && (i === 3 || i === 4)) continue;
         const p = (t: number, v: number): V => [
-          (t - 4) * w * 0.233,
+          dir * (t - 4) * w * 0.233,
           y + h * v,
           dir > 0 ? b - lean * v + 0.025 : a - 0.025,
         ];
@@ -289,6 +303,50 @@ export function catamaran(boat: FastFerry) {
   const half = foil ? 1.69 : finest ? 2.52 : 3.15,
     span = B * (foil ? 0.45 : finest ? 0.77 : 0.71),
     ink = rp ? white : orange;
+  if (foil)
+    loft(
+      [
+        [pilot + half - 0.1, span, base - 0.03, base + 0.87],
+        [pilot + half + 0.31, span, base - 0.02, base + 0.82],
+        [pilot + half + 1.35, span * 0.98, base - 0.02, base + 0.01],
+      ],
+      ink,
+    );
+  if (finest)
+    for (const s of [-1, 1]) {
+      loft(
+        [
+          [-0.804 * L, 0.54, base, base + 0.82],
+          [-0.696 * L, 0.56, base, base + 0.76],
+          [-0.624 * L, 0.49, base, base + 0.11],
+        ],
+        white,
+        0,
+        s * B * 0.73,
+      );
+      plate(s * B * 0.73, base + 0.84, -0.765 * L, 0.88, 0.079, 1.22, metal);
+    }
+  if (design === "enetai")
+    for (const s of [-1, 1]) {
+      const a = s * B * 0.566;
+      plate(a, D + 1.15, 0.017 * L, 0.12, 2.27, 2.28, 0x303c42);
+      for (const u of [-1, 1]) {
+        const z = 0.017 * L + u * 0.52;
+        plate(a + s * 0.075, D + 1.12, z, 0.052, 2.19, 1.01, white);
+        plate(
+          a + s * 0.11,
+          D + 1.45,
+          z,
+          0.035,
+          1.13,
+          0.74,
+          glass,
+          surface.tinted,
+        );
+        rod([a, D + 0.93, z], [s * w, D + 0.93, z + u * 0.73], 0.041, metal);
+      }
+      plate(s * w, D + 0.055, 0.017 * L, 0.76, 0.06, 2.43, 0xe0af38);
+    }
   // Faceted wheelhouse, sloping windscreen and overhanging sun visor.
   const ring = (y: number, w: number, a: number, b: number): V[] => [
     [-w, y, a],
@@ -315,10 +373,10 @@ export function catamaran(boat: FastFerry) {
         b = tiers[j + 1]!,
         k = (i + 1) % 6;
       quad(
-        a[i]!,
         a[k]!,
-        b[k]!,
+        a[i]!,
         b[i]!,
+        b[k]!,
         j === 1 ? glass : ink,
         j === 1
           ? surface.tinted
@@ -366,7 +424,14 @@ export function catamaran(boat: FastFerry) {
     for (let i = 0; i < 15; i++) {
       const a = i / 15,
         b = (i + 1) / 15;
-      quad(edge(a, false), edge(b, false), edge(b, true), edge(a, true), white);
+      facing(
+        -s,
+        edge(a, false),
+        edge(b, false),
+        edge(b, true),
+        edge(a, true),
+        white,
+      );
       rod(edge(a, true), edge(b, true), 0.032, white);
     }
     // Deep eaves, drains and handrails give the side its shadow lines.
@@ -376,7 +441,15 @@ export function catamaran(boat: FastFerry) {
       0.055,
       metal,
     );
-    rails(yard, [s * (B * 0.955), D, back * L], [s * (B * 0.955), D, nose * L]);
+    if (design === "enetai") {
+      rails(yard, [s * B * 0.955, D, back * L], [s * B * 0.955, D, -0.056 * L]);
+      rails(yard, [s * B * 0.955, D, 0.09 * L], [s * B * 0.955, D, nose * L]);
+    } else
+      rails(
+        yard,
+        [s * (B * 0.955), D, back * L],
+        [s * (B * 0.955), D, nose * L],
+      );
     const start = foil ? -0.97 : -0.98;
     rails(yard, [s * B * 0.925, D, start * L], [s * B * 0.925, D, back * L]);
     rails(yard, [s * w, D, nose * L], [s * B * 0.8, D, (end - 0.05) * L]);
