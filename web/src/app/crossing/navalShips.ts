@@ -9,12 +9,12 @@ const hull = 0x6c7882,
 // Representative moored hulls, not live vessel positions. Run the ship's
 // carrier bows north. The city's negative roof parameter narrows the forward end.
 export function navalShips(add: Add) {
-  carrier(-824, 440);
-  carrier(-1413, 852);
+  carrier(-824, 429, true);
+  carrier(-1413, 871, false);
   escort(-506, 429);
   escort(-629, 324);
 
-  function carrier(x: number, z: number) {
+  function carrier(x: number, z: number, refit: boolean) {
     function block(
       u: number,
       y: number,
@@ -45,7 +45,8 @@ export function navalShips(add: Add) {
     block(150, 19.8, 0, 32, 2.1, 58, haze, -1.31);
     block(150, 21, 0, 32, 0.45, 58, shadow, -1.31);
     for (const side of [-1, 1]) {
-      block(-40, 19.4, side * 30, 220, 2.3, 5, hull);
+      block(-40, 19.4, side * 30, 220, 2.3, 5, shadow);
+      block(-40, 20.45, side * 32.6, 220, 0.86, 0.72, edge);
       block(-40, 20.8, side * 30, 220, 0.6, 5, shadow);
       for (let i = 0; i < 12; i++) {
         const at = -138 + i * 20;
@@ -63,7 +64,34 @@ export function navalShips(add: Add) {
     add(x - 19, 20, z + 29, 224, 2.6, 22, 0x52606a, Math.PI / 2 + 0.094);
     add(x - 19, 21.36, z + 29, 220, 0.16, 0.86, edge, Math.PI / 2 + 0.094);
     // Offset island, two projecting bridge levels, mast yards and radomes.
-    block(-41, 30, 24, 36, 18, 12, haze, 0.14);
+    block(-41, 30, 24, 36, 18, 12, 0xbfc7cc, 0.14);
+    block(-39, 28, 30, 33, 1.4, 3, hull);
+    block(-53, 35, 29, 7, 26, 4, haze);
+    block(-54, 41, 31, 6, 9, 1, shadow);
+    block(-29, 49, 25, 5, 6, 5, edge, 0.36);
+    block(-36, 47, 28, 4, 2, 4, shadow);
+    block(-36, 49, 28, 3.7, 2.9, 3.7, edge, 0.28);
+    // Pale weather covers are temporary and confined to the refit berth.
+    if (refit) {
+      for (const [at, len, height] of [
+        [-125, 32, 6],
+        [38, 43, 8],
+        [79, 26, 5],
+      ] as const) {
+        block(at, 21 + height / 2, 9, len, height, 16, 0xd3d5ce);
+        block(at, 21 + height, 9, len + 0.2, 2, 16, 0xf1f2ed, 0.26);
+        for (let step = 3; step < len; step += 6)
+          block(
+            at - len / 2 + step,
+            21 + height / 2,
+            17.1,
+            0.4,
+            height,
+            0.4,
+            hull,
+          );
+      }
+    }
     block(-49, 43, 24, 16, 12, 9, hull);
     for (const y of [34, 39, 43]) {
       block(-34, y, 25, 27, 1, 15, shadow);
@@ -94,13 +122,13 @@ export function navalShips(add: Add) {
         haze,
         Math.PI / 2,
         -6,
-        dir * 1.36,
+        -dir * 1.36,
       );
       block(-87, 47, 23 + dir * 3, 8, 1.5, 2, haze);
     }
     for (const side of [-1, 1]) {
       for (let i = 0; i < 9; i++) {
-        const u = -133 + 29 * i;
+        const u = -138 + 20 * i;
         block(u, 13.6, 23 * side, 8, 0.95, 2, shadow);
         add(x + side * 25.4, 16, z - u, 1.1, 0.7, 1.5, 0xffe8c4, 0, 20);
       }
