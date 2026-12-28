@@ -78,11 +78,19 @@ test("a rider can try real controls and set up email for the chosen crossing", a
     }, target)).toBe(true);
   };
   await checkHint("schedule");
+  // Reproduce the vertical space taken by the illustration and service
+  // notices even when the feeds in this tour test are unavailable.
+  await page.locator('[data-guide="schedule"]').evaluate(control => {
+    control.style.marginTop = "200px";
+  });
+  await checkHint("schedule");
   await page.getByRole("button", { name: "Walking on" }).click();
   await expect(tour).toHaveAttribute("data-tour", "dates");
   await expect(page.getByRole("button", { name: "Walking on" })).toHaveAttribute("aria-pressed", "true");
   await expect(tour).toContainText("Tap the date");
   await checkHint("dates");
+  await expect(tour).toHaveAttribute("data-side", "dock");
+  await expect(page.getByRole("button", { name: "Walking on" })).toBeInViewport();
   await page.getByTestId("travel-date").click();
   await expect(tour).toContainText("Choose a day");
   await checkHint("tomorrow");

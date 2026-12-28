@@ -31,6 +31,10 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     };
     const resize = new ResizeObserver(schedule);
     resize.observe(box);
+    // Notices and the crossing illustration can move the rider switch
+    // without changing the dimensions of the switch itself.
+    if (step === "schedule") resize.observe(document.body);
+    let scheduleTop: number | undefined;
 
     function place() {
       frame = 0;
@@ -54,16 +58,25 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
         step !== "service" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+      // Measure the shorter docked tip first so the full tip doesn't end
+      // up covering the rider's selection on a small screen.
+      const dateTip = target?.dataset.guide === "dates";
+      if (changed && dateTip) box.dataset.side = "dock";
       const { width: w, height: h } = box.getBoundingClientRect();
+      const gap = 16;
       let rect = target?.getBoundingClientRect();
-      if (changed && target && rect && (rect.top < top || rect.bottom > bottom || rect.left < 0 || rect.right > width)) {
+      // Compare document coordinates so a reader scrolling away never
+      // triggers a scroll back to the switch.
+      const offset = step === "schedule" && rect ? rect.top + window.scrollY : undefined;
+      const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && !focus.hidden;
+      scheduleTop = offset;
+      if ((changed || moved) && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
         target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
 
       // Stay clear of the target. On very short screens or after scrolling
       // away, keep navigation available without pointing at unrelated UI.
-      const gap = 16;
       let x = (width - w) / 2;
       let y = top;
       let side = "";
@@ -86,7 +99,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         }
         // Leave the rider switch and alert filters visible while pointing
         // to the next control. Keep the ring without covering the result.
-        if ((target?.dataset.guide === "dates" || step === "mine") && below >= h + gap) {
+        if ((dateTip || step === "mine") && below >= h + gap) {
           side = "dock";
           y = bottom - h;
         }
