@@ -3,7 +3,8 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 // A step may open another control, or the feed may supply an empty state.
 const alternatives: Record<string, string[]> = {
   dates: ["tomorrow", "dates"],
-  routes: ["only", "routes"],
+  map: ["mapRetry", "map"],
+  routes: ["mapRetry", "only", "routes"],
   alerts: ["alerts", "retry", "empty"],
   email: ["crossing", "email"],
 };
@@ -33,7 +34,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     function place() {
       frame = 0;
       const match = names.map((key) => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
-        .find((el) => el && el.getClientRects().length) ?? undefined;
+        .find((el) => el && el.getClientRects().length &&
+          (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
       const changed = match !== target;
       if (changed) {
         if (target) resize.unobserve(target);

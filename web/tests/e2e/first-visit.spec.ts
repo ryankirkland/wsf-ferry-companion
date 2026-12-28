@@ -49,7 +49,9 @@ test("a rider can try real controls and set up email for the chosen crossing", a
       if (!control || !hint.dataset.side) return false;
       const a = hint.getBoundingClientRect();
       const b = control.getBoundingClientRect();
-      return a.top >= 0 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth &&
+      const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
+      return !!ring && Math.abs(ring.x + ring.width / 2 - b.x - b.width / 2) < 1 &&
+        Math.abs(ring.y + ring.height / 2 - b.y - b.height / 2) < 1 && a.top >= 0 && a.left >= 0 && a.bottom <= innerHeight && a.right <= innerWidth &&
         (a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left);
     }, target)).toBe(true);
   };
@@ -57,8 +59,10 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await page.getByRole("button", { name: "Walking on" }).click();
   await expect(tour.getByRole("button", {name: "Show tip"})).toBeVisible();
   await step("More sailings");
+  await expect(tour).toContainText("Tap the date");
   await checkHint("dates");
   await page.getByTestId("travel-date").click();
+  await expect(tour).toContainText("Tap Tomorrow");
   await checkHint("tomorrow");
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   await expect(page).toHaveURL(/date=/);
