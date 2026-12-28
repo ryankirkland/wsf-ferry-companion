@@ -1,5 +1,13 @@
 locals {
   kitsap = {
+    realtime = {
+      module      = "realtime"
+      cadence     = "rate(1 minute)"
+      timeout     = 55
+      period      = 60
+      evaluations = 10
+      metric      = "KitsapAlertsOK"
+    }
     schedule = {
       module      = "publish"
       cadence     = "rate(1 hour)"
