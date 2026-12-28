@@ -116,7 +116,13 @@ export const finish = `
          float treeLine=.026+.058*n(bearing*32.)+.017*n(bearing*118.);
          float band=exp(-abs(horizon+.073-treeLine-.061*(pane-.5))*13.);
          reflectance+=vec3(.079,.11,.126)*band*(.32+.68*strip);
-         reflectance*=.86+.24*pane;
+         // Opposing panes pick up the forest canopy and sky in broad
+         // runs, with a small offset at each structural mullion.
+         float bay=floor((p.z+.14)/1.21);
+         float tilt=n(vec2(bay,sign(p.x)*6.1))-.5;
+         float skyLine=smoothstep(-.28,.07,horizon+.26*tilt+.19*(pane-.5));
+         reflectance*=.78+.39*pane+.36*tilt;
+         reflectance+=vec3(.14,.186,.214)*skyLine*(.68+.66*tilt);
          inside+=vec3(.047,.074,.081)*chair*(1.-silhouette);
        }
      }
@@ -150,6 +156,20 @@ export const finish = `
        // Aft vestibule glass reflects the wake and pale horizon.
        reflectance+=vec3(.18,.23,.254)*(.51+.62*strip+.44*ripple);
        gloss=.61;
+     }
+     if(hullScale.y<.26&&hullScale.x>=.35&&p.y>5.1){
+       // Through the rear side light the opposite glazing is visible
+       // only above the console and between its two vertical posts.
+       float aft=1.-smoothstep(.09,.31,p.z);
+       float opening=smoothstep(5.09,5.49,farY+floorY)*
+                     (1.-smoothstep(5.94,6.13,farY+floorY));
+       float post=smoothstep(.037,.092,abs(windowZ-.17));
+       inside+=vec3(.49,.612,.663)*aft*across*opening*post;
+       float windshield=smoothstep(.47,.82,abs(dot(normal.xz,boat.zw)));
+       float facet=floor(p.x*1.41+2.)+.5;
+       float slope=.135*(n(vec2(facet,4.7))-.5);
+       reflectance+=vec3(.166,.214,.251)*windshield*
+          (.24+.76*smoothstep(-.32,.08,horizon+slope))*(.85+4.3*slope);
      }
      c=mix(inside,reflectance,gloss)+vec3(.91,.8,.66)*specular;
      // Smoked wheelhouse panes sit in the shadow of the deep visor.
@@ -218,6 +238,13 @@ export const finish = `
                             vec2(4.8*hullScale.x,4.56-33.5*hullScale.y);
        vec2 halfSize=foilPair?vec2(.27,.54):vec2(.28,1.54);
        ventGap=max(abs(vec2(axisX,p.z)-center)-halfSize,0.);
+     }
+     if(small&&!foilPair&&t>.45&&rimY<.14&&normal.y>.7){
+       vec2 q=vec2(axisX,p.z);
+       vec2 cradle=abs(q-vec2(6.72,32.)*hullScale)-vec2(.655,.27);
+       vec2 bitt=abs(q-vec2(8.76,37.3)*hullScale)-vec2(.185,.395);
+       float gap=min(length(max(cradle,0.)),length(max(bitt,0.)));
+       occlusion*=1.-.64*exp(-3.4*gap)-.28*exp(-abs(t-.49)*32.);
      }
      float ventShadow=exp(-length(ventGap)*3.1-abs(p.y-roofY)*6.);
      occlusion*=1.-.42*ventShadow;

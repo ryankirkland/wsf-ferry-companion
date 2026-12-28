@@ -225,7 +225,7 @@ export function enetai(
         rod(point(i), point(i + 1), 0.072, i % 5 ? 0xd73719 : white, 5);
     };
     if (side < 0) lifeRing(-1.61, D + 0.74, wall - 0.211);
-    const rack = (side * (Math.abs(wing) + 2.18)) / 2;
+    const rack = wing - side * 0.52;
     for (const h of [0.18, 0.83])
       rod(
         [side * 2.18, base + h, bridgeBack + 0.19],
@@ -233,7 +233,7 @@ export function enetai(
         0.031,
         aluminium,
       );
-    lifeRing(rack, base + 0.51, bridgeBack + 0.077);
+    lifeRing(rack, base + 0.695, bridgeBack + 0.077);
     if (side > 0) lifeRing(3.54, D + 1.14, L * 0.64 - 0.09);
     // Recessed mooring gear visible inside the cheek opening.
     plate(side * (w - 0.232), D + 0.715, 0.69 * L, 0.134, 0.606, 1.59, shadow);

@@ -192,7 +192,36 @@ export function passengerPier(add: Add) {
       );
       for (const end of [-1, 1]) {
         const u = x + end * (length / 2 - 0.15);
-        add(u, y - 0.03, z, 0.34, 0.29, span, frame, 0, -5, slope);
+        const inner = u > 21533 && u < 21543;
+        // Overlapping galvanized flashing at the two steps in the
+        // roof. Bridge the vertical gap below the higher sheet lip.
+        add(
+          u,
+          y - 0.03,
+          z,
+          inner ? 0.19 : 0.34,
+          0.29,
+          span,
+          inner ? 0x77848a : frame,
+          0,
+          -5,
+          slope,
+        );
+        if (inner && length !== 8) {
+          const drop = top - 9.21;
+          add(
+            u + end * 0.135,
+            y - drop / 2,
+            z,
+            0.095,
+            drop,
+            span,
+            0x777f80,
+            0,
+            -5,
+            slope,
+          );
+        }
         for (const offset of [1, 3, 5, 7]) {
           const height = pitch * (10 - offset);
           add(

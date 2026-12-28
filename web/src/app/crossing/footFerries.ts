@@ -349,19 +349,9 @@ function apronFinish(place: Place) {
     const stain = 0.56 + 0.19 * Math.sin(u + 1);
     place(u, -21.91, stain / 2, 1, 1.21, stain, 0x27322a);
     place(u, -21.91, stain + 0.08, 0.99, 1.2, 0.16, 0x58523e);
-    // Salt-whitened corners, exposed metal and a dark bolt plate.
-    const sign = u % 20 === 0 ? 1 : -1;
-    const chip = 0.31 + 0.14 * Math.sin(u + 4);
-    place(
-      u + sign * (0.54 - chip / 2),
-      -22.38,
-      4.51,
-      chip,
-      0.32,
-      0.16,
-      0x937447,
-    );
-    place(u - sign * 0.17, -21.82, 4.585, 0.26, 0.28, 0.042, 0x857864);
-    place(u + sign * 0.26, -22.19, 4.59, 0.13, 0.12, 0.054, steel);
+    // Paint loss and sliding wear follow the cap and fender faces in
+    // city.ts. Keep the two real fastener heads flush with the top.
+    for (const side of [-1, 1])
+      place(u + side * 0.31, -21.91, 4.571, 0.084, 0.092, 0.035, 0xac955d);
   }
 }

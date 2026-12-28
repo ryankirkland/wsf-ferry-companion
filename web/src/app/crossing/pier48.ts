@@ -1,5 +1,17 @@
 import type { boxes } from "./boxes";
 
+// One bit per parking space. The deck shader projects the same
+// occupied spaces along the sun vector without a second car draw.
+export const occupiedBays = Array.from({ length: 6 }, (_, row) => {
+  let mask = 0;
+  for (let i = 0; i < 28; i++) {
+    const seed = Math.sin(57.17 * i + 81.21 * row) * 4318.9;
+    if (seed - Math.floor(seed) <= 0.31 + 0.19 * Math.cos(row * 2.3))
+      mask |= 1 << i;
+  }
+  return mask;
+});
+
 // One group per vehicle in the terminal queue. A group gets at
 // most five bays per row, so all six rows fit in 30 transforms.
 export function parking(angle: number) {
@@ -10,8 +22,7 @@ export function parking(angle: number) {
     for (let i = 0; i < 28; i++) {
       // Use a different occupancy pattern down each aisle. The same
       // transforms also place the contact shadows in the static pass.
-      const seed = Math.sin(57.17 * i + 81.21 * row) * 4318.9;
-      if (seed - Math.floor(seed) > 0.31 + 0.19 * Math.cos(row * 2.3)) continue;
+      if (!(occupiedBays[row]! & (1 << i))) continue;
       const u = 23.6 + i * 3.21 + 0.17 * Math.sin(i * 3 + row);
       const v = 15 + row * 9.4 + 0.29 * Math.cos(i * 6.1 + row);
       const yaw =
@@ -174,7 +185,10 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
   ] as const) {
     const y = 4.66 + 2.6 * level;
     part(u, v, y, 12.2, 2.44, 2.6, paints[paint]!);
-    if (!level) part(u, v, 3.374, 12.55, 2.86, 0.022, 0x383938);
+    if (!level) {
+      part(u, v, 3.366, 13.26, 3.54, 0.018, 0x51504e);
+      part(u, v, 3.375, 12.63, 2.96, 0.028, 0x383938);
+    }
     for (const side of [-1, 1]) {
       part(u + 6.14, v + side * 0.54, y, 0.11, 0.085, 2.5, 0xaaa89d);
       for (let j = -4; j <= 4; j++)
@@ -225,6 +239,8 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
         0,
         yaw,
       );
+    member(0, 0, 3.367, span + 0.63, 5.39, 0.021, 0x504e4a);
+    member(0, 0, 3.377, span - 0.45, 4.47, 0.029, 0x393a39);
     for (const sign of [-1, 1])
       member(sign * span * 0.33, 0, 3.49, 0.49, 5.1, 0.28, 0x755d46);
     for (let row = 0; row < rows; row++) {

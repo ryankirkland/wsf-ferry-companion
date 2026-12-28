@@ -690,6 +690,11 @@ void main(){
   c=mix(c,reflected,.29*nearHull*land.a);
   c=mix(c,mix(body,vec3(.49,.614,.677),silver),fringe*(.43+.38*silver));
   c=mix(c,vec3(.48,.596,.641),.16*nearHull*(1.-contactBand)*rippleGlint*land.a);
+  if(hullScale.x>.477){
+    float skyGap=nearHull*smoothstep(.08,1.31,keel);
+    float glitter=smoothstep(-.017,.147,.81*facetSlope.x+.64*g.y+.19*oblique.y);
+    c=mix(c,mix(body,vec3(.46,.582,.648),glitter),skyGap*(.095+.36*glitter));
+  }
   c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
   #endif
   #ifdef NORTH_SOUND
@@ -811,6 +816,16 @@ void main(){
   // the outer bents meet the shadowed channel.
   c+=vec3(.044,.072,.089)*floatChop*smoothstep(.013,.24,crossBand.x+.56*shortBand.y);
   #ifdef PASSENGER
+  // Between Pier 50 and the overflow apron the wind is sheltered,
+  // but short wave faces still catch skylight across the open slip.
+  vec2 slip=abs(p-vec2(21529.,-4344.));
+  if(slip.x<104.&&slip.y<44.&&d<340.){
+    float fetch=(1.-smoothstep(52.,104.,slip.x))*(1.-smoothstep(14.,44.,slip.y));
+    float lightPath=fetch*(1.-smoothstep(157.,340.,d))*(1.-.83*contactBand);
+    float crest=smoothstep(.007,.163,dot(facetSlope,vec2(.47,.82))+.51*g.y);
+    float glimmer=crest*(.48+.69*warp.y+.49*chop.x);
+    c+=lightPath*vec3(.067,.087,.106)*(glimmer-.12)*dockLight;
+  }
   // Sky reflections survive the cast shadow. Only the direct solar
   // glint below is completely cut off by the roof or bridge.
   float skylight=(1.-smoothstep(-48.,0.,boundary))*(1.-nearHull);

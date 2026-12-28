@@ -140,7 +140,10 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  if(hullScale.y>.38&&hullScale.x<.477){
    // Entrain short wavelets along the leading edge of each boil.
    float chopLip=n(vec2(x*3.9,j.y*4.3)+j.zw*1.63);
-   lift*=1.+.99*(chopLip-.5)*(1.-smoothstep(4.,9.,d));
+   lift*=1.+.71*(chopLip-.5)*(1.-smoothstep(4.,9.,d));
+   // A breaking lip sheds spray rather than rising to a rigid point.
+   float cap=.32+.15*surge;
+   lift=cap*tanh(lift/cap);
  }
  float exposure=hullScale.y<.26?.63:mix(.57,1.,smoothstep(.4,3.7,d));
  return load*(ridge+max(0.,lift)*exposure);
@@ -437,7 +440,8 @@ void main(){
    if(hullScale.x<.35){
      float pocket=smoothstep(.25,.73,cloud+.36*(pulse-.5)+.16*curl.x);
      flank*=.49+.55*pocket+.17*thread;
-     float stream=exp(-abs(chine-.19-.86*build+.53*curl.y)/(.33+.51*build));
+     float fan=smoothstep(3.,23.,run+2.8*curl.x);
+     float stream=exp(-abs(chine-.18-1.48*fan+.91*curl.y)/(.29+.82*fan));
      flank+=stream*(.33*lace+.48*thread+.65*broken)*build*
        (1.-smoothstep(-.93,3.6,aft))*(.39+.58*pocket);
      // Thin out the saturated overlap of the two foam envelopes
@@ -446,7 +450,20 @@ void main(){
      float seamAir=smoothstep(.21,.75,streak+.28*(cloud-.5));
      float density=1.-exp(-flank*(.61+.89*seamAir));
      flank=mix(flank,density*(.46+.72*seamAir+.38*lace+.19*thread),smoothstep(6.,13.,run));
-     flank+=.51*seamAir*stream*smoothstep(4.,9.,run)*(1.-smoothstep(10.,15.,run));
+     flank+=.39*seamAir*stream*smoothstep(2.,8.,run)*(1.-smoothstep(8.,17.,run));
+     // Fold the inboard edge of the sheet into the fan in short
+     // crosswise bursts instead of leaving a parallel trough.
+     float eddy=smoothstep(.31,.72,.54*pulse+.46*cloud+.42*(cells-.5));
+     float sheet=exp(-abs(chine-.51-.39*curl.y)/(.34+.42*eddy));
+     float shed=build*(1.-smoothstep(-.73,2.4,aft));
+     // The sheet loses air outboard. A parcel may tear free but
+     // cannot keep the opacity of the continuously fed inner film.
+     float offHull=max(0.,abs(axis)-flare);
+     float drift=offHull/(.45+.46*fan+.23*eddy);
+     float cling=exp(-.87*drift*drift);
+     flank*=mix(1.,.21+.64*cling+.17*thread,build);
+     flank+=shed*(sheet*(.29*lace+.41*eddy)*(.29+.53*broken)+
+                   cling*(.21+.38*thread+.29*broken));
    }
  }
  // Each stream starts at the nozzle and fractures at its edge.

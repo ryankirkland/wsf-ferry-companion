@@ -144,7 +144,14 @@ export function shipyard(people: number[] = []) {
     for (const ring of [rings[0]!.slice().reverse(), rings.at(-1)!])
       quad(ring[0]!, ring[1]!, ring[2]!, ring[3]!, paint, endKind);
   }
-  function rod(a: V, b: V, r: number, color: number, segments = 6) {
+  function rod(
+    a: V,
+    b: V,
+    r: number,
+    color: number,
+    segments = 6,
+    endRadius = r,
+  ) {
     const dx = b[0] - a[0],
       dy = b[1] - a[1],
       dz = b[2] - a[2];
@@ -152,11 +159,11 @@ export function shipyard(people: number[] = []) {
       h = Math.hypot(dx, dz);
     const ux = h ? dz / h : 1,
       uz = h ? -dx / h : 0;
-    function ring([x, y, z]: V) {
+    function ring([x, y, z]: V, radius: number) {
       return Array.from({ length: segments }, (_, i): V => {
         const theta = (i * 2 * Math.PI) / segments,
-          c = r * Math.cos(theta),
-          s = (r * Math.sin(theta)) / length;
+          c = radius * Math.cos(theta),
+          s = (radius * Math.sin(theta)) / length;
         return [
           x + ux * c + dy * uz * s,
           y + (dz * ux - dx * uz) * s,
@@ -164,8 +171,8 @@ export function shipyard(people: number[] = []) {
         ];
       });
     }
-    const base = ring(a),
-      top = ring(b);
+    const base = ring(a, r),
+      top = ring(b, endRadius);
     skin([base, top], color, surface.enamel);
     for (let i = 1; i < segments - 1; i++)
       quad(top[0]!, top[i]!, top[i + 1]!, top[i + 1]!, color);

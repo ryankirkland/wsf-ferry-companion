@@ -270,11 +270,72 @@ export function passengerFloat(add: Add, empty = false) {
     place(-32 + j * 2, -10, 7.28, 0.095, 10.52, 0.13, beam);
   place(-17, 0, 6.52, 58, 7.2, 0.31, ivory);
 
-  for (const u of [-17.4, -13.3]) {
-    for (const v of [-15.1, -20.39]) place(u, v, 4.62, 0.17, 0.21, 3.36, beam);
+  // Gate canopy slopes from the shelter clerestory to the back
+  // of the FOOT FERRIES fascia. Carry the same pitch through each fold.
+  const gate = -15.35,
+    front = -21.25,
+    back = -14.54,
+    mid = (front + back) / 2,
+    rise = 0.32,
+    run = back - front,
+    slope = Math.atan2(rise, run),
+    length = Math.hypot(run, rise),
+    height = 6.69;
+  place(gate, mid, height, 4.65, length, 0.098, 0x496f82, -5, slope);
+  for (let j = -2; j <= 2; j++)
+    place(
+      gate + j * 0.775,
+      mid,
+      height + 0.076,
+      0.064,
+      length,
+      0.078,
+      j % 2 ? 0x6a8792 : 0x78959f,
+      -5,
+      slope,
+    );
+  for (const side of [-1, 1]) {
+    const u = gate + side * 2.05;
+    for (const v of [-15.1, -20.39]) {
+      const top = height + ((v - mid) * rise) / run - 0.23;
+      place(u, v, (3 + top) / 2, 0.17, 0.21, top - 3, beam);
+    }
     place(u, -20.69, 3.65, 0.65, 0.43, 1.38, 0xa94426);
+    // Recessed bearer, folded edge and narrow turned lip.
+    place(u, mid, height - 0.149, 0.18, length, 0.21, 0x253e48, -5, slope);
+    place(
+      gate + side * 2.319,
+      mid,
+      height - 0.025,
+      0.083,
+      length,
+      0.158,
+      0x536b76,
+      -5,
+      slope,
+    );
+    place(
+      gate + side * 2.35,
+      mid,
+      height + 0.058,
+      0.1,
+      length,
+      0.045,
+      0x9dacad,
+      -5,
+      slope,
+    );
   }
-  place(-15.35, -17.69, 6.39, 4.65, 7.23, 0.33, 0x3f6173);
+  place(
+    gate,
+    back - 0.14,
+    height + rise / 2 + 0.092,
+    4.76,
+    0.34,
+    0.097,
+    0x84979a,
+  );
+  place(gate, back - 0.028, 6.951, 4.79, 0.091, 0.245, 0x586f75);
 }
 
 // The rendered glass is opaque. Recess it behind the actual seat row

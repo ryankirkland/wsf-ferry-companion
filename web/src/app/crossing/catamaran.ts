@@ -119,11 +119,10 @@ export function catamaran(boat: FastFerry) {
           D - 0.47,
           aftZ(t),
         ];
-        if (a < 0.45) rod(rail(a, w), rail(b, h), 0.068, black);
-        else if (a === 0.45) {
-          rod(rail(a, w), rail(0.493, 0.985), 0.047, black);
-          rod(rail(0.493, 0.985), rail(0.524, 0.966), 0.025, black);
-        }
+        const rubber = 0x364147;
+        if (a < 0.45) rod(rail(a, w), rail(b, h), 0.046, rubber, 10);
+        else if (a === 0.45)
+          rod(rail(a, w), rail(0.538, 0.958), 0.046, rubber, 10, 0.009);
         if (a >= 0.45) {
           const rim = (t: number, width: number, height: number): V => [
             axis + sign * (B * 0.28 * width + 0.014),
@@ -691,6 +690,16 @@ export function catamaran(boat: FastFerry) {
         for (let m = 0; m < count; m++) {
           const at = (r: V[], f: number): V =>
             r[i]!.map((v, d) => v + (r[k]![d]! - v) * f) as V;
+          if (rp && m && (i === 1 || i === 5)) {
+            const aftPane = i === 1 ? m === 1 : m === 2;
+            const station = aftPane ? 0.218 : 0.599;
+            const f = i === 1 ? station : 1 - station;
+            const halfWidth = aftPane ? 0.031 : 0.012;
+            for (const edge of [-halfWidth, halfWidth])
+              rod(at(a, f + edge), at(b, f + edge), 0.032, black);
+            rod(at(a, f), at(b, f), aftPane ? 0.09 : 0.034, white);
+            continue;
+          }
           if (commuterSide) {
             // The rear door light is narrower than the adjacent side panes.
             const bay = i === 1 ? m : count - m;
@@ -1035,6 +1044,22 @@ export function catamaran(boat: FastFerry) {
         [s * (w - 0.24), top + 0.1, (back + 0.08) * L],
         [s * (w - 0.24), top + 0.1, 0.08 * L],
       );
+  }
+  if (rp) {
+    const grabZ = railEnd * L - 0.16;
+    for (const x of [-0.17, 0.17])
+      rod([x, D, grabZ], [x, D + 1.36, grabZ], 0.025, metal);
+    rod([-0.17, D + 1.36, grabZ], [0.17, D + 1.36, grabZ], 0.027, metal);
+    const faceAt = (h: number) => nose * L - (0.69 * h) / (top - D);
+    for (const x of [1.21, 1.71])
+      plate(x, D + 0.69, faceAt(0.69) + 0.05, 0.073, 0.094, 0.144, metal);
+    const ring = (i: number): V => [
+      1.46 + 0.304 * Math.sin((i * Math.PI) / 10),
+      D + 0.52 + 0.304 * Math.cos((i * Math.PI) / 10),
+      faceAt(0.52 + 0.304 * Math.cos((i * Math.PI) / 10)) + 0.106,
+    ];
+    for (let i = 0; i < 20; i++)
+      rod(ring(i), ring(i + 1), 0.071, i % 5 ? 0xed5626 : white);
   }
   if (design === "reliance") {
     const stern = -L + landing + 0.08;

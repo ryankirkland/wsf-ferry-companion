@@ -39,11 +39,15 @@ export const livery = `
          float z=clamp(u/.87,0.,1.);
          float arch=.219+1.76*z*(1.-z);
          float outer=abs(h-arch)-.062*(1.-z);
-         float inner=abs(h-.224-.136*sin(4.34*z))-.126*sin(4.34*z);
+         float inset=clamp((z-.232)/.768,0.,1.);
+         float inner=max(.232-z,abs(h-.224-.119*sin(3.14*inset))-.116*sin(3.14*inset));
          float fore=max(min(outer,inner),max(-u,u-.87));
          float a=clamp((-t-.37)/.63,0.,1.);
          float aft=max(abs(h-.241-1.48*a*(1.-a))-.082*sin(a*3.14159),t+.37);
          float echo=max(abs(h-.231-.72*a*(1.-a))-.057*sin(a*3.14159),t+.37);
+         float hook=clamp((a-.21)/.67,0.,1.);
+         float tip=abs(h-.235-.095*hook-.048*sin(3.14*hook))-.041*sin(3.14*hook);
+         echo=min(echo,max(max(.21-a,a-.88),tip));
          float ribbon=abs(h-1.12+.44*cos(5.21*(t+.239)))-.077-.036*sin(t*7.);
          float flare=abs(u-.093*(h-.24))-.005-.128*pow(abs(h-.24),2.1);
          float arc=min(min(fore,ribbon),min(aft,echo));
@@ -151,8 +155,15 @@ export const livery = `
        float above=p.y-top-.634;
        if(research){
          vec3 teal=vec3(.027,.208,.239);
-         float mark=ferryMark(vec2(along/4.7,(above-.13)/.32),1.);
-         mark+=ferryMark(vec2(along/4.21,(above+.13)/.29),0.);
+         float textX=along-.16*sign(p.x);
+         float mark=ferryMark(vec2(textX/3.92,(above-.13)/.32),1.);
+         mark+=ferryMark(vec2(textX/3.57,(above+.13)/.29),0.);
+         // The swept teal bird sits aft of the two lines on either side.
+         vec2 bird=vec2(1.17-p.z-1.073,above);
+         float wing=abs(bird.x-.16*bird.y+.26*bird.y*bird.y)-max(0.,.083-.19*abs(bird.y));
+         float body=abs(bird.y+.21*bird.x)-.042+.14*abs(bird.x);
+         float edgeBird=min(max(wing,abs(bird.y)-.36),max(body,abs(bird.x)-.22));
+         mark+=1.-smoothstep(-.012,.017,edgeBird);
          c=mix(c,teal,min(1.,mark));
        }else if(abs(along)<1.11&&abs(above)<.218){
          vec2 uv=vec2(.5+along/2.27,(291.-above*395.)/768.);

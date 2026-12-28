@@ -17,7 +17,7 @@ import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { waitingRoom } from "./waiting";
-import { pier48 } from "./pier48";
+import { occupiedBays, pier48 } from "./pier48";
 import { terraces } from "./terraces";
 import { seneca } from "./seneca";
 import { extrude, sectionVertex, type Sections } from "./sections";
@@ -582,6 +582,22 @@ void main(){
    float lane=1.-smoothstep(.09,.24+.4*footprint.y,border);
    float paint=max(lane,max(stall,divider)*step(edge,0.));
    c=mix(c,vec3(.83,.76,.56),paint*(.24+.49*salt+.21*grit));
+   // Parked cars lie outside the moving depth map. Transform the
+   // light into the deck frame and trace a low body and narrower roof.
+   if(q.x>18.&&q.x<116.&&q.y>8.&&q.y<69.){
+     const highp int bays[6]=int[6](${occupiedBays.join(",")});
+     vec2 light=mat2(wall.x,-wall.y,wall.y,wall.x)*sun.xz/max(.47,sun.y);
+     float shade=0.;
+     for(int i=0;i<2;i++){
+       vec2 point=q-vec2(23.6,15.)+light*(i==0?.62:1.39);
+       vec2 spot=clamp(round(point/vec2(3.21,9.4)),vec2(0.),vec2(27.,5.));
+       if(((bays[int(spot.y)]>>int(spot.x))&1)==0)continue;
+       vec2 edge=abs(point-spot*vec2(3.21,9.4))-(i==0?vec2(.91,2.11):vec2(.78,1.47));
+       float rim=max(edge.x,edge.y)+.23*max(0.,min(edge.x,edge.y));
+       shade=max(shade,1.-smoothstep(-.17,.26+aa,rim));
+     }
+     c*=1.-shade*(night?0.:.46)*(.68+.32*sunlight);
+   }
  }
  // Colman Dock. Abrasion runs along the traffic lanes and up the piles.
  if(world.x>21438.&&world.x<21570.&&world.z> -4585.&&world.z< -4400.&&world.y<10.){
@@ -714,6 +730,29 @@ void main(){
    float edgeShade=exp(-1.92*abs(drip+.39));
    c*=1.-.29*max(cover,sheltered)-.16*edgeShade;
  }
+ // Bremerton rubbing piles. Chip the exposed rim in pile coordinates,
+ // then pick up narrow vertical abrasion on the channel-facing shoes.
+ if(world.x>119.&&world.x<152.&&world.z>39.&&world.z<85.&&world.y>.5&&world.y<4.57){
+   vec2 q=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   float station=round(q.x*.1)*10.;
+   vec2 cap=q-vec2(station,-21.91);
+   if(station>=-40.&&station<=10.&&abs(cap.x)<.53&&abs(cap.y)<.74){
+     if(world.y>4.297&&abs(cap.y)<.607){
+       float rim=min(.525-abs(cap.x),.605-abs(cap.y));
+       float grit=surfaceNoise(q*12.,pixel.xz*12.);
+       float loss=surfaceNoise(q*3.1,pixel.xz*3.1);
+       float age=.5+.5*sin(station*.403+1.);
+       float chip=smoothstep(.44,.74,.67*loss+.33*grit+.17*age-1.65*rim);
+       c*=.92+.093*age+.083*grit;
+       c=mix(c,vec3(.313,.239,.157)+.13*loss,chip*.86);
+     }else if(cap.y<-.58&&world.y<4.18){
+       float grain=surfaceNoise(vec2(q.x*16.,world.y*1.3),facePixel*vec2(16.,1.3));
+       float polish=smoothstep(.34,.76,grain)*smoothstep(.67,1.82,world.y)*
+                    (1.-smoothstep(3.21,4.13,world.y+.47*(wear-.5)));
+       c=mix(c,vec3(.42,.392,.341),.48*polish);
+     }
+   }
+ }
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
  // Keep diagonal fascia markings below the horizontal slab joints.
@@ -839,10 +878,25 @@ void main(){
      float fold=(.5-abs(fract(u)-.5))*width;
      float runoff=(1.-smoothstep(.027,.17+.48*pixel.x,fold))
                   *smoothstep(1.8,9.7,edge+2.3*streak)*(.46+.65*streak);
-     float facing=abs(dot(normalize(eye-world),normalize(vec3(0.,1.,side*.126))));
-     float sky=pow(max(0.,1.-facing),3.);
-     c*=.92+.046*panel+.14*streak-.19*runoff-.17*smoothstep(8.92,10.1,edge+.31*streak);
-     c+=vec3(.14,.19,.22)*sky*(.88+.09*panel-.57*runoff);
+     // Reflect the horizon and broad sky independently on either
+     // slope. Rolled sheet variation stays fixed to the actual bay.
+     vec3 view=normalize(eye-world);
+     vec3 normal=normalize(vec3(.021*panel,1.,side*(.126+.017*(streak-.5))));
+     vec3 ray=reflect(-view,normal);
+     float facing=clamp(dot(view,normal),0.,1.);
+     float fresnel=pow(1.-facing,3.);
+     float horizon=smoothstep(-.14,.38,ray.y);
+     vec3 sky=mix(vec3(.126,.175,.203),vec3(.57,.713,.803),horizon);
+     float cloud=surfaceNoise(ray.xz*4.1+vec2(time*.002,0.),vec2(1.));
+     sky*=.72+.42*cloud;
+     float diffuse=clamp(dot(normal,sun)-sun.y,-.15,.15);
+     c*=.91+.065*panel+.14*streak-.16*runoff-.15*smoothstep(8.92,10.1,edge+.31*streak);
+     c*=1.+1.5*diffuse;
+     c+=sky*(.074+.43*fresnel)*(.91+.12*panel-.49*runoff);
+     c+=vec3(.241,.219,.176)*pow(max(0.,dot(ray,sun)),23.)*(.53+.47*sunlight);
+     // The recessed connector receives sky light even in the shadow
+     // of the adjoining sheet. Use the same runoff at both returns.
+     if(section.y==8.)bounce=max(bounce,.78+.12*streak-.06*runoff);
    }
  }
  // Rough cast fascia, runoff beneath the cap blocks and expansion
@@ -1269,18 +1323,33 @@ void main(){
        float backs=1.-smoothstep(.23-blur,.23+blur,abs(seats.y-3.85));
        float split=smoothstep(.017,.045+blur,abs(fract(seats.x/.71)-.5));
        float bay=surfaceNoise(vec2(floor(grid.x)+.5,33.5),vec2(1.));
-       glass*=1.23+.31*bay;
+       // Back wall behind the seating alcove. Project a return panel
+       // at the entrance and vary the light from the far windows.
+       vec2 rear=entry+2.43*slope;
+       float jamb=1.-smoothstep(.13,.19+blur,abs(mod(rear.x+19.885,5.77)-2.885));
+       float reveal=smoothstep(-30.9,-30.3,rear.x)*(1.-smoothstep(-28.8,-28.3,rear.x));
+       float baseboard=1.-smoothstep(.058,.094+blur,abs(rear.y-3.29));
+       glass*=.95+.56*bay;
+       glass=mix(glass,mix(vec3(.077,.14,.17),vec3(.48,.57,.59),bay),.62*reveal);
+       glass*=1.-.53*max(jamb,baseboard);
        float occupied=surfaceNoise(vec2(floor(seats.x/.71)+.5,78.5),vec2(1.));
-       glass=mix(glass,vec3(.43,.317,.224),row*backs*(.18+.38*split)*smoothstep(.08,.42,occupied));
+       glass=mix(glass,vec3(.43,.317,.224),row*backs*(.36+.49*split)*smoothstep(.01,.33,occupied));
        vec2 outer=entry+8.37*slope;
        float dist=min(abs(outer.y-4.08),min(abs(outer.y-3.71),abs(outer.y-3.37)));
        float rail=(1.-smoothstep(.018,.061+blur,dist))*
                   step(2.5,abs(outer.x+15.5))*step(-44.,outer.x)*step(outer.x,12.);
        float water=smoothstep(2.9,3.22,outer.y);
        float glint=surfaceNoise(outer*vec2(.72,7.),facePixel*vec2(.72,7.));
-       vec3 reflected=mix(vec3(.34,.35,.332),vec3(.18,.373,.456)+.19*glint,water);
-       reflected=mix(reflected,vec3(.87,.857,.776),.82*rail);
-       glass=mix(glass,reflected,.12+.17*bay+.42*pow(1.-cosine,2.));
+       // Close queue rails are visible from above even when the sight
+       // line to the outer guard ends on the apron.
+       vec2 queue=entry+3.06*slope;
+       float rope=(1.-smoothstep(.036,.09+blur,abs(queue.y-3.86)))*step(-16.98,queue.x);
+       vec3 reflected=mix(vec3(.154,.216,.246),vec3(.117,.336,.438)+.25*glint,water);
+       reflected=mix(reflected,vec3(.065,.127,.186),rope);
+       reflected=mix(reflected,vec3(.91,.895,.84),.89*rail);
+       float fresnel=.18+.16*bay+.36*pow(1.-cosine,2.);
+       glass=mix(glass,reflected,fresnel+.16*rail);
+       glass+=vec3(.046,.094,.119)*(.32+.68*bay)*(1.-smoothstep(4.4,6.,entry.y));
      }
    }
    // The overhead atlas sees a roof, but daylight also enters the
