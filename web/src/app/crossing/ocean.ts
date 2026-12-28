@@ -822,9 +822,9 @@ void main(){
   if(slip.x<104.&&slip.y<44.&&d<340.){
     float fetch=(1.-smoothstep(52.,104.,slip.x))*(1.-smoothstep(14.,44.,slip.y));
     float lightPath=fetch*(1.-smoothstep(157.,340.,d))*(1.-.83*contactBand);
-    float crest=smoothstep(.007,.163,dot(facetSlope,vec2(.47,.82))+.51*g.y);
-    float glimmer=crest*(.48+.69*warp.y+.49*chop.x);
-    c+=lightPath*vec3(.067,.087,.106)*(glimmer-.12)*dockLight;
+    float crest=dot(shortBand+.84*oblique,vec2(.41,.79))+.38*longBand.x+.79*g.y;
+    float glimmer=smoothstep(.014,.232,crest)*(.34+.47*warp.y+.27*chop.x);
+    c+=lightPath*vec3(.051,.065,.083)*(glimmer-.091)*dockLight;
   }
   // Sky reflections survive the cast shadow. Only the direct solar
   // glint below is completely cut off by the roof or bridge.

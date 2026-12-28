@@ -50,7 +50,7 @@ export const livery = `
          echo=min(echo,max(max(.21-a,a-.88),tip));
          float ribbon=abs(h-1.12+.44*cos(5.21*(t+.239)))-.077-.036*sin(t*7.);
          float flare=abs(u-.093*(h-.24))-.005-.128*pow(abs(h-.24),2.1);
-         float arc=min(min(fore,ribbon),min(aft,echo));
+         float arc=min(min(fore,max(ribbon,t-.34)),min(aft,echo));
          arc=min(arc,max(flare*6.,.238-h));
          c=mix(c,vec3(.733,.844,.872),1.-smoothstep(-width,width,arc));
        }else if(commuter){
@@ -105,6 +105,8 @@ export const livery = `
      if(solano&&material==7&&side>.87&&pigment.r>.8&&h>=1.&&h<1.31){
        float cap=max(1.265-2.98*pow(abs(t-.546),2.),1.23-5.7*pow(abs(t+.636),2.));
        c=mix(c,vec3(.034,.34,.448),1.-smoothstep(cap-width,cap+width,h));
+       float flash=max(abs(h-1.024-.93*(t-.263))-.025,abs(t-.349)-.084);
+       c=mix(c,vec3(.734,.855,.89),1.-smoothstep(-width,width,flash));
      }
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on

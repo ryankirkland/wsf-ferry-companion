@@ -123,7 +123,9 @@ export const finish = `
          float skyLine=smoothstep(-.28,.07,horizon+.26*tilt+.19*(pane-.5));
          reflectance*=.78+.39*pane+.36*tilt;
          reflectance+=vec3(.14,.186,.214)*skyLine*(.68+.66*tilt);
-         inside+=vec3(.047,.074,.081)*chair*(1.-silhouette);
+         inside+=vec3(.078,.113,.137)*chair*(1.-silhouette);
+         inside+=vec3(.086,.098,.095)*smoothstep(.11,.65,-gaze.y)*
+            (.34+.66*strip)*(1.-.77*silhouette)*(1.-.58*seatBack);
        }
      }
      float gloss=.28+.26*pane+.43*pow(edge,3.);
@@ -164,8 +166,11 @@ export const finish = `
        float opening=smoothstep(5.09,5.49,farY+floorY)*
                      (1.-smoothstep(5.94,6.13,farY+floorY));
        float post=smoothstep(.037,.092,abs(windowZ-.17));
-       inside+=vec3(.49,.612,.663)*aft*across*opening*post;
-       float windshield=smoothstep(.47,.82,abs(dot(normal.xz,boat.zw)));
+       float sideLight=smoothstep(.75,.94,abs(dot(normal.xz,vec2(-boat.w,boat.z))));
+       float rearLight=sideLight*aft*smoothstep(5.23,5.81,p.y);
+       inside+=vec3(.351,.389,.401)*rearLight*(.67+.33*across*opening*post)*light;
+       reflectance*=1.-.27*aft*(1.-sideLight);
+       float windshield=smoothstep(.47,.82,abs(dot(normal.xz,boat.zw)))*(1.-aft);
        float facet=floor(p.x*1.41+2.)+.5;
        float slope=.135*(n(vec2(facet,4.7))-.5);
        reflectance+=vec3(.166,.214,.251)*windshield*

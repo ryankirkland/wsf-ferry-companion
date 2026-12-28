@@ -17,6 +17,7 @@ import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { waitingRoom } from "./waiting";
+import { boardingSign } from "./footFerries";
 import { occupiedBays, pier48 } from "./pier48";
 import { terraces } from "./terraces";
 import { seneca } from "./seneca";
@@ -207,6 +208,7 @@ const fragment =
   roofProjection +
   canyonLight +
   waitingRoom +
+  boardingSign +
   `
 // Project the pixel footprint into material space before branching on
 // individual piles and fittings. The shared noise texture has mipmaps.
@@ -957,9 +959,16 @@ void main(){
      }
    }
  }
- // The restaurant reflects low across the Sound. Behind the upper
- // glass, roller blinds share a setting within a single office.
- if(kind==14.){
+ if(kind==15.){
+   // Bremerton boarding sign. Its waterside face reads toward -u.
+   if(wall.x<-.8&&wall.y>.5){
+     float ink=gateInk(vec2(-detail.x,detail.y),facePixel);
+     c=mix(c,vec3(.99,.972,.875),ink);
+     bounce=max(bounce,.86);
+   }
+ }else if(kind==14.){
+   // The restaurant reflects low across the Sound. Behind the upper
+   // glass, roller blinds share a setting within a single office.
    vec3 ray=reflect(normalize(world-eye),vec3(wall.x,0.,wall.y));
    float along=downtown?(abs(wall.x)>.5?world.z+4831.:world.x-21315.5):detail.x+facade.x*24.;
    float unit=floor(along/2.404);

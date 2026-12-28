@@ -209,38 +209,56 @@ export function footGangway(place: Place) {
   }
 }
 
+// A single face carries the lettering, in metres. Evaluate only the
+// current glyph and filter the strokes at the projected pixel width.
+export const boardingSign = `
+float gateBar(vec2 p,vec2 halfSize){
+  vec2 d=abs(p)-halfSize;
+  return max(d.x,d.y);
+}
+float gateInk(vec2 point,vec2 pixel){
+  float cell=point.x/.675+6.;
+  int i=int(floor(cell));
+  if(i<0||i>=12||i==4)return 0.;
+  vec2 p=vec2((fract(cell)-.5)*.675,point.y-.05);
+  float stroke=.071;
+  float d=gateBar(p+vec2(.184,0.),vec2(stroke,.42));
+  float top=gateBar(p-vec2(0.,.353),vec2(.256,.067));
+  if(i==1||i==2){
+    // The O has straight sides with semicircular ends.
+    d=abs(length(vec2(p.x,max(0.,abs(p.y)-.165)))-.189)-stroke;
+  }else if(i==3||i==9){
+    d=gateBar(p,vec2(stroke,.42));
+    if(i==3)d=min(d,top);
+  }else if(i==7||i==8){
+    vec2 q=p-vec2(.013,.18);
+    float bowl=abs(length(vec2(max(0.,q.x),q.y))-.174)-.066;
+    vec2 leg=vec2(.19,-.39);
+    float kick=length(p-leg*clamp(dot(p,leg)/dot(leg,leg),0.,1.))-.074;
+    d=min(d,min(max(bowl,-.184-p.x),max(kick,-.42-p.y)));
+  }else if(i==11){
+    // Clip opposite quadrants of the two bowls to open both terminals.
+    vec2 q=p*vec2(.94,1.);
+    float upper=abs(length(q-vec2(0.,.176))-.18)-.069;
+    float lower=abs(length(q+vec2(0.,.176))-.18)-.069;
+    d=min(max(upper,min(q.x-.025,.165-q.y)),
+          max(lower,min(-q.x-.025,.165+q.y)));
+  }else{
+    float middle=gateBar(p-vec2(-.022,.022),vec2(.207,.064));
+    d=min(d,min(top,middle));
+    if(i==6||i==10)d=min(d,gateBar(p+vec2(0.,.353),vec2(.256,.067)));
+  }
+  float aa=max(.007,.48*max(pixel.x,pixel.y));
+  return (1.-smoothstep(-aa,aa,d))*(1.-smoothstep(.18,.55,aa));
+}
+`;
+
 export function boardingGate(place: Place, away: boolean) {
   apronFinish(place);
-  // Raised lettering on the waterside fascia, reading toward decreasing u.
-  const glyphs: Record<string, number[]> = {
-    F: [7, 4, 6, 4, 4],
-    O: [7, 5, 5, 5, 7],
-    T: [7, 2, 2, 2, 2],
-    E: [7, 4, 6, 4, 7],
-    R: [6, 5, 6, 5, 5],
-    I: [7, 2, 2, 2, 7],
-    S: [7, 4, 7, 1, 7],
-  };
-  const gate = -15.35,
-    pitch = 0.17;
-  place(gate, -21.31, 6.16, 8.9, 0.2, 1.37, navy);
+  const gate = -15.35;
+  // Material 15 draws the sign directly on the outward face.
+  place(gate, -21.31, 6.16, 8.9, 0.2, 1.37, navy, 15);
   place(gate, -21.43, 5.56, 8.91, 0.075, 0.105, gold);
-  Array.from("FOOT FERRIES").forEach((letter, index) => {
-    glyphs[letter]?.forEach((mask, row) => {
-      for (let col = 0; col < 3; col++) {
-        if (mask & (4 >> col))
-          place(
-            gate - ((index - 5.5) * 4 + col - 1) * pitch,
-            -21.44,
-            6.21 + (2 - row) * pitch,
-            pitch,
-            0.08,
-            pitch,
-            0xfff9dd,
-          );
-      }
-    });
-  });
   for (const side of [-1, 1]) {
     const u = gate + side * 1.96;
     place(u, -21.37, 4.31, 0.18, 0.2, 2.62, navy);

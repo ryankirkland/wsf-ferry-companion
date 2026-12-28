@@ -345,27 +345,39 @@ export function catamaran(boat: FastFerry) {
         const gap = foil ? 0.019 : 0.065;
         if (i === n - 1 && lean > 0.2) {
           const pane = (u: number, edge: boolean): V => [
-            s * (w + 0.034),
-            y + h * (0.33 + 0.47 * u),
+            s * (w + (foil ? 0.0455 : 0.034)),
+            y + h * (foil ? 0.3455 + 0.445 * u : 0.33 + 0.47 * u),
             edge
               ? b -
                 0.21 -
                 (foil
-                  ? 0.045 + 1.92 * (1 - Math.sqrt(1 - u * u))
+                  ? 0.045 + (sisters ? 2.13 : 1.92) * (1 - Math.sqrt(1 - u * u))
                   : lean * u + 0.36 * u ** 3)
               : z - step / 2 + (foil ? 0.007 : 0.03),
           ];
-          if (foil) rod(pane(0, false), pane(1, false), 0.024, black);
-          for (let k = 0; k < 8; k++)
+          if (foil) {
+            rod(pane(0, false), pane(1, false), 0.017, black);
+            for (const u of [0, 1])
+              rod(pane(u, false), pane(u, true), 0.039, black);
+          }
+          // Equal angles keep the edge smooth where it meets the top gasket.
+          const rows = foil ? 16 : 8;
+          const level = (k: number) =>
+            foil ? Math.sin((Math.PI * 0.5 * k) / rows) : k / rows;
+          for (let k = 0; k < rows; k++) {
+            const low = level(k),
+              high = level(k + 1);
             facing(
               -s,
-              pane(k / 8, false),
-              pane(k / 8, true),
-              pane((k + 1) / 8, true),
-              pane((k + 1) / 8, false),
+              pane(low, false),
+              pane(low, true),
+              pane(high, true),
+              pane(high, false),
               glass,
               surface.tinted,
             );
+            if (foil) rod(pane(low, true), pane(high, true), 0.038, black);
+          }
           continue;
         }
         rod(
