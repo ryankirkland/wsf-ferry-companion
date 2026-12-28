@@ -412,14 +412,14 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     queueLayers(yard, point, i, coats[(i * 5) % 7]!, tag, size);
     // The couple by the end post turn in toward one another. Rotate
     // the shoulders about the spine without moving either planted foot.
-    if (i === 13 || i === 14) {
+    if (i === 13 || i === 14 || i === 9) {
       for (let j = first; j < yard.vertices.length; j += 10) {
         const height = (yard.vertices[j + 1]! - base[1]) / size;
         const blend = Math.max(0, Math.min(1, (height - 0.78) / 0.58));
-        const turn = (i === 13 ? -0.27 : -0.21) * blend;
+        const turn = (i === 13 ? -0.27 : i === 9 ? 0.31 : -0.21) * blend;
         const x = yard.vertices[j]! - base[0],
           z = yard.vertices[j + 2]! - base[2];
-        const lean = (i === 13 ? 0.11 : -0.046) * blend;
+        const lean = (i === 13 ? 0.11 : i === 9 ? 0.12 : -0.046) * blend;
         yard.vertices[j] =
           base[0] + x * Math.cos(turn) - z * Math.sin(turn) + lean * c;
         yard.vertices[j + 2] =
@@ -595,6 +595,30 @@ function queueLayers(
       [1.34, 0.246, 0.175, i === 10 ? 0.148 : 0.042],
       [1.46, 0.146, 0.103, i === 10 ? 0.181 : 0.06],
     ]);
+  }
+  if (i === 5 || i === 11 || i === 13) {
+    // The back of a shell bunches at the waist. A narrow fold runs
+    // diagonally up the side seam to the underarm.
+    cloth(coat, [
+      [0.77, 0.218, 0.164, -0.009],
+      [0.82, 0.252, 0.183, -0.016],
+      [0.894, 0.229, 0.179, -0.016],
+      [0.926, 0.245, 0.185, -0.009],
+      [0.973, 0.216, 0.155, -0.006],
+      [1.045, 0.228, 0.172, 0.005],
+      [1.17, 0.219, 0.17, 0.036],
+      [1.34, 0.244, 0.179, 0.058],
+      [1.407, 0.225, 0.16, 0.048],
+      [1.46, 0.15, 0.12, 0.065],
+    ]);
+    for (const side of [-1, 1]) {
+      yard.rod(
+        point(side * 0.139, 1.01, -0.113),
+        point(side * 0.199, 1.18, -0.072),
+        0.033 * size,
+        coat,
+      );
+    }
   }
   if (i === 7 || i === 13) {
     cloth(coat, [

@@ -1674,6 +1674,16 @@ void main(){
        vec3 floorTone=mix(vec3(.166,.191,.207),vec3(.416,.436,.427),panel)*(.76+.4*bay-.23*joint);
        reflected=mix(reflected,floorTone,.38*floorView*(1.-rope));
        glass=mix(glass,reflected,fresnel+.16*rail+.13*rope);
+       // Soft reflection of the bright opening between the queue
+       // canopy and the wing wall. Track the angle of the sightline
+       // across the full frontage rather than restarting at every pane.
+       float span=entry.x+8.37*slope.x;
+       float shade=1.-smoothstep(2.32,3.03,abs(entry.x+4.68*slope.x+15.35));
+       float wash=smoothstep(-.7,1.44,entry.y-4.36+.53*slope.y+.22*bay);
+       float aspect=cosine*clamp(1.+slope.y*.56,.18,1.);
+       float bloom=exp(-.047*pow(abs(span+25.5),2.))+.74*exp(-.086*pow(abs(span+5.9),2.));
+       float sheen=(.094+.46*bloom)*(.43+.57*aspect)*(.42+.58*wash);
+       glass+=mix(vec3(.319,.512,.593),vec3(.511,.493,.432),floorView*.8)*sheen*(.76+.47*bay)*(1.-.94*shade)*(1.-post);
        glass+=vec3(.046,.094,.119)*(.32+.68*bay)*(1.-smoothstep(4.4,6.,entry.y));
      }
    }
