@@ -117,7 +117,7 @@ the day - including the air, in smoke season.
   (controller.syncWeather, 10-min refresh), following the labels' own
   declutter rules; missing weather removes chips, never fakes them.
 
-- The [ticket](sailing-board.md) shows terminal temperatures and icons.
+- The [schedule illustration](sailing-board.md) above the controls shows terminal temperatures and icons.
   Open the scene for conditions, precipitation, wind and current AQI.
   Departure conditions drive the scene. Both ends use the departure
   hour. If today has no ticket, the current hour is shown separately.

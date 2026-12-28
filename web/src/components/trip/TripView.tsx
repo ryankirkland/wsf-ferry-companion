@@ -42,7 +42,7 @@ import { ticketFare } from "@/lib/trip/fare-options";
 import { FaresPanel } from "./FaresPanel";
 import styles from "./trip.module.css";
 
-export function TripView({ slug }: { slug: string }) {
+export function TripView({ slug, heading }: { slug: string; heading: React.ReactNode }) {
   useMode(); // keeps the Sound-time day/dusk/night stamp alive on this page
   const entry = PAIRS[slug]!; // the server page 404s unknown slugs
   const params = useSearchParams();
@@ -227,6 +227,19 @@ export function TripView({ slug }: { slug: string }) {
 
   return (
     <>
+        {(next || isToday) && <div className={styles.crossing} data-testid="crossing-weather">{scene}</div>}
+        <FastNotices day={fast} />
+        {!isToday && matchedAlerts.length > 0 && (
+          <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
+        )}
+        <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
+        {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
+        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
+          rider.choose(mode);
+          if (fromFastFerry) window.history.replaceState(null, "", `/trip/${slug}/${queryForDay(date, false)}`);
+          if (tour?.step === "schedule") tour.go("dates");
+        }} />}
+        {heading}
         {entry.mate && (
           <Link className={styles.swapRoute}
             href={`/trip/${entry.mate}${queryForDay(date)}`}
@@ -235,18 +248,6 @@ export function TripView({ slug }: { slug: string }) {
           </Link>
         )}
         <TravelDate today={today} selected={date} onSelect={setDate} />
-        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
-          rider.choose(mode);
-          if (fromFastFerry) window.history.replaceState(null, "", `/trip/${slug}/${queryForDay(date, false)}`);
-          if (tour?.step === "schedule") tour.go("dates");
-        }} />}
-        <FastNotices day={fast} />
-        {!isToday && matchedAlerts.length > 0 && (
-          <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
-        )}
-        <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
-        {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
-        {!next && isToday && scene}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}
 
         {!entry.fastOnly && !trip.daySettled && !dayView && <p className={styles.rangeNote}>Loading sailings…</p>}
@@ -270,7 +271,7 @@ export function TripView({ slug }: { slug: string }) {
               items={items}
               nextIndex={isToday ? (nextIndex < 0 ? items.length : nextIndex) : 0}
               board={{
-                fromSeattle: entry.depName === "Seattle", mixed: !!fast && !entry.fastOnly, featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
+                fromSeattle: entry.depName === "Seattle", mixed: !!fast && !entry.fastOnly, featured: next?.sailing, mode: driving ? "drive" : "walk",
                 incomplete: !complete, stamp, stale: capacityView.stale, today: isToday,
                 hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpRows.length > 0,
                 firstCount: driveUpRows[0]?.sailing.depart_ms,
@@ -287,7 +288,7 @@ export function TripView({ slug }: { slug: string }) {
           )
         )}
 
-        {fast && !entry.fastOnly && complete && items.length === 0 && <p>No sailings scheduled this day.</p>}
+        {fast && complete && items.length === 0 && <p>No sailings scheduled this day.</p>}
         {fast && isToday && complete && nextIndex < 0 && (
           <button className={styles.allFares} onClick={() => setDate(shiftDate(today, 1))}>See tomorrow’s schedule</button>
         )}

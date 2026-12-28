@@ -12,7 +12,6 @@ export interface BoardOptions {
   featured?: Sailing;
   mixed?: boolean;
   fromSeattle?: boolean;
-  scene: ReactNode;
   mode: RiderMode;
   incomplete: boolean;
   stamp: string | null;
@@ -49,7 +48,6 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
   return (
     <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status}
       data-testid={ticket ? "answer-line" : "board-row"}>
-      {ticket && options.scene}
       <div className={board.body}>
         <div className={board.times}>
           <div>
@@ -66,7 +64,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
             <strong>{arrival === null ? "Unknown" : soundTimeShort(arrival)}</strong>
             {sailing.fast && <span className={board.caption}>{sailing.fast.to}</span>}
             {options.mixed && !options.fromSeattle && !sailing.fast && <span className={board.caption}>Seattle · Colman Dock</span>}
-            {tomorrow && <span className={board.caption}>Next day</span>}
+            {tomorrow && <div className={board.caption}>Next day</div>}
           </div>
           {!ticket && (space || options.hasCounts) && (
             <div className={board.space}>

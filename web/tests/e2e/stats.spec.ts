@@ -537,11 +537,15 @@ test("one illustrated ticket, compact later boats and persistent walk-on fares",
   await page.goto(`/trip/${SLUG}/`);
   const ticket = page.getByTestId("answer-line");
   await expect(ticket).toHaveCount(1);
-  await expect(ticket.locator('[data-sky="day"]')).toHaveAttribute("data-weather", "rain");
-  await expect(ticket.locator("img")).toHaveAttribute("src", /\/fleet-art\/jumbo-mark-ii\.svg$/);
+  const scene = page.getByTestId("crossing-weather");
+  await expect(scene.locator('[data-sky="day"]')).toHaveAttribute("data-weather", "rain");
+  await expect(scene.locator("img")).toHaveAttribute("src", /\/fleet-art\/jumbo-mark-ii\.svg$/);
   await expect(ticket.getByTestId("drive-up")).toContainText("90 drive-up spaces");
   await expect(page.getByTestId("board-row").first()).toContainText("24 left");
   const walk = page.getByRole("button", { name: "Walking on" });
+  const stack = [scene, walk, page.getByRole("heading", { level: 1 }), page.getByTestId("travel-date"), ticket];
+  const tops = await Promise.all(stack.map(item => item.evaluate(el => el.getBoundingClientRect().top)));
+  expect(tops).toEqual([...tops].sort((a, b) => a - b));
   await walk.click();
   await expect(page.getByTestId("drive-up")).toHaveCount(0);
   await expect(page.getByTestId("capacity-note")).toHaveCount(0);

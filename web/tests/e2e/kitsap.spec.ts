@@ -62,3 +62,20 @@ test("missing alert coverage is visible and an expired timetable is never offere
   await expect(page.getByText(/Fast Ferry schedule unavailable/)).toBeVisible();
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
 });
+
+test("a confirmed empty Fast Ferry timetable leaves WSF departures unobstructed", async ({ page }) => {
+  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+    ...schedule, days: { [date]: { 400: [], 405: [] } },
+  } }));
+  await page.route("**/data/pairs/4-7/*.json", r => r.fulfill({ json: {
+    v: 1, pair: { dep: 4, arr: 7 }, service_date: date, adjustments: [], crossing_min: 60,
+    sailings: [{ depart_ms: departure, depart: new Date(departure).toISOString(),
+      vessel_id: 5, vessel: "Chimacum", notes: [], loading_rule: 3 }],
+  } }));
+  await page.goto("/trip/bremerton-seattle/?mode=walk");
+  await expect(page.getByTestId("answer-line")).toContainText("WSF · Chimacum");
+  await expect(page.getByText(/Checking Fast Ferry/)).toHaveCount(0);
+  await expect(page.getByText(/No Fast Ferry sailings|Fast Ferry schedule unavailable/)).toHaveCount(0);
+  await page.goto("/trip/seattle-southworth/");
+  await expect(page.getByText("No sailings scheduled this day.")).toBeVisible();
+});

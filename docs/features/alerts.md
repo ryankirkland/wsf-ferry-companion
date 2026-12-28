@@ -192,6 +192,8 @@ list with `view=active` and the preferred terminal IDs. Its optional final
 step uses the existing account form inline, then refreshes the session
 to show the same subscription manager with that crossing prefilled.
 Signing in or verifying an address alone never creates a subscription. Switching tabs preserves crossing parameters.
+All routes opens a scrollable dialog with the current option checked and
+focused. Choosing a route applies it immediately. Closing keeps the selection.
 The route picker includes systemwide notices on each crossing and offers
 a systemwide-only option. Keyword search matches all entered words across
 the headline, bulletin text and terminal names, including individual islands.

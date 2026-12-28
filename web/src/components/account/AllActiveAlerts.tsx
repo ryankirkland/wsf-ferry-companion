@@ -7,6 +7,7 @@ import { alertDetails } from "@/lib/trip/alert-text";
 import type { AlertItem, AlertsDoc, PairsIndex } from "@/lib/trip/types";
 import tripStyles from "@/components/trip/trip.module.css";
 import { alertRoutes, groupAlerts, type AlertRoute } from "@/lib/trip/alert-groups";
+import { AlertRoutePicker } from "./AlertRoutePicker";
 import styles from "./alerts.module.css";
 
 export function AllActiveAlerts() {
@@ -62,26 +63,13 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   const [route, setRoute] = useState("");
   const [search, setSearch] = useState("");
   const routes = useMemo(() => alertRoutes(index, items), [index, items]);
-  const options = [...routes].sort(([, a], [, b]) => a.label.localeCompare(b.label));
-  const codes = options.filter(([, item]) => !item.terminals.length);
   const groups = groupAlerts(items, routes, route, search);
   const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
 
   return (
     <div data-testid="all-alerts">
       <div className={styles.filters}>
-        <select data-guide="alerts" aria-label="Filter by route" value={route} onChange={(event) => setRoute(event.target.value)}>
-          <option value="">All routes</option>
-          <option value="system">Systemwide only</option>
-          {options.filter(([, item]) => item.terminals.length).map(([id, item]) => (
-            <option key={id} value={id}>{item.label}</option>
-          ))}
-          {codes.length > 0 && (
-            <optgroup label="Other WSF routes">
-              {codes.map(([id, item]) => <option key={id} value={id}>{item.label}</option>)}
-            </optgroup>
-          )}
-        </select>
+        <AlertRoutePicker routes={routes} value={route} onSelect={setRoute} />
         <label>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <circle cx="10" cy="10" r="7" /><path d="m15 15 6 6" />
