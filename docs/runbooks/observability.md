@@ -313,3 +313,11 @@ source queue after fixing the cause.
 - 2026-08-03: section 3 rewritten - homegrown site analytics shipped
   (`docs/features/site-analytics.md`, ADR-0007), so "almost no user
   activity is measurable" is no longer true.
+
+### Kitsap
+
+WSF/Ingest KitsapScheduleOK is emitted after the hourly S3 publication.
+Three missed hours alarm. Inspect /aws/lambda/wsf-prod-ingest-kitsap-schedule
+and run the [local validation](../features/kitsap-fast-ferries.md).
+KitsapShortHorizon warns when fewer than 14 days remain. Check upstream
+feed_info before assuming a holiday or service gap.

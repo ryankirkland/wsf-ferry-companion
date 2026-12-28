@@ -24,3 +24,12 @@ The schedule alone still lists suspended Kingston service. The separate
 GTFS-RT alert targeted 401 and 404 with NO_SERVICE. Sunday GPS samples
 contained vessel codes without fast route assignments. Require operating
 weekday evidence for positions and trip matching before plotting.
+
+## Publication
+
+The hourly schedule Lambda replaces /data/kitsap/schedule.json only after
+validation. A single compact 14-day snapshot keeps fare and schedule
+versions consistent across directions and date changes. It needs no
+DynamoDB state or invalidations. checked is the fetch time in epoch ms.
+days maps Pacific dates to directional route IDs and sorted trips with
+depart and arrive in epoch ms. Missing dates mean unknown service.
