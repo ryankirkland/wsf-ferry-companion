@@ -14,6 +14,18 @@
 .stage canvas[hidden] {
   visibility: hidden;
 }
+.logo {
+  position: absolute;
+  top: max(.75rem, env(safe-area-inset-top));
+  left: max(.75rem, env(safe-area-inset-left));
+  padding: .4rem .65rem;
+  border-radius: .85rem;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  box-shadow: 0 2px 12px #08182224;
+  backdrop-filter: blur(10px);
+  text-decoration: none;
+}
+
 .bar {
   position: absolute;
   max-height: 49dvh;
@@ -339,7 +351,7 @@
 @media (max-width: 1119px) {
   .bar {
     bottom: calc(var(--dock-height) + .5rem);
-    max-height: min(49dvh, calc(100dvh - var(--dock-height) - 1rem));
+    max-height: min(49dvh, calc(100dvh - var(--dock-height) - 2rem - var(--crossing-notice-space, 0px)));
   }
 }
 
