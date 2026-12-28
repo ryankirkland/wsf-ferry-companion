@@ -7,9 +7,9 @@ export type RiderMode = "drive" | "walk";
 
 // TripView is client-rendered under the pair page's Suspense boundary.
 // Storage is optional. The controls still work when writes are blocked.
-export function useRiderMode() {
+export function useRiderMode(initialWalk = false) {
   const [mode, setMode] = useState<RiderMode>(() =>
-    readStorage(RIDER_MODE_KEY) === "walk" ? "walk" : "drive",
+    initialWalk || readStorage(RIDER_MODE_KEY) === "walk" ? "walk" : "drive",
   );
   function choose(next: RiderMode) {
     if (next !== mode) googleEvent("select_rider_mode", { rider_mode: next });

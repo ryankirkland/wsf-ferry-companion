@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="116" viewBox="0 0 360 116">
+<title>Reliance design</title>
+<g fill="none" stroke="#334f63" stroke-linejoin="round" stroke-width="1.6">
+<path d="M207 34V6m-9 8h18m-9 0-13 20m13-12 13 12m-4-2V6m-14 13V3"/>
+<path stroke="#f6faf9" stroke-width="3" d="M199 13h17m-13 8h26"/>
+<path d="M10 89V77h39m-28 0v12m15-12v12M278 89v-13h68v13m-16-13v13m-16-13v13m-16-13v13"/>
+</g>
+<path fill="#f8fbf8" stroke="#334f63" d="M5 85H52V62H262L322 86l34-3-17 23H11z"/>
+<path fill="#152f41" d="M7 99h340l-8 14H12z"/>
+<path fill="#1888a2" d="M5 88q61-4 113 5t105-1q55-13 132-10l-13 18H10Z"/>
+<path fill="#b7e4ed" d="M8 104q40-18 86-3-44-9-86 5zm122-14q50 22 101 5-58 23-101-5zm95 14q45-30 115-7-71-15-115 7z"/>
+<path fill="#0b4569" d="M11 106h331l-2 3H12z"/><path fill="#f8fbf8" stroke="#334f63" d="M24 60q19-4 78-4h135q31 0 53 12l43 19h-13l-60-18-21 19H51V65H28z"/>
+<path fill="#102e46" d="M72 63h133q22 1 37 22H72Z"/>
+<path stroke="#738b98" stroke-width="20" stroke-dasharray="1.3 16" d="M88 74h137"/>
+<path fill="#809097" d="m95 57-16-20h7l20 20zm12 0-12-17h6l17 17z"/>
+<path fill="#ef5925" stroke="#334f63" d="M176 57l6-23h54l32 26z"/>
+<path fill="#102e46" d="M185 37h10v13h-13zm13 0h15v13h-15zm19 0h17l15 13h-32z"/>
+<path fill="#f8fbf8" stroke="#334f63" d="m168 34 15-4h55l6 4z"/>
+<rect x="53" y="65" width="13" height="20" fill="#cfdadf"/><circle cx="29" cy="82" r="4" fill="none" stroke="#e95b21" stroke-width="2.7"/>
+<path stroke="#92c8d1" stroke-width="2" stroke-linecap="round" d="M2 113H100m14 0h155m22 0h51"/>
+</svg>

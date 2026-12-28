@@ -77,7 +77,7 @@ export function TripView({ slug }: { slug: string }) {
   const trip = useTripData(entry, date, !entry.fastOnly);
   const ticketData = useTicketData();
   const tour = useRouteTour();
-  const rider = useRiderMode();
+  const rider = useRiderMode(!!entry.fast && params.get("mode") === "walk");
   const fleet = useFleet(!entry.fastOnly);
   const stats = usePairStats(entry.dep, entry.arr, !entry.fastOnly);
 

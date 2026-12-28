@@ -15,7 +15,7 @@ export function StalenessBanner({
   lastGoodAt: number | null;
 }) {
   if (feedState === "live") return null;
-  const asOfText = lastGoodAt ? `Positions ${asOf(new Date(lastGoodAt))}` : "No positions yet";
+  const asOfText = lastGoodAt ? `WSF positions ${asOf(new Date(lastGoodAt))}` : "No WSF positions yet";
   return (
     <p className={styles.staleBanner} role="status">
       {asOfText} - we&apos;re experiencing an outage.{" "}

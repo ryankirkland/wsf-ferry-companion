@@ -4,6 +4,7 @@
 // plotted as live (PRD acceptance criterion), independently re-derived
 // from age_s even if upstream disagrees.
 
+import { fastFerryById } from "@/lib/data/fast-ferries";
 import { vesselProfile } from "@/lib/data/vessel-profile";
 import maplibregl, { type Map as MLMap, type Marker } from "maplibre-gl";
 import { STALE_S } from "@/config";
@@ -12,7 +13,7 @@ import { asOf, soundClock } from "@/lib/time/sound-time";
 import { departureLateMinutes } from "@/lib/vessel-timing";
 import { planMooredLabels } from "./cluster";
 import { getTerminalDims, getVesselDims } from "@/lib/data/dims";
-import { VESSEL_ANCHOR_PX } from "./anchor";
+import { VESSEL_ANCHOR_PX, vesselScaleForZoom } from "./anchor";
 import { classIcon, classSvg, REFERENCE_FEET } from "./class-icons";
 import { GlideLoop } from "./interpolate";
 import { vesselHidden } from "@/lib/map/routes";
@@ -119,7 +120,7 @@ export class VesselMarkerPool {
         this.glides.cancel(fix.id); // frozen at last position, never live
         continue;
       }
-      if (gap > 0 && !this.opts.reducedMotion() && state === "underway") {
+      if (gap > 0 && !fix.fast && !this.opts.reducedMotion() && state === "underway") {
         this.glides.set(fix.id, {
           fromLat: handle.lat,
           fromLon: handle.lon,
@@ -140,12 +141,45 @@ export class VesselMarkerPool {
     for (const [id, handle] of this.handles) {
       if (seen.has(id)) continue;
       handle.missedSnapshots += 1;
-      if (handle.missedSnapshots > 1) {
+      if (handle.fix.fast || handle.missedSnapshots > 1) {
         this.glides.cancel(id);
         handle.marker.remove();
         this.handles.delete(id);
       }
     }
+  }
+
+  // Adjacent berths can project to the same pixel at Sound scale. Keep
+  // the reported coordinate at the end of a short leader, with each boat
+  // tappable. Release the offset as soon as there is room at higher zoom.
+  separateFrom(wsf: VesselMarkerPool): void {
+    if (!this.handles.size) return;
+    const scale = vesselScaleForZoom(this.map.getZoom());
+    const occupied: { x: number; y: number; halfWidth: number }[] = [];
+    const spacing = Math.max(30, 17 * scale);
+    const place = (h: Handle, movable: boolean) => {
+      if (h.el.matches(".svc-off, .route-off")) return;
+      const { x, y } = this.map.project([h.fix.lon, h.fix.lat]);
+      const halfWidth = parseFloat(h.el.style.width) * scale / 2;
+      let dx = 0, dy = 0;
+      if (movable) {
+        for (let step = 0; step < 12; step++) {
+          if (!occupied.some(p => Math.abs(x + dx - p.x) < p.halfWidth + halfWidth + 4 &&
+            Math.abs(y + dy - p.y) < spacing - 1)) break;
+          dx = (step % 2 ? 1 : -1) * Math.max(24, 26 * scale);
+          dy = (step % 4 >= 2 ? 1 : -1) * (1 + Math.floor(step / 4)) * spacing;
+        }
+        if (h.marker.getOffset().y !== dy || h.marker.getOffset().x !== dx) {
+          h.marker.setOffset([dx, dy]);
+          h.el.classList.toggle("offset", dy !== 0);
+          h.el.style.setProperty("--leader-length", Math.hypot(dx, dy) + "px");
+          h.el.style.setProperty("--leader-angle", Math.atan2(-dy, -dx) + "rad");
+        }
+      }
+      occupied.push({ x: x + dx, y: y + dy, halfWidth });
+    };
+    wsf.handles.forEach(h => place(h, false));
+    for (const h of [...this.handles.values()].sort((a, b) => b.fix.id - a.fix.id)) place(h, true);
   }
 
   snapAll(): void {
@@ -182,6 +216,21 @@ export class VesselMarkerPool {
   }
 
   private applyClassIcon(el: HTMLElement, id: number): void {
+    const fast = fastFerryById.get(id);
+    if (fast) {
+      el.dataset.vesselClass = fast.design;
+      el.dataset.operator = "kitsap";
+      // A 72-foot boat at WSF scale would be just 11 px. Keep size
+      // differences visible within a narrower range for passenger boats.
+      el.style.width = `${Math.round(24 + fast.lengthFt * 0.16)}px`;
+      const image = document.createElement("img");
+      image.alt = "";
+      image.draggable = false;
+      image.src = fast.profile;
+      image.onerror = () => { image.onerror = null; image.src = "/kitsap/fast-ferry.svg"; };
+      el.querySelector(".boat")!.replaceChildren(image);
+      return;
+    }
     const info = this.classes.get(id);
     const icon = classIcon(info?.klass);
     if (info?.klass) el.dataset.vesselClass = info.klass;
@@ -281,7 +330,7 @@ export class VesselMarkerPool {
     handle.insvc = fix.insvc;
     handle.el.classList.toggle("route-off", vesselHidden(fix.routes, this.hiddenRoutes));
     handle.el.classList.toggle("svc-off", this.hideOutOfService && !fix.insvc);
-    const nameText = companions > 0 ? `${fix.name} +${companions}` : fix.name;
+    const nameText = companions > 0 && !fix.fast ? `${fix.name} +${companions}` : fix.name;
     if (nameText !== handle.nameEl.textContent) handle.nameEl.textContent = nameText;
 
     if (handle.lastState !== state) {
@@ -292,7 +341,7 @@ export class VesselMarkerPool {
     }
 
     // Flip only with real way on - docked headings are dock-orientation noise.
-    if (fix.speed >= MOVING_KN) {
+    if (fix.speed >= MOVING_KN && fix.fast?.heading !== null) {
       const flip = fix.heading > 180; // westbound; sprite faces east
       if (flip !== handle.flip) {
         handle.flip = flip;
@@ -304,6 +353,16 @@ export class VesselMarkerPool {
   }
 
   private updateTip(handle: Handle, fix: VesselFix, state: VesselState): void {
+    if (fix.fast) {
+      const { service, speed, at } = fix.fast;
+      handle.routeEl.hidden = !service;
+      this.setText(handle.depEl, service?.depName ?? "");
+      this.setText(handle.arrEl, service?.arrName ?? "");
+      const motion = speed === null ? "Speed unknown" : speed < 1 ? "Stationary" : speed + " kn";
+      this.setText(handle.stateEl, "Fast Ferry · " +
+        (state === "stale" ? asOf(new Date(at * 1000)) : motion));
+      return;
+    }
     const arr = fix.arr != null ? (this.terminalNames.get(fix.arr) ?? `Terminal ${fix.arr}`) : null;
     handle.routeEl.hidden = arr === null;
     this.setText(handle.depEl, this.terminalNames.get(fix.dep) ?? `Terminal ${fix.dep}`);

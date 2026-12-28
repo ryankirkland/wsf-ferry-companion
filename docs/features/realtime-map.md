@@ -407,3 +407,14 @@ public fleet ID. Opening a vessel deep link does not count as a selection.
 ## Guided first visit
 
 The guided map step shows in-service boats for the chosen route group from the existing live snapshot. Closing the vessel card highlights the Routes button, waits for a tap and offers a shortcut to show just that group. See [First visit](first-visit.md).
+
+## Kitsap Fast Ferries
+
+The map and ambient display share a Kitsap visibility setting. The client
+polls /data/kitsap/fleet.json every 30 seconds and on resume. Separate
+marker pools keep the minute-scale updates independent of WSF interpolation.
+A fix over 150 seconds old dims and drops after 300 seconds at the next poll.
+Invalid responses age out the last good snapshot. An empty fleet clears it.
+At overview zoom nearby icons can move apart with leaders back to their fixes.
+Markers are deliberately legible at phone size. Use the card for real dimensions.
+See [Fast Ferries](kitsap-fast-ferries.md) for identity and assignment rules.

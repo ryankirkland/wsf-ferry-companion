@@ -62,6 +62,7 @@ export function readHiddenRoutes(): Set<string> {
     const arr: unknown = JSON.parse(raw);
     if (!Array.isArray(arr)) return new Set();
     const known = new Set(ROUTES.map((r) => r.abbrev));
+    known.add("kitsap");
     return new Set(arr.filter((a): a is string => typeof a === "string" && known.has(a)));
   } catch {
     return new Set();

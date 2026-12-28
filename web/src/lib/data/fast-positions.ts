@@ -1,0 +1,46 @@
+import { STALE_S } from "@/config";
+import { ROUTES } from "@/lib/trip/routes";
+import { fastFerries } from "./fast-ferries";
+import type { VesselFix } from "./types";
+
+const services = new Map(Object.entries(ROUTES).filter(([, r]) => r.fast)
+  .map(([slug, r]) => [r.fast!, { slug, ...r }]));
+const roster = new Map(fastFerries.map(f => [f.slug, f]));
+
+interface Position {
+  boat: string;
+  at: number;
+  lat: number;
+  lon: number;
+  speed_kn: number | null;
+  bearing: number | null;
+  route: string | null;
+}
+
+export function fastPositions(value: unknown, now: number): VesselFix[] | null {
+  const doc = value as { v: number; positions: Position[]; asOf: number } | null;
+  if (doc?.v !== 1 || !Array.isArray(doc.positions) || !Number.isFinite(doc.asOf) ||
+      doc.asOf * 1000 > now + 60000 || now - doc.asOf * 1000 > STALE_S * 1000) return null;
+  const fixes = new Map<number, VesselFix>();
+  for (const p of doc.positions) {
+    const boat = roster.get(p?.boat);
+    if (!boat || !Number.isFinite(p.at) || !Number.isFinite(p.lat) || !Number.isFinite(p.lon) ||
+      !(p.lat > 47.3 && p.lat < 48 && p.lon > -123 && p.lon < -122.2)) continue;
+    const age = Math.floor(now / 1000) - p.at;
+    if (age < -15 || age > STALE_S || (fixes.get(boat.id)?.fast?.at ?? 0) >= p.at) continue;
+    const service = p.route ? services.get(p.route) : undefined;
+    const speed = typeof p.speed_kn === "number" && p.speed_kn >= 0 && p.speed_kn <= 49
+      ? p.speed_kn : null;
+    const heading = typeof p.bearing === "number" && p.bearing >= 0 && p.bearing <= 360
+      ? p.bearing : null;
+    fixes.set(boat.id, {
+      id: boat.id, name: boat.name, lat: p.lat, lon: p.lon,
+      age_s: Math.max(0, age), speed: speed ?? 0, heading: heading ?? 0,
+      state: age > 150 ? "stale" : speed !== null && speed >= 1 ? "underway" : "docked",
+      dep: service?.dep ?? 0, arr: service?.arr ?? null, routes: ["kitsap"],
+      insvc: !!service, sched: null, eta: null, eta_basis: null, left: null, pos: null,
+      fast: { at: p.at, speed, heading, service },
+    });
+  }
+  return [...fixes.values()];
+}

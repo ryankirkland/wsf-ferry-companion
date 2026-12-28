@@ -12,6 +12,7 @@ import { useEffect, useState } from "react";
 import { MapView } from "@/components/MapView";
 import { Clock } from "@/components/chrome/Clock";
 import { useAmbientGuard } from "@/hooks/use-ambient-guard";
+import { useFastFleet } from "@/hooks/use-fast-fleet";
 import { useFleet } from "@/hooks/use-fleet";
 import { useMode } from "@/hooks/use-mode";
 import styles from "./ambient.module.css";
@@ -21,6 +22,7 @@ const TIP_MS = 7_000;
 export function AmbientStage() {
   const { mode } = useMode(); // auto only; no switcher in ambient
   const fleet = useFleet();
+  const fast = useFastFleet();
   useAmbientGuard(fleet.feedState);
 
   const [tipGone, setTipGone] = useState(false);
@@ -31,7 +33,7 @@ export function AmbientStage() {
 
   return (
     <main data-ambient="" className={styles.stage}>
-      <MapView mode={mode} fleet={fleet} ambient />
+      <MapView fast={fast} mode={mode} fleet={fleet} ambient />
       <div className={styles.clockCorner}>
         <Clock />
       </div>

@@ -50,6 +50,7 @@ export class PaperSoundMap {
   private hiddenRoutes: ReadonlySet<string> = readHiddenRoutes();
   private hideOutOfService = readHideOutOfService();
   private weatherTimer?: number;
+  private fastPool: VesselMarkerPool | null = null;
   private vesselPool: VesselMarkerPool | null = null;
   private pendingFleet: VesselFix[] | null = null;
   private reducedMotion: MediaQueryList;
@@ -121,11 +122,15 @@ export class PaperSoundMap {
             this.weatherTimer = window.setInterval(() => void this.syncWeather(), 10 * 60_000);
           })
           .catch(() => undefined);
-        this.vesselPool = new VesselMarkerPool(this.map, {
+        const markerOptions = {
           vesselClassName: opts.vesselClassName,
           reducedMotion: () => this.reducedMotion.matches,
           onClick: opts.ambient ? undefined : opts.onVesselClick,
-        });
+        };
+        this.vesselPool = new VesselMarkerPool(this.map, markerOptions);
+        this.fastPool = new VesselMarkerPool(this.map, markerOptions);
+        this.fastPool.setHiddenRoutes(this.hiddenRoutes);
+        this.fastPool.setHideOutOfService(this.hideOutOfService);
         this.vesselPool.setHiddenRoutes(this.hiddenRoutes);
         this.vesselPool.setHideOutOfService(this.hideOutOfService);
         if (this.pendingFleet) {
@@ -191,15 +196,28 @@ export class PaperSoundMap {
 
   private onVisibility = () => {
     if (!document.hidden && !this.destroyed) {
+      this.fastPool?.snapAll();
       this.vesselPool?.snapAll(); // rAF was suspended; resync instantly
       this.map.resize();
       this.fitSound();
     }
   };
 
+  private arrangeFerries(): void {
+    if (this.vesselPool) this.fastPool?.separateFrom(this.vesselPool);
+  }
+
+  // Separate clocks keep Kitsap refreshes from restarting WSF glides
+  // or counting as another missed WSF snapshot.
+  applyFastFerries(vessels: VesselFix[]): void {
+    this.fastPool?.applySnapshot(vessels);
+    this.arrangeFerries();
+  }
+
   applySnapshot(vessels: VesselFix[]): void {
     if (this.vesselPool) this.vesselPool.applySnapshot(vessels);
     else this.pendingFleet = vessels;
+    this.arrangeFerries();
   }
 
   /** Route filter (owner's ask: "the others become noise"): hidden
@@ -209,13 +227,17 @@ export class PaperSoundMap {
    *  display of YOUR routes is the point. */
   setHiddenRoutes(hidden: ReadonlySet<string>): void {
     this.hiddenRoutes = hidden;
+    this.fastPool?.setHiddenRoutes(hidden);
     this.vesselPool?.setHiddenRoutes(hidden);
+    this.arrangeFerries();
     this.applyTerminalRouteFilter();
   }
 
   setHideOutOfService(hide: boolean): void {
     this.hideOutOfService = hide;
+    this.fastPool?.setHideOutOfService(hide);
     this.vesselPool?.setHideOutOfService(hide);
+    this.arrangeFerries();
   }
 
   private applyTerminalRouteFilter(): void {
@@ -241,6 +263,7 @@ export class PaperSoundMap {
     const el = this.map.getContainer();
     el.classList.toggle("z-lo", zoom < DECLUTTER_ZOOM);
     el.style.setProperty("--vm-scale", vesselScaleForZoom(zoom).toFixed(3));
+    this.arrangeFerries();
   }
 
   fitSound(): void {
@@ -273,6 +296,7 @@ export class PaperSoundMap {
     this.resizeObserver.disconnect();
     window.clearTimeout(this.resizeTimer);
     window.clearInterval(this.weatherTimer);
+    this.fastPool?.destroy();
     this.vesselPool?.destroy();
     this.terminalMarkers.forEach((m) => m.remove());
     this.listeners = {};

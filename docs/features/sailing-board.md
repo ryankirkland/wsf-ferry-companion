@@ -47,3 +47,7 @@ travel with visible readings. No new data contracts are needed.
 ## Guided first visit
 
 The guided visit advances when the rider picks a mode and points to the date picker on the chosen schedule. See [First visit](first-visit.md).
+
+Fast Ferry map links open routes that support Kitsap with `?mode=walk`.
+This initializes the board for passengers, including mixed Bremerton
+departures. Only an explicit rider choice writes the saved preference.
