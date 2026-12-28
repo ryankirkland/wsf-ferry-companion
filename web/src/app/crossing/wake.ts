@@ -382,6 +382,8 @@ void main(){
    float build=smoothstep(3.1,18.,run);
    float trailing=exp(-abs(chine-.23-.4*build)/(.15+.49*build+.34*cloud));
    flank*=.091+.58*build;
+   float skim=smoothstep(1.24,3.4,run)*(1.-smoothstep(5.,9.,run));
+   flank+=skim*exp(-abs(chine-.12)/.19)*(.27+.54*broken+.41*lace);
    flank+=build*trailing*(.44+.66*lace+.73*broken+.48*thread)*(1.-smoothstep(-.7,4.7,aft));
  }
  // Each stream starts at the nozzle and fractures at its edge.

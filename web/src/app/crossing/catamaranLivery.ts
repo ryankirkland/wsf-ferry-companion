@@ -20,7 +20,10 @@ export const livery = `
        edge=max(edge,min(.105-abs(t-.677),.098-abs(h-.779)));
        c=mix(vec3(.014,.257,.421),vec3(.013,.481,.57),smoothstep(.2,1.14,h-.21*t));
        c=mix(c,vec3(.937,.94,.924),1.-smoothstep(-paintWidth,paintWidth,edge));
-       c=mix(vec3(.028,.042,.052),c,smoothstep(.24,.258,h-.118*smoothstep(.31,.97,t)));
+       c=mix(vec3(.028,.042,.052),c,smoothstep(.24,.258,h-.163*smoothstep(.22,.96,t)));
+       float ticks=abs(fract(h*14.)-.5);
+       float draft=max(abs(t-.753)-.007,max(.269-h,h-.52));
+       c=mix(c,vec3(.93),.88*(1.-smoothstep(-.002,.004,draft))*(1.-smoothstep(.12,.29,ticks)));
      }
      // Use the station along each demi-hull to keep the curves continuous
      // as they wrap the flare. Only paint the blue shell, not rails or seals.
@@ -36,13 +39,13 @@ export const livery = `
          float z=clamp(u/.87,0.,1.);
          float arch=.219+1.76*z*(1.-z);
          float outer=abs(h-arch)-.062*(1.-z);
-         float inner=abs(h-.216-.164*sin(4.47*z))-.071*sin(4.47*z);
+         float inner=abs(h-.224-.136*sin(4.34*z))-.126*sin(4.34*z);
          float fore=max(min(outer,inner),max(-u,u-.87));
          float a=clamp((-t-.37)/.63,0.,1.);
          float aft=max(abs(h-.241-1.48*a*(1.-a))-.082*sin(a*3.14159),t+.37);
          float echo=max(abs(h-.231-.72*a*(1.-a))-.057*sin(a*3.14159),t+.37);
          float ribbon=abs(h-1.12+.44*cos(5.21*(t+.239)))-.077-.036*sin(t*7.);
-         float flare=abs(u-.198*(h-.24))-.009-.063*pow(abs(h-.65),1.34);
+         float flare=abs(u-.093*(h-.24))-.005-.128*pow(abs(h-.24),2.1);
          float arc=min(min(fore,ribbon),min(aft,echo));
          arc=min(arc,max(flare*6.,.238-h));
          c=mix(c,vec3(.733,.844,.872),1.-smoothstep(-width,width,arc));

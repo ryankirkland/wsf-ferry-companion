@@ -44,7 +44,21 @@ export async function westernDock(
   const near = ([x, z]: number[]) => Math.hypot(x! - ox, z! - oz) < 1030;
   const blocks: typeof data.blocks = data.blocks
     .filter(near)
-    .map(([x, z, ...rest]) => [X(x), Z(z), ...rest]);
+    .map(([x, z, w, d, h, pier, angle]) => {
+      const east = X(x),
+        south = Z(z);
+      // The unmeasured residential parcels above the Southworth lot
+      // include front yards. Keep the canopy exclusion and house in sync.
+      const yard =
+        !king &&
+        !pier &&
+        !h &&
+        w * d < 450 &&
+        Math.abs(east - ramp.x + 163) < 130 &&
+        Math.abs(south - ramp.z - 213) < 16;
+      const setback = yard ? 2.35 * Math.sin(x * 0.21 + z * 0.39) : 0;
+      return [east, south + setback, w, d, h, pier, angle];
+    });
   const floats: typeof data.floats = data.floats
     .filter(near)
     .map(([x, z, a, b]) => [X(x), Z(z), X(a), Z(b)]);

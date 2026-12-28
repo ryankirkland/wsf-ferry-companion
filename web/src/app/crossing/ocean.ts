@@ -553,6 +553,24 @@ void main(){
   c=mix(c,vec3(.48,.596,.641),.41*nearHull*(1.-contactBand)*rippleGlint*land.a);
   c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
   #endif
+  #ifdef NORTH_SOUND
+  // Project the six pile pairs into the reflected view. The ray
+  // through a wave can see the near pile even under the roof shadow.
+  if(d<280.&&p.y< -25808.&&p.y> -25898.){
+    vec2 q=kingLocal(p)+vec2(84.,-.6);
+    vec2 slopeUV=transpose(kingBasis)*r.xz/max(.24,-r.y);
+    if(abs(q.x)<39.&&abs(q.y)<12.){
+      for(int side=-1;side<=1;side+=2){
+        vec2 pile=vec2(12.*clamp(round((q.x+1.34*slopeUV.x+30.)/12.),0.,5.)-30.,float(side)*1.98);
+        vec2 delta=pile-q+.56*crossBand+.16*chop;
+        float h=clamp(dot(delta,slopeUV)/max(.001,dot(slopeUV,slopeUV)),0.,3.2);
+        float pileImage=1.-smoothstep(.16,.48+.075*h,length(delta-h*slopeUV));
+        float amount=pileImage*(1.-smoothstep(.78,3.2,h))*(1.-smoothstep(158.,280.,d));
+        c=mix(c,mix(vec3(.029,.054,.047),vec3(.154,.122,.092),smoothstep(.75,1.6,h)),.76*amount);
+      }
+    }
+  }
+  #endif
   float glint=max(0.,dot(refl,sun));
   vec3 receiver=hit+vec3(g.x,0.,g.y)*19.;
   float direct=sunshine(receiver);

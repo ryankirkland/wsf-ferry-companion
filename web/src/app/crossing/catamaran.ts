@@ -296,8 +296,9 @@ export function catamaran(boat: FastFerry) {
                 (foil
                   ? 0.045 + 1.92 * (1 - Math.sqrt(1 - u * u))
                   : lean * u + 0.36 * u ** 3)
-              : z - step / 2 + 0.03,
+              : z - step / 2 + (foil ? 0.007 : 0.03),
           ];
+          if (foil) rod(pane(0, false), pane(1, false), 0.024, black);
           for (let k = 0; k < 8; k++)
             facing(
               -s,
@@ -867,6 +868,7 @@ export function catamaran(boat: FastFerry) {
       yard,
       [s * B * 0.8, D, railEnd * L],
       [s * (design === "enetai" ? 1.3 : 0.03), D, railEnd * L],
+      finest,
     );
   if (design === "enetai") {
     // Enetai and Commander board through the bow at Southworth.

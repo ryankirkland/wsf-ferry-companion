@@ -462,6 +462,26 @@ void main(){
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef WESTERN_RAMP
+ #ifdef SOUTHWORTH
+ // The apron grade fades well into the residential strip. Plant small
+ // clumps beyond the uphill curb while keeping streets and roofs clear.
+ vec2 yard=southworthPlaza(p);
+ bool frontage=stepSize<6.&&abs(yard.x+21.)<136.&&yard.y>69.&&yard.y<114.;
+ if(frontage&&dist<672.&&d>14.&&westernStreet(p,false)<.08){
+   float cover=.57*n(p*.084)+.43*n(p*.216);
+   float plot=textureLod(lots,parcelUV(p),0.).r;
+   if(plot<.61&&cover>.37){
+     float height=(1.52+5.7*seed*seed)*smoothstep(.33,.63,cover)*(1.-smoothstep(485.,672.,dist));
+     vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
+     vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
+     world=vec3(p.x,streetGrade(p),p.y)+height*(axis*(uv.x-.5)*1.22+vec3(0.,uv.y-.14,0.));
+     exposure=.68+.46*cover;
+     detail=vec3(uv,height>3.2?-seed:-2.-seed);
+     gl_Position=project(world);
+     return;
+   }
+ }
+ #endif
  if(grade(p)<.1||westernStreet(p,false)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef REGIONAL
@@ -537,7 +557,7 @@ void main(){
  #ifdef REGIONAL
  if(parcel>.91||d<5.+seed*10.||dist>(distant?7500.:4400.)||density<.105||
  #else
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.&&p.y<1200.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
  #endif
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;

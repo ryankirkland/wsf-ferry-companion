@@ -551,12 +551,32 @@ function foredeck(
       plate(x, D + 0.917, z, 1.702, 0.092, 0.974, white);
       for (let i = 0; i < 6; i++)
         plate(x, D + 0.279 + i * 0.099, z + 0.465, 1.54, 0.03, 0.032, 0x596569);
+      // Bright deck gear lashed above the two low racks.
+      for (const offset of [-0.41, 0, 0.41]) {
+        const cx = x + offset;
+        const y = D + 1.11;
+        rod(
+          [cx, y, z - 0.347],
+          [cx, y, z + 0.347],
+          0.158,
+          offset === 0 ? 0x28998a : 0xd86336,
+          10,
+        );
+        for (const dz of [-0.184, 0.184])
+          rod(
+            [cx, y, z + dz - 0.033],
+            [cx, y, z + dz + 0.033],
+            0.169,
+            0xf2d9a3,
+            10,
+          );
+      }
       for (const u of [-0.639, 0.639]) {
         const p: Point = [x + u, D + 0.205, z + 0.475];
-        rod(p, [p[0], D + 1.049, p[2]], 0.027, frame);
+        rod(p, [p[0], D + 1.322, p[2]], 0.027, frame);
         rod(
-          [p[0], D + 1.049, p[2]],
-          [p[0], D + 1.049, z - 0.463],
+          [p[0], D + 1.322, p[2]],
+          [p[0], D + 1.322, z - 0.463],
           0.027,
           0xba6244,
         );

@@ -96,9 +96,9 @@ void main(){
      // A short, near-vertical fan at the inboard edge breaks into
      // ballistic spray. Different launch ages keep the lips ragged.
      float fan=(1.-smoothstep(.38,.56,seed))*(.35+.65*gust);
-     station+=age*speed*.19*fan;
+     station-=age*speed*.37*fan;
      across-=fan*(.62+.57*age);
-     mistKick+=fan*(.64+.53*u);
+     mistKick+=fan*(.27+.44*u);
    }
    across-=mistKick*(.25+age*1.56);
    float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst)+2.25*mistKick)*force*(.73+.52*burst);
@@ -108,10 +108,10 @@ void main(){
    if(gl_VertexID%16<4){
      cloud=1.;
      float pulse=n(vec2((time-age)*5.1,side*21.));
-     float lift=pair>0.?2.5:3.32+.67*gust;
-     across=axis+offset-(pair>0.?.2:1.24)+kick*1.14-age*1.22;
+     float lift=pair>0.?2.5:2.82+.92*gust;
+     across=axis+offset-(pair>0.?.2:1.05)+kick*1.36-age*.79;
      station=-50.*hullScale.y+jetInset()-.1-age*speed*(.74+.65*seed);
-     if(pair==0.)station-=speed*(.176+.092*gust);
+     if(pair==0.)station-=speed*(.251+.134*gust);
      rise=.24+age*(lift*(.49+.5*pulse+.48*v)*force-4.905*age);
    }
  }else{

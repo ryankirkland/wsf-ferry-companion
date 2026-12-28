@@ -397,6 +397,17 @@ void main(){
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
     c=spanSurface(world,c,wear,pixel);
  #ifdef NORTH_SOUND
+ // Pile pairs beneath Kingston's glazed approach, at 12 m centres.
+ if(world.y<3.38&&world.z< -25815.&&world.z> -25890.){
+   vec2 q=kingLocal(world.xz)+vec2(84.,-.6);
+   if(abs(q.x)<30.4&&abs(abs(q.y)-1.98)<.35){
+     float grain=surfaceNoise(vec2(q.x+q.y,world.y)*vec2(21.,.94),facePixel*vec2(21.,.94));
+     float tide=world.y-1.08+.58*(grain-.5)+.43*(wear-.5)+.34*(facade.x-.5);
+     float dry=smoothstep(-.29,.32,tide);
+     c=mix(vec3(.078,.129,.109),pigment*(.79+.44*facade.x),dry)*(.62+.72*grain+.11*wear);
+     c+=vec3(.14,.125,.088)*(1.-smoothstep(.02,.16,abs(tide)))*grain;
+   }
+ }
  // Salt streaks follow the fall of the Kingston gable from the
  // flashing around the three ventilator boots to the eaves.
  if(world.y>7.39&&world.y<7.98&&world.z< -25815.&&world.z> -25890.){
@@ -484,21 +495,6 @@ void main(){
      float wet=surfaceNoise(roof*vec2(4.4,.76),facePixel.xx*vec2(4.4,.76));
      float drip=(1.-smoothstep(.08,1.08,inset))*(.18+.56*wet);
      c*=.95+.11*wet-.28*drip-.13*(1.-smoothstep(.07,.23,seam));
-   }
- }
- // Passenger float at Bremerton. Rain and salt collect below the
- // deck edge, with green growth at the alternating wet and dry line.
- if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
-   vec2 local=mat2(-.5549,.8319,-.8319,-.5549)*(world.xz-vec2(145.,37.));
-   if(abs(local.x+16.)<28.8&&abs(local.y+13.)<9.73){
-     float along=local.x+local.y;
-     float grain=surfaceNoise(vec2(along*25.,world.y*17.),facePixel*vec2(25.,17.));
-     float streak=n(vec2(along*5.9,world.y*.82));
-     float dirty=smoothstep(.53,.97,.61*streak+.39*grain);
-     float joint=1.-smoothstep(.019,.078,abs(mod(along+.53,3.)-1.5));
-     float stain=smoothstep(.01,.84,world.y-.43+.56*streak);
-     c*=.81+.28*grain+.14*streak-.34*dirty-.19*joint;
-     c*=mix(vec3(.46,.62,.55),vec3(1.),stain);
    }
  }
  // Soft contact falloff where the low firehouse meets the promenade.
@@ -651,6 +647,39 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
+ // Passenger float at Bremerton. Rain and salt collect below the
+ // deck edge, with green growth at the alternating wet and dry line.
+ if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
+   vec2 local=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   if(abs(local.x+16.)<28.8&&abs(local.y+13.)<10.05){
+     float along=local.x+local.y;
+     float grain=surfaceNoise(vec2(along*25.,world.y*17.),facePixel*vec2(25.,17.));
+     float streak=n(vec2(along*5.9,world.y*.82));
+     float dirty=smoothstep(.53,.97,.61*streak+.39*grain);
+     float joint=1.-smoothstep(.019,.078,abs(mod(along+.53,3.)-1.5));
+     // The fascia cuts off direct sun, while the open perimeter
+     // receives sky reflected from the channel. Fade toward inner bents.
+     float perimeter=max(abs(local.x+16.)-28.5,abs(local.y+13.)-9.);
+     float exposed=.43+.57*smoothstep(-5.,.12,perimeter);
+     float under=1.-smoothstep(1.83,2.44,world.y);
+     float tide=world.y-.27+.17*(streak-.5)+.09*(grain-.5);
+     float dry=smoothstep(-.07,.17,tide);
+     c*=.81+.28*grain+.14*streak-.34*dirty-.19*joint;
+     float damp=1.-smoothstep(.018,.105,abs(tide));
+     vec3 timber=pigment*(.76+.29*grain+.12*streak-.22*dirty-.13*joint);
+     timber*=mix(vec3(.45,.63,.65),vec3(1.),dry);
+     timber+=vec3(.049,.089,.115)*exposed*(1.-.43*damp);
+     if(world.y<.68){
+       // Two moving bands break up the water glints along the posts.
+       float swell=surfaceNoise(vec2(along*2.7+time*.61,time*.83),vec2(facePixel.x*2.7,1.));
+       float ripple=surfaceNoise(vec2(along*5.2-time*.94,world.y*9.+time*.55),facePixel*vec2(5.2,9.));
+       float glint=1.-smoothstep(.015,.136+min(.16,pixel.y),abs(world.y-.036-.16*swell));
+       timber+=vec3(.23,.337,.375)*exposed*glint*smoothstep(.34,.87,ripple);
+     }
+     c=mix(c,timber,under);
+     bounce=max(bounce,under*(.69+.23*exposed));
+   }
+ }
  // The open boarding float south of Pier 50 sees the sky below the
  // pier's shadow cutoff. Resolve tread joints only at close range.
  if(abs(world.x-21508.47)<18. && abs(world.z+4342.44)<4.68){
@@ -658,6 +687,17 @@ void main(){
      float grain=surfaceNoise(world.xz*9.,pixel.xz*9.);
      float wet=smoothstep(.15,1.1,4.57-abs(world.z+4342.44)+.23*grain);
      c=pigment*(.72+.27*grain+.19*wet);
+     // Match the 2.586 rad axis of the gangway. A soft falloff
+     // from the last frame keeps the outer aluminum nosing exposed.
+     vec2 toe=mat2(-.849588,-.527447,.527447,-.849588)*(world.xz-vec2(21499.468,-4344.320));
+     float edge=abs(toe.y);
+     float cover=(1.-smoothstep(-.39,1.89,toe.x))*(1.-smoothstep(2.06,2.69,edge));
+     c*=mix(vec3(1.),vec3(.43,.53,.62),cover);
+     // Occlude only the deck below the 2.3 m plate, never the lip.
+     float lip=max(toe.x-2.30,edge-1.92);
+     float contact=(1.-smoothstep(.012,.22+min(.16,pixel.x+pixel.z),lip))
+                   *smoothstep(-.2,.02,toe.x)*(1.-smoothstep(1.559,1.591,world.y));
+     c*=1.-.4*contact;
      bounce=max(.8,bounce);
    }else if(world.y<1.5){
      float salt=n(vec2((world.x+world.z)*3.,world.y*.73));

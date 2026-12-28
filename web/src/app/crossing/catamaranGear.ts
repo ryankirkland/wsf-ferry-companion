@@ -6,7 +6,7 @@ type V = [number, number, number];
 const silver = 0xbac4c6,
   white = 0xe3e5df,
   dark = 0x24313b;
-export function rails({ rod }: Yard, a: V, b: V) {
+export function rails({ rod }: Yard, a: V, b: V, closeSpaced = false) {
   const at = (u: number, h: number): V => [
     a[0] + (b[0] - a[0]) * u,
     a[1] + h,
@@ -14,8 +14,15 @@ export function rails({ rod }: Yard, a: V, b: V) {
   ];
   const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.22);
   for (let i = 0; i <= n; i++) rod(at(i / n, 0), at(i / n, 1.04), 0.023, white);
-  for (const y of [0.22, 0.48, 0.74, 1.04])
-    rod(at(0, y), at(1, y), y > 1 ? 0.026 : 0.014, silver);
+  for (const y of closeSpaced
+    ? [0.14, 0.32, 0.5, 0.68, 0.86, 1.04]
+    : [0.22, 0.48, 0.74, 1.04])
+    rod(
+      at(0, y),
+      at(1, y),
+      y > 1 ? 0.026 : 0.014,
+      closeSpaced ? white : silver,
+    );
 }
 
 function relianceStern(
@@ -70,36 +77,28 @@ export function deckGear(
 ) {
   if (design === "reliance") relianceStern({ plate, rod }, L - stairRun, D);
   const mast = pilot - half + 0.5;
-  rod([0, roof, mast], [0, roof + 3.17, mast], 0.067, white);
+  // The smaller sister vessels carry a compact aft-raked radar tree.
+  const compact = design === "reliance";
+  const atMast = (x: number, h: number): V => [
+    x,
+    roof + h * (compact ? 0.77 : 1),
+    mast - (compact ? 0.215 * h : 0),
+  ];
+  rod(atMast(0, 0), atMast(0, 3.17), 0.067, white);
   for (const y of [1.15, 2.13, 2.78]) {
-    plate(0, roof + y, mast, 3.32 - y * 0.8, 0.083, 0.19, white);
-    const hub = (rise: number): V => [0, roof + y + rise, mast];
+    plate(...atMast(0, y), 3.32 - y * 0.8, 0.083, 0.19, white);
+    const hub = (rise: number): V => atMast(0, y + rise);
     rod(hub(0.04), hub(0.235), 0.159, silver, 12);
     rod(hub(0.235), hub(0.26), 0.17, dark, 12);
     rod(hub(0.26), hub(0.33), 0.158, white, 12);
   }
-  plate(0, roof + 1.5, mast, 2.13, 0.15, 0.24, white);
+  plate(...atMast(0, 1.5), 2.13, 0.15, 0.24, white);
   for (const s of [-1, 1]) {
-    rod([s * 0.83, roof, mast - 0.2], [0, roof + 2.13, mast], 0.042, white);
-    rod(
-      [s * 0.59, roof + 2.12, mast],
-      [s * 0.61, roof + 3.77, mast],
-      0.016,
-      dark,
-    );
+    rod([s * 0.83, roof, mast - 0.2], atMast(0, 2.13), 0.042, white);
+    rod(atMast(s * 0.59, 2.12), atMast(s * 0.61, 3.77), 0.016, dark);
     // Aft and forward shrouds give the mast depth from abeam.
-    rod(
-      [s * 0.19, roof + 0.09, mast - 0.48],
-      [0, roof + 2.11, mast],
-      0.031,
-      silver,
-    );
-    rod(
-      [s * 0.32, roof + 0.08, mast + 0.88],
-      [0, roof + 1.46, mast],
-      0.032,
-      silver,
-    );
+    rod([s * 0.19, roof + 0.09, mast - 0.48], atMast(0, 2.11), 0.031, silver);
+    rod([s * 0.32, roof + 0.08, mast + 0.88], atMast(0, 1.46), 0.032, silver);
     const x = s * B * 0.36;
     plate(x, roof + 0.062, pilot, 0.22, 0.15, 0.28, dark);
     const light = (y: number): V => [x, roof + y, pilot];

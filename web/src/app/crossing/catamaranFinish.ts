@@ -88,7 +88,7 @@ export const finish = `
         (1.-smoothstep(1.07,1.65,p.y-floorY));
      if(hullScale.y<.26&&p.y<4.05){
        inside*=vec3(.41,.48,.59);
-       reflectance*=vec3(.56,.68,.8);
+       reflectance*=vec3(.38,.46,.51)*(.66+.58*pane);
      }
      float gloss=.28+.26*pane+.43*pow(edge,3.);
      if(hullScale.x>=.44&&hullScale.x<=.477&&p.y<5.38){
@@ -128,6 +128,16 @@ export const finish = `
      float salt=n(sheet*vec2(1.72,.59));
      float drain=n(sheet*vec2(5.3,.31));
      float wet=1.-smoothstep(.05,.67,p.y-.26*salt);
+     if(commuter&&side>.56&&p.y<.61){
+       // Traces of antifouling beneath a wet boot stripe. The reflected
+       // water interrupts the lower edge as the short chop runs past.
+       float chop=n(vec2(p.z*1.67+time*1.94,p.x*2.6-time*.72));
+       float line=.168+.14*(salt-.5)+.144*(chop-.5);
+       float red=1.-smoothstep(line-.045,line+.035,p.y);
+       vec3 band=mix(vec3(.024,.037,.048),vec3(.42,.053,.026),red*(.56+.44*drain));
+       c=mix(band,c,smoothstep(.412,.47,p.y+.047*chop));
+       wet*=.57+.63*chop;
+     }
      c*=.932+.075*salt+.049*drain;
      c*=1.-.24*exp(-abs(p.y-top)*2.7)*side;
      c-=vec3(.052,.048,.041)*smoothstep(.57,.89,drain)*exp(-abs(p.y-deck-.43));

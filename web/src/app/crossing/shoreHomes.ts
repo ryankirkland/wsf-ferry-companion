@@ -27,7 +27,9 @@ export function shoreHome(
   const { width, depthSize } = houseSize(x, z, w, d);
   // Preserve known heights. Among unmeasured parcels mix lower cedar
   // cabins with taller houses that step back behind a one-storey wing.
-  const profile = Math.abs(17 * x + 31 * z) % 7;
+  // Reprojected fast-service coordinates are fractional. Use integer
+  // keys for discrete styles and palette indices on every chart.
+  const profile = Math.round(Math.abs(17 * x + 31 * z)) % 7;
   const cabin = estimated && profile === 1;
   const stepped = estimated && profile === 6 && width > 8 && depthSize > 5;
   const lodge = cabin && depthSize > 8;
@@ -139,7 +141,7 @@ export function shoreHome(
       (crossGable ? depthSize : width) + 1,
       rise,
       (crossGable ? width : depthSize) + 1,
-      [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.abs(x) % 4]!,
+      [0x343638, 0x57483e, 0x4e5551, 0x69493c][Math.round(Math.abs(x)) % 4]!,
       crossGable ? angle + Math.PI / 2 : angle,
       0,
       lodge || crossGable || style < -0.61 ? -0.99 : 0.58,
