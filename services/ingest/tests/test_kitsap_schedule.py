@@ -6,7 +6,7 @@ import pytest
 from wsf_ingest.kitsap.schedule import STOPS, project
 
 
-def archive():
+def archive(service="wk"):
     stream = BytesIO()
     with ZipFile(stream, "w") as z:
 
@@ -24,7 +24,7 @@ def archive():
         )
         table("routes", "route_id,route_type", [f"{r},4" for r in STOPS])
         table("stops", "stop_id", ["261", "230", "246", "969"])
-        table("trips", "trip_id,route_id,service_id", [f"t{r},{r},wk" for r in STOPS])
+        table("trips", "trip_id,route_id,service_id", [f"t{r},{r},{service}" for r in STOPS])
         table(
             "stop_times",
             "trip_id,stop_id,stop_sequence,departure_time,arrival_time",
@@ -56,3 +56,8 @@ def test_calendar_exceptions_and_late_tail():
 def test_expired():
     with pytest.raises(ValueError, match="current timetable"):
         project(archive(), date(2027, 1, 4))
+
+
+def test_reject_unknown_service():
+    with pytest.raises(ValueError, match="Unknown Fast Ferry service"):
+        project(archive("missing"), date(2027, 1, 1))

@@ -26,9 +26,12 @@ def rows(feed, name):
         yield from csv.DictReader(stream)
 
 
-def active_services(feed, dates):
+def active_services(feed, dates, schedule):
     calendar = list(rows(feed, "calendar"))
     exceptions = list(rows(feed, "calendar_dates"))
+    known = {r["service_id"] for r in calendar + exceptions}
+    if any(service not in known for _, service, *_ in schedule):
+        raise ValueError("Unknown Fast Ferry service")
     for day in dates:
         key = day.strftime("%Y%m%d")
         active = {
@@ -110,7 +113,7 @@ def project(data: bytes, today: date) -> dict:
         ]
         days = {d.isoformat(): {r: [] for r in STOPS} for d in dates if d >= today}
         seen = set()
-        for day, active in active_services(feed, dates):
+        for day, active in active_services(feed, dates, schedule):
             for route, service, key, departure, arrival in schedule:
                 if service not in active:
                     continue
