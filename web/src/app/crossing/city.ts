@@ -1301,6 +1301,20 @@ void main(){
      c*=mix(.53,.87+.23*panel,recess)*(.88+.14*panel);
    }
    bounce=max(bounce,.85);
+ }else if(kind==19.){
+   // Cargo modules. Filter the rails and corner castings as they
+   // shrink below one pixel on the far side of the waterway.
+   vec2 pitch=vec2(2.44,2.6);
+   vec2 uv=detail.xy+vec2(0.,facade.y*.5);
+   vec2 edge=abs(fract(uv/pitch)-.5)*pitch;
+   vec2 aa=max(vec2(.04),facePixel*.46);
+   vec2 seam=1.-smoothstep(.09-aa,.09+aa,edge);
+   vec2 fade=1.-smoothstep(.42,1.9,facePixel);
+   float panel=n(floor(uv/pitch)+vec2(.5,facade.x*70.));
+   c*=1.+.43*(panel-.5)*fade.x*fade.y-.33*dot(seam,fade);
+   c*=.69+.36*smoothstep(0.,5.,uv.y);
+ }else if(kind==20.){
+   if(night)emission=pigment*3.2;
  }else if(kind>.5){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
@@ -1995,6 +2009,9 @@ export function city(
     const shade = palette[Math.floor(rand() * palette.length)]!;
     // Replace mapped boxes after sampling the palette so other blocks retain their finishes.
     if (
+      // Mapped outlines of the moving ballpark roof.
+      (x === 22134 && z === -3265) ||
+      (x === 22133 && z === -3263) ||
       (x === 21281 && z === -5212) ||
       (x === 21200 && z === -5090) ||
       (x === 21232 && z === -5127)

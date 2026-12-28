@@ -20,6 +20,10 @@ uniform highp sampler2DShadow sunDepth;
 float sunshine(vec3 world,bool horizontal){
  vec3 p=.5+.5*lightPosition(world);
  float border=max(abs(p.x-.5),abs(p.y-.5));
+ // At grazing sun angles a water receiver can be inside the map
+ // in XY but beyond the far plane. A failed comparison there casts
+ // a rectangular shadow over the open bay even on empty texels.
+ border=max(border,abs(p.z-.5));
  if(border>.5)return 1.;
  // On a level apron the exact change in receiver depth is known.
  // A single filtered texel covers 12.5 cm, or 25.2 cm of depth
