@@ -65,13 +65,22 @@ export const finish = `
      float ridge=.024+.102*n(bearing*7.8)+.023*n(bearing*41.);
      float trees=smoothstep(ridge-.017,ridge+.02,horizon);
      reflectance=mix(vec3(.055,.107,.113)+.091*strip,reflectance,trees);
-     inside*=.68+.48*pane;
+     // Aisle partitions sit beyond the near seats. Offset adjacent
+     // decks so the reflected highlights do not line up vertically.
+     float upright=abs(fract(seatAxis*.31+floorY*.83)-.5);
+     inside+=vec3(.154,.172,.171)*(1.-smoothstep(.008,.033,upright))*
+       (1.-max(seatBack,silhouette))*(.34+.66*chair);
+     inside*=.64+.64*pane;
      // Trace the reflected ray to sea level. Nearby foam and the
      // horizon move at different rates as the camera orbits.
      vec2 waterUV=world.xz+ray.xz*world.y/max(.085,-ray.y);
      float ripple=.57*n(waterUV*.92+time*.31)+.43*n(waterUV*2.87-time*.41);
      vec3 sea=mix(vec3(.062,.179,.212),vec3(.46,.603,.627),ripple*ripple);
      sea+=vec3(.31,.32,.29)*smoothstep(.64,.83,ripple);
+     // The broad tinted windows reflect an averaged patch of water.
+     // Keep small specular streaks out of adjacent passenger panes.
+     if(hullScale.y>=.26&&p.y<floorY+2.71)
+       sea=mix(vec3(.092,.153,.183),sea,.23+.21*strip);
      reflectance=mix(reflectance,sea,smoothstep(.03,.29,-ray.y));
      float facingWater=smoothstep(.19,.61,-ray.y);
      float railImage=abs(fract((p.y+ray.y*.51)*3.71)-.5);
@@ -81,7 +90,17 @@ export const finish = `
        inside*=vec3(.41,.48,.59);
        reflectance*=vec3(.56,.68,.8);
      }
-     c=mix(inside,reflectance,.28+.26*pane+.43*pow(edge,3.))+vec3(.91,.8,.66)*specular;
+     float gloss=.28+.26*pane+.43*pow(edge,3.);
+     if(hullScale.x>=.44&&hullScale.x<=.477&&p.y<5.38){
+       gloss*=.71;
+       inside*=.67+.49*chair;
+     }
+     if(hullScale.y>=.26&&hullScale.x<.44){
+       float skyLight=smoothstep(-.65,.12,horizon+.23*(pane-.5));
+       reflectance*=.72+.83*pane;
+       gloss=mix(gloss,.66+.23*pane,skyLight*.65);
+     }
+     c=mix(inside,reflectance,gloss)+vec3(.91,.8,.66)*specular;
      // Smoked wheelhouse panes sit in the shadow of the deep visor.
      if(hullScale.y<.26&&p.y>5.1)
        c*=vec3(.73,.78,.81)*(1.-.36*smoothstep(5.71,6.04,p.y));

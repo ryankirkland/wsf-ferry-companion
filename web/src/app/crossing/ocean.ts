@@ -43,6 +43,19 @@ float shore(vec2 p){
 #endif
  return (textureLod(coast,coord,0.).r*255.-64.)*5.;
 }
+#ifdef NORTH_SOUND
+// Pontoon axes, centered on the gate. Leave a clear bay for the
+// boarding plate between the two adjacent ferry-side fenders.
+const mat2 kingBasis=mat2(.276670,.960965,-.960965,.276670);
+vec2 kingLocal(vec2 p){
+ return transpose(kingBasis)*(p-vec2(9749.41,-25791.14))-vec2(20.,11.4);
+}
+vec2 kingFender(vec2 q){
+ float bay=clamp(round(q.x/3.8),-5.,5.);
+ if(q.y<0.&&bay==0.)bay=q.x<0.?-1.:1.;
+ return q-vec2(bay*3.8,sign(q.y)*4.95);
+}
+#endif
 #ifdef SOUTHWORTH
 // Offset from the nearest guide pile, in world metres. Match the two
 // rows and rubbing faces in guides.ts without a per-pixel loop.
@@ -385,6 +398,21 @@ void main(){
           sin(crest+warp.x*.68+2.35*(packet-.5));
     }
   }
+  #ifdef NORTH_SOUND
+  // Reflected wavelets at the local rubber pads, broken into short
+  // arcs by incident chop. Disturb the reflection without adding foam.
+  if(d<210.&&p.y< -25744.&&p.y> -25796.&&abs(p.x-9745.)<20.){
+    vec2 radial=kingBasis*kingFender(kingLocal(p));
+    float radius=length(radial);
+    if(radius<1.57){
+      float packet=n(p*2.1+warp-time*.44);
+      float phase=dot(p-radial,upwind)*2.35+packet*2.4;
+      float crest=sin(radius*10.5-time*9.8+phase);
+      float lift=(1.-smoothstep(.31,1.57,radius))*(1.-smoothstep(72.,210.,d));
+      g+=lift*(.086*crest*packet*radial/max(.28,radius)+.17*crossBand);
+    }
+  }
+  #endif
   #ifdef SOUTHWORTH
   // Short wavelets scatter the existing mirrored piles. Break the
   // crest with the incident chop and fade before it aliases at range.

@@ -108,9 +108,10 @@ void main(){
    if(gl_VertexID%16<4){
      cloud=1.;
      float pulse=n(vec2((time-age)*5.1,side*21.));
-     float lift=pair>0.?2.5:3.92;
-     across=axis+offset-(pair>0.?.2:1.24)+kick*.72-age*.83;
-     station=-50.*hullScale.y+jetInset()-.1-age*speed*(.47+.45*seed);
+     float lift=pair>0.?2.5:3.32+.67*gust;
+     across=axis+offset-(pair>0.?.2:1.24)+kick*1.14-age*1.22;
+     station=-50.*hullScale.y+jetInset()-.1-age*speed*(.74+.65*seed);
+     if(pair==0.)station-=speed*(.176+.092*gust);
      rise=.24+age*(lift*(.49+.5*pulse+.48*v)*force-4.905*age);
    }
  }else{
@@ -156,7 +157,7 @@ void main(){
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
  #ifdef PASSENGER
  opacity*=stern?.85+.5*mist:1.48;
- if(cloud>.5)opacity*=.47;
+ if(cloud>.5)opacity*=.31*smoothstep(.06,.24,age);
  #endif
 }`;
 const fragment = `#version 300 es

@@ -119,11 +119,7 @@ function waitingRoom(place: Place) {
       place(u, 4.37, 12 + side * 1.78, 2.62, 0.18, 0.55, timber);
     }
     // Picture windows in the seating bays, narrower pairs at the doors.
-    // Vary the reflected shore and sky across the bank of glass.
-    const glass = [
-      0x385261, 0x809ea4, 0x56777d, 0x223b49, 0x6c8183, 0x9daead, 0x405e6a,
-    ];
-    let pane = side + 1;
+    // Full-height glazing samples the waterfront reflection shader.
     for (const u of [-110.48, -103, -95, -87, -79, -71, -63, -55.52]) {
       const count = u < -107 || u > -59 ? 2 : 4;
       const width = 1.48 * count;
@@ -133,26 +129,7 @@ function waitingRoom(place: Place) {
       place(u, 5.04, v + side * 0.08, width + 0.28, 0.12, 0.24, zinc);
       for (let i = 0; i < count; i++) {
         const center = u - width / 2 + 1.48 * i + 0.74;
-        place(center, 6.21, v, 1.39, 1.15, 0.08, glass[pane++ % glass.length]!);
-        place(
-          center,
-          5.36,
-          v,
-          1.39,
-          0.56,
-          0.08,
-          side > 0 ? 0x314b50 : 0x535558,
-        );
-        if (i === 1 && count === 4)
-          place(
-            center + 0.25,
-            5.95,
-            v + side * 0.05,
-            0.15,
-            1.7,
-            0.035,
-            0x354550,
-          );
+        place(center, 5.94, v, 1.39, 1.7, 0.08, 0x54727a, 0, 14);
       }
     }
     for (let u = -113; u <= -53; u += 12) {

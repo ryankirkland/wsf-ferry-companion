@@ -336,21 +336,62 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     37 + s * seatU + c * seatV,
     3,
   );
-  for (let i = 0; i < 19; i++) {
-    const turn = Math.min(1, i / 2);
-    const u = -15.35 + Math.max(0, i - 2) * 1.33 + 0.19 * Math.sin(i * 3.7);
-    const v = -20.21 + 2.06 * turn + (i <= 2 ? 0 : 0.43 * Math.sin(i * 2.13));
-    const x = 145 + u * c - v * s;
-    const z = 37 + u * s + v * c;
-    const angle = a + Math.PI * (1 - 0.5 * turn) + 0.31 * Math.sin(i * 1.6);
+  // Reuse the local axes of the truss and landing in footFerries.
+  // Stagger the pair between uprights on the downward 2.64/33 grade.
+  const visitors = [
+    [24.14, -2.76, 1.65, 0.99, 0xc89448, "rest"],
+    [25.72, -2.07, 1.33, 1.049, 0x47617a, "rest"],
+    [51.76, -2.43, 1.58, 0.94, 0x833940, "hip"],
+    // The passenger's grip is .351 m forward and 1.096 m above
+    // their boots. Place both hands on the top rail at y=4.08.
+    [-27.91, -21.364, Math.PI, 0.985, 0x3d6064, "commuter"],
+  ] as const;
+  for (const [i, [u, v, heading, size, coat, stance]] of visitors.entries()) {
+    const deck = 3 + 2.64 * Math.max(0, Math.min(1, (u - 12) / 33));
     figure(
       yard,
-      [x, 3, z],
-      angle,
+      [145 + u * c - v * s, deck, 37 + u * s + v * c],
+      a + heading,
+      size,
+      coat,
+      i === 1 ? 0x865430 : navy,
+      tones[i]!,
+      false,
+      false,
+      stance,
+    );
+  }
+  // The first two riders turn into the gate. Friends farther back
+  // turn across the aisle without obstructing the waterside rail.
+  const line = [
+    [-15.35, -20.21, Math.PI],
+    [-15.31, -19.02, 2.81],
+    [-14.72, -17.88, 2.31],
+    [-13.27, -18.55, 1.22],
+    [-11.83, -18.11, 1.76],
+    [-10.7, -17.48, 2.41],
+    [-9.26, -18.66, 1.24],
+    [-7.41, -18.16, 1.69],
+    [-5.55, -17.54, 2.85],
+    [-5.04, -18.71, 0.58],
+    [-2.12, -18.23, 1.39],
+    [-0.94, -18.51, 1.74],
+    [1.67, -17.34, 2.16],
+    [3.4, -18.1, 1.36],
+    [5.31, -18.43, 1.69],
+  ] as const;
+  for (const [i, [u, v, heading]] of line.entries()) {
+    figure(
+      yard,
+      [145 + u * c - v * s, 3, 37 + u * s + v * c],
+      a + heading,
       0.96 + 0.092 * Math.sin(i * 4.2),
       coats[(i * 5) % 7]!,
       i % 3 ? 0x281b14 : 0x856240,
       tones[i % 4]!,
+      false,
+      false,
+      i === 8 || i === 3 ? "hip" : i % 3 ? "ready" : "rest",
     );
   }
 }

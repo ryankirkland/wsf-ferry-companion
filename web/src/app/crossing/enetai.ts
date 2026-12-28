@@ -249,6 +249,26 @@ export function enetai(
       shadow,
       surface.tinted,
     );
+    // Stainless jambs, kick plate and horizontal push bar.
+    const leaf = side * 0.494;
+    for (const dx of [-0.448, 0.448])
+      plate(leaf + dx, D + 1.067, wall - 0.174, 0.063, 2.121, 0.06, 0x697579);
+    for (const h of [0.17, 0.809, 1.896, 2.088])
+      plate(
+        leaf,
+        D + h,
+        wall - 0.186,
+        0.867,
+        h === 0.17 ? 0.194 : 0.058,
+        0.064,
+        0x859196,
+      );
+    rod(
+      [leaf - 0.364, D + 1.039, wall - 0.248],
+      [leaf + 0.364, D + 1.039, wall - 0.248],
+      0.033,
+      aluminium,
+    );
     plate(side * 0.151, D + 0.993, wall - 0.209, 0.207, 0.061, 0.067, rubber);
     // Return the sloping sides around the bicycle well.
     const x = side * (w + 0.014);

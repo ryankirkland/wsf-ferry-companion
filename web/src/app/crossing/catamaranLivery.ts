@@ -3,32 +3,24 @@ export const livery = `
      bool foilPair=small&&hullScale.x<.35;
      bool commuter=!small&&!finest&&!solano;
      if(foilPair&&h<1.&&(side>.66||t>.85)&&pigment.b>pigment.r+.18){
-       float u=abs(t-.267);
-       float wave=.326+.22*sin(3.99*u);
-       float arc=abs(h-wave)-.046-.046*sin(4.02*u);
-       float curl=abs(h-.292-.108*sin(5.4*u))-.092*sin(5.4*u);
-       float star=abs(t-.263-.136*(h-.57))-.021-.27*pow(abs(h-.6),1.57);
-       float edge=min(min(arc,curl),3.2*star);
+       // Independent bow and transom sweeps leave blue amidships.
+       float u=clamp((t-.395)/.62,0.,1.);
+       float wave=.31+.86*u*(1.-u);
+       float arc=max(abs(h-wave)-.056*(1.-u),.395-t);
+       float a=clamp((t+.906)/.888,0.,1.);
+       float curl=max(abs(h-.287-1.65*a*(1.-a))-.108*sin(3.14*a),t+.018);
+       float inner=max(abs(h-.258-.95*a*(1.-a))-.074*sin(3.14*a),t+.018);
+       float star=abs(t-.398-.151*(h-.61))-.016-.179*pow(abs(h-.61),1.72);
+       float edge=min(min(arc,min(curl,inner)),3.2*star);
        float paintWidth=max(.004,fwidth(h)+fwidth(t));
        float shoulder=.943+.113*sin(5.2*t-1.78);
-       edge=min(edge,h-.266);
+       edge=max(edge,.255-h);
        edge=min(edge,shoulder-h);
-       c=mix(vec3(.014,.257,.421),vec3(.013,.583,.72),smoothstep(.2,.94,h-.38*t));
+       // Reserve a dark field under the white name on either flank.
+       edge=max(edge,min(.105-abs(t-.677),.098-abs(h-.779)));
+       c=mix(vec3(.014,.257,.421),vec3(.013,.481,.57),smoothstep(.2,1.14,h-.21*t));
        c=mix(c,vec3(.937,.94,.924),1.-smoothstep(-paintWidth,paintWidth,edge));
-     }else if(small&&h<.99&&(side>.7||t>.86)&&pigment.b>pigment.r+.18){
-       // The white shoulder turns up above the blue bow and meets the rub rail.
-       float sweep=.57+.24*sin(t*5.2-.46)+.081*cos(t*8.);
-       sweep=mix(sweep,.708+.098*sin(6.9*(t-.41)),smoothstep(-.15,.52,t));
-       float ribbon=abs(h-sweep)-.05-.036*sin(t*6.);
-       float aa=max(.002,fwidth(ribbon));
-       c=mix(c,vec3(.035,.59,.67),smoothstep(-.3,.46,h-sweep+.14));
-       {
-         float forward=smoothstep(.14,.49,t);
-         c=mix(c,vec3(.018,.218,.315)+vec3(.015,.19,.239)*(1.-smoothstep(.25,.79,h)),forward);
-         ribbon=mix(ribbon,sweep-h,forward);
-       }
-       c=mix(c,vec3(.915,.92,.895),1.-smoothstep(-aa,aa,ribbon));
-       c=mix(c,vec3(.74,.865,.88),(1.-smoothstep(.009,.009+aa,abs(h-sweep+.141)))*smoothstep(.18,.66,abs(t))*(1.-smoothstep(.02,.38,t)));
+       c=mix(vec3(.028,.042,.052),c,smoothstep(.24,.258,h-.118*smoothstep(.31,.97,t)));
      }
      // Use the station along each demi-hull to keep the curves continuous
      // as they wrap the flare. Only paint the blue shell, not rails or seals.
@@ -42,15 +34,15 @@ export const livery = `
          // space between the long upper ribbon and the forward shell.
          float u=t-.088;
          float z=clamp(u/.87,0.,1.);
-         float arch=.219+1.51*z*(1.-z);
+         float arch=.219+1.76*z*(1.-z);
          float outer=abs(h-arch)-.062*(1.-z);
-         float inner=abs(h-.216-.158*sin(4.47*z))-.115*sin(4.47*z);
+         float inner=abs(h-.216-.164*sin(4.47*z))-.071*sin(4.47*z);
          float fore=max(min(outer,inner),max(-u,u-.87));
          float a=clamp((-t-.37)/.63,0.,1.);
-         float aft=max(abs(h-.241-1.17*a*(1.-a))-.103*sin(a*3.14159),t+.37);
-         float echo=max(abs(h-.231-.57*a*(1.-a))-.049*sin(a*3.14159),t+.37);
+         float aft=max(abs(h-.241-1.48*a*(1.-a))-.082*sin(a*3.14159),t+.37);
+         float echo=max(abs(h-.231-.72*a*(1.-a))-.057*sin(a*3.14159),t+.37);
          float ribbon=abs(h-1.12+.44*cos(5.21*(t+.239)))-.077-.036*sin(t*7.);
-         float flare=abs(u-.032*h)-.027-.21*pow(abs(h-.524),1.9);
+         float flare=abs(u-.198*(h-.24))-.009-.063*pow(abs(h-.65),1.34);
          float arc=min(min(fore,ribbon),min(aft,echo));
          arc=min(arc,max(flare*6.,.238-h));
          c=mix(c,vec3(.733,.844,.872),1.-smoothstep(-width,width,arc));
@@ -61,8 +53,11 @@ export const livery = `
          float curl=abs(h-.267-.115*sin(4.09*z))-.086*sin(4.09*z);
          float fore=max(min(lip,curl),max(.067-t,t-.8));
          float r=clamp((-t-.36)/.64,0.,1.);
-         float back=max(abs(h-.19-1.23*r*(1.-r))-.084*sin(3.14*r),t+.36);
-         float stripe=abs(h-1.06+.39*cos(5.64*(t+.181)))-.086;
+         float back=max(abs(h-.228-1.61*r*(1.-r))-.089*sin(3.14*r),t+.36);
+         float inner=max(abs(h-.204-.86*r*(1.-r))-.057*sin(3.14*r),t+.36);
+         back=min(back,inner);
+         float stripe=abs(h-1.04+.35*cos(5.64*(t+.181)))-.054;
+         stripe=min(stripe,abs(h-1.18+.346*cos(5.64*(t+.181)))-.029);
          float flash=max(.25-h,6.*(abs(t-.098+.086*(h-.56))-.019-.21*pow(abs(h-.54),1.63)));
          float mask=min(min(fore,back),min(stripe,flash));
          c=mix(vec3(.008,.133,.219),vec3(.012,.485,.558),smoothstep(.18,1.27,h-.37*t));
@@ -76,12 +71,10 @@ export const livery = `
          float gap=abs(h-swash)-.048-.042*cos(t*6.23);
          float pin=abs(h-swash+.106+.042*cos(t*6.23))-.012;
          float mask=min(min(gap,pin),min(head-h,h-toe));
-         if(finest){
-           float feather=abs(h-.781-.285*cos(4.*t+.83))-.038-.027*cos(7.*t);
-           mask=min(mask,feather);
-         }
+         float feather=abs(h-.781-.285*cos(4.*t+.83))-.038-.027*cos(7.*t);
+         mask=min(mask,feather);
          // Reserve an unbroken field of paint beneath the hull lettering.
-         float label=length(vec2((t-(finest?.46:.397))/.196,(h-.784)/.205));
+         float label=length(vec2((t-.46)/.196,(h-.784)/.205));
          mask=max(mask,(1.-label)*.22);
          mask=mix(mask,min(h-.448,.924-h),smoothstep(.47,.79,t));
          c=mix(vec3(.008,.291,.39),vec3(.018,.656,.707),smoothstep(.2,.96,h+.147*sin(6.3*t)));
@@ -90,12 +83,12 @@ export const livery = `
      }
      if(finest&&h<1.&&h>.19&&side>.62&&pigment.b>pigment.r+.18){
        // The negative space at the junction of the two painted waves.
-       vec2 delta=abs(vec2((t-(finest?.023:.102))*5.6,h-.6));
+       vec2 delta=abs(vec2((t-.023)*5.6,h-.6));
        float star=pow(delta.x,.44)+pow(delta.y,.44)-.72;
        c=mix(c,whitePaint,1.-smoothstep(-width,width,star));
      }
      if(foilPair&&material==7&&side>.84&&pigment.r>.8&&h>=1.&&h<1.39){
-       float rise=1.33-2.74*pow(abs(t+.576),2.);
+       float rise=1.34-2.69*pow(abs(t+.464),2.);
        c=mix(c,vec3(.016,.484,.586),1.-smoothstep(rise-width,rise+width,h));
      }
      if(commuter&&material==7&&side>.86&&pigment.r>.8&&h>=1.&&h<1.29){
@@ -110,9 +103,9 @@ export const livery = `
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
      float line=small?.779:solano?1.115:commuter?1.128:.823;
-     float station=t-(small?.608:solano?(t<0.?-.636:.52):finest?.46:.397);
+     float station=t-(foilPair?.677:small?.608:solano?(t<0.?-.636:.52):finest?.46:.397);
      if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
-       vec2 uv=vec2(.5+station*sign(p.x)/(solano?.125:finest?.167:small?(foilPair?.213:.259):.176),.125-(h-line)*(solano?1.39:.99));
+       vec2 uv=vec2(.5+station*sign(p.x)/(solano?.125:finest?.167:small?(foilPair?.181:.259):.176),.125-(h-line)*(solano?1.39:foilPair?1.16:.99));
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
        // Keep the smaller Solano mark inside the same atlas cell. The
        // sampler repeats and the next row carries different lettering.

@@ -44,6 +44,36 @@ export function footGangway(place: Place) {
   span(0, 3.53, 7.27, 0.23, 0x476d80);
   place(53, 0, 5.19, 16, 8, 0.9, 0x877d6c);
   place(53, 0, 9.17, 16, 7.27, 0.23, 0x476d80);
+  // Raised sheet folds follow the truss grade up to the fixed landing.
+  // Project the roof thickness onto vertical before setting their bases.
+  const top = 3 + 3.53 + 0.115 / Math.cos(grade);
+  for (let i = 0; i < 22; i++) {
+    const distance = ((i + 0.5) * run) / 22;
+    place(
+      toe + distance,
+      0,
+      top + (distance * rise) / run + 0.028,
+      0.079,
+      7.27,
+      0.082,
+      i % 3 === 1 ? 0x698899 : 0x5b7e90,
+      -6,
+      grade,
+    );
+  }
+  for (let i = 0; i < 10; i++)
+    place(45.8 + i * 1.6, 0, 9.313, 0.079, 7.27, 0.082, 0x638497);
+  for (const [u, y] of [
+    [toe, top],
+    [toe + run, top + rise],
+  ] as const) {
+    place(u, 0, y + 0.024, 0.52, 7.37, 0.081, 0x283e49);
+    place(u, 0, y + 0.088, 0.416, 7.44, 0.086, 0x92a8af);
+  }
+  for (const side of [-1, 1]) {
+    span(side * 3.632, 3.59, 0.086, 0.161, 0x98adb0);
+    place(53, side * 3.632, 9.23, 16, 0.086, 0.161, 0x98adb0);
+  }
   for (const side of [-1, 1]) {
     const v = side * 3.48;
     span(v, -0.41, 0.26, 0.48, navy);

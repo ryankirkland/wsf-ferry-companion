@@ -262,6 +262,43 @@ void main(){
  c*=.82+.31*wear;
  #ifdef SOUTHWORTH
  #ifdef WESTERN_RAMP
+ // Project the crosshead and tower bracing onto the span in local
+ // metres. The moving shadow map loses thin latticework at this range.
+ if(world.y>3.51&&world.y<4.06&&distance(world.xz,SOUTHWORTH)<52.){
+   mat2 basis=mat2(WESTERN_AXIS,vec2(-WESTERN_AXIS.y,WESTERN_AXIS.x));
+   vec2 q=transpose(basis)*(world.xz-SOUTHWORTH);
+   if(q.x< -10.&&abs(q.y)<7.22){
+     vec2 ray=transpose(basis)*sun.xz/max(.12,sun.y);
+     vec2 beam=abs(q+vec2(15.,0.)+ray*(14.58-world.y));
+     float soft=.24+.54*facePixel.x;
+     float shade=1.-smoothstep(-soft,soft,max(beam.x-1.57,beam.y-11.65));
+     // Solve for the height at which the ray meets the inner truss.
+     float h=(7.68-sign(ray.y)*q.y)/max(.001,abs(ray.y));
+     if(h<14.32-world.y){
+       float u=abs(q.x+15.+h*ray.x);
+       float bay=abs(mod(world.y+h-3.92,5.2)-2.6);
+       float strut=min(abs(u-1.6),abs(u-bay*3.2/5.2));
+       float lattice=(1.-smoothstep(.06,.19+soft,strut))*(1.-smoothstep(1.65,1.97,u));
+       shade=max(shade,.77*lattice);
+     }
+     // At midday the crosshead projects beyond the lip. The lower
+     // seaward X braces still cast across the edge of the apron.
+     float rise=(-13.4-q.x)/(abs(ray.x)>.001?ray.x:.001);
+     if(rise>0.&&rise<14.32-world.y){
+       float lateral=abs(abs(q.y+ray.y*rise)-9.5);
+       float bay=abs(mod(world.y+rise-3.92,5.2)-2.6);
+       float strut=min(abs(lateral-1.82),abs(lateral-bay*3.64/5.2));
+       shade=max(shade,.76*(1.-smoothstep(.06,.17+soft,strut))*(1.-smoothstep(1.87,2.22,lateral)));
+     }
+     // Diffuse skylight below the beam and pile caps, independent
+     // of the position of the direct solar shadow.
+     float crosshead=1.-smoothstep(.35,4.65,abs(q.x+15.));
+     float toe=length(max(abs(vec2(q.x+15.,abs(q.y)-7.68))-vec2(2.55,.48),0.));
+     float post=length(vec2(abs(q.x+15.)-1.6,abs(q.y)-7.68));
+     bounce*=1.-.14*crosshead-.39*(1.-smoothstep(.03,1.68,toe))-.22*(1.-smoothstep(.43,1.29,post));
+     bounce*=1.-.39*shade*smoothstep(.08,.31,sun.y)*(.57+.43*sunlight);
+   }
+ }
  // Southworth's four vehicle lanes continue onto the transfer span.
  // Apply the wear to the deck and stripe faces themselves, so the
  // reflection pass sees identical joints without coplanar decals.
@@ -360,6 +397,39 @@ void main(){
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
     c=spanSurface(world,c,wear,pixel);
  #ifdef NORTH_SOUND
+ // Salt streaks follow the fall of the Kingston gable from the
+ // flashing around the three ventilator boots to the eaves.
+ if(world.y>7.39&&world.y<7.98&&world.z< -25815.&&world.z> -25890.){
+   vec2 roof=kingLocal(world.xz)+vec2(1.,-.6);
+   if(abs(roof.x+83.)<31.55&&abs(roof.y)<2.74){
+     float fold=abs(mod(roof.x,2.)-1.);
+     float aa=max(.014,.43*facePixel.x);
+     float seam=(1.-smoothstep(.01,.084+aa,fold))*min(1.,.09/aa);
+     float grain=surfaceNoise(roof*vec2(11.,.7),facePixel.xx*vec2(11.,.7));
+     float vent=min(abs(roof.x+105.),min(abs(roof.x+84.),abs(roof.x+61.)));
+     float runoff=1.-smoothstep(.31,1.18,vent+.43*(grain-.5));
+     c*=1.-.24*seam-.34*runoff*(.38+.8*grain)+.11*(grain-.5);
+   }
+ }
+ // Scuffed rubber shoulders and the salt band across the float fascia.
+ if(world.y<2.13&&world.z< -25744.&&world.z> -25796.&&abs(world.x-9745.)<20.){
+   vec2 q=kingLocal(world.xz);
+   if(abs(q.x)<20.1&&abs(q.y)>4.48&&abs(q.y)<5.35){
+     vec2 delta=abs(kingFender(q));
+     float grain=surfaceNoise(vec2(q.x*14.+q.y*11.,world.y*4.),facePixel*vec2(14.,4.));
+     float tide=world.y-.42+.36*(grain-.5)+.28*(wear-.5)+.048*sin(q.x*6.+time*2.6);
+     float damp=1.-smoothstep(-.24,.26,tide);
+     if(delta.x<.27&&delta.y<.38){
+       float corner=smoothstep(.115,.24,delta.x)*smoothstep(.16,.34,delta.y);
+       float scrape=smoothstep(.45,.78,grain*.51+wear*.49+.13*corner);
+       float band=1.-smoothstep(.08,.6,abs(world.y-1.38+.38*(wear-.5)));
+       c+=vec3(.19,.17,.14)*(.41*corner+.66*scrape*band+.24*grain);
+       c*=.81+.34*grain+.24*facade.x;
+     }
+     c=mix(c,vec3(.095,.142,.127)*(.61+.76*grain),damp*.78);
+     c+=vec3(.11,.124,.113)*(1.-smoothstep(.02,.115,abs(tide)))*wear;
+   }
+ }
  if(pavement==3){
    vec2 q=detail.xy;
    float aa=max(.012,.47*facePixel.x);
@@ -584,7 +654,7 @@ void main(){
  // The open boarding float south of Pier 50 sees the sky below the
  // pier's shadow cutoff. Resolve tread joints only at close range.
  if(abs(world.x-21508.47)<18. && abs(world.z+4342.44)<4.68){
-   if(abs(world.y-1.555)<.006){
+   if(world.y>=1.549&&world.y<1.715){
      float grain=surfaceNoise(world.xz*9.,pixel.xz*9.);
      float wet=smoothstep(.15,1.1,4.57-abs(world.z+4342.44)+.23*grain);
      c=pigment*(.72+.27*grain+.19*wet);
