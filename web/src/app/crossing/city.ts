@@ -815,6 +815,28 @@ void main(){
      }
      c*=1.-contact;
    }
+   // The queue has one bar per run and ten uprights. Include the
+   // thin grip-strip overlays as shadow receivers, not just the slab.
+   if(!night&&world.y<3.06&&q.x> -19.6&&q.x<9.6&&q.y< -13.8){
+     vec2 light=local*sun.xz/max(.41,sun.y);
+     float blur=clamp(.54*length(pixel.xz),.025,.36);
+     float contact=0.;
+     for(int i=0;i<2;i++){
+       float start=i==0?-13.69:-16.98;
+       float span=7.-start;
+       vec2 p=q-vec2(start,i==0?-19.7:-16.4);
+       vec2 bar=p+.86*light;
+       float hit=max(abs(bar.y),max(-bar.x,bar.x-span));
+       float pitch=span/9.;
+       vec2 post=p-vec2(clamp(round((p.x+.49*light.x)/pitch)*pitch,0.,span),0.);
+       float h=clamp(-dot(post,light)/max(.001,dot(light,light)),0.,.98);
+       float shade=(1.-.55*h)*(1.-smoothstep(.036,.074+blur+.047*h,length(post+h*light)));
+       float slack=abs(fract(bar.x/pitch+.5)-.5)*2.;
+       float belt=(.45-.21*slack)*(1.-smoothstep(.012,.05+blur+.061*slack,hit));
+       contact=max(contact,max(shade,belt));
+     }
+     c*=1.-.34*contact*min(1.,.13/blur)*(.69+.31*sunlight)*smoothstep(.0,.12,sun.y);
+   }
    if(pavement==5&&!night){
      vec2 light=local*sun.xz/max(.41,sun.y);
      float aa=clamp(.54*length(pixel.xz),.025,.36);
@@ -835,6 +857,44 @@ void main(){
      c*=.93+.15*max(0.,dot(outward,sun.xz));
      float upper=smoothstep(3.92,4.03,world.y);
      c=mix(c,vec3(.876,.913,.914),.11+.27*upper);
+   }
+ }
+ // Open truss on the sloping span. Cooler light from the water
+ // reaches the lower chords, fading into the shade beneath the eaves.
+ if(world.x>105.&&world.x<143.&&world.z> -17.&&world.z<31.&&world.y>2.95&&world.y<9.17){
+   vec2 q=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   float h=world.y-3.-.08*clamp(q.x-12.,0.,33.);
+   if(h<3.41&&q.x>=11.93&&q.x<60.56&&abs(abs(q.y)-3.48)<.128){
+     float fill=1.-smoothstep(.08,2.69,h);
+     float panel=sin(q.x*1.36+q.y*.48);
+     float seam=abs(mod(q.x-12.+1.375,2.75)-1.375);
+     float joint=(1.-smoothstep(.07,.34,seam))*step(q.x,45.);
+     c*=1.-.29*smoothstep(1.67,3.52,h)-.14*joint;
+     c+=vec3(.046,.105,.142)*fill*(.78+.22*panel)*smoothstep(-.2,.09,h);
+   }
+ }
+ // The shore walkway has a separate seven-metre pile spacing.
+ if(world.y<4.4&&abs(world.x-68.)<44.&&abs(world.z+38.)<44.){
+   vec2 axis=vec2(cos(.809),sin(.809));
+   vec2 q=transpose(mat2(axis,vec2(-axis.y,axis.x)))*(world.xz-vec2(68.,-38.));
+   float index=round((q.x+46.)/7.);
+   float offset=q.x+46.-7.*index;
+   float edge=abs(q.y)-10.18;
+   if(index>=0.&&index<=(q.y<0.?12.:13.)&&abs(offset)<.48&&abs(edge)<.477){
+     float age=.5+.5*sin(2.39*index+sign(q.y)*3.6);
+     vec2 uv=vec2(q.x+edge,world.y);
+     float streak=surfaceNoise(uv*vec2(8.2,.73),facePixel*vec2(8.2,.73));
+     if(world.y>4.149&&abs(edge)<.343){
+       float rim=min(.47-abs(offset),.34-abs(edge));
+       float grit=surfaceNoise(q*5.,pixel.xz*5.);
+       float chip=smoothstep(.55,.93,grit+.46*age-.91*rim);
+       c=mix(c*(1.06-.39*age),vec3(.29,.253,.2),.9*chip);
+     }else if(world.y<4.16){
+       float tide=world.y-1.05-.78*age+.72*(streak-.5);
+       float dry=smoothstep(-.21,.24,tide);
+       c=mix(vec3(.072,.116,.104),c*(.85+.61*age)+.084*streak,dry);
+       c+=vec3(.22,.194,.156)*(1.-smoothstep(.07,.32,abs(tide)))*streak;
+     }
    }
  }
  // Bremerton rubbing piles. Chip the exposed rim in pile coordinates,

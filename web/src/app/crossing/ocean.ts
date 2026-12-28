@@ -585,6 +585,22 @@ void main(){
   }
   // Avoid smoothing away the local wakelets in the pier filter.
   scatter+=floatChop*(.018*crossBand+.012*shortBand)*vec2(1.,1.47);
+  #ifndef REGIONAL
+  // Project the middle of the shore fenders onto the reflection.
+  // Taper the disturbance before the next pile to avoid hard seams.
+  if(d<390.&&abs(p.x-68.)<58.&&abs(p.y+38.)<58.){
+    vec2 axis=vec2(cos(.809),sin(.809));
+    vec2 q=transpose(mat2(axis,vec2(-axis.y,axis.x)))*(p+1.91*r.xz/max(.25,-r.y)-vec2(68.,-38.));
+    float index=round((q.x+46.)/7.);
+    if(index>=0.&&index<=(q.y<0.?12.:13.)){
+      vec2 delta=vec2(q.x+46.-7.*index,abs(q.y)-10.18);
+      float spread=.5+.5*sin(index*5.11+sign(q.y));
+      float lobe=length(delta*vec2(1.25-.34*spread,.46));
+      float fringe=(1.-smoothstep(.41,2.92,lobe))*(1.-smoothstep(216.,390.,d));
+      scatter+=fringe*(.49+.86*spread)*(vec2(.026,.064)*crossBand+vec2(.021,.032)*shortBand);
+    }
+  }
+  #endif
   // The footprint of a reflected pile extends several metres beyond
   // its base. Follow the view ray back to the dock instead of applying
   // chop only in a small circle around the waterline.
