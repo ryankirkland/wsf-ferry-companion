@@ -165,7 +165,7 @@ export function RoutePanel({
           </label>
           <div role="group" aria-label="Kitsap Fast Ferries" className={styles.fast}>
             <div className={styles.heading}>Kitsap Fast Ferries</div>
-            {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No route reported" }].map(({ abbrev, label }) => {
+            {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No confirmed route" }].map(({ abbrev, label }) => {
               const boats = fast.filter(boat => boat.routes.includes(abbrev));
               return (
                 <label className={styles.row} key={abbrev}>

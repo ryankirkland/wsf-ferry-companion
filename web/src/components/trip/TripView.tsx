@@ -161,7 +161,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
   );
 
   const nextIndex = items.findIndex(
-    (i) => i.cancelledReason === null && i.signal.state !== "departed" && i.signal.state !== "gone",
+    (i) => !i.sailing.fast?.warning && i.cancelledReason === null && i.signal.state !== "departed" && i.signal.state !== "gone",
   );
   const isToday = date === today;
   const next = nextIndex >= 0 ? items[nextIndex]! : null;

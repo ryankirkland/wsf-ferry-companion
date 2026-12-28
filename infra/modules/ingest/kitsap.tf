@@ -37,6 +37,10 @@ resource "aws_iam_role_policy" "kitsap" {
       Effect   = "Allow"
       Action   = "s3:PutObject"
       Resource = "${var.data_bucket_arn}/data/kitsap/*"
+      }, {
+      Effect   = "Allow"
+      Action   = "s3:GetObject"
+      Resource = "${var.data_bucket_arn}/data/kitsap/schedule.json"
     }]
   })
 }
@@ -140,6 +144,21 @@ resource "aws_cloudwatch_metric_alarm" "kitsap_identity" {
   alarm_description   = "Unidentified Fast Ferry on an assigned route in 3 of 5 minutes. Check KitsapIdentity in /aws/lambda/wsf-prod-ingest-kitsap-realtime and verify the ID against the fleet before mapping it."
   namespace           = "WSF/Ingest"
   metric_name         = "KitsapUnresolvedIdentity"
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarms_topic_arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "kitsap_assignment_lookup" {
+  alarm_name          = "wsf-prod-kitsap-assignment-lookup"
+  alarm_description   = "Kitsap trip checks cannot read the timetable. GPS is still published. Check schedule freshness and S3 access in /aws/lambda/wsf-prod-ingest-kitsap-realtime."
+  namespace           = "WSF/Ingest"
+  metric_name         = "KitsapAssignmentLookupFailed"
   statistic           = "Maximum"
   period              = 60
   evaluation_periods  = 5

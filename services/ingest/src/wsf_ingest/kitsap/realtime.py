@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2 as gt
 
 from wsf_ingest.metrics import emit
 
+from .assignments import read_windows
 from .positions import positions
 from .publish import download, publish
 from .schedule import STOPS
@@ -102,7 +103,12 @@ def sample(feed, source):
                     item.trip.trip_id,
                     item.vehicle.id,
                     item.timestamp,
-                    round(item.position.speed, 1) if source == "vehicles" else None,
+                    round(item.position.speed, 1)
+                    if source == "vehicles" and item.position.HasField("speed")
+                    else None,
+                    item.vehicle.label,
+                    item.trip.start_date,
+                    item.trip.schedule_relationship,
                 ]
             )
     print("KitsapSample", source, json.dumps(matches))
@@ -115,7 +121,11 @@ def lambda_handler(event, context):
     try:
         feed = read(TRACKER + "vehicles")
         sample(feed, "vehicles")
-        publish("fleet", positions(feed, time.time()), 15)
+        now = time.time()
+        timetable = (
+            read_windows(now) if any(e.vehicle.trip.route_id in STOPS for e in feed.entity) else {}
+        )
+        publish("fleet", positions(feed, now, timetable), 15)
         emit(KitsapFleetOK=1)
     except Exception as exc:
         failures.append(exc)

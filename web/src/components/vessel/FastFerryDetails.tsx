@@ -16,7 +16,7 @@ export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFi
   return <>
     <p className={styles.klass}>Kitsap Fast Ferry · Passenger catamaran</p>
     <p className={styles.run}>
-      {service ? `${service.depName} → ${service.arrName}` : "No route reported"}
+      {service ? `${service.depName} → ${service.arrName}` : fix.fast?.routeMissing ? "No route reported" : "Current route unconfirmed"}
     </p>
     <p className={styles.status}>
       {stale ? "Last known position" : speed === null ? "Speed unavailable" :

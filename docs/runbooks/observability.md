@@ -352,3 +352,14 @@ Search the realtime Lambda logs for KitsapIdentity. Inspect ID, label,
 result, route, trip and fix time. Verify aliases against the fleet,
 never by terminal alone. Add a regression for each confirmed code,
 then check fresh fleet.json and both metrics after deployment.
+
+KitsapAssignmentLookupFailed checks the timetable read on minutes with
+a Fast Ferry route claim. Three failed minutes in five trigger
+wsf-prod-kitsap-assignment-lookup. Check schedule.json checked time,
+Pacific date coverage and s3:GetObject for this key. Missing samples
+are normal outside service. KitsapUnverifiedTrip logs rejected claims
+with route, trip, start date, vehicle and GPS time. Expect old trips
+during layovers. KitsapSample appends vehicle label, start date and
+numeric schedule relationship after speed. Null speed means unavailable.
+KitsapTripConflict reports multiple distinct vessels claiming one trip in
+a snapshot. Inspect their latest fixes before attributing service.
