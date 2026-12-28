@@ -37,7 +37,7 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
   const entry = PAIRS[pair];
   if (!entry) notFound();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-fast-ferry-only={entry.fastOnly || undefined}>
       <StructuredData data={{
         "@type": "BreadcrumbList",
         itemListElement: [

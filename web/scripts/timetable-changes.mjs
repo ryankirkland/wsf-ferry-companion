@@ -9,6 +9,8 @@ const sitemap = readFileSync("out/sitemap.xml", "utf8");
 const current = {};
 for (const [, slug] of sitemap.matchAll(/<loc>https:\/\/soundferries\.com\/trip\/([a-z-]+)\/<\/loc>/g)) {
   const html = readFileSync(`out/trip/${slug}/index.html`, "utf8");
+  // Kitsap-only pages intentionally have no WSF service-day document.
+  if (html.includes('data-fast-ferry-only="true"')) continue;
   const timetable = html.match(/<details[^>]* data-timetable="[^"]+"[^>]*>[\s\S]*?<\/details>/)?.[0];
   if (!timetable) throw new Error(`Missing timetable for ${slug}`);
   current[`${host}/trip/${slug}/`] = createHash("sha256").update(timetable).digest("hex");

@@ -226,7 +226,7 @@ export function TripView({ slug }: { slug: string }) {
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
         )}
         <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
-        {!entry.fastOnly && <ScheduleWarning trip={trip} />}
+        {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
         {!next && isToday && scene}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}
 

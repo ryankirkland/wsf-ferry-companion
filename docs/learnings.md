@@ -401,3 +401,11 @@ mobile height made the transparent control taller than its label, intercepting
 Retry 3D taps below it at 512 × 360. Keep the select inside the label and
 verify the adjacent button with an actual click. A screenshot alone misses
 this problem.
+
+## Route coverage and production exports (2026-12-27)
+
+The local static build alone missed a production failure when the directory
+grew to 42 directions while only 38 had WSF HTML timetables. Exercise
+scripts/timetable-changes.mjs against a dated build when changing routes.
+Explicitly identify pages without WSF data and test that a missing WSF
+timetable still fails. Skipping every missing document hides real outages.

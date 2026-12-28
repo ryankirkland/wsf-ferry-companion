@@ -114,3 +114,6 @@ Fast Ferry-only directions use client snapshots and an official timetable
 link without JavaScript. Only WSF routes have dated HTML timetables and
 sitemap modification dates. The guided tour still uses the WSF picker
 because it walks through WSF map and subscription screens.
+The export marks the four passenger-only Kitsap pages with
+`data-fast-ferry-only` so timetable-changes.mjs excludes those pages
+from the WSF manifest while still checking every WSF timetable.

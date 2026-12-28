@@ -113,7 +113,9 @@ test("all crossings are discoverable in the static export", async ({ request }) 
     expect(html).toContain('rel="canonical" href="' + canonical + '"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain("Pacific time");
-    if (process.env.TIMETABLE_DATE && !/(kingston-seattle|southworth-seattle|seattle-kingston|seattle-southworth)/.test(path)) {
+    const fastOnly = /kingston-seattle|southworth-seattle|seattle-kingston|seattle-southworth/.test(path);
+    expect(html.includes('data-fast-ferry-only="true"')).toBe(fastOnly);
+    if (process.env.TIMETABLE_DATE && !fastOnly) {
       expect(sitemap).toContain(`<loc>${canonical}</loc>\n<lastmod>${process.env.TIMETABLE_DATE}</lastmod>`);
       expect(html).toContain(`data-timetable="${process.env.TIMETABLE_DATE}"`);
       expect(html).toContain(`<time dateTime="${process.env.TIMETABLE_DATE}"`);
