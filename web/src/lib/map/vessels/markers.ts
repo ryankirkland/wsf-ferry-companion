@@ -116,7 +116,7 @@ export class VesselMarkerPool {
       handle.missedSnapshots = 0;
       this.updateState(handle, fix, state, labels.hidden.has(fix.id), labels.companions.get(fix.id) ?? 0);
 
-      if (state === "stale") {
+      if (!fix.fast && state === "stale") {
         this.glides.cancel(fix.id); // frozen at last position, never live
         continue;
       }

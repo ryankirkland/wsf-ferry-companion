@@ -68,7 +68,14 @@ export function TripView({ slug }: { slug: string }) {
       : null;
 
   const [, remember] = useTripMemory();
-  const hrefForDay = (day: string) => `/trip/${slug}/${day === today ? "" : "?date=" + day}`;
+  const fromFastFerry = !!entry.fast && params.get("mode") === "walk";
+  const queryForDay = (day: string, walking = fromFastFerry) => {
+    const query = new URLSearchParams();
+    if (day !== today) query.set("date", day);
+    if (walking) query.set("mode", "walk");
+    return query.size ? "?" + query : "";
+  };
+  const hrefForDay = (day: string) => `/trip/${slug}/${queryForDay(day)}`;
   const selectedHref = hrefForDay(date);
   useEffect(() => {
     remember(selectedHref);
@@ -77,7 +84,7 @@ export function TripView({ slug }: { slug: string }) {
   const trip = useTripData(entry, date, !entry.fastOnly);
   const ticketData = useTicketData();
   const tour = useRouteTour();
-  const rider = useRiderMode(!!entry.fast && params.get("mode") === "walk");
+  const rider = useRiderMode(fromFastFerry);
   const fleet = useFleet(!entry.fastOnly);
   const stats = usePairStats(entry.dep, entry.arr, !entry.fastOnly);
 
@@ -217,7 +224,7 @@ export function TripView({ slug }: { slug: string }) {
     <>
         {entry.mate && (
           <Link className={styles.swapRoute}
-            href={`/trip/${entry.mate}${isToday ? "" : "?date=" + date}`}
+            href={`/trip/${entry.mate}${queryForDay(date)}`}
             aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`}>
             ⇄ Swap
           </Link>
@@ -225,6 +232,7 @@ export function TripView({ slug }: { slug: string }) {
         <TravelDate today={today} selected={date} onSelect={setDate} />
         {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
           rider.choose(mode);
+          if (fromFastFerry) window.history.replaceState(null, "", `/trip/${slug}/${queryForDay(date, false)}`);
           if (tour?.step === "schedule") tour.go("dates");
         }} />}
         <FastNotices day={fast} />

@@ -54,3 +54,18 @@ test("deep link works even without WSF", async ({ page }) => {
   await expect(page.getByTestId("vessel-card")).toContainText("Lady Swift");
   await expect(page.getByTestId("class-drawing").locator("img")).toHaveAttribute("src","/kitsap/reliance.svg");
 });
+
+test("a mixed route keeps passenger mode through Swap until an explicit choice", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("fs.rider-mode:v1", "drive"));
+  await page.goto("/trip/bremerton-seattle/?mode=walk");
+  const walk = page.getByRole("button", {name: "Walking on"});
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("link", {name: /Swap/}).click();
+  await expect(page).toHaveURL(/seattle-bremerton\/?\?mode=walk/);
+  await expect(walk).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("fs.rider-mode:v1"))).toBe("drive");
+  await page.getByRole("button", {name: "Driving"}).click();
+  await expect(page).not.toHaveURL(/mode=walk/);
+  await page.reload();
+  await expect(walk).toHaveAttribute("aria-pressed", "false");
+});
