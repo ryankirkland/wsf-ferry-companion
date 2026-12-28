@@ -9,17 +9,35 @@ const transport = `
 // travel with the release station. Use the same signed forcing for
 // surface displacement and entrained air on both sides of the jet.
 #ifdef PASSENGER
-// Waterjets are fixed on the two demi-hull axes. Follow lateral
-// expansion of the wake mesh in metres, not in normalized beam units.
-float nozzle(float side,float aft){
- float beam=mix(hullScale.x,1.,smoothstep(0.,50.,aft));
- float lateral=abs(side)*beam-8.64*hullScale.x;
+// The two wakes share a physical coordinate system. x is metres from the
+// tunnel centre, aft is metres downstream of the transom. The first three
+// boats have paired outlets on each demi-hull. Keep their initial split
+// only until the expanding mixing layers overlap.
+vec4 plume(float x,float aft,float station,float age,float load){
+ float run=max(0.,aft);
  float pair=hullScale.y<.26?.34:0.;
- float width=(pair>0.?.28:.67)+.18*aft;
- float offset=abs(lateral)-pair;
- return exp(-offset*offset/(width*width));
+ float throat=pair>0.?.28:.58;
+ // Breaking jets entrain water rapidly at the outlets. Their outer
+ // plumes expand more slowly once surface and jet speeds converge.
+ float fan=1.-exp(-run*.38);
+ float radius=throat+(.225*run+1.36*fan)/sqrt(1.+run*.025);
+ float span=8.64*hullScale.x;
+ float seam=abs(x)-span+.67*fan;
+ pair*=1.-smoothstep(.15,3.6,run);
+ float gap=abs(seam)-pair;
+ float stream=exp(-gap*gap/(radius*radius*1.8));
+ // Excess velocity decays as the jet entrains surrounding water. A
+ // faster centre pulls the plume into tongues on each side of the gap.
+ float carried=min(run*.53,10.8*load*(1.-exp(-age*.76)));
+ vec2 uv=vec2(x,station+carried*(.36+.64*stream));
+ float bend=n(uv*vec2(.39,.24)+vec2(8.3,17.1))-.5;
+ float boil=n(uv*vec2(1.17,.68)+1.1*bend)-.5;
+ float width=radius*(1.+.39*bend);
+ float wander=min(radius*.72,2.9)*smoothstep(0.,2.4,run)*(.98*bend+.61*boil);
+ float r=(abs(seam+wander)-pair)/width;
+ return vec4(r,uv.y,bend,boil);
 }
-#endif
+#else
 float shaftBias(vec2 flow){
  float station=flow.y+1.72*(n(flow*.29)-.5);
  float longRoll=n(vec2(station*.037,19.7))-.5;
@@ -47,6 +65,7 @@ vec4 jetOrigin(float side,float aft,float station,float age,float speedRatio,out
  vec2 flow=vec2(lateral/spread,station+carried);
  return vec4(flow,travel,core);
 }
+#endif
 `;
 const vertex =
   common +
@@ -61,25 +80,43 @@ out vec3 slope;
 out float relief;
 float displacement(float x,float d,float distanceAtRelease,float age,float load){
  #ifdef PASSENGER
- float transverseDistance=abs(x)-8.64;
- float energy=smoothstep(92.,100.,d)*exp(-age*.185-transverseDistance*transverseDistance/98.);
+ // A dense core exits each jet, curls over a displaced rim, then
+ // collapses into a widening train of irregular boils. All lengths are
+ // physical so the thinner foil boats retain a separate tunnel.
+ if(load<.001)return 0.;
+ float run=max(0.,d+98.*hullScale.y);
+ float axis=abs(x)-8.64*hullScale.x;
+ float flank=2.78*hullScale.x*(1.-exp(-.162*run/hullScale.y));
+ float line=(axis-flank-.28*run)/(.51+.089*run);
+ float ridge=.185*exp(-line*line-.085*run);
+ float climb=exp(-abs(axis-flank)*2.14-.052*run);
+ ridge+=.118*climb*smoothstep(-.7,1.2,run);
+ if(d<-.4||age>=18.||abs(axis)>4.+.62*d)return load*ridge;
+ vec4 j=plume(x,d,distanceAtRelease,age,load);
+ float core=exp(-j.x*j.x);
+ float rim=exp(-4.8*(j.x-.82)*(j.x-.82));
+ float chop=n(vec2(x*1.83,j.y*1.16)+j.zw)-.5;
+ float crest=.51*j.w+.39*j.z+.45*chop;
+ float surge=.5+.5*smoothstep(-.23,.28,crest);
+ float boil=1.-smoothstep(.024,.21,abs(crest-.035));
+ // At the transom the pressure column breaches the surface as a
+ // continuous, translucent surge. Break its lip into short facets
+ // before the underlying core disperses into the spreading fan.
+ float breach=exp(-max(0.,d)*.31);
+ float jet=core*(.11+.31*boil+.22*surge+.34*chop);
+ jet+=breach*sqrt(core)*(.19+.19*surge+.24*chop);
+ float lip=rim*(.085+.22*boil)*surge*smoothstep(.1,2.9,d);
+ // The turbulent front sheds short packets from the inboard lips.
+ // Decorrelation in release position prevents paired standing humps.
+ float pulse=n(vec2(j.y*.69,sign(x)*4.19)+j.zw);
+ float drop=1.-.49*smoothstep(.31,.82,pulse-.38*j.w);
+ float lift=(jet*drop+lip)*exp(-age*.89)*smoothstep(-.39,.39+.73*pulse,d);
+ return load*(ridge+lift*(hullScale.y<.26?.86:1.09));
  #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
- #endif
  // Outside the jet, retain the bow term without evaluating six
  // turbulence samples for each of the five normal taps.
- #ifdef PASSENGER
- // The chart uses 96 normalized stations along the hull. Pressure
- // waves expand laterally in physical metres, even on the short boats.
- float run=max(0.,d*hullScale.y-.42);
- float beam=mix(hullScale.x,1.,smoothstep(96.,146.,d));
- float offsetM=abs(x)*beam-8.64*hullScale.x;
- float ridgeM=offsetM-2.78*hullScale.x*(1.-exp(-d*.162))-.29*run;
- float lipM=ridgeM/(.44+.094*run);
- float bowLift=load*(.12+.19*exp(-lipM*lipM))*exp(-run*.058);
- #else
  float bowLift=.32*load*exp(-d*.035);
- #endif
  if(energy<.001)return bowLift;
  float lateral;
  vec4 source=jetOrigin(x,max(0.,d-96.),distanceAtRelease,age,load,lateral);
@@ -163,13 +200,8 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // uninterrupted ridges by breaking their span at weak points.
  float tear=smoothstep(.02,.32,shatter+.39*curl);
  lift*=1.-.54*tear*collapse*source.w;
- #ifdef PASSENGER
- float aft=max(0.,d-96.);
- float plume=nozzle(x+min(2.1,aft*.42)*curl,aft);
- float feedLift=smoothstep(93.,96.,d)*plume*(.18+.83*boil+.26*curl+.27*shatter);
- lift=mix(feedLift,lift*(hullScale.y<.26?.48:.76),smoothstep(0.,26.,aft));
- #endif
  return bowLift+load*energy*lift;
+ #endif
 }
 void main(){
  // The last hull interval spans eight metres, while the next row
@@ -195,18 +227,34 @@ void main(){
  // Keep sub-20 cm spacing at the jet center. Move the sparser strips
  // into the broad, low-gradient outer wake instead.
  float x=u*w*(.188+.812*pow(abs(u),10.));
+ #ifdef PASSENGER
+ // Rows along the boat are normalized to 96 stations. Rows behind
+ // it already measure metres. Convert both before interpolating them
+ // so the release field stays continuous through the stern.
+ released.x-=(96.-min(96.,a.z))*(1.-hullScale.y);
+ x*=mix(hullScale.x,1.,smoothstep(96.,146.,a.z));
+ a.z=(a.z-96.)*(a.z<96.?hullScale.y:1.)-2.*hullScale.y;
+ point=a.xy+vec2(-dir.y,dir.x)*x;
+ float jetSpeed=15.;
+ #else
  point=a.xy+vec2(-dir.y,dir.x)*x*mix(hullScale.x,1.,smoothstep(96.,146.,a.z));
+ float jetSpeed=7.5;
+ #endif
  float age=released.y;
  // Interpolate smooth normals from centered differences across the
  // prop wash. Longitudinal offsets follow the stored release times,
  // including during turns and the acceleration out of the berth.
  float rise=displacement(x,a.z,released.x,age,a.w);
  slope=vec3(0.,1.,0.);
+ #ifdef PASSENGER
+ if(abs(x)<16.&&a.z>-.65&&age<8.){
+ #else
  if(abs(x)<20.&&a.z>88.&&age<15.){
+ #endif
    float delta=.16;
    float left=displacement(x-delta,a.z,released.x,age,a.w);
    float right=displacement(x+delta,a.z,released.x,age,a.w);
-   float speed=max(.45,7.5*a.w);
+   float speed=max(.45,jetSpeed*a.w);
    float dt=min(.24,delta/speed);
    float ds=dt*speed;
    float front=displacement(x,a.z-ds,released.x+ds,max(0.,age-dt),a.w);
@@ -214,11 +262,19 @@ void main(){
    // A lip narrower than the mesh would become a single pointed
    // vertex. Spread its excess over the same stencil as the normals.
    float meanRise=.25*(left+right+front+back);
+   #ifdef PASSENGER
+   rise=mix(rise,meanRise,.29);
+   #else
    rise=mix(rise,meanRise,.61*exp(-x*x*.067)*smoothstep(96.,100.,a.z));
+   #endif
    slope=normalize(vec3((left-right)/(2.*delta),1.,(front-back)/(2.*ds)));
  }
  relief=rise;
+ #ifdef PASSENGER
+ float energy=smoothstep(-.4,.4,a.z)*exp(-age*.28-x*x/68.);
+ #else
  float energy=smoothstep(92.,100.,a.z)*exp(-age*.185-x*x/115.);
+ #endif
  // Keep the foam film above the same swells as the ray-traced
  // water. Sparse distant rows need clearance for unsampled peaks.
  float swash=1.-smoothstep(45.,240.,length(vec3(point.x,0.,point.y)-eye));
@@ -257,6 +313,106 @@ vec2 windBack(vec2 parcel,float age,float bank){
  return parcel+mat2(c,s,-s,c)*delta-delta;
 }
 void main(){
+ #ifdef PASSENGER
+ // Follow a moving sheet of bubbles along each side. The wake mesh
+ // stores the historical heading and distance around bends, so these
+ // patterns remain in the water when the vessel moves away.
+ float x=wave.x, aft=wave.y, load=clamp(wave.z,0.,1.);
+ float age=released.y;
+ float run=max(0.,aft+98.*hullScale.y);
+ float span=8.64*hullScale.x;
+ float axis=abs(x)-span;
+ vec4 j=plume(x,aft,released.x,age,load);
+ float mixing=smoothstep(.2,5.4,age);
+ vec2 uv=vec2(x,j.y);
+ vec2 warp=j.zw*vec2(1.31,1.73);
+ // Swirling eddies open darker holes in the white film. Use a
+ // different advection speed for the slow aerated water below it.
+ vec2 pool=vec2(x,released.x)+warp;
+ vec2 curl=vec2(froth(pool*.33),froth(pool*.27+23.))-.5;
+ vec2 parcel=uv+warp*.68+curl*(.52+2.84*mixing);
+ float rolling=froth(parcel*vec2(.55,.34)+age*.19);
+ float cloud=.61*rolling+.39*froth(parcel*1.13-age*.11);
+ vec2 filaments=parcel+curl*.32+vec2(.47,-.28)*relief;
+ float cells=.52*froth(filaments*vec2(2.7,1.83))+
+             .31*froth(filaments*5.15+age*.37)+.17*froth(filaments*11.7);
+ float fleck=.63*froth(filaments*15.1)+.37*froth(filaments*31.7);
+ float lace=1.-smoothstep(.008,.074,abs(cells-.54+.17*(cloud-.5)));
+ float strands=froth((uv+.57*curl+.31*warp)*vec2(5.3,1.1));
+ float thread=1.-smoothstep(.008,.064,abs(strands-.49));
+ float holes=smoothstep(.52,.81,cloud+.16*j.z+.28*(cells-.5));
+ float grain=.62*cells+.38*fleck;
+ // Pressure water tracks the widening knuckle. Break it into
+ // separated caps on the outside and a much fainter inner trace.
+ float flare=2.78*hullScale.x*(1.-exp(-.162*run/hullScale.y));
+ float chine=abs(axis)-flare+.26*curl.x;
+ float contact=exp(-abs(chine-.13)/(.23+.28*cloud));
+ float crossSlope=(axis-flare-.28*run+.82*curl.y)/(.48+.096*run);
+ float cap=exp(-crossSlope*crossSlope-.078*run);
+ float broken=smoothstep(.21,.72,grain+.43*(rolling-.5)+.48*j.z);
+ float edgeFroth=smoothstep(.27,.68,.58*grain+.28*thread+.26*cloud+.11*j.w);
+ float shell=contact*(.66+.73*edgeFroth)*(.67+.51*lace+.27*thread);
+ shell*=mix(.42,1.,smoothstep(-.8,.11,axis));
+ float peel=cap*(.14+.83*broken)*(.33+.59*lace+.41*thread);
+ float flank=(shell+peel)*smoothstep(.28,1.51,run)*(1.-smoothstep(-.9,3.4,aft));
+ // Each stream starts at the nozzle and fractures at its edge.
+ // The dark tunnel closes only when the inner margins actually meet.
+ float exit=smoothstep(-.34,.39,aft);
+ float r=j.x+.34*curl.x+.34*(grain-.5);
+ float core=exp(-r*r);
+ float rim=4.*core*(1.-core);
+ float crest=smoothstep(.16,.64,relief+.32*(grain-.5)+.19*j.w);
+ float tongue=(.26+.52*broken+.32*thread+.31*lace+.33*crest);
+ // Thin white filaments sit over aerated blue water. Taper each
+ // tongue independently so the core never turns into a white tube.
+ float spritz=froth(vec2(x+j.z*.24,j.y*.65-relief*.88)*11.4+curl);
+ float spray=.44*spritz+.36*fleck+.2*strands;
+ float filmBreak=smoothstep(.29,.76,spray+.16*(grain-.5));
+ // Shear churns a lighter, aerated layer below the visible foam.
+ // Carry broken patches of film downstream beyond the spray plume.
+ float boil=exit*exp(-.079*max(0.,aft))*sqrt(core);
+ float foam=core*tongue*(1.-.68*holes)*(.24+.59*filmBreak);
+ foam+=boil*(.11+.23*broken+.15*lace+.22*thread);
+ foam+=rim*broken*(.26+.49*lace+.36*thread)*(.38+.62*filmBreak);
+ // Foam overlaps in the tunnel downstream. Curl old parcels around
+ // each margin, leaving islands of dark water in the expanding wake.
+ vec2 rolled=windBack(windBack(pool,age,1.),age,-1.);
+ float bank=froth(rolled*vec2(.088,.048)+curl*.57);
+ float eddy=froth(rolled*vec2(.19,.11)+curl*1.13);
+ float width=span+1.76+2.42*sqrt(age);
+ float edge=abs(rolled.x)+(bank-.5)*min(10.,age*.76);
+ float skin=1.-smoothstep(.68,1.4,edge/width);
+ float fold=1.-smoothstep(.021,.14,abs(eddy-.48+.11*(cells-.5)));
+ float tail=skin*(.36*lace+.67*fold+.34*thread+.29*broken)*
+   smoothstep(.26,.72,bank+.41*curl.y);
+ float film=mix(foam,tail,mixing)*(1.-.51*mixing)*exp(-.031*age);
+ float submerged=mix(core+.24*rim,skin*(.19+.56*bank),mixing)*exp(-.08*age);
+ float power=smoothstep(.025,.69,load);
+ float fade=1.-smoothstep(596.,756.,aft);
+ float air=exit*fade*power;
+ // Narrow torn filaments dragged under the tunnel bridge join the
+ // two plumes. They start behind the transoms and fade before the tail.
+ float tunnel=exp(-abs(x)*.39)*smoothstep(-.03,2.34,aft)*exp(-.115*max(aft,0.));
+ float wash=tunnel*(.42*thread+.64*lace+.5*broken)*(.32+.86*cloud);
+ float white=flank*smoothstep(.08,.75,load)+air*(film+wash);
+ float depth=air*(submerged+.31*tunnel);
+ float alpha=clamp(white+.67*depth,0.,.976);
+ // Shade the vertical roller face separately from bubbles in the
+ // trough. Filter the fine breakup above with the noise mip pyramid.
+ vec3 light=vec3(dot(sun.xz,vec2(-boat.w,boat.z)),sun.y,-dot(sun.xz,boat.zw));
+ float sunward=max(0.,dot(light,normalize(slope)));
+ vec3 oxygen=mix(vec3(.094,.232,.267),vec3(.44,.645,.636),cloud);
+ oxygen=mix(oxygen,vec3(.52,.706,.744),.81*boil);
+ vec3 capColor=vec3(.87,.938,.948)*(.53+.19*sunward+.19*spray+.12*grain+.11*crest);
+ float coverage=smoothstep(.065,.81,white+.11*crest+.29*(spray-.5));
+ // Break up the forward face of the roll using sub-metre turbulence
+ // projected onto its height. Leave blue shade beneath its rim.
+ float efflux=air*boil;
+ float fracture=.44*filmBreak+.28*spray+.28*broken;
+ coverage=mix(coverage,.2+.78*fracture,efflux);
+ vec3 c=mix(oxygen,capColor,coverage);
+ c*=1.+efflux*(.31*(spray-.5)+.14*(grain-.5)-.16*(1.-crest));
+ #else
  float d=wave.y, aft=max(0.,d-96.), side=wave.x;
  float age=released.y;
  float load=clamp(wave.z,0.,1.);
@@ -321,13 +477,7 @@ void main(){
  float spread=1.37+.17*age+1.12*max(0.,-turn);
  float prop=exp(-arm/spread)*(.72+.56*tuft)*max(.08,1.07-bias);
  prop*=mix(1.,.11+.79*smoothstep(.28,.68,transport+roll.x*.42),old);
- #ifdef PASSENGER
- // Twin jet cores spread and mix downstream, independently of the bow.
- float jetSpacing=8.45*(1.-smoothstep(0.,36.,travel));
- float jet=exp(-pow(abs(crossWake-jetSpacing)/max(1.,width*.81),2.));
- #else
  float jet=exp(-pow(crossWake/width,2.));
- #endif
  float thrust=.57*exp(-travel*.29);
  float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.047);
  float margin=10.5+age*.45+(transport-.5)*min(age*1.3,6.)+1.7*roll.y;
@@ -341,14 +491,6 @@ void main(){
  float bow=crossWake-7.2-min(4.3,d*.34)-d*.19;
  float crest=exp(-abs(bow)/(2.67+d*.022))*(.23+.93*tuft);
  float edge=(crest*.18*smoothstep(.38,.91,load)+shoulder*(.12+.71*smoothstep(.31,.69,field+.31*curl.x)))*exp(-d*.009);
- #ifdef PASSENGER
- // Demi-hull axes sit at 72% of half beam. Water separates at
- // each stem and streams aft along the flared outer topsides.
- float stem=8.64+3.74*smoothstep(1.,17.,d);
- float sheet=exp(-abs(abs(side)-stem+.84*curl.x)/1.63);
- edge+=sheet*(.26+.86*tuft)*smoothstep(.26,.68,contact+.12*roll.y)
-       *smoothstep(1.,7.,d)*(1.-smoothstep(42.,101.,d));
- #endif
  float white=wash+edge+stern*vortices*.62*exp(-age*.052);
  float boil=froth(bubbles*.54+roll*.62);
  white+=stern*jet*exp(-travel*.37)*smoothstep(.46,.81,boil)*.73;
@@ -563,51 +705,6 @@ void main(){
  float leeShade=curlLight*(1.-smoothstep(.02,.69,sunward));
  c=mix(c,deep,leeShade*(.42-.21*vein));
  c=mix(c,spindrift,curlLight*smoothstep(.38,.82,.62*tuft+.41*vein+.26*threads));
- #ifdef PASSENGER
- // A thin lip of white spray rides outside the blue-green subsurface
- // bubbles. Fade with actual speed even on the final approach.
- float lipFoam=sheet*power*smoothstep(.0,2.,d)*(1.-smoothstep(12.,63.,d))
-     *(.39+.74*smoothstep(.19,.67,contact+.28*roll.y))*(.75+.49*micro);
- c=mix(c,spindrift,smoothstep(.03,.36,lipFoam));
- alpha=max(alpha,min(.89,1.48*lipFoam));
- // Dark central tunnel, two pairs of white streams on the foil boats.
- // Let each mix into the entrained bubbles before merging downstream.
- float exitMask=stern*(1.-smoothstep(3.,24.,aft));
- float wavelet=roll.x+curl.y+.57*(boil-.5);
- float plumeJet=nozzle(side+wavelet*min(2.7,aft*.57),aft);
- // Entrained air bursts through the surface in clusters downstream
- // of each outlet, with a torn rim around the unbroken core.
- float burst=smoothstep(.27,.72,.54*boil+.46*tuft+.32*curl.x);
- float jetRim=4.*plumeJet*(1.-plumeJet);
- float sprayJet=plumeJet*(.14+.57*micro+.74*burst+.29*lace);
- sprayJet+=jetRim*(.19+.66*threads+.52*lace)*(.38+.78*burst);
- sprayJet+=.48*sqrt(plumeJet)*smoothstep(.28,.61,threads);
- alpha=mix(alpha,min(.97,alpha*.32+sprayJet*strength),exitMask);
- c=mix(c,spindrift,exitMask*plumeJet*(.18+.49*burst+.29*micro));
- // Follow the bow pressure front downstream. Keep the aerated
- // boundary layer close to each demi-hull after the crest has split.
- float runM=max(0.,d*hullScale.y-.42);
- float spanM=mix(hullScale.x,1.,smoothstep(96.,146.,d));
- float axisM=abs(side)*spanM-8.64*hullScale.x;
- float flare=2.78*hullScale.x*(1.-exp(-d*.162));
- vec2 filmUV=vec2(side*spanM,released.x-d*(hullScale.y-1.));
- vec2 bendM=vec2(froth(filmUV*.63),froth(filmUV*.45+47.))-.5;
- vec2 folded=filmUV+vec2(.53,.85)*bendM;
- float cellsM=.46*froth(folded*vec2(2.8,1.63))+.34*froth(folded*5.9)+.2*froth(folded*13.);
- float strandsM=1.-smoothstep(.014,.077,abs(cellsM-.53));
- float cloud=smoothstep(.22,.74,cellsM+.32*bendM.x);
- float shell=(abs(axisM)-flare-.09+.29*bendM.y)/(.34+.31*cloud);
- float skin=exp(-shell*shell)*(.4+.58*cloud+.25*strandsM);
- float arc=(axisM-flare-.29*runM+.89*bendM.x)/(.44+.094*runM);
- float spreading=exp(-arc*arc)*exp(-runM*.046)*(.17+.71*cloud+.41*strandsM);
- float tunnel=exp(-abs(axisM+flare)*.96)*(.26+.31*cloud);
- float fringeM=(skin+spreading+tunnel)*smoothstep(.1,1.4,runM)*(1.-smoothstep(89.,101.,d));
- float boilM=exitMask*sqrt(plumeJet)*(.38+.79*cloud+.38*strandsM);
- float airM=clamp(fringeM+boilM,0.,1.)*smoothstep(.1,.83,load);
- vec3 milk=mix(vec3(.25,.47,.48),vec3(.94,.982,.947),clamp(.1+.78*cloud+.43*strandsM,0.,1.));
- c=mix(c,milk,smoothstep(.04,.65,airM));
- alpha=max(alpha,.93*airM);
-
  #endif
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);

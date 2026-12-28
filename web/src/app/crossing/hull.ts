@@ -727,7 +727,7 @@ if(z>48.62&&z<49.2&&y>2.94){
 }`;
 
 // Rasterize type locally so the name stays sharp at close range.
-function markings(gl: WebGL2RenderingContext, name: string) {
+function markings(gl: WebGL2RenderingContext, name: string, fast: boolean) {
   const title = name.toUpperCase().split("").join(" ");
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
@@ -749,7 +749,7 @@ function markings(gl: WebGL2RenderingContext, name: string) {
   ctx.font = "bold 114px sans-serif";
   ctx.fillText(title, 512, 442, 784);
   ctx.font = "bold 61px sans-serif";
-  ctx.fillText("SEATTLE WA", 512, 537);
+  ctx.fillText(fast ? "BREMERTON WA" : "SEATTLE WA", 512, 537);
   ctx.font = "bold 54px sans-serif";
   ctx.fillText("Kitsap Transit", 512, 609);
   ctx.fillText("RICH PASSAGE 1", 512, 673);
@@ -808,7 +808,7 @@ export function ferry(
     }
     if (selected !== model) {
       gl.deleteTexture(atlas);
-      atlas = markings(gl, model.name);
+      atlas = markings(gl, model.name, "design" in model);
       selected = model;
     }
     return active;

@@ -1,3 +1,4 @@
+import { waitingVehicle } from "./waitingVehicle";
 import type { boxes } from "./boxes";
 import type { Point } from "./course";
 import { random } from "./gpu";
@@ -207,6 +208,18 @@ function landing(district: District, port: Berth) {
       for (let i = 67; i < reach - 7; i += 7.2) {
         const seed = Math.sin(i * 23 + v * 5 + id);
         if (seed < -0.45 || (id === 22 && i < reach * 0.63)) continue;
+        if (id === 12) {
+          const index = Math.round((i - 67) / 7.2);
+          const key = 13 * index + Math.round(v * 29);
+          waitingVehicle(
+            place,
+            -i + 0.755 * Math.cos(key),
+            v + 1.71 + 0.16 * Math.sin(key * 2.3),
+            key,
+            3.495,
+          );
+          continue;
+        }
         const paint = seed > 0.74 ? 0xf0f1ed : seed < 0 ? 0x354453 : 0x807979;
         place(-i, 4.1, v + 1.7, 4.77, 1.02, 1.89, paint);
         place(-i, 4.85, v + 1.7, 2.86, 0.61, 1.71, 0x293b42, 0, 0, 0.2);

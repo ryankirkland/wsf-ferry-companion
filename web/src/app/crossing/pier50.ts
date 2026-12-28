@@ -1,4 +1,5 @@
 export { boardingFloat } from "./pier50Float";
+import { pierAccess, shoreAccess } from "./pier50Access";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -94,16 +95,50 @@ export function passengerPier(add: Add) {
         }
       }
     }
-    // The monitor and outer gutters cast a thin line above the
-    // clerestories. Separate standing seams catch the low sun.
+    // The shallow gable, timber soffits and exposed steel match the
+    // passenger shelter in Kitsap Transit's July 2019 opening photos.
+    const pitch = 0.126;
+    const slope = -side * Math.atan(pitch);
+    const span = 10 * Math.hypot(1, pitch);
     for (const [x, length, top] of [
       [21503.5, 61, 9.84],
       [21538, 8, 9.21],
       [21568.5, 53, 9.55],
     ] as const) {
-      add(x, top, z + side * 4.91, length, 0.22, 0.23, 0x929793);
-      for (let j = 1; j < length; j += 2)
-        add(x - length / 2 + j, top + 0.032, z, 0.086, 0.088, 9.82, 0x637174);
+      const y = top + 0.08 + 5 * pitch;
+      add(x, y, z, length, 0.18, span, 0x5c646a, 0, -5, slope);
+      add(x, top + 0.04, z + side * 4.99, length, 0.29, 0.24, 0x384345);
+      add(x, top - 0.47, z, length, 0.045, 9.37, 0x9b6f44);
+      if (side > 0) add(x, top + 1.45, -4384, length, 0.11, 0.37, 0x939d9e);
+      for (let j = 1; j < length; j += 2.5)
+        add(
+          x - length / 2 + j,
+          y + 0.11,
+          z,
+          0.076,
+          0.071,
+          span,
+          0x768085,
+          0,
+          -5,
+          slope,
+        );
+      for (const end of [-1, 1]) {
+        const u = x + end * (length / 2 - 0.15);
+        add(u, y - 0.03, z, 0.34, 0.29, span, frame, 0, -5, slope);
+        for (const offset of [1, 3, 5, 7]) {
+          const height = pitch * (10 - offset);
+          add(
+            u,
+            top + height / 2,
+            -4384 + side * offset,
+            0.14,
+            height,
+            0.13,
+            frame,
+          );
+        }
+      }
     }
     // West-facing bays catch the light when approached from the water.
     add(21474, 3.94, z, 0.25, 1.29, 9.6, ivory);
@@ -241,6 +276,8 @@ export function passengerPier(add: Add) {
     }
   }
   apron(add);
+  pierAccess(add);
+  shoreAccess(add);
   // Continue the edge guard around the exposed west end of the apron.
   for (let i = 0; i <= 13; i++) {
     const z = -4403.35 + i * 3.3;
@@ -309,20 +346,17 @@ function apron(add: Add) {
         add(seat, 3.97 + i * 0.14, z + 0.33, 3.8, 0.11, 0.083, 0xaf875e);
     }
   }
-  // Raised vent caps over the service bays, with a dark gap under
-  // each flashing. A continuous ridge covers the center joint.
-  for (const [x, y, length] of [[21503.5, 9.84, 61], [21568.5, 9.55, 53]] as const) {
-    add(x, y + 0.119, -4384, length, 0.17, 0.58, 0x829094);
-    for (const side of [-1, 1]) {
-      for (const offset of [-13, 10]) {
-        const u = x + offset + side * 2.1;
-        const z = -4384 + side * 5.5;
-        add(u, y + 0.18, z, 3.36, 0.31, 1.97, 0x737f82);
-        add(u, y + 0.48, z, 2.92, 0.31, 1.66, 0x30393c);
-        add(u, y + 0.69, z, 3.39, 0.14, 2.04, 0xa9afac);
-      }
-    }
-  }
+  // A contrasting guidance strip leads from the street past the
+  // assistance point to the boarding reader and the open cross aisle.
+  add(21571.7, 3.308, -4369.72, 89.4, 0.027, 0.36, 0xc2a363);
+  add(21527, 3.308, -4366.55, 0.36, 0.027, 5.97, 0xc2a363);
+  for (const x of [21527, 21539, 21592])
+    add(x, 3.326, -4369.72, 0.78, 0.04, 0.77, 0xe8c372);
+  add(21587, 4.07, -4373.46, 1.17, 1.57, 0.62, frame);
+  add(21587, 4.54, -4373.12, 0.78, 0.37, 0.09, 0x4d8392);
+  add(21587, 4.15, -4373.04, 1.29, 0.11, 0.51, 0xa6a9a2);
+  add(21587, 5.71, -4373.49, 0.12, 1.77, 0.11, frame);
+  add(21587, 6.21, -4373.44, 1.66, 0.72, 0.15, 0x184274);
   // Walkway beside the end of Alaskan Way. Tie the pavement into
   // the shed entrance and face the exposed fill with a retaining wall.
   add(21606.5, 2.94, -4369.75, 23, 0.71, 20.5, 0xa29e94);
@@ -343,9 +377,16 @@ function apron(add: Add) {
     for (let row = 0; row < 3; row++) {
       const z = -4358.52 + row * 1.26 + drift * 0.52;
       add(
-        x + row * 0.51, 0.86 - row * 0.56, z,
-        2.28 + 0.42 * drift, 2.54 + 0.76 * Math.cos(i * 3.2 + row), 2.4,
-        stone[(i * 3 + row) % stone.length]!, i * 2.37 + row, 0, 0.49 + 0.23 * drift,
+        x + row * 0.51,
+        0.86 - row * 0.56,
+        z,
+        2.28 + 0.42 * drift,
+        2.54 + 0.76 * Math.cos(i * 3.2 + row),
+        2.4,
+        stone[(i * 3 + row) % stone.length]!,
+        i * 2.37 + row,
+        0,
+        0.49 + 0.23 * drift,
       );
     }
   }

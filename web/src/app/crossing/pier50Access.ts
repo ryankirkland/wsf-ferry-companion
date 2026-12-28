@@ -1,0 +1,291 @@
+import type { boxes } from "./boxes";
+
+type Add = ReturnType<typeof boxes>["add"];
+const iron = 0x3d4c50,
+  concrete = 0xb5b6af,
+  zinc = 0x94a1a4,
+  glass = 0x587882;
+
+// WSDOT Terminal Design Manual, Appendix R, Seattle site plan. The
+// passenger-only building connects to the south end of the upper hall.
+// Fit the short span to the modeled hall and keep the vehicle lanes clear.
+export function pierAccess(add: Add) {
+  const upper = 9.81,
+    deck = 3.295,
+    west = 21522,
+    east = 21526.5,
+    center = (west + east) / 2;
+  add(center, upper - 0.33, -4403.6, 4.5, 0.66, 16.84, concrete);
+  // The existing upper concourse slab extends beyond its south doors.
+  // Wrap the guard around that lip, keeping the door threshold open.
+  for (const x of [east, west]) {
+    const depth = x === east ? 4.18 : 3.56;
+    for (const h of [10.07, 10.46, 11.04])
+      add(x, h, -4412 - depth / 2, 0.1, 0.1, depth, zinc);
+    add(x, 10.42, -4412 - depth, 0.11, 1.32, 0.11, iron);
+  }
+  for (const h of [10.07, 10.46, 11.04])
+    add(21525.25, h, -4416.18, 2.5, 0.1, 0.1, zinc);
+  for (const x of [west, east]) {
+    // Bearings under the landing, outside the line of the stair.
+    for (const z of [-4402.45, -4395.56]) {
+      add(x, 6.25, z, 0.41, 5.93, 0.41, iron);
+      add(x, 3.53, z, 0.72, 0.48, 0.72, concrete);
+      add(x, 8.98, z, 0.63, 0.51, 0.72, zinc);
+    }
+    add(x, 9.44, -4406.7, 0.36, 0.91, 10.69, iron);
+    // Lift doors open onto the west side of the landing. Leave the
+    // eastern parapet open at the stair head.
+    const end = x === west ? -4402.3 : -4399.53;
+    const length = end + 4412;
+    for (const h of [10.07, 10.46, 11.04])
+      add(x, h, -4412 + length / 2, 0.1, 0.1, length, zinc);
+    for (let i = 0; i <= 5; i++)
+      add(x, 10.42, -4412 + (length * i) / 5, 0.11, 1.32, 0.11, iron);
+  }
+  for (const y of [10.07, 10.46, 11.04])
+    add(center, y, -4395.36, 4.5, 0.1, 0.11, zinc);
+  for (const x of [west, center, east])
+    add(x, 10.42, -4395.36, 0.11, 1.32, 0.11, iron);
+
+  // Glazed elevator shaft with a recessed door at each landing.
+  add(21519.8, 8.76, -4398.85, 4.22, 10.95, 6.7, glass, 0, 6);
+  for (const x of [21517.7, 21521.92])
+    for (const z of [-4402.21, -4398.85, -4395.49])
+      add(x, 8.76, z, 0.19, 10.95, 0.21, iron);
+  for (const y of [3.57, 6.15, 7.79, 9.66, 12.59, 14.13])
+    add(21519.8, y, -4398.85, 4.53, 0.22, 6.99, iron);
+  add(21519.8, 14.43, -4398.85, 4.98, 0.41, 7.47, zinc);
+  add(21519.8, 14.73, -4398.85, 3.51, 0.23, 5.86, 0x62696a);
+  for (const x of [21518.64, 21520.87])
+    add(x, 8.76, -4395.45, 0.083, 10.93, 0.12, iron);
+  for (const z of [-4400.52, -4397.13])
+    add(21517.64, 8.76, z, 0.13, 10.93, 0.097, iron);
+  for (const h of [deck, upper]) {
+    add(21522, h + 1.26, -4397.29, 0.15, 2.52, 2.68, iron);
+    for (const side of [-1, 1])
+      add(21522.09, h + 1.14, -4397.29 + side * 0.52, 0.07, 2.27, 1, zinc);
+  }
+  // Two straight flights with a level break. Compute both the handrail
+  // and the stringer from the tread run to keep the ends on the posts.
+  const count = 19,
+    run = 6.08,
+    rise = (upper - deck) / 2,
+    landing = 2.1,
+    mid = upper - rise,
+    z = -4397.69;
+  add(east + run + landing / 2, mid - 0.19, z, landing, 0.38, 3.45, concrete);
+  for (const side of [-1, 1]) {
+    const edge = z + side * 1.64;
+    add(
+      east + run + landing / 2,
+      (mid + deck) / 2,
+      edge,
+      0.26,
+      rise,
+      0.26,
+      iron,
+    );
+    add(east + run + landing / 2, mid + 1.04, edge, landing, 0.089, 0.09, zinc);
+  }
+  for (const flight of [0, 1]) {
+    const x = east + flight * (run + landing),
+      h = upper - flight * rise;
+    for (let i = 0; i < count; i++)
+      add(
+        x + ((i + 0.5) * run) / count,
+        h - (i * rise) / count - 0.105,
+        z,
+        run / count,
+        0.21,
+        3.34,
+        concrete,
+      );
+    for (const side of [-1, 1]) {
+      const edge = z + side * 1.64;
+      for (let i = 0; i <= 4; i++)
+        add(
+          x + (run * i) / 4,
+          h - (rise * i) / 4 + 0.49,
+          edge,
+          0.091,
+          1.16,
+          0.096,
+          iron,
+        );
+      for (const offset of [-0.13, 1.04])
+        add(
+          x + run / 2,
+          h - rise / 2 + offset,
+          edge,
+          Math.hypot(run, rise),
+          offset < 0 ? 0.37 : 0.084,
+          0.13,
+          offset < 0 ? iron : zinc,
+          0,
+          -6,
+          -Math.atan2(rise, run),
+        );
+    }
+  }
+}
+
+// Meet the south parcel plinth in dockFrontage and the existing zebra
+// crossing at z = -4399 in alaskanWay. The pier datum is lower than the
+// street. All exposed surfaces and the handrail share this grade.
+export function shoreAccess(add: Add) {
+  const start = 21618,
+    stop = 21628,
+    end = 21670.5;
+  const deck = 3.295,
+    street = 3.735,
+    rise = street - deck;
+  const slope = Math.atan2(rise, stop - start);
+  const length = Math.hypot(stop - start, rise);
+  const curb = -4359.74;
+  const grade = (x: number) =>
+    deck + rise * Math.min(1, Math.max(0, (x - start) / (stop - start)));
+  // The inclined cap bears on a solid wall that continues below the water.
+  add((start + end) / 2, 1.17, -4366.25, end - start, 3.88, 13.5, 0x827f77);
+  add(
+    (start + stop) / 2 + 0.17 * Math.sin(slope),
+    deck + rise / 2 - 0.17 * Math.cos(slope),
+    -4366.25,
+    length,
+    0.34,
+    13.5,
+    0xaba799,
+    0,
+    -6,
+    slope,
+  );
+  add(
+    (stop + end) / 2,
+    street - 0.4,
+    -4366.25,
+    end - stop,
+    0.8,
+    13.5,
+    0xada99d,
+  );
+  add(
+    (start + stop) / 2 + 0.14 * Math.sin(slope),
+    deck + rise / 2,
+    curb,
+    length,
+    0.28,
+    0.85,
+    concrete,
+    0,
+    -6,
+    slope,
+  );
+  add((stop + end) / 2, street, curb, end - stop, 0.28, 0.85, concrete);
+  add(21606.5, deck, curb, 23, 0.28, 0.85, concrete);
+  // Tactile strip from the existing landing up to the turn toward the road.
+  add(21617.2, deck + 0.013, -4369.72, 1.6, 0.028, 0.36, 0xc2a363);
+  add(
+    21623,
+    deck + rise / 2 + 0.014,
+    -4369.72,
+    length,
+    0.03,
+    0.36,
+    0xc2a363,
+    0,
+    -6,
+    slope,
+  );
+  for (let i = 0; i <= 15; i++) {
+    const x = stop + (i * (end - stop)) / 15;
+    add(x, street / 2 - 0.11, curb + 0.28, 0.55, street + 0.25, 0.68, 0x797872);
+    add(x, street + 0.65, -4360.1, 0.12, 1.32, 0.12, iron);
+    if (i % 2 === 0)
+      add(x, street + 0.007, -4366.5, 0.088, 0.026, 12.6, 0x747575);
+  }
+  for (const x of [21618, 21620.5, 21623, 21625.5]) {
+    add(x, grade(x) + 0.65, -4360.1, 0.12, 1.32, 0.12, iron);
+    add(
+      x,
+      grade(x) / 2 - 0.11,
+      curb + 0.28,
+      0.55,
+      grade(x) + 0.25,
+      0.68,
+      0x797872,
+    );
+  }
+  for (const offset of [0.465, 0.825, 1.225]) {
+    add(21617.6, deck + offset, -4360.1, 0.8, 0.086, 0.086, iron);
+    add(
+      21623,
+      deck + rise / 2 + offset,
+      -4360.1,
+      length,
+      0.086,
+      0.086,
+      iron,
+      0,
+      -6,
+      slope,
+    );
+    add(
+      (stop + end) / 2,
+      street + offset,
+      -4360.1,
+      end - stop,
+      0.086,
+      0.086,
+      iron,
+    );
+    add(end, street + offset, -4366.5, 0.086, 0.086, 12.8, iron);
+  }
+  for (let i = 1; i <= 5; i++)
+    add(end, street + 0.65, -4360.1 - i * 2.56, 0.12, 1.32, 0.12, iron);
+
+  // Carry the sidewalk across the brick frontage. A separate approach
+  // meets the existing concrete curb at its actual top elevation.
+  add(21644.25, street - 0.18, -4387, 52.5, 0.36, 28, 0xb7b1a5);
+  add(21616.9, 1.78, -4390.75, 2.2, 3.91, 21.5, 0xa29e94);
+  add(21617.75, 1.78, -4376.5, 0.5, 3.91, 7, 0xa29e94);
+  for (let i = 1; i < 13; i++)
+    add(21618 + i * 4, street + 0.007, -4387, 0.083, 0.024, 28, 0x87847e);
+  for (let i = 1; i < 7; i++)
+    add(21644, street + 0.006, -4373 - i * 4, 52, 0.018, 0.09, 0x918f87);
+  add(21630.5, street + 0.021, -4369.72, 5, 0.042, 0.36, 0xc2a363);
+  add(21633, street + 0.021, -4384.36, 0.36, 0.042, 29.28, 0xc2a363);
+  add(21624.9, street + 0.021, -4399, 16.2, 0.042, 0.36, 0xc2a363);
+  for (const z of [-4369.72, -4399])
+    add(21633, street + 0.041, z, 0.81, 0.049, 0.81, 0xe8bf68);
+  // The final stretch of the crossing rises to the east curb. The
+  // top edge of the ramp goes from road height 3.6 to the sidewalk.
+  const rampAngle = Math.atan2(street - 3.6, 1.95);
+  add(
+    21613.23,
+    (street + 3.6) / 2 - 0.1,
+    -4399,
+    Math.hypot(1.95, street - 3.6),
+    0.2,
+    4.61,
+    0x969690,
+    0,
+    -6,
+    rampAngle,
+  );
+  add(21615.55, street + 0.014, -4399, 2.6, 0.036, 4.15, 0xe4b554);
+  for (const z of [-4396.61, -4401.39]) {
+    add(21616.1, street + 1.85, z, 0.18, 3.7, 0.18, iron);
+    add(21616.1, street + 3.21, z, 0.54, 0.89, 0.59, iron);
+    add(21615.82, street + 3.21, z, 0.051, 0.71, 0.41, 0x19242a);
+  }
+  // Benches face the water. Keep the guidance strip and stair clear.
+  for (const x of [21630, 21644, 21659]) {
+    add(x, street + 2.76, -4361.52, 0.16, 5.52, 0.16, iron);
+    add(x, street + 5.55, -4362.03, 0.51, 0.17, 1.28, iron);
+    add(x, street + 5.44, -4362.34, 0.43, 0.095, 0.58, 0xeae5d9);
+    for (const offset of [2, 5])
+      add(x + offset, street + 0.21, -4362, 0.18, 0.42, 0.86, iron);
+    add(x + 3.5, street + 0.47, -4362, 3.94, 0.12, 0.81, 0x926846);
+    add(x + 3.5, street + 0.78, -4362.34, 3.94, 0.55, 0.09, 0xa97d57);
+  }
+}

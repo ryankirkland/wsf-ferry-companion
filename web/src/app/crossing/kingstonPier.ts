@@ -227,13 +227,15 @@ function boardingFloat(place: Place) {
   }
   // Turn the queue toward the side entry at track station 20.
   for (const v of [9.6, 13.2]) {
-    const end = v === 9.6 ? -0.5 : 2.5;
-    for (let u = end; u >= -16; u -= 2)
-      place(u, 2.17, v, 0.095, 1.13, 0.095, zinc);
-    place(end, 2.17, 7.55, 0.18, 1.13, 0.18, yellow);
+    const end = v === 9.6 ? -0.16 : 2.16;
+    const span = end + 16;
+    const bays = Math.ceil(span / 2);
+    for (let i = 0; i <= bays; i++)
+      place(end - (span * i) / bays, 2.17, v, 0.095, 1.13, 0.095, zinc);
+    place(end, 2.17, 8.74, 0.18, 1.13, 0.18, yellow);
     for (const y of [2.12, 2.72]) {
-      place(end - 7, y, v, 14, 0.09, 0.09, zinc);
-      place(end, y, (v + 7.55) / 2, 0.09, 0.09, v - 7.55, zinc);
+      place(end - span / 2, y, v, span, 0.09, 0.09, zinc);
+      place(end, y, (v + 8.74) / 2, 0.09, 0.09, v - 8.74, zinc);
     }
   }
   for (let v = 8.4; v <= 14.4; v += 2)
@@ -243,14 +245,33 @@ function boardingFloat(place: Place) {
 }
 
 function boardingGate(place: Place) {
-  // The ferry is departing. Leave the plate raised, with even its lip
-  // inboard of the fender face at 6.10 m.
-  const pitch = -Math.atan2(2, 1);
-  const length = Math.hypot(2, 1);
-  place(1, 1.7, 7.5, 2.66, 0.2, 0.28, iron);
-  place(1, 2.7, 7, 2.38, 0.14, length, zinc, pitch, -1);
-  place(1, 2.75, 7.1, 2.04, 0.1, length - 0.26, 0x647275, pitch, -1);
-  for (const u of [-0.21, 2.21])
-    place(u, 2.7, 7, 0.15, 0.31, length, yellow, pitch, -1);
-  place(1, 3.7, 6.5, 2.56, 0.29, 0.17, yellow, pitch, -1);
+  // A short approach climbs toward the high cabin sill at station 20.
+  // Its sliding tongue is housed below the tread while the boat is
+  // moving. Even the rollers stay inboard of the fenders at v = 6.10.
+  const heel = 8.74,
+    toe = 6.37;
+  const rise = 0.74,
+    run = heel - toe;
+  const pitch = -Math.atan2(rise, run);
+  const length = Math.hypot(rise, run);
+  const mid = (heel + toe) / 2,
+    y = 1.61 + rise / 2;
+  place(1, y - 0.06, mid, 2.28, 0.12, length, zinc, pitch, -1);
+  place(1, y + 0.02, mid, 1.95, 0.045, length - 0.22, 0x596367, pitch, -1);
+  place(1, y - 0.17, mid - 0.065, 1.97, 0.09, length, iron, pitch, -1);
+  place(1, 2.2, toe - 0.08, 2.12, 0.14, 0.16, yellow);
+  place(1, 1.64, heel + 0.08, 2.24, 0.06, 0.18, yellow);
+  // Folding rails follow the ramp grade and meet the queue returns.
+  for (const u of [-0.16, 2.16]) {
+    place(u, y - 0.065, mid, 0.15, 0.24, length, iron, pitch, -1);
+    for (const h of [0.52, 1.12])
+      place(u, y + h, mid, 0.094, 0.09, length, zinc, pitch, -1);
+    for (const t of [0.5, 1]) {
+      const v = heel - run * t;
+      place(u, 2.17 + rise * t, v, 0.1, 1.14, 0.1, zinc);
+      place(u, 1.61 + rise * t, v, 0.18, 0.19, 0.18, yellow);
+    }
+    place(u, 1.89, 6.96, 0.23, 0.57, 0.26, iron);
+    place(u, 2.83, heel, 0.15, 0.14, 0.15, 0xc64523);
+  }
 }

@@ -34,6 +34,34 @@ export function boardingFloat(add: Add, x: number, z: number, a: number) {
       i % 2 ? 0xabb0ae : 0xb1b4b1,
     );
 
+  // Edge nosings, service hatches and pile-side rails follow the
+  // pontoon instead of the sloping gangway. The south landing stays
+  // clear from the end of the gangway to the ferry boarding door.
+  for (const sign of [-1, 1]) {
+    const rail = fx + sign * (length / 2 - 0.21);
+    for (const zOffset of [-4.21, -2.33, -0.45, 1.43, 3.31])
+      add(rail, 2.08, fz + zOffset, 0.098, 1.11, 0.098, iron);
+    for (const h of [1.83, 2.23, 2.62])
+      add(rail, h, fz - 0.45, 0.074, 0.072, 7.59, alloy);
+    add(rail, 1.61, fz - 0.45, 0.19, 0.16, 7.62, iron);
+    add(rail, 1.04, fz, 0.48, 0.29, beam, rubber);
+  }
+  for (const [lo, hi] of [
+    [fx - 17.62, fx - 14],
+    [fx - 0.18, fx + 17.62],
+  ] as const) {
+    const edge = fz - 4.21;
+    for (const h of [1.83, 2.23, 2.62])
+      add((lo + hi) / 2, h, edge, hi - lo, 0.073, 0.073, alloy);
+    const count = Math.ceil((hi - lo) / 2.35);
+    for (let i = 0; i <= count; i++)
+      add(lo + (i * (hi - lo)) / count, 2.08, edge, 0.097, 1.12, 0.097, iron);
+  }
+  for (const u of [2.4, 6.9, 11.4, 15.9]) {
+    add(fx + u, 1.563, fz - 1.85, 1.63, 0.039, 1.09, 0x515b5b);
+    add(fx + u, 1.585, fz - 1.85, 1.52, 0.035, 0.98, 0x818787);
+  }
+
   // Ticket readers and overhead direction arrow at the level landing.
   for (const side of [-1, 1]) {
     const dx = x + 10 * c - side * 1.96 * s,
@@ -89,8 +117,7 @@ export function boardingFloat(add: Add, x: number, z: number, a: number) {
     const u = start + pitch * j;
     member(u, 3.26, 0, 0.17, 0.25, 4.64, iron, 0);
     member(u, 3.566, 0, 0.081, 0.056, 5.09, 0x869394);
-    if (j % 2 === 1)
-      member(u, 3.09, 0, 0.23, 0.12, 2.46, 0xe9e2ca, 0);
+    if (j % 2 === 1) member(u, 3.09, 0, 0.23, 0.12, 2.46, 0xe9e2ca, 0);
     for (const side of [-1, 1]) {
       const edge = side * 2.2;
       member(u, 1.61, edge, 0.16, 3.56, 0.17, iron, 0);

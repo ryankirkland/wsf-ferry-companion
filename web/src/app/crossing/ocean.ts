@@ -315,6 +315,14 @@ void main(){
     g*=1.-drive*.48*jet;
     vec2 drift=p-across*time*.83;
     float packet=n(drift*.14)*.72+n(drift*.49)*.28;
+    #ifdef PASSENGER
+    // The shared mesh and particles supply the foam at the chines.
+    // Keep the underlying pressure waves in real metres on either
+    // side of the tunnel. A normalized metre would compress these
+    // wavelengths differently on the 72 ft and 128 ft boats.
+    flank=(beam-8.64)*hullScale.x;
+    run*=hullScale.y;
+    #else
     // Broken water follows the pressure shoulder. Away from the
     // vessel most of the wave train is visible through slope alone.
     float cap=drive*exp(-abs(flank-run*.27)/(1.4+.019*run));
@@ -330,6 +338,7 @@ void main(){
     float burst=smoothstep(.33,.72,.66*packet+.34*shear);
     float rim=exp(-abs(contact-.24-.91*(shear-.5))/(.24+.93*burst));
     bow+=drive*rim*burst*(.46+.63*shear)*(1.-smoothstep(86.,100.,run));
+    #endif
     for(int i=0;i<6;i++){
        float theta=.52+.125*float(i);
        vec2 dir=vec2(cos(theta),sin(theta));
@@ -363,7 +372,11 @@ void main(){
   // to the waterline and spread it over the longer wave faces offshore.
   float keel=max((hull.x-50.)*hullScale.y,(abs(hull.y-8.64)-2.8)*hullScale.x);
   float nearHull=1.-smoothstep(.3,6.5,keel);
-  scatter*=1.-.79*nearHull;
+  // The normal field breaks reflected hull paint into facets. Keep
+  // the contact line readable under the shorter, steeper wavelets.
+  float contactBand=1.-smoothstep(-.21,.74,keel);
+  scatter*=1.-.49*nearHull-.27*contactBand;
+  scatter+=nearHull*(1.-.69*contactBand)*vec2(.004,.023)*crossBand;
   #endif
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
@@ -397,6 +410,9 @@ void main(){
   // Fall back to the footprint average away from the base of a pile.
   float aerial=smoothstep(.19,.54,-r.y)*smoothstep(1.,12.,clearance);
   float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier)+aerial*pier*1.64;
+  #ifdef PASSENGER
+  lod=mix(lod,.37,nearHull*(1.-.6*pier));
+  #endif
   vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;

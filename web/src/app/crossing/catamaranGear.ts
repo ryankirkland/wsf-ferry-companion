@@ -83,7 +83,7 @@ export function deckGear(
         ? [L * 0.83]
         : design === "solano"
           ? [-L * 0.86]
-          : [-L * 0.73, -L * 0.83];
+          : [];
     for (const z of rafts) {
       const a = s * B * 0.56;
       plate(a, D + 0.18, z, 1.31, 0.32, 0.54, silver);
@@ -97,6 +97,7 @@ export function deckGear(
       for (const u of [-0.21, 0.21])
         rod([a, D + 0.11, z + u], [a, D + 0.49, z + u], 0.099, dark);
     }
+    if (design === "enetai") continue;
     const vent =
       (design === "finest" ? -0.72 : design === "solano" ? -0.55 : back) * L +
       1.27;

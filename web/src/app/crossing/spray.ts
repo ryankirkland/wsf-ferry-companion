@@ -65,22 +65,44 @@ void main(){
  float age=phase/(1.32+seed*.91);
  float side=gl_VertexID%2==0?1.:-1.;
  #ifdef PASSENGER
- bool stern=i>6399.;
+ bool stern=i>=4032.;
  #else
  bool stern=i>3199.;
  #endif
  float force=smoothstep(1.,7.6,speed);
+ #ifdef PASSENGER
+ // Emit in metres from individual outlets, including the two jets
+ // in each foil boat hull. Spread droplets on both flanks rather
+ // than translating every launch outward at the same speed.
+ float axis=8.64*hullScale.x;
+ float station,across,rise;
+ float gust=n(vec2((time-age)*2.63,side*17.+floor(3.*u)));
+ float burst=.67*gust+.33*randomValue(mod(i+birth*73.,65536.));
+ if(stern){
+   float pair=hullScale.y<.26?.34:0.;
+   float offset=gl_VertexID%4<2?-pair:pair;
+   // Keep most of the mist inside the rolling jet. Only small
+   // droplets escape the lip and those lose upward speed quickly.
+   float kick=(u-.5)*(.61+age*5.7)*force;
+   across=axis+offset+kick;
+   station=-50.*hullScale.y-.09-age*speed*(.36+.81*seed*seed);
+   float launch=(.92+2.38*v)*force*(.73+.52*burst);
+   rise=.16+.22*burst+age*(launch-4.905*age);
+ }else{
+   // Keep the short, lateral fan aft of the stem. The launching
+   // crests break at different instants on the two demi-hulls.
+   float run=.23+4.27*u*u;
+   float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
+   float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
+   float launch=(.61+2.78*v*v)*force*(.51+.69*burst);
+   rise=.16+.32*burst+age*(launch-4.905*age);
+   station=stem-run-age*speed*(.43+.35*seed);
+   across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
+ }
+ #else
  float station=stern?-48.3-u*9.:50.27-11.*u*u;
  float across=stern?2.33+v*3.91:8.45+max(0.,48.-station)*.49;
  if(!stern&&station>48.)across-=pow((station-48.)*.44,3.)*v*8.;
- #ifdef PASSENGER
- if(stern){
-   across=8.64+(hullScale.y<.26?(v<.5?-1.:1.):0.)+.56*(seed-.5);
- }else{
-   station=47.-11.*u;
-   across=8.64+3.5*smoothstep(0.,1.,u)+.77*v;
- }
- #endif
  vec2 start=vec2(across,station);
  float burst=n(start*.47+birth*.29);
  float launch=stern?(.38+.59*burst):(.24+burst*.32);
@@ -89,30 +111,23 @@ void main(){
  across*=hullScale.x;
  station-=age*speed*(stern?1.2:.73);
  across+=age*(.77+u*1.27)*force;
- #ifdef PASSENGER
- // Emit from the stem knuckle. Water inherits only part of the forward
- // hull velocity, then fans out along a ballistic path under gravity.
- if(!stern){
-   float run=.14+3.85*u*u;
-   float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
-   float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
-   float windage=.65+.35*n(vec2(birth*.27,side*8.+u));
-   float velocity=(.74+2.73*v*v)*force*windage;
-   rise=.23+burst*.24+age*(velocity-4.905*age);
-   station=stem-run-age*speed*(.43+.35*seed);
-   across=8.64*hullScale.x+knuckle+.19+run*.18+age*(1.6+seed*4.4)*force;
- }
  #endif
  vec2 p=boat.xy+boat.zw*station+vec2(-boat.w,boat.z)*(side*across);
  vec3 pos=vec3(p.x,rise,p.y);
  gl_Position=project(pos);
  float size=(.012+.049*seed)*projectionScale/max(1.,gl_Position.w);
  #ifdef PASSENGER
- size*=stern?2.42:3.15;
+ // Large isolated sprites read as snow, particularly in a low
+ // stern view. Blend a soft base into the water and taper the tips.
+ float mist=1.-smoothstep(.37,.94,rise);
+ size*=stern?.76+1.82*mist:1.93;
  #endif
  gl_PointSize=clamp(size,1.,8.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
+ #ifdef PASSENGER
+ if(stern)opacity*=.34+.28*mist;
+ #endif
 }`;
 const fragment = `#version 300 es
 precision highp float;

@@ -181,6 +181,10 @@ export function boardingGate(place: Place, away: boolean) {
     }
   }
   place(gate, -20.96, 3.018, 3.61, 0.38, 0.034, gold);
+  // The moored background vessel already carries a deployed gangway
+  // in marina.ts. For the sailing scene, show its retracted counterpart
+  // at the foil boat's aft gate, inside the v = -22.635 rub strips.
+  if (away) retractedGangway(place, gate);
   // Curbs frame the turn into the two gate leaves.
   for (const v of [-19.7, -16.4]) {
     const start = v === -19.7 ? -13.69 : -16.98;
@@ -192,5 +196,30 @@ export function boardingGate(place: Place, away: boolean) {
       place(u, v, 3.98, 0.14, 0.14, 0.11, navy);
     }
     place(start + span / 2, v, 3.86, span, 0.072, 0.08, navy);
+  }
+}
+
+function retractedGangway(place: Place, gate: number) {
+  const heel = -21.32,
+    toe = -22.42;
+  const mid = (heel + toe) / 2,
+    length = heel - toe;
+  // Recessed hinge, nonskid tread and a captive sliding end plate.
+  place(gate, heel, 3.07, 2.33, 0.19, 0.14, steel);
+  place(gate, mid, 3.03, 1.92, length, 0.13, 0x53636b);
+  place(gate, mid - 0.09, 2.9, 1.76, length, 0.11, steel);
+  place(gate, toe - 0.08, 2.94, 1.84, 0.15, 0.2, gold);
+  for (const side of [-1, 1]) {
+    const u = gate + side * 0.95;
+    place(u, mid, 3.08, 0.13, length, 0.22, gold);
+    for (const v of [heel, toe]) {
+      place(u, v, 3.61, 0.095, 0.1, 1.09, steel);
+      place(u, v, 3.14, 0.22, 0.19, 0.21, navy);
+    }
+    for (const y of [3.6, 4.13]) place(u, mid, y, 0.095, length, 0.095, steel);
+    // Shore-side pivot housings tie the narrower plate into the gate.
+    place(gate + side * 1.46, -21.69, 3.22, 0.7, 0.61, 0.45, navy);
+    place(gate + side * 1.46, -21.69, 3.47, 0.75, 0.66, 0.07, steel);
+    place(gate + side * 1.46, -22.02, 3.26, 0.42, 0.08, 0.12, gold);
   }
 }

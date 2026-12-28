@@ -8,7 +8,10 @@ export function parking(angle: number) {
   const rows = Array.from({ length: 6 }, () => [] as number[]);
   for (let row = 0; row < 6; row++) {
     for (let i = 0; i < 28; i++) {
-      if (Math.sin(53 * i + row * 17) < 0.45) continue;
+      // Use a different occupancy pattern down each aisle. The same
+      // transforms also place the contact shadows in the static pass.
+      const seed = Math.sin(57.17 * i + 81.21 * row) * 4318.9;
+      if (seed - Math.floor(seed) > 0.31 + 0.19 * Math.cos(row * 2.3)) continue;
       const u = 23.6 + i * 3.21 + 0.17 * Math.sin(i * 3 + row);
       const v = 15 + row * 9.4 + 0.29 * Math.cos(i * 6.1 + row);
       const yaw =
@@ -97,8 +100,16 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
       for (let i = 0; i < 6; i++) {
         const u = 24 + i * 17;
         part(u, side * (v + 0.74), 3.375, 1.4, 0.68, 0.022, 0x313336);
-        for (let j = -3; j <= 3; j++)
-          part(u + j * 0.18, side * (v + 0.74), 3.393, 0.062, 0.66, 0.018, 0x767879);
+        for (let j = -1; j <= 1; j++)
+          part(
+            u + j * 0.37,
+            side * (v + 0.74),
+            3.393,
+            0.062,
+            0.66,
+            0.018,
+            0x767879,
+          );
       }
     }
   }
@@ -109,21 +120,101 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
   // bars and corner castings share the deck's local coordinates.
   const paints = [0x8b4d3d, 0x42626d, 0xb2b0a4, 0x516461, 0x955f40];
   for (const [u, v, level, paint] of [
-    [31, -56, 0, 1], [45, -56, 0, 4], [59, -56, 0, 0],
-    [45, -56, 1, 2], [59, -56, 1, 1], [31, -52, 0, 3],
-    [45, -52, 0, 1], [82, -23, 0, 2], [96, -23, 0, 0],
-    [96, -19, 0, 3], [-82, -63, 0, 0], [-68, -63, 0, 2],
-    [-54, -63, 0, 3], [-68, -63, 1, 1], [-29, 61, 0, 4],
-    [-15, 61, 0, 1], [-29, 57, 0, 2],
+    [31, -56, 0, 1],
+    [45, -56, 0, 4],
+    [59, -56, 0, 0],
+    [45, -56, 1, 2],
+    [59, -56, 1, 1],
+    [31, -52, 0, 3],
+    [45, -52, 0, 1],
+    [82, -23, 0, 2],
+    [96, -23, 0, 0],
+    [96, -19, 0, 3],
+    [-82, -63, 0, 0],
+    [-68, -63, 0, 2],
+    [-54, -63, 0, 3],
+    [-68, -63, 1, 1],
+    [-29, 61, 0, 4],
+    [-15, 61, 0, 1],
+    [-29, 57, 0, 2],
   ] as const) {
     const y = 4.66 + 2.6 * level;
     part(u, v, y, 12.2, 2.44, 2.6, paints[paint]!);
     if (!level) part(u, v, 3.374, 12.55, 2.86, 0.022, 0x383938);
     for (const side of [-1, 1]) {
       part(u + 6.14, v + side * 0.54, y, 0.11, 0.085, 2.5, 0xaaa89d);
-      for (let j = -9; j <= 9; j++)
-        part(u + j * 0.64, v + side * 1.22, y, 0.14, 0.09, 2.41, paints[paint]!);
+      for (let j = -4; j <= 4; j++)
+        part(
+          u + j * 1.29,
+          v + side * 1.22,
+          y,
+          0.14,
+          0.09,
+          2.41,
+          paints[paint]!,
+        );
     }
+  }
+  // The 2025 AdaptSea report describes occasional overflow parking
+  // and laydown at Pier 48. Leave the turning areas and spine clear.
+  // Stacks sit on transverse timber sleepers above the weathered deck.
+  const steel = [0x48565c, 0x755448, 0x675044, 0x5c696c];
+  for (const [u, v, span, rows] of [
+    [-79, 43, 23, 3],
+    [-53, 43, 17, 2],
+    [-85, 27, 19, 2],
+    [-28, -43, 21, 3],
+    [-50, -43, 16, 2],
+    [3, -54, 24, 1],
+    [58, -35, 19, 2],
+    [36, -35, 16, 1],
+  ] as const) {
+    for (const sign of [-1, 1])
+      part(u + sign * span * 0.33, v, 3.49, 0.49, 5.1, 0.28, 0x755d46);
+    for (let row = 0; row < rows; row++) {
+      // Stagger successive courses so that each pipe rests on two below.
+      for (let j = 0; j < 5 - row; j++) {
+        const y = 4.06 + row * 0.76;
+        const z = v + (j + row * 0.5 - 2) * 0.88;
+        const paint = steel[(j + 2 * row + rows) % steel.length]!;
+        const length = span - 0.37 * ((row + j * 3) % 4);
+        part(u, z, y, length, 0.86, 0.62, paint);
+        part(u, z, y, length - 0.074, 0.59, 0.87, paint);
+        part(u + length * 0.5 + 0.014, z, y, 0.046, 0.57, 0.57, 0x242829);
+      }
+    }
+  }
+  // Forklift aisles separate the storage banks. The low precast dividers
+  // stop well short of the vehicle turns at either end.
+  for (const [u, v, count] of [
+    [-99, 13, 6],
+    [-67, 13, 8],
+    [-96, -13, 8],
+    [-43, -13, 7],
+    [20, -13, 9],
+    [73, -13, 6],
+    [-103, 53, 4],
+  ] as const) {
+    for (let i = 0; i < count; i++) {
+      const x = u + 3.79 * i;
+      part(x, v, 3.79, 3.65, 0.76, 0.87, i % 3 ? 0xaba99d : 0x91948d, 0.18);
+      if (i === 0 || i === count - 1)
+        part(x, v, 4.245, 2.87, 0.57, 0.072, 0xe4b747);
+    }
+  }
+  // A striped buffer protects the pedestrian side of the parking area.
+  for (let i = 0; i < 17; i++) {
+    const u = 23 + 5.4 * i;
+    add(
+      21606 + c * u - s * 7.54,
+      3.38,
+      -4239 + s * u + c * 7.54,
+      5.9,
+      0.032,
+      0.39,
+      0xb5a571,
+      angle + 0.76,
+    );
   }
   // Short contact shadows under parked cars beyond the ship shadow map.
   for (const group of parking(angle))

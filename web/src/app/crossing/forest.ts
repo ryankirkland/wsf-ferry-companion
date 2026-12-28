@@ -13,11 +13,35 @@ export const pier57 = `
 uniform sampler2D streets;
 #ifdef WESTERN_RAMP
 uniform sampler2D westernRoads;
-float westernStreet(vec2 p){
+float westernStreet(vec2 p,bool filterRoad){
  vec2 delta=(p-WESTERN_RAMP)*vec2(WESTERN_SCALE,1.);
  float edge=max(abs(delta.x),abs(delta.y));
  if(edge>1020.)return 0.;
- return textureLod(westernRoads,delta/2048.+.5,0.).r*(1.-smoothstep(940.,1020.,edge));
+ vec2 uv=delta/2048.+.5;
+ float weight=1.-smoothstep(940.,1020.,edge);
+ #ifdef SOUTHWORTH
+ // A road texel spans two metres. Filter the classified shoulder
+ // pixels on the ground only. Tree culling still uses the raw mask.
+ if(filterRoad){
+   vec2 offset=vec2(.65,.65)/1024.;
+   return weight*.25*(textureLod(westernRoads,uv+offset,0.).r+
+     textureLod(westernRoads,uv-offset,0.).r+
+     textureLod(westernRoads,uv+vec2(offset.x,-offset.y),0.).r+
+     textureLod(westernRoads,uv+vec2(-offset.x,offset.y),0.).r);
+ }
+ #endif
+ return textureLod(westernRoads,uv,0.).r*weight;
+}
+#endif
+#ifdef SOUTHWORTH
+// Inverse of the shore-side queue frame. The three mapped parking
+// aisles share one surface, rounded where the last aisle turns back.
+vec2 southworthPlaza(vec2 p){
+ return mat2(.9992001,-.0399893,.0399893,.9992001)*(p-SOUTHWORTH-vec2(-163.,116.));
+}
+float southworthLot(vec2 q){
+ vec2 corner=abs(q-vec2(-36.,17.))-vec2(77.,32.);
+ return length(max(corner,vec2(0.)))+min(0.,max(corner.x,corner.y))-13.;
 }
 #endif
 vec2 parcelUV(vec2 p){
@@ -68,8 +92,7 @@ float slipGap(vec2 p,vec2 axis,float reach){
 }
 float grade(vec2 p){
  #ifdef SOUTHWORTH
- vec2 lot=abs(p-SOUTHWORTH-vec2(-163.,116.))-vec2(64.,25.);
- float apron=smoothstep(0.,114.,max(lot.x,lot.y));
+ float apron=smoothstep(0.,114.,southworthLot(southworthPlaza(p)));
  #else
  float apron=1.;
  #endif
@@ -157,6 +180,10 @@ float bankLevel(vec2 p,float d){
  #endif
  #if defined(REGIONAL) || defined(WESTERN_RAMP)
  h=mix(min(h,2.85),h,grade(p));
+ #endif
+ #ifdef SOUTHWORTH
+ // Keep the approach just below the fixed crosswalk and pier deck.
+ h=mix(h,3.39,smoothstep(5.,15.,d)*(1.-smoothstep(15.,32.,southworthLot(southworthPlaza(p)))));
  #endif
  return h;
 }
@@ -272,8 +299,13 @@ void main(){
  if(min(distance(p,PORT_A),distance(p,PORT_B))<870.)c*=.62+.38*visibility(world+vec3(0.,.8,0.),sun);
  #else
  #ifdef WESTERN_RAMP
- float asphalt=westernStreet(p)*smoothstep(1.,5.,d);
+ float asphalt=westernStreet(p,true)*smoothstep(1.,5.,d);
+ #ifdef SOUTHWORTH
+ vec3 shoulder=mix(vec3(.249,.251,.212),vec3(.201,.21,.21),smoothstep(.27,.65,asphalt));
+ c=mix(c,shoulder*(.79+.36*rocky),smoothstep(.09,.47,asphalt+.12*(rocky-.5)));
+ #else
  c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
+ #endif
  #endif
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
@@ -363,6 +395,22 @@ void main(){
    }
  }
  #endif
+ #ifdef SOUTHWORTH
+ vec2 q=southworthPlaza(p);
+ float lotEdge=southworthLot(q);
+ float pixel=max(.12,fwidth(q.x));
+ if(lotEdge<2.){
+   // Stalls back onto the aisles at 26, 41 and 56 m. Leave a
+   // circulation lane around their ends. Fade paint below a pixel.
+   float stall=abs(mod(q.x+1.4,2.8)-1.4);
+   float row=abs(mod(q.y-18.5+7.5,15.)-7.5);
+   float stripe=(1.-smoothstep(0.,pixel,stall))*.12/pixel;
+   float bays=step(17.5,q.y)*step(q.y,53.5)*step(row,4.8)*step(abs(q.x+40.),72.);
+   vec3 paving=vec3(.274,.277,.27)*(.82+.35*rocky);
+   paving+=vec3(.42,.411,.37)*bays*stripe*(1.-smoothstep(1.,2.,pixel));
+   c=mix(c,paving,(1.-smoothstep(-.6,1.5,lotEdge))*smoothstep(2.,8.,d));
+ }
+ #endif
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
  c*=.69+.31*sunshine(world);
@@ -414,7 +462,7 @@ void main(){
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef WESTERN_RAMP
- if(grade(p)<.1||westernStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if(grade(p)<.1||westernStreet(p,false)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef REGIONAL
  if(grade(p)<.1||localStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}

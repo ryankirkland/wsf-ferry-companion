@@ -1,3 +1,5 @@
+import { frame } from "./slip";
+import { waitingVehicle } from "./waitingVehicle";
 import type { boxes } from "./boxes";
 
 type Add = ReturnType<typeof boxes>["add"];
@@ -173,7 +175,46 @@ function boardingGate(add: Add) {
     add(-44, 4.35, v, 0.16, 0.2, 0.38, 0xca5036);
 }
 
+// The mapped parking aisles turn around behind the holding lanes.
+// Follow the 13 m corner radius of the pavement in forest.ts. Leave
+// the west side open to the road and the east side open to the span.
+function parkingLot(add: Add) {
+  const concrete = 0xaca89c;
+  add(-36, 3, 61.72, 154, 1.2, 0.46, concrete);
+  add(53.72, 3, 36, 0.46, 1.2, 26, concrete);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const angle = ((i + 0.5) * Math.PI) / 20;
+      add(
+        -36 + side * (77 + 12.72 * Math.cos(angle)),
+        3,
+        49 + 12.72 * Math.sin(angle),
+        2.04,
+        1.2,
+        0.46,
+        concrete,
+        -side * (Math.PI / 2 - angle),
+      );
+    }
+  }
+
+  // Match the 2.8 m stall spacing on the graded surface. Park in
+  // small groups near the walk-on entrance, clear of each drive aisle.
+  for (const [row, slots] of [
+    [20.6, [-20, -19, -17, -15, -14, -7, -6, -5]],
+    [30.75, [-25, -21, -20, -19, -10, -9]],
+    [36.25, [-18, -11, -10, -8]],
+  ] as const) {
+    for (const slot of slots) {
+      const heading = ((slot % 3 === 0 ? -1 : 1) * Math.PI) / 2;
+      const stall = frame(add, (slot + 0.5) * 2.8, row, heading);
+      waitingVehicle(stall, 0, 0, Math.round(row * 10) + slot, 3.39);
+    }
+  }
+}
+
 function approach(add: Add, u: number, v: number) {
+  parkingLot(add);
   // Connect the oblique trestle to the holding lanes in plaza coordinates.
   add((u + 43) / 2, 1, 0, u - 41, 4.94, 28, 0x595a58);
   const length = Math.hypot(u - 27, v - 15.36);
@@ -215,20 +256,14 @@ export function southworth(add: Add, plaza: Add, u: number, v: number) {
 
   // Two files of vehicles wait short of the stop bars. Leave the other
   // half of the trestle clear for unloading.
-  const paint = [0xeeeae0, 0xaab3b9, 0x34444e, 0x9f4536, 0xedece9];
   for (const lane of [0, 1]) {
     const v = 1.77 + lane * 3.54;
     add(-68, 3.58, v, 0.44, 0.05, 3.29, white);
+    let u = -72 - lane * 0.83;
     for (let i = 0; i < 11 - lane * 3; i++) {
-      const u = -72 - i * 7.08 - Math.sin(i * 4 + lane) * 0.51;
-      const color = paint[(i * 3 + lane * 2) % paint.length]!;
-      add(u, 4.14, v, 4.68, 0.8, 1.85, color);
-      add(u - 0.19, 4.83, v, 3.08, 0.64, 1.72, 0x28343c, 0, 0, 0.22);
-      add(u - 0.19, 5.18, v, 2.43, 0.1, 1.37, color);
-      for (const side of [-1, 1]) {
-        add(u + side * 1.46, 3.86, v, 0.63, 0.62, 1.91, 0x242522);
-        add(u + 2.35, 4.22, v + side * 0.61, 0.1, 0.18, 0.43, white);
-      }
+      const seed = 17 * i + lane * 23 + 4;
+      waitingVehicle(add, u, v + 0.153 * Math.sin(seed), seed, 3.55);
+      u -= 6.67 + 0.95 * Math.cos(seed * 1.37);
     }
   }
 }
