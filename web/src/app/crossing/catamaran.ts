@@ -539,11 +539,11 @@ export function catamaran(boat: FastFerry) {
             tip[2] += 0.067;
             rod(start, tip, 0.018, black);
             rod(
-              [tip[0], tip[1] - 0.07, tip[2]],
+              tip,
               [
                 tip[0] - 0.097,
                 tip[1] - 0.53,
-                tip[2] + (tall ? 0.46 : foil ? 0.26 : -0.14),
+                tip[2] + (0.53 * (a[i]![2] - b[i]![2])) / (b[i]![1] - a[i]![1]),
               ],
               0.022,
               black,
