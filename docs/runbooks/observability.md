@@ -321,3 +321,9 @@ Three missed hours alarm. Inspect /aws/lambda/wsf-prod-ingest-kitsap-schedule
 and run the [local validation](../features/kitsap-fast-ferries.md).
 KitsapShortHorizon warns when fewer than 14 days remain. Check upstream
 feed_info before assuming a holiday or service gap.
+
+KitsapAlertsOK monitors publication of fresh GTFS-RT service alerts. Ten
+missed minutes alarm. In /aws/lambda/wsf-prod-ingest-kitsap-realtime,
+KitsapSample logs list Fast Ferry route, trip, vehicle ID, timestamp and
+speed in m/s (vehicles only). Compare operating weekdays to GTFS and
+check unmatched trips and freshness before enabling any map features.

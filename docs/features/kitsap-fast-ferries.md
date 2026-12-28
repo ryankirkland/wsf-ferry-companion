@@ -33,3 +33,16 @@ versions consistent across directions and date changes. It needs no
 DynamoDB state or invalidations. checked is the fetch time in epoch ms.
 days maps Pacific dates to directional route IDs and sorted trips with
 depart and arrive in epoch ms. Missing dates mean unknown service.
+
+## Service notices
+
+Every minute the realtime Lambda checks the Simplify Transit service-alerts
+protobuf. /data/kitsap/alerts.json carries the producer timestamp, English
+notices and half-open active intervals in epoch ms. Interpret a route-wide
+suspension only with a matching NO_SERVICE effect, unqualified route
+selector and explicit all-sailings headline. Other notices remain visible.
+Do not feed this document into WSF email deduplication.
+
+kttracker.com/gtfsrt/vehicles and /trips are sampled for operational
+validation only. Match by service, trip ID and service date before using a
+fix. No extrapolation from timetable or parked vessels.

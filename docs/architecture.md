@@ -10,6 +10,7 @@ Living document - updated every time deployed infrastructure changes
 ```mermaid
 flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
+    KTR[Kitsap GTFS realtime] --> KTA[Minute poller] -- kitsap/alerts.json --> DATA
     WSF[WSDOT Ferries API]
     U([Rider's browser])
     U --> TOUR[Local tour dismissal flag]
