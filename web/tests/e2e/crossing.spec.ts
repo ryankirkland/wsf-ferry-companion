@@ -421,7 +421,7 @@ test("pointer movement leaves the drawer closed and navigation reachable", async
   await page.mouse.move(150, 160);
   await expect(controls).toBeHidden();
   await openControls(page);
-  await expect(page.getByText("Playback speed", { exact: true })).toBeVisible();
+  await expect(controls.locator("label").filter({ hasText: "Playback speed" })).toBeVisible();
   await page.getByLabel("Playback speed").selectOption("6");
   await page.keyboard.press("Escape");
   await expect(controls).toBeHidden();
