@@ -61,3 +61,21 @@ def test_expired():
 def test_reject_unknown_service():
     with pytest.raises(ValueError, match="Unknown Fast Ferry service"):
         project(archive("missing"), date(2027, 1, 1))
+
+
+def test_publish_keeps_last_good_on_failure(aws, monkeypatch):
+    import json
+    from datetime import datetime
+    from zipfile import BadZipFile
+
+    from conftest import DATA_BUCKET
+    from wsf_ingest.kitsap import publish
+
+    now = datetime.fromisoformat("2027-01-01T00:00:00-08:00")
+    monkeypatch.setattr(publish, "download", lambda *_: archive())
+    publish.refresh(now)
+    monkeypatch.setattr(publish, "download", lambda *_: b"invalid")
+    with pytest.raises(BadZipFile):
+        publish.refresh(now)
+    obj = aws["s3"].get_object(Bucket=DATA_BUCKET, Key="data/kitsap/schedule.json")
+    assert json.loads(obj["Body"].read())["days"]["2027-01-01"]["400"]
