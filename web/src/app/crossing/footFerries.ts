@@ -132,6 +132,7 @@ export function footGangway(place: Place) {
 }
 
 export function boardingGate(place: Place, away: boolean) {
+  apronFinish(place);
   // Raised lettering on the waterside fascia, reading toward decreasing u.
   const glyphs: Record<string, number[]> = {
     F: [7, 4, 6, 4, 4],
@@ -221,5 +222,47 @@ function retractedGangway(place: Place, gate: number) {
     place(gate + side * 1.46, -21.69, 3.22, 0.7, 0.61, 0.45, navy);
     place(gate + side * 1.46, -21.69, 3.47, 0.75, 0.66, 0.07, steel);
     place(gate + side * 1.46, -22.02, 3.26, 0.42, 0.08, 0.12, gold);
+  }
+}
+
+// Carry the expansion joints to the edge beams under the canopy.
+function apronFinish(place: Place) {
+  const seal = 0x665e52;
+  for (let u = -40; u <= 10; u += 5) {
+    place(u, -12.99, 3.013, 0.046, 17.93, 0.026, u % 15 ? seal : 0x726859);
+  }
+  for (const v of [-8.1, -11.51, -15, -20.47])
+    place(-16, v, 3.017, 56.91, 0.047, 0.034, seal);
+  // A worn grip strip along the queue, with short replacement panels.
+  for (let i = 0; i < 10; i++) {
+    const u = 5.75 - 2.32 * i;
+    place(
+      u,
+      -18.08,
+      3.021,
+      2.25,
+      2.08,
+      0.042,
+      [0x706e63, 0x79776e, 0x66665e, 0x767366][i % 4]!,
+    );
+  }
+  for (const u of [-40, -30, -20, -10, 0, 10]) {
+    const stain = 0.56 + 0.19 * Math.sin(u + 1);
+    place(u, -21.91, stain / 2, 1, 1.21, stain, 0x27322a);
+    place(u, -21.91, stain + 0.08, 0.99, 1.2, 0.16, 0x58523e);
+    // Salt-whitened corners, exposed metal and a dark bolt plate.
+    const sign = u % 20 === 0 ? 1 : -1;
+    const chip = 0.31 + 0.14 * Math.sin(u + 4);
+    place(
+      u + sign * (0.54 - chip / 2),
+      -22.38,
+      4.51,
+      chip,
+      0.32,
+      0.16,
+      0x937447,
+    );
+    place(u - sign * 0.17, -21.82, 4.585, 0.26, 0.28, 0.042, 0x857864);
+    place(u + sign * 0.26, -22.19, 4.59, 0.13, 0.12, 0.054, steel);
   }
 }

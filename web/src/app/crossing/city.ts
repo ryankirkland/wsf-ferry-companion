@@ -102,6 +102,22 @@ void main(){
    vec2 axle=vec2(-4910.,31.15);
    origin.zy=axle+turn*(origin.zy-axle);
    p.zy=turn*mat2(c,s,-s,c)*p.zy;
+ #ifdef NORTH_SOUND
+ }else if(shape.y== -8.){
+   // The anchor is track station zero. Slide the boarding plate back
+   // under the sill before the gate moves out of alignment. Keep it
+   // clear of other hulls, reverse sailings and the static roof map.
+   vec2 axis=vec2(c,s);
+   vec2 gate=foundation+axis*20.;
+   float drift=distance(boat.xy+boat.zw*.33,gate);
+   if(overhead||abs(hullScale.y-.390144)>.0001||dot(boat.zw,axis)<.9999||drift>.49||speed>.32){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+   float reach=(size.z*.5-p.z)*(1.-smoothstep(.08,.49,drift))*(1.-smoothstep(.12,.32,speed));
+   p.z=-reach;
+   p.y+=reach*.274;
+   p.xz=mat2(c,s,-s,c)*p.xz;
+ #endif
  }else if(shape.y< -4.5){
    // Incline the member first, then align the entire frame in plan.
    float ct=cos(shape.z),st=sin(shape.z);

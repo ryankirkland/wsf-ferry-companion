@@ -102,16 +102,18 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // At the transom the pressure column breaches the surface as a
  // continuous, translucent surge. Break its lip into short facets
  // before the underlying core disperses into the spreading fan.
- float breach=exp(-max(0.,d)*.31);
- float jet=core*(.11+.31*boil+.22*surge+.34*chop);
- jet+=breach*sqrt(core)*(.19+.19*surge+.24*chop);
- float lip=rim*(.085+.22*boil)*surge*smoothstep(.1,2.9,d);
+ float breach=exp(-max(0.,d)*.54);
+ float jet=core*(.071+.29*boil+.092*surge+.37*chop);
+ jet+=breach*sqrt(core)*(.041+.113*surge+.21*chop);
+ float inside=1.-smoothstep(-.8,.28,axis);
+ float lip=rim*(.065+.34*boil)*surge*smoothstep(.1,1.8,d)*(.43+inside);
+ jet+=inside*core*.21*smoothstep(.14,.3,crest)*smoothstep(.2,1.4,d);
  // The turbulent front sheds short packets from the inboard lips.
  // Decorrelation in release position prevents paired standing humps.
  float pulse=n(vec2(j.y*.69,sign(x)*4.19)+j.zw);
  float drop=1.-.49*smoothstep(.31,.82,pulse-.38*j.w);
  float lift=(jet*drop+lip)*exp(-age*.89)*smoothstep(-.39,.39+.73*pulse,d);
- return load*(ridge+lift*(hullScale.y<.26?.86:1.09));
+ return load*(ridge+max(0.,lift));
  #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
  // Outside the jet, retain the bow term without evaluating six
@@ -345,14 +347,23 @@ void main(){
  // Pressure water tracks the widening knuckle. Break it into
  // separated caps on the outside and a much fainter inner trace.
  float flare=2.78*hullScale.x*(1.-exp(-.162*run/hullScale.y));
- float chine=abs(axis)-flare+.26*curl.x;
+ // Sample along the release station so separated patches pass aft
+ // with the water, rather than sticking to the vessel like a stripe.
+ float pulse=froth(vec2(x*.81+.37*warp.y,released.x*.213)+curl*.58);
+ float patchiness=smoothstep(.29,.71,.58*pulse+.42*rolling+.19*(grain-.5));
+ float chine=abs(axis)-flare+.46*curl.x+.13-.33*patchiness;
  float contact=exp(-abs(chine-.13)/(.23+.28*cloud));
- float crossSlope=(axis-flare-.28*run+.82*curl.y)/(.48+.096*run);
+ float crossSlope=(axis-flare-.249*run+1.15*curl.y+.51*(pulse-.5))/(.39+.098*run);
  float cap=exp(-crossSlope*crossSlope-.078*run);
  float broken=smoothstep(.21,.72,grain+.43*(rolling-.5)+.48*j.z);
  float edgeFroth=smoothstep(.27,.68,.58*grain+.28*thread+.26*cloud+.11*j.w);
- float shell=contact*(.66+.73*edgeFroth)*(.67+.51*lace+.27*thread);
+ float shell=contact*(.88+.97*edgeFroth)*(.75+.71*lace+.41*thread);
+ // Accumulated bubbles swept outward along the waterline, strongest
+ // where the film peeling off the bow meets the widening jet fan.
+ float laceBand=exp(-abs(chine-.37)/(.31+.35*broken));
+ shell+=laceBand*(.25+.74*broken+.43*lace+.29*thread);
  shell*=mix(.42,1.,smoothstep(-.8,.11,axis));
+ shell*=mix(1.,.051+1.26*patchiness*patchiness,smoothstep(1.4,6.2,run));
  float peel=cap*(.14+.83*broken)*(.33+.59*lace+.41*thread);
  float flank=(shell+peel)*smoothstep(.28,1.51,run)*(1.-smoothstep(-.9,3.4,aft));
  // Each stream starts at the nozzle and fractures at its edge.
@@ -394,7 +405,8 @@ void main(){
  // two plumes. They start behind the transoms and fade before the tail.
  float tunnel=exp(-abs(x)*.39)*smoothstep(-.03,2.34,aft)*exp(-.115*max(aft,0.));
  float wash=tunnel*(.42*thread+.64*lace+.5*broken)*(.32+.86*cloud);
- float white=flank*smoothstep(.08,.75,load)+air*(film+wash);
+ float entrained=exp(-.041*max(0.,aft))*sqrt(core)*(.5+.82*broken+.33*thread+.43*lace);
+ float white=flank*smoothstep(.08,.75,load)+air*(film+wash+entrained);
  float depth=air*(submerged+.31*tunnel);
  float alpha=clamp(white+.67*depth,0.,.976);
  // Shade the vertical roller face separately from bubbles in the
@@ -409,7 +421,8 @@ void main(){
  // projected onto its height. Leave blue shade beneath its rim.
  float efflux=air*boil;
  float fracture=.44*filmBreak+.28*spray+.28*broken;
- coverage=mix(coverage,.2+.78*fracture,efflux);
+ coverage=mix(coverage,.47+.52*fracture,efflux);
+ capColor*=1.+.19*air+.12*min(flank,1.);
  vec3 c=mix(oxygen,capColor,coverage);
  c*=1.+efflux*(.31*(spray-.5)+.14*(grain-.5)-.16*(1.-crest));
  #else

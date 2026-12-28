@@ -189,7 +189,7 @@ export function enetai(
       surface.enamel,
     );
     plate(
-      side * (w - 0.45),
+      side * (w + 0.084),
       D + 1.43,
       wall + 1.54,
       0.11,

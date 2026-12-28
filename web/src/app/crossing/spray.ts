@@ -84,9 +84,9 @@ void main(){
    // Keep most of the mist inside the rolling jet. Only small
    // droplets escape the lip and those lose upward speed quickly.
    float kick=(u-.5)*(.61+age*5.7)*force;
-   across=axis+offset+kick;
+   across=axis+offset+kick-age*(pair>0.?.71:2.21);
    station=-50.*hullScale.y-.09-age*speed*(.36+.81*seed*seed);
-   float launch=(.92+2.38*v)*force*(.73+.52*burst);
+   float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst))*force*(.73+.52*burst);
    rise=.16+.22*burst+age*(launch-4.905*age);
  }else{
    // Keep the short, lateral fan aft of the stem. The launching
@@ -94,7 +94,7 @@ void main(){
    float run=.23+4.27*u*u;
    float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
    float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
-   float launch=(.61+2.78*v*v)*force*(.51+.69*burst);
+   float launch=(.84+3.03*v*v)*force*(.51+.69*burst);
    rise=.16+.32*burst+age*(launch-4.905*age);
    station=stem-run-age*speed*(.43+.35*seed);
    across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
@@ -120,13 +120,13 @@ void main(){
  // Large isolated sprites read as snow, particularly in a low
  // stern view. Blend a soft base into the water and taper the tips.
  float mist=1.-smoothstep(.37,.94,rise);
- size*=stern?.76+1.82*mist:1.93;
+ size*=stern?1.13+2.68*mist:2.46;
  #endif
  gl_PointSize=clamp(size,1.,8.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
  #ifdef PASSENGER
- if(stern)opacity*=.34+.28*mist;
+ opacity*=stern?.63+.65*mist:1.48;
  #endif
 }`;
 const fragment = `#version 300 es

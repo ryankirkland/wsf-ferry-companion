@@ -48,6 +48,32 @@ function nameboard(add: Add) {
   });
 }
 
+function waitingRoof(add: Add) {
+  // Lapped membrane, with duller metal and accumulated dirt along the
+  // inside of the parapet. The sheet returns sit below the coping.
+  add(-50, 7.75, 19.2, 17.3, 0.14, 16.8, 0xd8d7cd);
+  for (let i = -4; i <= 4; i++)
+    add(-50, 7.826, 19.2 + i * 1.73, 16.19, 0.055, 0.086, 0xb0afa3);
+  for (const side of [-1, 1]) {
+    add(-50 + side * 8.5, 7.91, 19.2, 0.16, 0.23, 16.7, zinc);
+    add(-50 + side * 8.25, 7.835, 19.2, 0.36, 0.064, 16.31, 0xaaa99a);
+    add(-50, 7.91, 19.2 + side * 8.3, 17.3, 0.23, 0.16, zinc);
+    add(-50, 7.834, 19.2 + side * 8.03, 16.14, 0.058, 0.41, 0xb9b7a9);
+  }
+  // Flashing boots with a short, discoloured downslope apron.
+  for (const v of [18, 23, 25]) {
+    add(-54.72, 7.855, v, 1.48, 0.075, 0.82, 0xb4b1a4);
+    add(-55, 7.9, v, 0.77, 0.1, 0.74, 0x858780);
+    add(-55, 8.14, v, 0.38, 0.7, 0.38, 0x7a7873);
+    add(-55, 8.52, v, 0.62, 0.12, 0.62, zinc);
+  }
+  // Raised access hatch with a dark gasket and two weathered leaves.
+  add(-44.9, 7.87, 18, 3.89, 0.09, 4.84, 0xb4af9e);
+  add(-44.9, 7.97, 18, 3.4, 0.28, 4.3, 0x646867);
+  for (const side of [-1, 1])
+    add(-44.9, 8.12, 18 + side * 1.08, 3.46, 0.08, 2.06, 0xa5a59c);
+}
+
 // The existing waiting room is on piles beside the transfer span. Its
 // square white roof and dark fascia are prominent on the approach from sea.
 function waitingRoom(add: Add) {
@@ -85,34 +111,44 @@ function waitingRoom(add: Add) {
   // Keep the arcade open along the lane side of the room.
   add(-50, 5.42, 20, 15, 3.7, 13.6, 0xdcdad0);
   add(-50, 7.39, 19.2, 17.2, 0.6, 16.7, blue);
-  add(-50, 7.75, 19.2, 17.3, 0.14, 16.8, white);
-  for (const u of [-58.5, -41.5]) add(u, 7.91, 19.2, 0.16, 0.23, 16.7, zinc);
-  for (const v of [10.9, 27.5]) add(-50, 7.91, v, 17.3, 0.23, 0.16, zinc);
-  for (const v of [18, 23, 25]) {
-    add(-55, 8.14, v, 0.38, 0.7, 0.38, 0x7a7873);
-    add(-55, 8.52, v, 0.62, 0.12, 0.62, zinc);
-  }
-  add(-44.9, 7.96, 18, 3.4, 0.32, 4.3, 0xa5a297);
+  waitingRoof(add);
+  // The waterfront glass shader reflects the horizon above a softly
+  // lit room. Separate panes give the blinds and room depth independent
+  // origins without adding another pass for transparent windows.
   for (const u of [-57.5, -42.5]) {
+    const outward = u === -57.5 ? -1 : 1;
     for (const v of [17, 19.8, 22.6, 25.4]) {
       add(u, 5.78, v, 0.16, 1.69, 2.62, blue);
-      add(u, 5.78, v, 0.2, 1.47, 2.42, 0x263c47);
+      for (const side of [-1, 1])
+        add(
+          u + outward * 0.084,
+          5.78,
+          v + side * 0.63,
+          0.13,
+          1.48,
+          1.19,
+          0x506b74,
+          0,
+          14,
+        );
+      add(u + outward * 0.15, 5.78, v, 0.089, 1.57, 0.091, 0x718187);
+      add(u + outward * 0.15, 6.31, v, 0.08, 0.079, 2.46, zinc);
     }
     add(u, 4.91, 21.2, 0.36, 0.14, 11.3, zinc);
   }
   // Service entrance on the narrow apron between the windows and arcade.
   add(-42.43, 4.99, 14.5, 0.22, 2.84, 1.66, blue);
-  add(-42.29, 5.44, 14.5, 0.1, 1.5, 1.18, 0x42606b);
+  add(-42.29, 5.44, 14.5, 0.1, 1.5, 1.18, 0x42606b, 0, 6);
   add(-42.2, 4.62, 14.5, 0.12, 0.11, 1.31, zinc);
   add(-42.21, 6.57, 14.5, 0.66, 0.13, 2.17, white);
   for (let u = -57; u <= -43; u += 3.5) {
     add(u, 5.41, 11.23, 0.17, 3.7, 0.17, blue);
-    add(u, 5.74, 26.8, 2.47, 1.6, 0.16, 0x2d4954);
+    add(u, 5.74, 26.8, 2.47, 1.6, 0.16, 0x2d4954, 0, 14);
   }
   for (const u of [-54, -46]) {
     add(u, 5, 13.17, 2.68, 2.86, 0.16, blue);
     for (const side of [-1, 1])
-      add(u + side * 0.64, 5.22, 13.07, 1.11, 2.04, 0.09, 0x49646b);
+      add(u + side * 0.64, 5.22, 13.07, 1.11, 2.04, 0.09, 0x49646b, 0, 14);
   }
 }
 
@@ -201,9 +237,9 @@ function parkingLot(add: Add) {
   // Match the 2.8 m stall spacing on the graded surface. Park in
   // small groups near the walk-on entrance, clear of each drive aisle.
   for (const [row, slots] of [
-    [20.6, [-20, -19, -17, -15, -14, -7, -6, -5]],
-    [30.75, [-25, -21, -20, -19, -10, -9]],
-    [36.25, [-18, -11, -10, -8]],
+    [20.6, [-20, -19, -15, -14, -7, -6, -5, 3, 4, 7, 8]],
+    [30.75, [-25, -21, -20, -19, -10, -9, 1, 2, 5]],
+    [36.25, [-15, -11, -10, -8, 2, 3, 4]],
   ] as const) {
     for (const slot of slots) {
       const heading = ((slot % 3 === 0 ? -1 : 1) * Math.PI) / 2;
@@ -213,8 +249,87 @@ function parkingLot(add: Add) {
   }
 }
 
+// Lead drivers from the shore road into the four gaps in the toll
+// canopy. Stop the paint either side of the raised zebra crossing.
+function entrance(add: Add) {
+  for (let i = 0; i <= 4; i++) {
+    const lane = -10.075 + i * 5;
+    const start = -6 + i * 3.5;
+    const angle = Math.atan2(lane - start, 38);
+    const color = i === 0 ? yellow : white;
+    add(
+      -98,
+      3.393,
+      (start + lane) / 2,
+      Math.hypot(38, lane - start),
+      0.088,
+      0.22,
+      color,
+      angle,
+    );
+    add(-65, 3.393, lane, 28, 0.088, 0.22, color);
+    add(-42.5, 3.531, lane, 5, 0.075, 0.21, color);
+    if (i === 4) break;
+    // A short stop bar and an arrow with a split head.
+    const center = lane + 2.5;
+    add(-53, 3.4, center, 0.48, 0.1, 4.1, white);
+    add(-61, 3.4, center, 4.6, 0.1, 0.46, white);
+    for (const side of [-1, 1])
+      add(
+        -59.59,
+        3.422,
+        center + side * 0.695,
+        2,
+        0.1,
+        0.39,
+        white,
+        -side * 0.55,
+      );
+  }
+  // Separate the through lane beside the seawall from the queues.
+  add(-44, 3.39, -22, 128, 0.094, 0.22, white);
+  for (let x = -105; x < 21; x += 8)
+    add(x, 3.39, -18.5, 3.6, 0.094, 0.22, yellow);
+}
+
+function walkOnAccess(add: Add) {
+  // Curbed planting strips divide parking from the approach road.
+  // The two gaps line up with the walk-on crossing and the return lane.
+  for (const [x, z, length] of [
+    [-79, 14.5, 49],
+    [-79, -13.6, 49],
+    [-12, -24.8, 56],
+    [-80, 59, 62],
+    [0, 59, 70],
+  ] as const) {
+    add(x, 3.28, z, length, 0.64, 2.8, 0xb2ab97);
+    add(x, 3.6, z, length - 0.58, 0.12, 2.24, 0x495537);
+    for (const side of [-1, 1]) {
+      const pole = x + side * (length / 2 - 4);
+      add(pole, 6.65, z, 0.17, 6.45, 0.17, blue);
+      add(pole, 9.9, z, 1.68, 0.18, 0.48, zinc);
+    }
+  }
+
+  // Pedestrian refuges between drive aisles. This 3.6 m strip is
+  // left clear of parked vehicles all the way to the uphill row.
+  for (const z of [19.65, 33.5, 48.5]) {
+    const depth = z < 20 ? 5.5 : 9;
+    add(-48, 3.35, z, 3.6, 0.28, depth, 0xb6b09f);
+    for (const side of [-1, 1])
+      add(-48 + side * 1.66, 3.49, z, 0.24, 0.23, depth, yellow);
+  }
+  for (const aisle of [25.7, 41])
+    for (let i = -3; i <= 3; i++)
+      add(-48, 3.39, aisle + i * 0.79, 3.25, 0.095, 0.39, white);
+  // Rise from the crossing to the 3.775 m sidewalk without a step.
+  add(-46.49, 3.5, 15.36, 3.05, 0.27, 3.06, 0xaaa799, Math.atan2(0.275, 3), -3);
+}
+
 function approach(add: Add, u: number, v: number) {
   parkingLot(add);
+  walkOnAccess(add);
+  entrance(add);
   // Connect the oblique trestle to the holding lanes in plaza coordinates.
   add((u + 43) / 2, 1, 0, u - 41, 4.94, 28, 0x595a58);
   const length = Math.hypot(u - 27, v - 15.36);
@@ -243,10 +358,10 @@ function approach(add: Add, u: number, v: number) {
       zinc,
     );
   add(-48, 2.05, 1.13, 6, 2.9, 31.61, 0x535657);
-  for (let i = 0; i < 24; i++)
+  for (let i = 2; i < 24; i++)
     add(-48, 3.53, 15.21 - 1.22 * i, 3.47, 0.048, 0.46, white);
   for (const edge of [-50.21, -45.79])
-    add(edge, 3.53, 1.2, 0.13, 0.048, 29.36, white);
+    add(edge, 3.53, -0.15, 0.13, 0.048, 26.66, white);
 }
 
 export function southworth(add: Add, plaza: Add, u: number, v: number) {

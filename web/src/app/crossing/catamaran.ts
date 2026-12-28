@@ -44,7 +44,9 @@ export function catamaran(boat: FastFerry) {
   for (const sign of [-1, 1]) {
     const axis = sign * B * 0.72;
     const stations = [
-      [-1, 0.86],
+      [-1, foil ? 0.745 : 0.86],
+      [-0.986 + (design === "enetai" ? 0.43 / L : 0), 0.88],
+      [-0.952, foil ? 0.97 : 0.921],
       [-0.89, 1],
       [0.45, 1],
       [0.7, 0.93],
@@ -58,7 +60,7 @@ export function catamaran(boat: FastFerry) {
     // Follow the stem rake through the boot stripe. Closely spaced
     // points on either side of each chine keep the deck edge crisp
     // while the normal rolls continuously along the topsides.
-    const chine = finest ? 0.87 : rp ? 0.62 : 0.38;
+    const chine = finest ? 1.14 : rp ? 0.62 : 0.38;
     for (const [lo, hi, color] of [
       [-1.35, chine, black],
       [chine, D - 0.024, paint],
@@ -73,6 +75,9 @@ export function catamaran(boat: FastFerry) {
             h,
             L * t -
               flare * (D - h) * 0.48 +
+              (foil
+                ? Math.max(0, -t - 0.89) ** 2 * Math.max(0, 0.36 - h) * 24
+                : 0) +
               (design === "enetai" && t === -1 ? 0.43 : 0),
           ];
         };
@@ -97,6 +102,7 @@ export function catamaran(boat: FastFerry) {
     for (let i = 1; i < stations.length; i++) {
       const [a, w] = stations[i - 1]!,
         [b, h] = stations[i]!;
+      if (rp && a >= 0.45) continue;
       rod(
         [
           axis + sign * B * 0.28 * w,
@@ -430,7 +436,12 @@ export function catamaran(boat: FastFerry) {
     [-w, y, b - 0.96],
   ];
   const tiers = [
-    ring(base, span, pilot - half, pilot + half + (foil ? 1.35 : 0.82)),
+    ring(
+      base,
+      foil && !rp ? span * 1.097 : span,
+      pilot - half,
+      pilot + half + (foil ? 1.35 : 0.82),
+    ),
     ring(
       base + (foil ? 1.01 : tall ? 1.05 : 0.91),
       span * 0.99,

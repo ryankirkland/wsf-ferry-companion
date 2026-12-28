@@ -142,17 +142,12 @@ export function passengerPier(add: Add) {
     }
     // West-facing bays catch the light when approached from the water.
     add(21474, 3.94, z, 0.25, 1.29, 9.6, ivory);
-    add(
-      21474,
-      7.58,
-      z,
-      0.2,
-      1.89,
-      9.56,
-      side === -1 ? 0xd7ab68 : 0x788f99,
-      0,
-      6,
-    );
+    const westGlass =
+      side < 0
+        ? [0xab9775, 0xc7a670, 0xd3b075, 0xb79764, 0x928269, 0xb29870]
+        : [0x64808b, 0x516c79, 0x758b93, 0x90a2a8, 0x778e95, 0x537480];
+    for (const [j, tint] of westGlass.entries())
+      add(21474, 7.58, z + (j - 2.5) * 1.58, 0.2, 1.89, 1.58, tint, 0, 6);
     // The service enclosure backs onto the screened end. Above
     // the open queue the raised sash admits a clear view through.
     if (side < 0) {
@@ -180,17 +175,24 @@ export function passengerPier(add: Add) {
           const enclosed = i === 4 || i === 5 || i === 11;
           const out = edge + side * 0.12;
           if (screened || enclosed) {
-            add(
-              x + 5,
-              7.54,
-              edge,
-              9.68,
-              1.84,
-              0.16,
-              screened ? 0xe1ac58 : 0x82949c,
-              0,
-              6,
-            );
+            // Timber-backed clerestory gives way to cool sky reflection
+            // over the entrance. Keep the variation fixed per pane.
+            const panes =
+              screened && !(side > 0 && i >= 4)
+                ? [0xc39860, 0xb99465, 0xd1ab72, 0x987f62, 0xd7ad6a]
+                : [0x718994, 0x59747e, 0x7c939d, 0x4b6876, 0x869a9d];
+            for (let j = 0; j < 5; j++)
+              add(
+                x + 1 + 2 * j + (j === 0 ? 0.08 : j === 4 ? -0.08 : 0),
+                7.54,
+                edge,
+                j === 0 || j === 4 ? 1.84 : 2,
+                1.84,
+                0.16,
+                panes[(j + i * 2) % 5]!,
+                0,
+                6,
+              );
             add(x + 5, 6.62, edge, 9.73, 0.16, 0.26, frame);
             for (let j = 1; j < 5; j++)
               add(x + 2 * j, 7.54, edge, 0.115, 1.86, 0.26, frame);
@@ -213,12 +215,21 @@ export function passengerPier(add: Add) {
                 add(center, 8.14, out, 1.75, 0.29, 0.09, 0x586268);
             }
           }
-          if (enclosed) {
+          if (side > 0 && i === 4) {
+            boardingDoors(add, x + 5, edge);
+          } else if (enclosed && !(side > 0 && i === 5)) {
             add(x + 5, 4.99, edge, 9.68, 3.4, 0.19, ivory);
             for (let j = 1; j < 10; j++)
               add(x + j, 4.98, out, 0.035, 3.29, 0.052, 0xa5a396);
             add(x + 2.36, 5.77, out + side * 0.05, 2.75, 0.74, 0.13, 0x313b42);
             add(x + 2.36, 5.77, out + side * 0.12, 2.37, 0.19, 0.03, 0xa7b9ad);
+          } else if (side > 0 && (i === 3 || i === 5)) {
+            // Open the lower sash beside the doors for sightlines
+            // across the timber seats and riders waiting inside.
+            add(x + 5, 3.53, edge, 9.68, 0.47, 0.19, concrete);
+            add(x + 5, 4.21, edge, 9.68, 0.095, 0.18, frame);
+            for (const u of [2, 5, 8])
+              add(x + u, 5.18, edge, 0.1, 2.88, 0.18, frame);
           } else if (i !== 6) {
             add(x + 5, 3.9, edge, 9.68, 1.21, 0.19, concrete);
             add(x + 5, 4.53, edge, 9.68, 0.09, 0.31, ivory);
@@ -313,6 +324,49 @@ export function passengerPier(add: Add) {
   }
 }
 
+// A recessed pair of sliding leaves opens to the apron. The upper
+// glazing and side lights stay fixed. Keep the center clear for riders.
+function boardingDoors(add: Add, x: number, z: number) {
+  const inset = z - 1.1;
+  for (const side of [-1, 1]) {
+    const jamb = x + side * 3.26;
+    add(jamb, 4.96, z - 0.55, 0.18, 3.33, 1.23, frame);
+    add(x + side * 4.08, 4.98, z, 1.55, 3.34, 0.18, 0x557483, 0, 6);
+    add(x + side * 4.08, 3.53, z, 1.55, 0.47, 0.25, frame);
+    add(x + side * 2.43, 4.56, inset, 1.58, 2.52, 0.12, 0x425960, 0, 6);
+    const door = x + side * 1.98;
+    add(door, 4.56, inset + 0.17, 1.83, 2.51, 0.1, 0x60818f, 0, 6);
+    for (const edge of [-1, 1])
+      add(door + edge * 0.9, 4.56, inset + 0.17, 0.094, 2.52, 0.17, frame);
+    for (const y of [3.42, 4.37, 5.76])
+      add(door, y, inset + 0.17, 1.83, 0.127, 0.15, y === 4.37 ? ivory : frame);
+  }
+  add(x, 5.88, inset, 6.52, 0.23, 0.58, frame);
+  add(x, 6.23, inset, 6.52, 0.52, 0.19, 0x4e6670, 0, 6);
+  // Steel outriggers rise to the edge of the glazed canopy.
+  add(x, 6.51, z + 1.14, 10.32, 0.18, 4.67, 0x537681, 0, 6);
+  add(x, 6.44, z + 3.46, 10.42, 0.31, 0.18, frame);
+  add(x, 6.16, z + 3.44, 6.51, 0.66, 0.19, 0x145476);
+  add(x, 5.85, z + 3.46, 6.53, 0.094, 0.21, 0xe2b568);
+  for (let i = -3; i <= 3; i++)
+    add(x + i * 1.69, 6.48, z + 1.14, 0.11, 0.22, 4.7, frame);
+  for (const side of [-1, 1]) {
+    add(
+      x + side * 4.98,
+      7.35,
+      z + 1.68,
+      0.096,
+      0.096,
+      Math.hypot(1.7, 3.37),
+      frame,
+      0,
+      -5,
+      -Math.atan2(1.7, 3.37),
+    );
+    add(x + side * 2.62, 6.33, z + 1.18, 3.32, 0.07, 0.21, ivory);
+  }
+}
+
 // Outside the shelter the queue turns toward the reader at the landing.
 // Leave a clear cross aisle between the rail ends and the gate.
 function apron(add: Add) {
@@ -390,9 +444,42 @@ function apron(add: Add) {
       );
     }
   }
-  for (const z of [-4376, -4367]) {
-    add(21599, 5.38, z, 0.25, 4.19, 0.25, frame);
-    add(21599, 6.46, z + 0.93, 0.18, 1.68, 1.8, 0x215773);
-    add(21599, 5.63, z + 0.93, 0.2, 0.13, 1.8, 0xd2ac5b);
+
+  // Wayfinding above the landward entrance. Set the glyphs separately
+  // on each face so the street and berth both read PIER 50 left to right.
+  const sign = -4369.72;
+  for (const side of [-1, 1]) {
+    add(21599, 5.87, sign + side * 3.41, 0.27, 5.18, 0.27, frame);
+    add(21599, 3.62, sign + side * 3.41, 0.44, 0.67, 0.44, frame);
+  }
+  add(21599, 7.64, sign, 0.39, 2.44, 7.31, 0x143f57);
+  add(21599, 6.44, sign, 0.43, 0.13, 7.34, 0xd2ac5b);
+  add(21599, 8.91, sign, 0.6, 0.13, 7.49, frame);
+  for (const face of [-1, 1]) {
+    const stroke = (z: number, y: number, w: number, h: number) =>
+      add(
+        21599 + face * 0.218,
+        7.7 + y,
+        sign - face * z,
+        0.064,
+        h,
+        w,
+        0xf7f5e8,
+      );
+    for (const z of [-3.22, -1.79, -0.86]) {
+      stroke(z, 0, 0.17, 1.13);
+      for (const y of [0, 0.48]) stroke(z + 0.35, y, 0.54, 0.17);
+      if (z === -1.79) stroke(z + 0.35, -0.48, 0.54, 0.17);
+      else stroke(z + 0.55, 0.24, 0.16, 0.34);
+    }
+    stroke(-2.22, 0, 0.17, 1.13);
+    for (let k = 0; k < 3; k++)
+      stroke(-0.57 + k * 0.13, -0.14 - k * 0.17, 0.21, 0.2);
+    for (const y of [-0.77, 0, 0.77]) stroke(1.03, y, 1.08, 0.31);
+    for (const side of [-1, 1]) {
+      stroke(1.03 + side * 0.39, -side * 0.385, 0.3, 0.49);
+      stroke(2.61 + side * 0.41, 0, 0.31, 1.75);
+      stroke(2.61, side * 0.77, 0.54, 0.31);
+    }
   }
 }

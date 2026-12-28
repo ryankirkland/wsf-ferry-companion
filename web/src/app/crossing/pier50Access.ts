@@ -278,6 +278,78 @@ export function shoreAccess(add: Add) {
     add(21616.1, street + 3.21, z, 0.54, 0.89, 0.59, iron);
     add(21615.82, street + 3.21, z, 0.051, 0.71, 0.41, 0x19242a);
   }
+  // Frame the continuous accessible route with dark paving bands.
+  // The bend opens toward the crossing, clear of the yellow tactile strip.
+  const band = 0x6f7370;
+  for (const side of [-1, 1]) {
+    const edge = 21633 + side * 2.2,
+      line = -4369.72 + side * 2.2;
+    add(
+      (21617 + edge) / 2,
+      street + 0.013,
+      -4399 - side * 2,
+      edge - 21617,
+      0.029,
+      0.48,
+      band,
+    );
+    add(
+      edge,
+      street + 0.014,
+      (-4399 - side * 2 + line) / 2,
+      0.48,
+      0.032,
+      line + 4399 + side * 2,
+      band,
+    );
+    add(
+      (stop + edge) / 2,
+      street + 0.015,
+      line,
+      edge - stop,
+      0.034,
+      0.48,
+      band,
+    );
+    add(
+      21623,
+      deck + rise / 2 + 0.014,
+      line,
+      length,
+      0.03,
+      0.48,
+      band,
+      0,
+      -6,
+      slope,
+    );
+    add(21606.5, deck + 0.015, line, 23, 0.034, 0.48, band);
+  }
+  // Low planted seating islands break up the large apron between the
+  // crosswalk and the shopfront without screening the entrance.
+  for (const z of [-4393, -4381, -4369]) {
+    add(21645, street + 0.31, z, 10, 0.62, 3.3, 0x807d74);
+    add(21645, street + 0.64, z, 10.12, 0.13, 3.42, 0xbdb9ac);
+    add(21645, street + 0.71, z, 9.57, 0.07, 2.89, 0x52453b);
+    add(21645, street + 0.47, z + 2.03, 8.78, 0.15, 0.77, 0xa27753);
+    for (const dx of [-3, 0, 3])
+      add(21645 + dx, street + 0.2, z + 2, 0.29, 0.4, 0.72, iron);
+    for (let k = 0; k < 14; k++) {
+      const seed = z * 0.29 + k * 4.17;
+      add(
+        21641.1 + 1.27 * Math.floor(k / 2),
+        street + 0.85,
+        z + (k % 2 ? 0.55 : -0.55),
+        1.29,
+        0.92 + 0.41 * Math.sin(seed),
+        1.14,
+        [0x606c45, 0x45593c, 0x787d50][k % 3]!,
+        seed,
+        0,
+        0.52,
+      );
+    }
+  }
   // Benches face the water. Keep the guidance strip and stair clear.
   for (const x of [21630, 21644, 21659]) {
     add(x, street + 2.76, -4361.52, 0.16, 5.52, 0.16, iron);

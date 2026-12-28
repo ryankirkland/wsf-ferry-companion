@@ -59,30 +59,25 @@ function walkway(walk: Place, length: number) {
 
 function waitingRoom(place: Place) {
   place(-83, 3.59, 12, 62, 0.64, 5.3, 0x848785);
-  // Set the glazed doors back inside the gables, leaving a sheltered
-  // landing at each end and a continuous threshold onto the ramp.
-  place(-83, 5.69, 12, 59, 3.56, 4.65, 0x566270);
+  // Keep a real sightline down the waiting room. The portal and
+  // guardrails continue into the shadow of the first seating bay.
+  place(-83, 7.18, 12, 62, 0.58, 4.65, 0x566270);
   for (const end of [-1, 1]) {
     const face = -83 + end * 31;
-    const door = face - end * 1.46;
-    place(face - end * 0.75, 7.03, 12, 1.5, 0.88, 4.65, 0x566270);
-    place(door, 5.25, 12, 0.12, 2.68, 2.8, zinc);
-    place(door + end * 0.09, 5.37, 12, 0.09, 2.17, 2.56, 0x73949c);
-    place(door + end * 0.15, 5.37, 12, 0.08, 2.2, 0.12, zinc);
-    place(door + end * 0.16, 4.96, 12, 0.1, 0.13, 2.62, zinc);
-    place(face - end * 0.45, 6.54, 12, 0.28, 0.1, 1.45, 0xffebbe);
-    place(face + end * 0.06, 6.72, 12, 0.16, 0.19, 3.2, zinc);
+    place(face - end * 1.58, 3.93, 12, 3.16, 0.04, 2.87, 0x706b5b);
+    place(face - end * 0.12, 3.96, 12, 0.22, 0.035, 2.85, yellow);
+    place(face + end * 0.06, 6.84, 12, 0.16, 0.19, 3.2, zinc);
+    for (const d of [0.5, 3.4, 6.4]) {
+      place(face - end * d, 6.79, 12, 0.3, 0.22, 1.74, 0xffebbe);
+    }
     for (const side of [-1, 1]) {
-      place(
-        face - end * 0.75,
-        5.25,
-        12 + side * 1.91,
-        1.5,
-        2.68,
-        0.83,
-        0x566270,
-      );
-      place(face + end * 0.05, 5.25, 12 + side * 1.51, 0.16, 2.68, 0.16, zinc);
+      const v = 12 + side * 1.47;
+      for (const d of [0, 3.16]) {
+        place(face - end * d, 5.38, v, 0.14, 2.94, 0.14, zinc);
+        place(face - end * d, 4.21, v, 0.22, 0.6, 0.22, iron);
+      }
+      for (const y of [4.64, 5.36])
+        place(face - end * 1.58, y, v, 3.16, 0.11, 0.12, zinc);
     }
   }
   place(-83, 7.85, 12, 63, 0.17, 0.26, zinc);
@@ -112,27 +107,52 @@ function waitingRoom(place: Place) {
         -1,
       );
     const v = 12 + side * 2.34;
-    place(-83, 4.12, v, 62, 0.4, 0.11, iron);
+    place(-83, 4.48, v, 62, 1.14, 0.17, 0x566270);
+    place(-83, 4.12, v, 62, 0.4, 0.22, iron);
+    for (const u of [-113, -53]) place(u, 5.95, v, 2, 1.85, 0.17, 0x566270);
+    // Wider wall panels flank the two end bays.
+    for (const u of [-107.48, -99, -91, -83, -75, -67, -58.52]) {
+      const width = Math.abs(u + 83) > 20 ? 3.04 : 2.08;
+      place(u, 5.95, v, width, 1.85, 0.17, 0x566270);
+      place(u, 4.1, 12 + side * 1.78, 2.08, 0.38, 0.42, iron);
+      place(u, 5.41, 12 + side * 1.86, 0.16, 3, 0.18, zinc);
+      place(u, 4.37, 12 + side * 1.78, 2.62, 0.18, 0.55, timber);
+    }
     // Picture windows in the seating bays, narrower pairs at the doors.
     // Vary the reflected shore and sky across the bank of glass.
-    const glass = [0x425c67, 0x65818a, 0x57717a, 0x344957, 0x4c6572];
+    const glass = [
+      0x385261, 0x809ea4, 0x56777d, 0x223b49, 0x6c8183, 0x9daead, 0x405e6a,
+    ];
     let pane = side + 1;
-    for (const u of [-110, -103, -95, -87, -79, -71, -63, -56]) {
-      const count = u === -110 || u === -56 ? 2 : 4;
+    for (const u of [-110.48, -103, -95, -87, -79, -71, -63, -55.52]) {
+      const count = u < -107 || u > -59 ? 2 : 4;
       const width = 1.48 * count;
-      place(u, 5.95, v, width + 0.14, 1.85, 0.13, zinc);
+      place(u, 6.84, v, width + 0.14, 0.12, 0.19, zinc);
+      for (let i = 0; i <= count; i++)
+        place(u - width / 2 + i * 1.48, 5.95, v, 0.11, 1.8, 0.21, zinc);
       place(u, 5.04, v + side * 0.08, width + 0.28, 0.12, 0.24, zinc);
       for (let i = 0; i < count; i++) {
         const center = u - width / 2 + 1.48 * i + 0.74;
+        place(center, 6.21, v, 1.39, 1.15, 0.08, glass[pane++ % glass.length]!);
         place(
           center,
-          5.95,
-          v + side * 0.07,
-          1.38,
-          1.63,
+          5.36,
+          v,
+          1.39,
+          0.56,
           0.08,
-          glass[pane++ % glass.length]!,
+          side > 0 ? 0x314b50 : 0x535558,
         );
+        if (i === 1 && count === 4)
+          place(
+            center + 0.25,
+            5.95,
+            v + side * 0.05,
+            0.15,
+            1.7,
+            0.035,
+            0x354550,
+          );
       }
     }
     for (let u = -113; u <= -53; u += 12) {
@@ -261,6 +281,12 @@ function boardingGate(place: Place) {
   place(1, y - 0.17, mid - 0.065, 1.97, 0.09, length, iron, pitch, -1);
   place(1, 2.2, toe - 0.08, 2.12, 0.14, 0.16, yellow);
   place(1, 1.64, heel + 0.08, 2.24, 0.06, 0.18, yellow);
+  // Style -8 extends from the float only when the side door of an
+  // Enetai-class boat is aligned. Keep the heel fixed at the upper lip.
+  place(1, 2.32, toe, 1.84, 0.09, 1.28, zinc, 0, -8);
+  place(1, 2.38, toe, 1.53, 0.038, 1.28, 0x64696b, 0, -8);
+  for (const u of [0.14, 1.86])
+    place(u, 2.413, toe, 0.108, 0.113, 1.28, yellow, 0, -8);
   // Folding rails follow the ramp grade and meet the queue returns.
   for (const u of [-0.16, 2.16]) {
     place(u, y - 0.065, mid, 0.15, 0.24, length, iron, pitch, -1);

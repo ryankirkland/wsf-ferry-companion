@@ -245,24 +245,31 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     }
   }
   if (seattle) {
-    // Small groups in the open north queue, between the perimeter
-    // screen and the central bench line. Leave the cross aisle clear.
+    // Split the queue between the shelter, entry and raised plaza.
+    // Keep the center of the tactile strip and the sloped ramp clear.
     for (const [i, [x, z, heading]] of (
       [
         [21476.3, -4391.4, 2.5],
         [21477.2, -4391.7, -2.31],
-        [21484.2, -4390.4, 1.65],
-        [21484.5, -4391.3, 1.3],
-        [21492.6, -4392.8, 3.01],
-        [21493.4, -4392.6, 2.2],
-        [21494.3, -4392.8, 3.37],
-        [21501.7, -4390.3, -1.73],
-        [21502.8, -4390.6, 1.32],
+        [21475.2, -4378.42, 1.41],
+        [21475.9, -4379.35, 2.29],
+        [21510.82, -4375.17, -0.71],
+        [21511.82, -4375.53, 0.91],
+        [21521.87, -4372.26, 0.19],
+        [21522.65, -4371.53, 1.99],
+        [21527.45, -4375.39, -0.28],
+        [21607.4, -4368.55, 1.78],
+        [21607.9, -4367.67, 2.49],
+        [21613.4, -4370.52, 1.49],
+        [21631.76, -4371.16, 1.19],
+        [21632.14, -4372.06, 0.28],
+        [21634.12, -4385.53, -0.84],
+        [21633.87, -4384.41, 2.77],
       ] as const
     ).entries()) {
       figure(
         yard,
-        [x, 3.295, z],
+        [x, x >= 21628 ? 3.735 : 3.295, z],
         heading,
         0.93 + 0.13 * Math.sin(i * 1.7),
         coats[i % 7]!,

@@ -29,7 +29,7 @@ void main(){
  float crest=n(p*.51+time*.17);
  float pulse=.37*chop+.63*crest;
  float outward=abs(across)-axis;
- float spread=beam+along*(outward>0.?.34:.105);
+ float spread=beam+along*(outward>0.?.29+.13*(crest-.5):.105);
  float gap=abs(outward)-spread-.18-.37*(pulse-.5);
  float width=.48+.132*along;
  float q=gap/width;
@@ -41,8 +41,10 @@ void main(){
  float seam=(abs(outward)-beam-.12)/(.28+.023*along);
  float refill=exp(-seam*seam)*smoothstep(.3,2.,run)*(1.-smoothstep(8.,16.,run));
  float fracture=smoothstep(.19,.79,chop+.46*(crest-.5));
- float lift=power*((.19+.32*fracture)*turn*peel+refill*(.16+.18*(1.-chop)));
+ float tongue=n(p*vec2(2.9,2.1)-time*.74);
+ float lift=power*((.24+.37*fracture+.21*(tongue-.5))*turn*peel+refill*(.19+.23*(1.-chop)));
  lift*=outward<0.?.64:1.;
+ if(hullScale.y<.26)lift*=mix(.59,.94,smoothstep(1.,4.3,run));
  surface=vec3(p.x,lift-.02,p.y);
  spill=vec2(peel,q);
  face=vec3(across,station,side);
@@ -143,7 +145,7 @@ void main(){
  foam=mix(foam*(.46+.44*field),vec3(.85,.92,.905),tears*(.47+.49*smoothstep(.2,.56,height)));
  vec3 slopeNormal=normalize(cross(dFdx(surface),dFdy(surface)));
  foam=mix(foam,vec3(.92,.95,.925),.52*tears+.22*cap);
- foam*=.77+.27*abs(dot(slopeNormal,sun));
+ foam*=.91+.25*abs(dot(slopeNormal,sun));
  cap*=.39+.61*tears;
  #endif
  foam*=.78+.37*bubble;
