@@ -533,21 +533,18 @@ export function catamaran(boat: FastFerry) {
             m ? 0x586465 : ink,
           );
           if (i === 3) {
-            const start = at(a, (m + 0.24) / count),
-              tip = at(b, (m + 0.69) / count);
-            start[2] += 0.067;
-            tip[2] += 0.067;
-            rod(start, tip, 0.018, black);
-            rod(
-              tip,
-              [
-                tip[0] - 0.097,
-                tip[1] - 0.53,
-                tip[2] + (0.53 * (a[i]![2] - b[i]![2])) / (b[i]![1] - a[i]![1]),
-              ],
-              0.022,
-              black,
-            );
+            // Top-mounted arm with a short blade parked along the pane.
+            const wiper = (u: number, v: number): V => {
+              const low = at(a, (m + u) / count);
+              const high = at(b, (m + u) / count);
+              return [
+                low[0] + (high[0] - low[0]) * v,
+                low[1] + (high[1] - low[1]) * v,
+                low[2] + (high[2] - low[2]) * v + 0.039,
+              ];
+            };
+            rod(wiper(0.52, 0.98), wiper(0.31, 0.456), 0.011, black);
+            rod(wiper(0.26, 0.16), wiper(0.36, 0.752), 0.012, black);
           }
         }
       }

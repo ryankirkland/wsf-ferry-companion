@@ -26,8 +26,13 @@ export const finish = `
      float windowZ=p.z-gaze.y*farDist;
      float daylight=smoothstep(.73,1.,farY)*(1.-smoothstep(1.76,2.06,farY))*
        smoothstep(.04,.12,abs(fract(windowZ*.71)-.5));
-     float row=floor(room.y*1.084);
-     float seat=fract(room.y*1.084);
+     // Looking through the bow or stern, the sightline ends at the
+     // cabin bulkhead. Do not project the side window grid onto it.
+     float across=smoothstep(.23,.59,abs(gaze.x));
+     daylight*=across;
+     float seatAxis=mix(room.x*1.73,room.y*1.084,step(.64,abs(dot(normal.xz,vec2(-boat.w,boat.z)))));
+     float row=floor(seatAxis);
+     float seat=fract(seatAxis);
      float shade=smoothstep(.07,.19,seat)*(1.-smoothstep(.24,.38,seat));
      float chair=n(vec2(row,sign(p.x)*21.+floorY));
      float ySeat=level-floorY;
