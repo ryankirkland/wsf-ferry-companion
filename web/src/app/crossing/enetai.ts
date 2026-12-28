@@ -12,6 +12,7 @@ const white = 0xedece7,
 // platform either side. Leave the gap below the bridge open to the water.
 export function enetai(
   yard: Yard,
+  slug: string,
   L: number,
   B: number,
   D: number,
@@ -25,6 +26,7 @@ export function enetai(
   const aft = -0.49 * L;
   const wall = -0.684 * L;
   const roof = top + 0.134;
+  const shoulder = roof + 0.804;
   const bridgeBack = pilot - half;
   const orange = 0xf55226;
   const stern = -L + 0.398;
@@ -40,8 +42,8 @@ export function enetai(
   );
   loft(
     [
-      [aft, w + 0.03, top + 0.045, roof + 0.46],
-      [aft + 1.5, w + 0.03, top + 0.045, roof + 0.804],
+      [aft, w + 0.03, top + 0.045, shoulder],
+      [aft + 1.5, w + 0.03, top + 0.045, shoulder],
       [bridgeBack, w + 0.03, top + 0.045, base - 0.02],
       [pilot + half + 0.87, w + 0.03, top + 0.045, base + 0.024],
     ],
@@ -273,29 +275,34 @@ export function enetai(
       aluminium,
     );
     plate(side * 0.151, D + 0.993, wall - 0.209, 0.207, 0.061, 0.067, rubber);
-    // Return the sloping sides around the bicycle well.
-    const x = side * (w + 0.014);
+    // Sweep down from the solid saloon fascia into the bicycle well.
+    // Enetai leaves the sides open around its recessed service cabin.
+    const opening = slug === "enetai";
+    const toe = opening ? aft - 0.92 : wall;
     loft(
       [
-        [wall, 0.063, D, D + 0.85],
-        [wall + 0.81, 0.063, D, roof + 0.144],
-        [aft, 0.063, D, roof + 0.42],
+        [toe, 0.063, D, D + 0.85],
+        [toe + 0.54, 0.063, D, roof + 0.18],
+        [aft - 0.16, 0.063, D, shoulder - 0.057],
+        [aft, 0.063, D, shoulder],
       ],
       white,
       0,
-      x,
+      side * (w - 0.033),
       surface.enamel,
     );
-    plate(
-      side * (w + 0.084),
-      D + 1.43,
-      wall + 1.54,
-      0.11,
-      1.32,
-      1.79,
-      rubber,
-      surface.tinted,
-    );
+    if (opening) {
+      serviceGlazing(yard, side, w - 0.52, D, wall + 1.69);
+      plate(
+        side * (w - 0.23),
+        D + 0.044,
+        (wall + toe) / 2,
+        0.62,
+        0.08,
+        toe - wall,
+        aluminium,
+      );
+    }
     plate(
       side * (w + 0.041),
       D + 0.422,
@@ -309,7 +316,7 @@ export function enetai(
     // Deck machinery on raised coamings and strapped liferafts high on the rail.
     const z = aft + 1.51;
     const body = side * B * 0.41;
-    const sill = roof + 0.814;
+    const sill = shoulder + 0.01;
     plate(body, sill + 0.066, z, 1.68, 0.168, 1.65, shadow);
     plate(body, sill + 0.472, z, 1.51, 0.752, 1.5, aluminium);
     for (let i = 0; i < 8; i++)
@@ -362,6 +369,49 @@ export function enetai(
       );
   }
   plate(0, D + 0.06, wall - 0.247, 2.21, 0.089, 0.408, aluminium);
+}
+
+// Enetai has paired doors on the port side and a single high light
+// on the starboard side, visible above the bicycle deck rail.
+function serviceGlazing(
+  { plate }: Yard,
+  side: number,
+  width: number,
+  deck: number,
+  center: number,
+) {
+  const panel = (
+    depth: number,
+    y: number,
+    z: number,
+    h: number,
+    length: number,
+    color: number,
+    kind = surface.steel,
+  ) =>
+    plate(
+      side * (width + depth),
+      deck + y,
+      center + z,
+      0.037,
+      h,
+      length,
+      color,
+      kind,
+    );
+  if (side > 0) {
+    panel(0.016, 1.917, 0, 1.107, 1.923, rubber);
+    panel(0.045, 1.917, 0, 0.998, 1.812, shadow, surface.tinted);
+    return;
+  }
+  panel(0.014, 1.213, 0, 2.362, 1.926, shadow);
+  for (const s of [-1, 1]) {
+    const z = s * 0.466;
+    panel(0.04, 1.207, z, 2.271, 0.897, aluminium);
+    panel(0.067, 1.673, z, 0.977, 0.773, rubber);
+    panel(0.093, 1.673, z, 0.883, 0.689, shadow, surface.tinted);
+    panel(0.108, 1.005, s * 0.174, 0.067, 0.231, rubber);
+  }
 }
 
 // The forward deckhead rolls over the boarding doors and sweeps back

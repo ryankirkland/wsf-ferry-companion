@@ -527,7 +527,8 @@ export function catamaran(boat: FastFerry) {
       );
     }
   }
-  if (design === "enetai") enetai(yard, L, B, D, top, w, base, pilot, half);
+  if (design === "enetai")
+    enetai(yard, boat.slug, L, B, D, top, w, base, pilot, half);
   if (tall)
     saloon(
       yard,

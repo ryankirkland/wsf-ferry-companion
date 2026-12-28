@@ -29,9 +29,15 @@ export function outfit(
     mast = pilot - half + 0.5;
   const atMast = mastFrame(boat.design, roof, mast);
   if (boat.slug === "commander") {
-    // Blue open-array scanners on the upper two mast pedestals.
-    for (const h of [2.13, 2.78]) {
-      const [x, y, z] = atMast(0, h + 0.33);
+    // A separate forward scanner clears the mast-mounted array.
+    const forward = mast + 2.07;
+    plate(0, roof + 0.07, forward, 0.64, 0.17, 0.56, zinc);
+    rod([0, roof + 0.14, forward], [0, roof + 0.77, forward], 0.128, white);
+    plate(0, roof + 0.83, forward, 0.42, 0.15, 0.34, graphite);
+    for (const [x, y, z] of [
+      atMast(0, 2.46),
+      [0, roof + 0.901, forward] as P,
+    ]) {
       plate(x, y + 0.058, z, 2.07, 0.116, 0.151, 0x164981);
       plate(x, y + 0.121, z, 2.07, 0.025, 0.155, zinc);
     }

@@ -7,6 +7,47 @@ const concrete = 0xc0bcb2,
   frame = 0x475459,
   ivory = 0xe3ded3;
 
+// Salt-darkened splash line. The exposed faces dry at different heights,
+// leaving shorter patches of green growth on the side facing the slip.
+function tideMark(
+  add: Add,
+  x: number,
+  z: number,
+  width: number,
+  depth: number,
+) {
+  const level = 0.88 + 0.19 * Math.cos(x * 2.7 + z);
+  add(
+    x,
+    level / 2 - 0.1,
+    z,
+    width + 0.064,
+    level + 0.2,
+    depth + 0.067,
+    0x433f35,
+  );
+  const growth = 0.41 + 0.11 * Math.sin(z * 4.1 - x);
+  add(
+    x,
+    growth / 2 - 0.09,
+    z,
+    width + 0.103,
+    growth + 0.18,
+    depth + 0.106,
+    0x303c32,
+  );
+  const patch = growth + 0.17;
+  add(
+    x - width / 2 - 0.042,
+    patch / 2 - 0.04,
+    z + depth * 0.17,
+    0.068,
+    patch + 0.08,
+    depth * 0.51,
+    0x394536,
+  );
+}
+
 // Keep daylight under the pier and between the two sheltered queues.
 export function passengerPier(add: Add) {
   add(21533.5, 2.92, -4382, 123, 0.75, 45, concrete);
@@ -19,6 +60,8 @@ export function passengerPier(add: Add) {
       const outer = -4382 + edge * 21.8;
       add(x, 2.12, outer, 2.64, 1.17, 1.67, 0xb4afa2);
       add(x, 0.21, outer - edge * 0.49, 1.52, 2.92, 1.18, 0x757572);
+      if (i === 0 || edge > 0)
+        tideMark(add, x, outer - edge * 0.49, 1.52, 1.18);
       if (i < 12) {
         // Inclined steel struts run from the inboard faces of the
         // outer piles to the longitudinal bearer under the slab.
@@ -62,6 +105,7 @@ export function passengerPier(add: Add) {
         }
       }
       add(x, 0.67, z, 1.26, 3.31, 1.26, 0x444541);
+      if (i === 0) tideMark(add, x, z, 1.26, 1.26);
       add(x, 1.93, z, 2.24, 1.22, 2.3, 0x99958a);
     }
   }
@@ -333,6 +377,7 @@ export function passengerPier(add: Add) {
   for (let i = 0; i <= 13; i++) {
     const z = -4403.35 + i * 3.3;
     add(21472.4, 3.86, z, 0.1, 1.21, 0.1, frame);
+    add(21472.4, 3.337, z, 0.26, 0.094, 0.26, 0x6d6a65);
   }
   for (const h of [3.54, 3.89, 4.17, 4.42]) {
     const size = h === 4.42 ? 0.1 : 0.036;

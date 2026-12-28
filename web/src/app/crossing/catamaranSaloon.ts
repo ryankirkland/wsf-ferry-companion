@@ -620,16 +620,40 @@ function foredeck(
       for (let i = 0; i < 4; i++) {
         const x = s * (0.878 + i * bay) - (s < 0 ? bay - 0.155 : 0);
         const right = x + bay - 0.155;
-        quad(
+        // Bevel each surround back towards the glass. A projecting
+        // top lip catches light above the darker rubber seal.
+        const corners = [
           bow(x, 0.438, 0.041),
           bow(right, 0.438, 0.041),
           bow(right, 0.863, 0.041),
           bow(x, 0.863, 0.041),
-          glass,
-          surface.tinted,
-        );
-        rod(bow(x, 0.438, 0.042), bow(x, 0.863, 0.042), 0.037, frame);
+        ] as const;
+        const rim = [
+          bow(x - 0.047, 0.419, 0.073),
+          bow(right + 0.047, 0.419, 0.073),
+          bow(right + 0.047, 0.879, 0.093),
+          bow(x - 0.047, 0.879, 0.093),
+        ] as const;
+        const seat = rim.map(([x, y, z]): Point => [x, y, z - 0.096]);
+        quad(...corners, glass, surface.tinted);
+        for (let j = 0; j < 4; j++) {
+          const k = (j + 1) % 4;
+          quad(rim[j]!, rim[k]!, corners[k]!, corners[j]!, 0x738189);
+          quad(rim[k]!, rim[j]!, seat[j]!, seat[k]!, frame);
+        }
+        rod(rim[3], rim[2], 0.032, 0xe3e7e6);
       }
+    // Twin boarding lights over the doorway and each window bank.
+    for (const x of [-3.24, 0, 3.24]) {
+      const [, y, z] = bow(x, 0.957, 0.074);
+      plate(x, y, z, 0.431, 0.164, 0.184, 0x606b70);
+      plate(x, y + 0.094, z + 0.041, 0.482, 0.049, 0.267, frame);
+      for (const dx of [-0.103, 0.103]) {
+        const lens = (d: number): Point => [x + dx, y - d * 0.23, z + d];
+        rod(lens(0.061), lens(0.163), 0.086, rubber, 8);
+        rod(lens(0.164), lens(0.183), 0.062, 0xf4ecd4, 8);
+      }
+    }
   }
 }
 

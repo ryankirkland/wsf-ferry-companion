@@ -47,16 +47,24 @@ export const finish = `
      float chair=n(vec2(row,sign(p.x)*21.+floorY));
      float ySeat=level-floorY;
      vec3 inside=mix(vec3(.039,.072,.093),vec3(.56,.66,.72),daylight*.69);
-     float top=1.19+.15*chair-.21*pow(abs(seat-.24),2.);
-     float seatBack=shade*(1.-smoothstep(top-.04,top+.02,ySeat));
+     // Taper the upholstered backs into rounded headrests. Only the
+     // shoulders are visible on a steep view through a lower window.
+     float radius=abs(seat-.24);
+     float top=1.07+.19*chair-1.87*radius*radius;
+     float seatBack=shade*(1.-smoothstep(top-.13,top+.045,ySeat));
+     float fabric=.29+.53*n(vec2(row*.73,floorY+11.));
+     seatBack*=fabric;
      inside=mix(inside,vec3(.13,.224,.263)*(.65+.92*chair),seatBack);
      float occupant=n(vec2(row+17.5,sign(p.x)*37.+floorY));
-     float lean=.26*(occupant-.5);
-     float head=length((vec2(seat,ySeat)-vec2(.51+lean,1.25+.23*chair))*vec2(1.32,1.));
-     float shoulder=length((vec2(seat,ySeat)-vec2(.48+.5*lean,.92+.19*chair))*vec2(.99,.73));
-     float silhouette=(1.-smoothstep(-.019,.025,min(head-.133,shoulder-.224)))*step(.55,occupant);
+     float pose=n(vec2(row+3.6,sign(p.x)*9.+floorY));
+     float lean=.46*(pose-.5);
+     float seated=ySeat+.45*(pose-.39)+lean*(seat-.5);
+     float shift=.055*sign(lean)*smoothstep(1.04,1.26,seated);
+     float head=length((vec2(seat,seated)-vec2(.51+lean+shift,1.128+.22*chair))*vec2(1.32,1.));
+     float shoulder=length((vec2(seat,seated)-vec2(.48+.39*lean,.84+.26*chair))*vec2(.99,.73));
+     float silhouette=(1.-smoothstep(-.019,.025,min(head-.133,shoulder-.152-.086*pose)))*smoothstep(.51,.68,occupant);
      inside+=vec3(.12,.096,.073)*smoothstep(1.23,1.34,ySeat)*silhouette;
-     inside*=1.-.53*silhouette;
+     inside*=1.-(.32+.18*chair)*silhouette;
      inside+=silhouette*mix(vec3(.12,.068,.047),vec3(.032,.073,.113),chair)*(1.-smoothstep(1.09,1.24,ySeat));
      inside+=vec3(.22,.205,.164)*smoothstep(1.84,1.92,ySeat)*(.21+.7*chair);
      vec2 glint=vec2(p.z+p.x,p.y);
@@ -101,7 +109,14 @@ export const finish = `
          // The deep side window band takes a broad glint of sky
          // above the seat backs even where the water reflects dark.
          float horizonBand=smoothstep(-.64,.15,horizon+.22*(pane-.5));
-         reflectance+=vec3(.113,.154,.167)*(.46+.54*horizonBand)*(.48+.81*pane);
+         reflectance+=vec3(.137,.19,.209)*(.49+.51*horizonBand)*(.42+1.04*pane);
+         inside+=vec3(.055,.071,.084)*(.19+.74*strip)*(1.-.51*silhouette);
+         // Tree cover reflected near the passenger eye line, with
+         // small pane-to-pane changes from the rake of the seals.
+         float treeLine=.026+.058*n(bearing*32.)+.017*n(bearing*118.);
+         float band=exp(-abs(horizon+.073-treeLine-.061*(pane-.5))*13.);
+         reflectance+=vec3(.079,.11,.126)*band*(.32+.68*strip);
+         reflectance*=.86+.24*pane;
          inside+=vec3(.047,.074,.081)*chair*(1.-silhouette);
        }
      }
@@ -122,9 +137,19 @@ export const finish = `
        // Separate the deep head liner from the seats visible in
        // Finest's taller panes. Keep broad reflected sky at the sill.
        float sill=1.-smoothstep(.74,1.96,p.y-floorY);
-       inside+=vec3(.061,.091,.098)*seatBack*(1.-silhouette);
+       float piping=seatBack*smoothstep(top-.138,top-.02,ySeat);
+       float trim=exp(-abs(ySeat-top+.08)*15.)*smoothstep(.25,.73,chair);
+       inside+=vec3(.22,.225,.21)*trim*(1.-silhouette);
+       inside+=vec3(.059,.068,.063)*smoothstep(.36,.68,strip)*seatBack;
+       inside+=vec3(.31,.342,.34)*piping*(1.-silhouette);
+       inside+=vec3(.045,.052,.06)*seatBack;
        reflectance=reflectance*(.71+.85*pane)+vec3(.079,.122,.139)*sill*(.42+.58*strip);
        gloss=mix(gloss,.66+.23*pane,skyLight*.65);
+     }
+     if(hullScale.y>.38&&hullScale.x<.477&&p.z< -12.&&abs(p.x)<.99){
+       // Aft vestibule glass reflects the wake and pale horizon.
+       reflectance+=vec3(.18,.23,.254)*(.51+.62*strip+.44*ripple);
+       gloss=.61;
      }
      c=mix(inside,reflectance,gloss)+vec3(.91,.8,.66)*specular;
      // Smoked wheelhouse panes sit in the shadow of the deep visor.
@@ -165,7 +190,7 @@ export const finish = `
        wet*=.57+.63*chop;
      }
      c*=.932+.075*salt+.049*drain;
-     c*=1.-.24*exp(-abs(p.y-top)*2.7)*side;
+     c*=1.-.24*exp(-abs(p.y-top)*2.7)*side*(solano||finest?1.-smoothstep(.06,.22,t):1.);
      c-=vec3(.052,.048,.041)*smoothstep(.57,.89,drain)*exp(-abs(p.y-deck-.43));
      c=mix(c,sky,.21*wet);
      // Fine aerated water against the aft quarter on the foil boats.
@@ -181,7 +206,8 @@ export const finish = `
      // Indirect blue-green water light and short contact shadows
      // where the cabin skirt, bridge coaming and machinery meet the deck.
      float rimY=abs(p.y-deck);
-     float overhang=exp(-abs(p.y-top-.08)*7.);
+     float ledge=solano||finest?1.-smoothstep(.06,.22,t):1.;
+     float overhang=ledge*exp(-abs(p.y-top-.08)*7.);
      float occlusion=1.-.29*side*(exp(-rimY*6.)+overhang);
      float axisX=abs(p.x);
      float ventZ=50.*hullScale.y*(small?-.71:finest?-.72:solano?-.55:-.49)+(commuter?1.51:1.27);
@@ -221,7 +247,29 @@ export const finish = `
      }
      float waveLight=n(vec2(p.z*.71+time*.18,p.y*3.1-time*.48));
      c+=vec3(.035,.069,.082)*waveLight*side*(1.-smoothstep(.14,deck,p.y));
-     c*=occlusion*(vec3(.336,.362,.393)+.25*ambient+vec3(.51,.474,.42)*facing*light);
+     // The return on Rich Passage 1 meets the roof tangentially.
+     // Within the last few centimetres it receives the same skylight.
+     if(small&&!foilPair&&t>.14&&t<.49&&axisX<2.18&&p.y>top+.1){
+       float foot=1.-smoothstep(.114,.32,p.y-top);
+       occlusion=mix(occlusion,1.,foot);
+     }
+     // Shade the inboard part of the white cabin, preserving the
+     // cooler bounced light near the water and along the deck returns.
+     float panel=side*smoothstep(.61,.86,pigment.r)*smoothstep(deck-.13,deck+.46,p.y);
+     float underEdge=ledge*exp(-abs(p.y-top)*3.9);
+     if(finest||solano)underEdge+=exp(-abs(p.y-top-2.26)*3.7);
+     occlusion*=1.-.32*panel*underEdge;
+     float direct=facing*light;
+     if(small&&!foilPair&&side>.91&&pigment.r>.81&&p.y>top-.48&&p.y<top){
+       // The narrow gallery shades the window header continuously.
+       // Average out the shadow-map staircase under the eave.
+       float fascia=smoothstep(top-.48,top-.29,p.y);
+       ambient=mix(ambient,.52,.81*fascia);
+       direct=mix(direct,.071,.86*fascia);
+       occlusion=mix(occlusion,.88,.73*fascia);
+     }
+     c*=occlusion*(vec3(.26,.284,.312)+.324*ambient+vec3(.51,.474,.42)*direct);
+     c*=mix(vec3(1.),vec3(.81,.904,.992),panel*(1.-direct));
      c*=.68+.32*smoothstep(-.08,.61,p.y);
      c=mix(c,sky,.031+.13*edge*edge)+specular*.28;
      if(night)c+=pigment*.16;

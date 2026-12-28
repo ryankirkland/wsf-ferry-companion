@@ -778,7 +778,11 @@ function markings(gl: WebGL2RenderingContext, name: string, fast: boolean) {
   ctx.font = "bold 68px sans-serif";
   ctx.save();
   ctx.scale(1, 2.2);
-  ctx.fillText(fast ? "Connecting Communities" : "WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
+  if (fast && (name === "Enetai" || name === "Commander")) {
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText("Connecting", 512, 253 / 2.2);
+    ctx.fillText("Communities", 512, 331 / 2.2);
+  } else ctx.fillText(fast ? "Connecting Communities" : "WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
   ctx.restore();
   ctx.font = "bold 114px sans-serif";
   ctx.fillText(title, 512, 442, 784);

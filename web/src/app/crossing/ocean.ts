@@ -568,6 +568,10 @@ void main(){
     mat2 roomBasis=mat2(WESTERN_AXIS,vec2(-WESTERN_AXIS.y,WESTERN_AXIS.x));
     vec2 local=transpose(roomBasis)*(p+2.7*r.xz/max(.26,-r.y)-SOUTHWORTH);
     float fringe=length(max(abs(local-vec2(-50.,19.5))-vec2(10.,9.),0.));
+    // Retain the individual pile images beneath the detached fender
+    // groups as well as below the enclosed passenger room.
+    float wing=length(max(abs(vec2(local.x,abs(local.y))-vec2(12.,20.))-vec2(8.1,2.7),0.));
+    fringe=min(fringe,wing);
     berthImage=(1.-smoothstep(.43,7.,fringe))*(1.-smoothstep(187.,325.,d));
     scatter+=berthImage*(vec2(.026,.053)*crossBand+vec2(.018,.027)*shortBand);
   }
@@ -804,6 +808,7 @@ void main(){
   // Resolve the gaps below the coarse overhead map on wave faces
   // exposed to open sky between individual guide piles.
   c+=vec3(.086,.127,.154)*pileGap*rippleGlint*(1.-direct);
+  c=mix(c,body+.12*reflected,berthImage*.34*rippleGlint*(1.-direct));
   #endif
   #else
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);

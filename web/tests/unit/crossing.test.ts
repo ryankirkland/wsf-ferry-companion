@@ -1217,6 +1217,10 @@ test("Pier 50 leaves both queue connectors open and seats the outer caps on pile
       w = data[j + 3]!,
       h = data[j + 4]!,
       d = data[j + 5]!;
+    // No individual component, including partly submerged pieces,
+    // should exceed the main slab's span along either local axis.
+    expect(Math.max(w, d)).toBeLessThanOrEqual(123);
+    expect(Math.min(w, h, d)).toBeGreaterThan(0);
     if (w === 2.64) {
       const stem = j + 14;
       expect(data[stem]).toBe(x);

@@ -513,6 +513,23 @@ void main(){
    c*=1.-contact*(1.-smoothstep(.1,.37,aa));
  }
  #endif
+ // Water runs from the rail shoes onto the exposed concrete.
+ // Sample on the fascia so the marks taper without raised decals.
+ if(world.y>2.545&&world.y<3.295&&abs(world.x-21533.5)<61.51&&abs(world.z+4382.)<22.51){
+   bool west=abs(world.x-21472.)<.012;
+   if(west||abs(world.z+4359.5)<.012){
+     float dist=west?world.z+4403.35:world.x-21474.;
+     float spacing=west?3.3:4.;
+     float index=round(dist/spacing);
+     float age=n(vec2(index,west?13.:31.));
+     float h=3.295-world.y;
+     float drop=abs(dist-spacing*index+.042*(n(world.xy+world.zy)-.5));
+     float wet=1.-smoothstep(.06,.192+.16*age,drop);
+     float stain=wet*smoothstep(.2,.74,age)*(1.-smoothstep(.1,.21+.57*age,h));
+     if(!west&&index>10.&&index<15.)stain=0.;
+     c*=1.-.25*stain-.068*n(vec2(dist*.77,h*1.66));
+   }
+ }
  // Local coordinates on Bremerton's tapered canopy and shelter.
  if(world.x>115.&&world.x<179.&&world.z>24.&&world.z<93.&&world.y>6.61&&world.y<8.68){
    vec2 roof=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
@@ -676,9 +693,23 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
+ // Shelter walls interrupt the weathering on the concrete apron.
+ if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&abs(world.y-3.)<.02){
+   vec2 q=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   float drip=max(abs(q.x+17.)-16.,abs(q.y+10.)-5.15);
+   float trace=n(q*vec2(.62,1.13));
+   float wet=exp(-abs(drip+.31*(trace-.5))*1.83);
+   float grit=surfaceNoise(q*11.3,pixel.xz*11.3);
+   float edge=abs(mod(q.x+2.5,5.)-2.5);
+   float dirt=(1.-smoothstep(.01,.22,edge))*(.35+.65*trace);
+   c=mix(c,pigment,.72);
+   c*=.98+.061*(1.-smoothstep(-.8,.01,drip))-.17*wet*(.43+.83*trace)
+      -.13*dirt+.24*(grit-.5);
+ }
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
- if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
+ // Keep diagonal fascia markings below the horizontal slab joints.
+ if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<2.97){
    vec2 local=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
    if(abs(local.x+16.)<28.8&&abs(local.y+13.)<10.05){
      float along=local.x+local.y;
@@ -1105,6 +1136,16 @@ void main(){
      glass*=.71+.61*room;
      glass+=skyTint*(.06+.23*room)*transom;
      glass=mix(glass,vec3(.67,.64,.57),blind*.81);
+     if(historic&&world.z> -4460.&&world.z< -4000.&&world.x>21620.&&world.x<22090.){
+       // The brick warehouses have deep reveals. Use the same view ray
+       // as the towers, but keep paired shades tied to the sash.
+       float drop=.77-.53*room;
+       float shade=smoothstep(.54,.76,room)*smoothstep(drop-aa.y,drop+aa.y,inset.y);
+       vec3 opposite=mix(vec3(.095,.163,.187),vec3(.56,.409,.294),reflectedWall);
+       glass=mix(glass,opposite,(.08+.43*suite)*(.36+.64*variation));
+       glass=mix(glass,vec3(.69,.615,.498),.79*shade);
+       c*=.91+.16*suite;
+     }
      if(portBlock)pane*=smoothstep(7.8,8.12,detail.y+.5*facade.y);
      float rail=1.-smoothstep(.01,.038+aa.y,abs(inset.y-.54));
      float bar=1.-smoothstep(.01,.033+aa.x,abs(inset.x-.5));
@@ -1252,6 +1293,27 @@ void main(){
    float light=max(0.,min(strip+halfPixel,.03)-max(strip-halfPixel,-.03))/(2.*halfPixel);
    glass+=vec3(.69,.48,.22)*opening*smoothstep(.51,.84,floorLight+variation*.3)*light;
    c=vec3(.71,.73,.694);
+   // The six west-facing shop bays on the plaza share the concourse
+   // glazing tag. Only these panes belong to the low brick frontage.
+   if(abs(world.x-21674.)<1.&&abs(world.z+4395.)<22.&&world.y<8.1&&wall.x<-.9){
+     float bay=floor((world.z+4416.5)*6./43.);
+     float display=fract(.381966*bay+.27);
+     bool entry=mod(bay,3.)==1.;
+     float halfWidth=facade.y<3.? .63:3.1483;
+     // Project the recessed reveal onto the shop plane. The narrow
+     // entrance leaf is farther back than the flanking display glass.
+     vec3 view=normalize(eye-world);
+     vec2 innerPane=detail.xy-view.zy*((entry?.69:.23)/max(.29,-view.x));
+     vec2 margin=vec2(halfWidth,.5*facade.y)-abs(innerPane);
+     vec2 openingMask=smoothstep(-facePixel*.5-.025,facePixel*.5+.025,margin);
+     vec3 lining=mix(vec3(.15,.129,.11),vec3(.54,.435,.312),display);
+     float shelf=1.-smoothstep(.16,.44+facePixel.y,abs(innerPane.y+.22));
+     float reflected=.17+.49*display+.17*reflectedWall;
+     glass=mix(lining*(.53+.52*variation-.27*shelf),glass,reflected);
+     if(entry)glass*=vec3(.48,.59,.64);
+     glass=mix(vec3(.083,.069,.059),glass,openingMask.x*openingMask.y);
+     c=mix(vec3(.134,.158,.154),vec3(.486,.383,.265),display);
+   }
  }
  float far=smoothstep(670.,2150.,length(world-eye));
  // Keep the sky component of reflections bright on shaded faces.

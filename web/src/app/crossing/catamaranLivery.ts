@@ -105,9 +105,12 @@ export const livery = `
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
+     // A rail or a return has two visible faces. Only paint the
+     // outward one, including when looking across the open stern.
+     float outside=dot(normal.xz,vec2(-boat.w,boat.z))*sign(p.x);
      float line=small?.779:solano?1.115:commuter?1.128:.823;
      float station=t-(foilPair?.677:small?.608:solano?(t<0.?-.636:.52):finest?.46:.397);
-     if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
+     if(outside>.84&&abs(station)<.124&&abs(h-line)<.106){
        vec2 uv=vec2(.5+station*sign(p.x)/(solano?.125:finest?.167:small?(foilPair?.181:.259):.176),.125-(h-line)*(solano?1.39:foilPair?1.16:.99));
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
        // Keep the smaller Solano mark inside the same atlas cell. The
@@ -134,16 +137,16 @@ export const livery = `
                   (1.-smoothstep(.066,.093,abs(labelY+.524)));
        c=mix(c,vec3(.033,.07,.093),max(title,home));
      }
-     float slogan=t+(solano?.369:.374);
-     float caption=p.y-top-(solano?-.39:.43);
-     if((commuter||solano)&&side>.86&&material==7&&abs(slogan)<.16&&abs(caption)<.226&&pigment.r>.79){
-       vec2 uv=vec2(.5+slogan*sign(p.x)/.309,(291.-caption*411.)/768.);
+     float slogan=t+(solano?.369:.414);
+     float caption=p.y-top-(solano?-.39:.46);
+     if((commuter||solano)&&outside>.86&&material==7&&abs(slogan)<(commuter?.076:.16)&&abs(caption)<(commuter?.29:.226)&&pigment.r>.79){
+       vec2 uv=vec2(.5+slogan*sign(p.x)/(commuter?.535:.309),(291.-caption*(commuter?278.:411.))/768.);
        float ink=1.-texture(lettering,uv).r;
        c=mix(c,vec3(.7,.144,.061),ink*(1.-smoothstep(.145,.16,abs(slogan))));
      }
      float brand=t-(solano?.165:finest?-.31:commuter?.146:foilPair?.131:-.2);
      float fascia=p.y-top-(commuter?.49:foilPair?-1.97:-.22);
-     if(small&&material==7&&side>.97&&p.y>top+.19&&p.y<top+1.04){
+     if(small&&material==7&&outside>.97&&p.y>top+.19&&p.y<top+1.04){
        float along=(p.z-1.17)*sign(p.x);
        float above=p.y-top-.634;
        if(research){
@@ -156,7 +159,7 @@ export const livery = `
          c=mix(c,vec3(.968,.963,.923),1.-texture(lettering,uv).r);
        }
      }
-     if(solano&&side>.92&&t>.085&&t<.192&&p.y>top+.36&&p.y<top+2.15&&pigment.r>.8){
+     if(solano&&outside>.92&&t>.085&&t<.192&&p.y>top+.36&&p.y<top+2.15&&pigment.r>.8){
        vec2 local=vec2((t-.133)*sign(p.x),p.y-top-1.43);
        float accent=abs(p.y-top-1.92)-.046;
        c=mix(c,vec3(.043,.293,.352),1.-smoothstep(.0,.032,accent));
@@ -164,7 +167,7 @@ export const livery = `
        float plaqueInk=1.-texture(lettering,vec2(.5+local.x/.083,.125-local.y*.53)).r;
        c=mix(c,mix(vec3(.019,.094,.144),whitePaint,plaqueInk),1.-smoothstep(-.019,.019,plaque));
      }
-     if(!research&&side>.85&&abs(brand)<.25&&abs(fascia)<(commuter?.47:foilPair?.331:.24)&&pigment.r>.8&&material==7){
+     if(!research&&outside>.85&&abs(brand)<.25&&abs(fascia)<(commuter?.47:foilPair?.331:.24)&&pigment.r>.8&&material==7){
        c=mix(c,brand*sign(p.x)>-.039?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2(brand*sign(p.x)/.48,fascia/(commuter?.92:foilPair?.66:.45)),2.));
      }
 `;

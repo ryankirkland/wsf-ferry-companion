@@ -137,6 +137,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
    lift*=smoothstep(.013,1.34+.89*pulse,d);
    lift+=.26*core*smoothstep(.02,.39,d)*exp(-.81*d)*(.69+.74*chop);
  }
+ if(hullScale.y>.38&&hullScale.x<.477){
+   // Entrain short wavelets along the leading edge of each boil.
+   float chopLip=n(vec2(x*3.9,j.y*4.3)+j.zw*1.63);
+   lift*=1.+.99*(chopLip-.5)*(1.-smoothstep(4.,9.,d));
+ }
  float exposure=hullScale.y<.26?.63:mix(.57,1.,smoothstep(.4,3.7,d));
  return load*(ridge+max(0.,lift)*exposure);
  #else
@@ -424,9 +429,17 @@ void main(){
    flank*=.091+.58*build;
    float skirt=smoothstep(9.,19.,run)*(1.-smoothstep(-.46,2.,aft));
    flank+=skirt*exp(-abs(chine-.13)/.38)*(.59+.39*cloud+.36*thread);
-   float skim=smoothstep(1.24,3.4,run)*(1.-smoothstep(5.,9.,run));
-   flank+=skim*exp(-abs(chine-.12)/.19)*(.27+.54*broken+.41*lace);
+   float skim=smoothstep(.97,2.4,run)*(1.-smoothstep(6.5,10.,run));
+   skim*=hullScale.x>.35?.22:smoothstep(.18,.75,pulse+.33*(cloud-.5));
+   flank+=skim*exp(-abs(chine-.31)/.245)*(.4+.73*broken+.51*lace+.31*thread);
    flank+=build*trailing*(.44+.66*lace+.73*broken+.48*thread)*(1.-smoothstep(-.7,4.7,aft));
+   if(hullScale.x<.35){
+     float pocket=smoothstep(.25,.73,cloud+.36*(pulse-.5)+.16*curl.x);
+     flank*=.49+.55*pocket+.17*thread;
+     float stream=exp(-abs(chine-.19-.86*build+.53*curl.y)/(.33+.51*build));
+     flank+=stream*(.33*lace+.48*thread+.65*broken)*build*
+       (1.-smoothstep(-.93,3.6,aft))*(.39+.58*pocket);
+   }
  }
  // Each stream starts at the nozzle and fractures at its edge.
  // The dark tunnel closes only when the inner margins actually meet.
@@ -492,6 +505,12 @@ void main(){
    float offset=axis+.19*max(0.,aft)+.28*curl.x;
    float trace=exp(-abs(offset)/spread);
    seam=trace*smoothstep(-.44,.08,aft)*(1.-exit)*power*(.71+1.19*thread+.82*broken+.81*lace);
+ }
+ if(hullScale.y>.38&&hullScale.x<.477){
+   float foldback=smoothstep(.3,.69,spritz+.39*(grain-.5));
+   float rimBreak=smoothstep(.24,.58,relief)*(1.-smoothstep(3.,11.,aft));
+   film*=1.-.77*rimBreak*foldback;
+   entrained*=1.-.73*rimBreak*foldback;
  }
  float white=seam+flank*smoothstep(.08,.75,load)+air*(film+wash+entrained);
  float depth=air*(submerged+.31*tunnel)+.35*seam;
