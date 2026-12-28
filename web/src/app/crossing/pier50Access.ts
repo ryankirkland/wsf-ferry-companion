@@ -49,7 +49,28 @@ export function pierAccess(add: Add) {
     add(x, 10.42, -4395.36, 0.11, 1.32, 0.11, iron);
 
   // Glazed elevator shaft with a recessed door at each landing.
-  add(21519.8, 8.76, -4398.85, 4.22, 10.95, 6.7, glass, 0, 6);
+  // Set the reflective panes back behind the guides and landing beams.
+  add(21519.93, 6.47, -4398.98, 3.94, 6.37, 6.44, 0x405e68, 0, 6);
+  add(21519.93, 11.94, -4398.98, 3.94, 4.57, 6.44, glass, 0, 6);
+  const frame = 0x24353d;
+  add(21519.8, upper - 0.45, -4398.85, 4.36, 0.42, 6.83, frame);
+  for (const side of [-1, 1]) {
+    add(
+      21517.84,
+      6.43,
+      -4398.85 + side * 1.68,
+      0.15,
+      0.2,
+      Math.hypot(5.72, 3.1),
+      frame,
+      0,
+      -5,
+      side * Math.atan2(5.72, 3.1),
+    );
+    add(21519.8 + side * 1.28, 8.76, -4395.65, 0.18, 10.93, 0.16, frame);
+  }
+  for (const h of [upper + 0.13, upper + 2.51])
+    add(21519.8, h, -4395.65, 2.65, 0.16, 0.18, frame);
   for (const x of [21517.7, 21521.92])
     for (const z of [-4402.21, -4398.85, -4395.49])
       add(x, 8.76, z, 0.19, 10.95, 0.21, iron);

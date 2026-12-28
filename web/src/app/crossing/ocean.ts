@@ -84,6 +84,13 @@ vec2 southworthPile(vec2 p){
  #endif
  mat2 basis=mat2(axis,vec2(-axis.y,axis.x));
  vec2 q=transpose(basis)*(p-SOUTHWORTH);
+ // Under the waiting room follow each bent, including the outside
+ // corner where the timber meets open water.
+ if(abs(q.x+50.)<12.&&abs(q.y-19.5)<11.){
+   vec2 start=q-vec2(-59.,11.);
+   vec2 pitch=vec2(3.,3.4);
+   return basis*(start-pitch*clamp(round(start/pitch),vec2(0.),vec2(6.,5.)));
+ }
  float side=sign(q.y);
  q.y=abs(q.y);
  if(q.x< -17.||q.x>108.||q.y<5.||q.y>25.)return vec2(200.);
@@ -528,10 +535,20 @@ void main(){
                    roofCoverage(district(probe+along*14.),.27,2.1),
                    roofCoverage(district(probe+along*28.),.27,2.1));
     pier=max(seen.x,max(.76*seen.y,.41*seen.z))*smoothstep(0.,12.,clearance);
+    #ifdef PASSENGER
+    // Preserve short wave breakup on the sheltered side of a pier.
+    float rippleMix=.37+.33*warp.x;
+    scatter=mix(scatter,scatter*rippleMix+vec2(.007,.021)*chop,pier);
+    #else
     scatter=mix(scatter,scatter*.095+vec2(.003,.009)*chop,pier);
+    #endif
     // Short waves immediately below a pile see a much smaller
     // reflection footprint than open water at the same eye distance.
+    #ifdef PASSENGER
+    scatter.y*=1.-.27*pier;
+    #else
     scatter.y*=1.-.57*pier;
+    #endif
   }
   // Avoid smoothing away the local wakelets in the pier filter.
   scatter+=floatChop*(.018*crossBand+.012*shortBand)*vec2(1.,1.47);
@@ -539,6 +556,15 @@ void main(){
   // its base. Follow the view ray back to the dock instead of applying
   // chop only in a small circle around the waterline.
   float berthImage=0.;
+  #if defined(SOUTHWORTH) && defined(WESTERN_RAMP)
+  if(d<325.&&distance(p,SOUTHWORTH)<104.){
+    mat2 roomBasis=mat2(WESTERN_AXIS,vec2(-WESTERN_AXIS.y,WESTERN_AXIS.x));
+    vec2 local=transpose(roomBasis)*(p+2.7*r.xz/max(.26,-r.y)-SOUTHWORTH);
+    float fringe=length(max(abs(local-vec2(-50.,19.5))-vec2(10.,9.),0.));
+    berthImage=(1.-smoothstep(.43,7.,fringe))*(1.-smoothstep(187.,325.,d));
+    scatter+=berthImage*(vec2(.026,.053)*crossBand+vec2(.018,.027)*shortBand);
+  }
+  #endif
   #ifdef NORTH_SOUND
   if(d<380.&&abs(p.x-9740.)<100.&&abs(p.y+25825.)<104.){
     vec2 q=kingLocal(p+3.36*r.xz/max(.19,-r.y))+vec2(20.,-.6);
@@ -548,7 +574,7 @@ void main(){
   }
   #endif
   #ifndef REGIONAL
-  if(d<380.&&nearPier){
+  if(d<380.&&nearPier&&berthImage==0.){
     vec2 slopeToDock=r.xz/max(.18,-r.y);
     float edgeDistance=40.;
     if(abs(p.x-145.)<61.&&abs(p.y-60.)<60.){
@@ -689,6 +715,9 @@ void main(){
   if(boundary<0.){
     float quay=1.-smoothstep(-48.,0.,boundary);
     vec2 foot=p+g*3.1+chop*1.24;
+    #ifdef PASSENGER
+    foot=mix(p,foot,.53)+vec2(1.1,1.63)*shortBand+.91*(warp-.5);
+    #endif
     vec2 at=district(foot);
     float coverage=roofCoverage(at,.27,1.55);
     // Compare each corner of the roof texel to the ray before
@@ -707,6 +736,9 @@ void main(){
     // A tall neighboring quay blocks diffuse sky even outside its
     // direct shadow. Sample in four directions at the waterline.
     vec2 gap=vec2(3.8/6144.,3.8/4096.);
+    #ifdef PASSENGER
+    gap*=.41;
+    #endif
     float occlusion=.25*(roofCoverage(at+vec2(gap.x,0.),.37,3.4)+
         roofCoverage(at-vec2(gap.x,0.),.37,3.4)+
         roofCoverage(at+vec2(0.,gap.y),.37,3.4)+
@@ -715,22 +747,32 @@ void main(){
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
-    #ifdef REGIONAL
-    c*=dockLight;
+    #ifdef PASSENGER
+    float facets=smoothstep(.022,.168,dot(crossBand,vec2(.57,.74))+.38*shortBand.y);
+    // Only gaps in the deck admit a clear image of the sky.
+    facets*=smoothstep(.05,.88,openSky);
+    c=mix(c,c*dockLight,.83-.4*facets);
+    c+=(1.-dockLight)*vec3(.082,.117,.127)*facets;
     #else
+    c*=dockLight;
+    #endif
+    #ifndef REGIONAL
     // The roof map has two-metre texels. Resolve the hard edge
     // separately under the exposed timber piles at Miners Landing.
     vec2 inside=vec2(81.,22.5)-abs(p-vec2(21323.,-4902.));
     vec2 shed=vec2(69.5,20.5)-abs(p-vec2(21378.,-4831.));
     float cover=smoothstep(-.34,2.38,max(min(inside.x,inside.y),min(shed.x,shed.y)));
     direct*=1.-cover;
-    c*=dockLight*(1.-.76*cover);
+    c*=1.-.76*cover;
     #endif
   }
   // Recover just the mirrored fascia and a few sky-facing facets
   // beneath the pier shadow. Both follow the existing wave samples.
   if(berthImage>.01){
     float fleck=smoothstep(.064,.256,dot(crossBand,vec2(.73,.54))+.51*shortBand.y);
+    #ifdef PASSENGER
+    fleck*=smoothstep(.29,.81,dockLight.g);
+    #endif
     c+=berthImage*(.074*land.rgb+vec3(.061,.094,.114)*fleck*(.27+.73*land.a));
   }
   // Narrow, broken patches of reflected sky remain visible where

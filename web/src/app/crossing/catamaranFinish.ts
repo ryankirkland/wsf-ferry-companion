@@ -164,6 +164,16 @@ export const finish = `
      c*=1.-.24*exp(-abs(p.y-top)*2.7)*side;
      c-=vec3(.052,.048,.041)*smoothstep(.57,.89,drain)*exp(-abs(p.y-deck-.43));
      c=mix(c,sky,.21*wet);
+     // Fine aerated water against the aft quarter on the foil boats.
+     // Two travelling scales fade into the individual ballistic drops.
+     if(small&&side>.74&&p.y<1.12&&t<-.02){
+       float sprayRun=smoothstep(.02,.93,-t);
+       float air=n(vec2(p.z*.91+time*6.7,p.y*4.1));
+       float strand=n(vec2(p.z*5.6+time*21.,p.y*17.+air*1.28));
+       float lip=.13+sprayRun*(.21+.29*air+.18*strand);
+       float sheet=smoothstep(1.5,7.,speed)*sprayRun*(1.-smoothstep(lip-.24,lip+.24,p.y));
+       c=mix(c,vec3(.81,.899,.914),sheet*(.36+.64*strand));
+     }
      // Indirect blue-green water light and short contact shadows
      // where the cabin skirt, bridge coaming and machinery meet the deck.
      float rimY=abs(p.y-deck);
@@ -182,6 +192,19 @@ export const finish = `
      float ventShadow=exp(-length(ventGap)*3.1-abs(p.y-roofY)*6.);
      occlusion*=1.-.42*ventShadow;
      if(commuter){
+       // Nonskid and foot wear between the boarding curbs. Keep
+       // contact shade fixed to the feet even in low evening light.
+       if(t>.58&&rimY<.083&&normal.y>.75){
+         float z0=32.*hullScale.y+.14;
+         float z1=47.5*hullScale.y;
+         float gate=length(vec2(axisX-1.25,min(abs(p.z-z0),abs(p.z-z1))));
+         float curb=abs(axisX-1.25);
+         float entry=max(0.,p.z-z0);
+         float wear=smoothstep(.45,.78,n(p.xz*2.7)+.21*(grit-.5));
+         float path=1.-smoothstep(.59,1.17,axisX);
+         c*=.88+.064*(grit-.5)+.057*wear*path;
+         occlusion*=(1.-.51*exp(-gate*5.7))*(1.-.23*exp(-curb*7.)-.31*exp(-entry*1.23));
+       }
        float dz=p.z-(12.5*hullScale.y-2.65);
        float pad=length(max(abs(vec2(p.x,dz))-vec2(.68,.53),0.));
        float feet=length(vec2(axisX-2.83,dz-.42*sign(p.x)));

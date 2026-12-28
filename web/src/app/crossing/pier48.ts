@@ -45,6 +45,7 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
     h: number,
     paint: number,
     taper = 0,
+    yaw = 0,
   ) {
     add(
       21606 + c * u - s * v,
@@ -54,7 +55,7 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
       h,
       d,
       paint,
-      angle,
+      angle + yaw,
       0,
       taper,
     );
@@ -116,6 +117,39 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
   for (let j = -10; j <= 10; j++)
     part(j * 11, 0, 3.38, 4.9, 0.18, 0.03, 0xe1c072);
 
+  // The asphalt shader already draws patches with continuous aggregate.
+  // Leave that surface exposed at the head of the parking bays. Follow
+  // one 5.6 m paving course with a narrow, broken strip of sealant.
+  for (const [u, length, width, paint] of [
+    [-9.2, 5.6, 0.48, 0x555451],
+    [-3.5, 5.8, 0.76, 0x5b5956],
+    [1.2, 3.6, 0.32, 0x545250],
+  ] as const)
+    part(u, 44.8, 3.37, length, width, 0.04, paint);
+
+  // Paired wheel wear on the service turns.
+  for (const [u, v, sign] of [
+    [-11, 16, 1],
+    [-73, -16, -1],
+  ] as const)
+    for (const radius of [12.8, 14.6]) {
+      const step = Math.PI / 24;
+      for (let j = 0; j < 12; j++) {
+        const t = (j + 0.5) * step;
+        part(
+          u + radius * Math.sin(t),
+          v - sign * radius * Math.cos(t),
+          3.37,
+          radius * step - 0.04,
+          0.54,
+          0.042,
+          j % 3 ? 0x53514e : 0x5b5956,
+          0,
+          sign * t,
+        );
+      }
+    }
+
   // Illustrative storage along the service edge. Corrugations, door
   // bars and corner castings share the deck's local coordinates.
   const paints = [0x8b4d3d, 0x42626d, 0xb2b0a4, 0x516461, 0x955f40];
@@ -159,28 +193,50 @@ export function pier48({ anchored }: ReturnType<typeof boxes>, angle: number) {
   // and laydown at Pier 48. Leave the turning areas and spine clear.
   // Stacks sit on transverse timber sleepers above the weathered deck.
   const steel = [0x48565c, 0x755448, 0x675044, 0x5c696c];
-  for (const [u, v, span, rows] of [
-    [-79, 43, 23, 3],
-    [-53, 43, 17, 2],
-    [-85, 27, 19, 2],
-    [-28, -43, 21, 3],
-    [-50, -43, 16, 2],
-    [3, -54, 24, 1],
-    [58, -35, 19, 2],
-    [36, -35, 16, 1],
+  for (const [u, v, span, rows, yaw] of [
+    [-82, 46, 23, 3, 0.04],
+    [-60, 47, 17, 2, Math.PI / 2],
+    [-79, 38, 14, 1, 0.04],
+    [-28, -43, 21, 3, 0],
+    [-50, -43, 16, 2, 0],
+    [3, -54, 24, 1, Math.PI / 2],
+    [58, -35, 19, 2, 0],
+    [36, -35, 16, 1, 0],
   ] as const) {
+    const cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    const member = (
+      x: number,
+      z: number,
+      y: number,
+      w: number,
+      d: number,
+      h: number,
+      paint: number,
+    ) =>
+      part(
+        u + cos * x - sin * z,
+        v + sin * x + cos * z,
+        y,
+        w,
+        d,
+        h,
+        paint,
+        0,
+        yaw,
+      );
     for (const sign of [-1, 1])
-      part(u + sign * span * 0.33, v, 3.49, 0.49, 5.1, 0.28, 0x755d46);
+      member(sign * span * 0.33, 0, 3.49, 0.49, 5.1, 0.28, 0x755d46);
     for (let row = 0; row < rows; row++) {
       // Stagger successive courses so that each pipe rests on two below.
       for (let j = 0; j < 5 - row; j++) {
         const y = 4.06 + row * 0.76;
-        const z = v + (j + row * 0.5 - 2) * 0.88;
+        const z = (j + row * 0.5 - 2) * 0.88;
         const paint = steel[(j + 2 * row + rows) % steel.length]!;
         const length = span - 0.37 * ((row + j * 3) % 4);
-        part(u, z, y, length, 0.86, 0.62, paint);
-        part(u, z, y, length - 0.074, 0.59, 0.87, paint);
-        part(u + length * 0.5 + 0.014, z, y, 0.046, 0.57, 0.57, 0x242829);
+        member(0, z, y, length, 0.86, 0.62, paint);
+        member(0, z, y, length - 0.074, 0.59, 0.87, paint);
+        member(length * 0.5 + 0.014, z, y, 0.046, 0.57, 0.57, 0x242829);
       }
     }
   }

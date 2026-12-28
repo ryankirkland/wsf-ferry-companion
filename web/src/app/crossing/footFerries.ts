@@ -109,20 +109,45 @@ export function footGangway(place: Place) {
   // Shore approach. The glazed walkway on the skewed boardwalk
   // ends at (88.1,-19.5) in these axes. Turn through its rail break
   // to meet the stair foot without crossing the lift landing.
-  const stripe = 0xf6c55f;
-  place(76.48, -19.48, 3.022, 22.84, 0.32, 0.049, stripe);
-  place(65.06, -11.23, 3.027, 0.32, 16.5, 0.058, stripe);
-  place(65.06, -19.48, 3.053, 0.89, 0.89, 0.048, stripe);
-  place(65.06, -2.51, 3.034, 0.61, 1.15, 0.071, stripe);
-  // A left arrow faces the arriving passengers at the turn.
-  place(63.72, -19.44, 4.62, 0.17, 0.17, 3.25, navy);
-  place(63.72, -19.44, 5.68, 0.19, 2.63, 1.27, navy);
-  place(63.82, -19.44, 5.09, 0.05, 2.64, 0.114, gold);
-  place(63.84, -19.66, 5.73, 0.076, 1.34, 0.164, 0xf4efe2);
+  // The rail break spans u=59.8 to 68.37. Keep the last run
+  // between the stair nosing at 65.34 and the outside rail at 66.94.
+  const stripe = 0xffce58;
+  place(79.4, -19.48, 3.032, 17.4, 0.48, 0.068, stripe);
+  place(66.1, -8.49, 3.032, 0.48, 12.78, 0.068, stripe);
+  // Shared edges keep the paint continuous without overlapping top faces.
+  for (let i = 0; i < 24; i++) {
+    const width = 4.84 / 24;
+    const x = (i + 0.5) * width;
+    const outer = Math.sqrt(4.84 ** 2 - x * x);
+    const inner = Math.sqrt(Math.max(0, 4.36 ** 2 - x * x));
+    place(
+      70.7 - x,
+      -14.88 - (outer + inner) / 2,
+      3.032,
+      width,
+      outer - inner,
+      0.068,
+      stripe,
+    );
+  }
+  place(65.59, -2.34, 3.032, 0.54, 0.48, 0.068, stripe);
+  // Return the guard to the stair stringer, outside the turn.
+  for (const y of [3.35, 3.71, 4.08]) {
+    place(60.99, -13.25, y, 0.09, 19.5, 0.08, steel);
+    place(58.84, -23, y, 4.3, 0.09, 0.08, steel);
+  }
+  for (let i = 0; i <= 10; i++)
+    place(60.99, -23 + 1.95 * i, 3.54, 0.12, 0.12, 1.15, navy);
+  for (const u of [56.69, 58.84]) place(u, -23, 3.54, 0.12, 0.12, 1.15, navy);
+  // Keep the sign clear of the inside of the bend.
+  place(62.4, -16.9, 4.62, 0.17, 0.17, 3.25, navy);
+  place(62.4, -16.9, 5.68, 0.19, 2.63, 1.27, navy);
+  place(62.4, -16.9, 5.09, 0.26, 2.64, 0.114, gold);
+  place(62.52, -17.12, 5.73, 0.076, 1.34, 0.164, 0xf4efe2);
   for (let j = 0; j < 4; j++)
     place(
-      63.85,
-      -19.05 + j * 0.149,
+      62.53,
+      -16.51 + j * 0.149,
       5.73,
       0.09,
       0.154,

@@ -211,6 +211,7 @@ export function catamaran(boat: FastFerry) {
   }
   if (foil) plate(0, -0.48, -L * 0.48, B * 1.56, 0.108, 0.76, metal);
   const end = rp ? 0.987 : foil ? 0.944 : 1;
+  const railWidth = design === "enetai" ? 0.678 : 0.8;
   const railEnd = end - (sisters ? 0.023 : 0.05);
   // A rounded black rubbing strip follows the curved lip of the foredeck.
   const bow: [number, number, number, number][] = tall
@@ -611,7 +612,40 @@ export function catamaran(boat: FastFerry) {
       pilot + half - (tall ? 0.61 : 0.22),
     ),
   ];
-  for (let j = 0; j < 3; j++)
+  if (rp) {
+    // Round the welded coaming into the deck while retaining straight
+    // window seals. Start just under the sill and widen the radius below.
+    const skirt = (h: number): V[] => {
+      const corners = tiers[0]!.map(([x, y, z], i): V => {
+        const [u, v, w] = tiers[1]![i]!;
+        const toe = (1 - h) ** 6;
+        return [
+          x + (u - x) * h + Math.sign(x) * 0.052 * toe,
+          y + (v - y) * h,
+          z + (w - z) * h + (i >= 2 ? 0.13 : 0) * toe,
+        ];
+      });
+      return corners.flatMap(([x, y, z], i) => {
+        const a = corners[(i + 5) % 6]!,
+          b = corners[(i + 1) % 6]!;
+        const radius = i < 2 ? 0.05 : 0.014 + 0.414 * (1 - h);
+        const da = radius / Math.hypot(a[0] - x, a[2] - z),
+          db = radius / Math.hypot(b[0] - x, b[2] - z);
+        return Array.from({ length: 6 }, (_, k): V => {
+          const t = k / 5,
+            l = da * (1 - t) ** 2,
+            r = db * t * t;
+          return [
+            x + l * (a[0] - x) + r * (b[0] - x),
+            y,
+            z + l * (a[2] - z) + r * (b[2] - z),
+          ];
+        });
+      });
+    };
+    yard.skin([1, 0.65, 0.28, 0.1, 0].map(skirt), ink, surface.enamel);
+  }
+  for (let j = rp ? 1 : 0; j < 3; j++)
     for (let i = 0; i < 6; i++) {
       const a = tiers[j]!,
         b = tiers[j + 1]!,
@@ -823,7 +857,7 @@ export function catamaran(boat: FastFerry) {
     const sweep = rp ? 0.42 : sisters ? 0.464 : 0;
     const foot = rp ? 0.93 : sisters ? 0.942 : 0.849;
     const side = (t: number, v: number): V => [
-      s * (w + 0.072 - B * Math.max(0, t - 0.69) * sweep),
+      s * (w + (sisters ? 0.012 : 0.072) - B * Math.max(0, t - 0.69) * sweep),
       D + v * (top - D) + rise(t),
       t * L,
     ];
@@ -833,15 +867,13 @@ export function catamaran(boat: FastFerry) {
         // The opening starts farther forward than the glass. Carry
         // the shoulder past the last window, then drop into a low rail.
         const y = 1 - Math.pow(u, 3.48);
-        const opening = Math.max(0, Math.min(1, (u - 0.236) * 16));
-        return side(
-          t,
-          topEdge
-            ? y
-            : u < 0.154
-              ? 0.848
-              : Math.max(0.001, (y - 0.138 - 0.37 * u ** 6) * opening),
+        if (topEdge) return side(t, y);
+        // Use the same station on both edges through the solid jamb.
+        // Angled strips here used to fold back across the roof joint.
+        const opening = Math.sqrt(
+          Math.max(0, 1 - Math.pow(Math.max(0, 0.317 - u) / 0.11, 2)),
         );
+        return side(t, Math.max(0, (y - 0.138 - 0.37 * u ** 6) * opening));
       }
       const y = 1 - Math.pow(u, foil ? 2.46 : 1.34);
       if (!foil) {
@@ -860,9 +892,10 @@ export function catamaran(boat: FastFerry) {
           : Math.max(0.001, y - 0.105 - 0.085 * (1 - u) - 0.4 * u ** 5),
       );
     };
-    for (let i = 0; i < 15; i++) {
-      const a = i / 15,
-        b = (i + 1) / 15;
+    const segments = sisters ? 45 : 15;
+    for (let i = 0; i < segments; i++) {
+      const a = i / segments,
+        b = (i + 1) / segments;
       facing(
         -s,
         edge(a, false),
@@ -916,7 +949,7 @@ export function catamaran(boat: FastFerry) {
         rod([x, D + h, aft], [x, D + h, forward], 0.022, 0xd9ad57);
     } else
       rails(yard, [s * B * 0.925, D, start * L], [s * B * 0.925, D, back * L]);
-    rails(yard, [s * w, D, nose * L], [s * B * 0.8, D, railEnd * L]);
+    rails(yard, [s * w, D, nose * L], [s * B * railWidth, D, railEnd * L]);
     if (design !== "enetai" && !foil)
       rails(
         yard,
@@ -939,7 +972,7 @@ export function catamaran(boat: FastFerry) {
   for (const s of [-1, 1])
     rails(
       yard,
-      [s * B * 0.8, D, railEnd * L],
+      [s * B * railWidth, D, railEnd * L],
       [s * (design === "enetai" ? 1.3 : 0.03), D, railEnd * L],
       finest,
     );
@@ -954,8 +987,11 @@ export function catamaran(boat: FastFerry) {
     for (const s of [-1, 1]) {
       const x = s * 1.25;
       plate(x, D + 0.075, mid, 0.087, 0.081, to - from, metal);
-      for (const z of [from, to])
-        plate(x, D + 0.28, z, 0.16, 0.39, 0.16, 0xe6b84a);
+      for (const z of [from, to]) {
+        plate(x, D + 0.093, z, 0.306, 0.052, 0.306, 0x4f5858);
+        rod([x, D + 0.11, z], [x, D + 0.51, z], 0.094, 0xe6b84a);
+        rod([x, D + 0.5, z], [x, D + 0.536, z], 0.105, metal);
+      }
     }
   }
   outfit(yard, boat, D, back, top, base, pilot, half, span);

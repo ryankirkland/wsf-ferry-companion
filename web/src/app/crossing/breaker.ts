@@ -48,6 +48,10 @@ void main(){
    // At speed the foil boats trim clear of the forward quarter.
    // Only short pressure ripples survive beneath the bow lettering.
    lift*=mix(.16,.69,smoothstep(2.3,10.,run));
+ }else{
+   // Most pressure water stays submerged alongside the narrow bows.
+   // Only exposed patches overtopping the wake sheet should turn white.
+   lift*=.29+.42*crest;
  }
  surface=vec3(p.x,lift-.02,p.y);
  spill=vec2(peel,q);
