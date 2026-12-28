@@ -304,10 +304,41 @@ function retractedGangway(place: Place, gate: number) {
   const mid = (heel + toe) / 2,
     length = heel - toe;
   // Recessed hinge, nonskid tread and a captive sliding end plate.
-  place(gate, heel, 3.07, 2.33, 0.19, 0.14, steel);
-  place(gate, mid, 3.03, 1.92, length, 0.13, 0x53636b);
-  place(gate, mid - 0.09, 2.9, 1.76, length, 0.11, steel);
-  place(gate, toe - 0.08, 2.94, 1.84, 0.15, 0.2, gold);
+  const recess = 0x23333c;
+  place(gate, heel, 3.045, 2.33, 0.274, 0.091, recess);
+  for (let i = -3; i <= 3; i++) {
+    place(
+      gate + i * 0.25,
+      heel,
+      3.091,
+      0.204,
+      0.164,
+      0.088,
+      i % 2 ? steel : 0x69757a,
+    );
+  }
+  place(gate, mid - 0.065, 3.054, 1.92, length - 0.13, 0.082, 0x53636b);
+  // Leave daylight between the two boxed slide channels. The
+  // replaceable nose fits behind the outer face of the rub strips.
+  place(gate, mid - 0.116, 2.991, 1.76, length, 0.055, recess);
+  place(gate, toe - 0.085, 3.036, 1.83, 0.17, 0.072, gold);
+  place(gate, toe - 0.173, 3.041, 1.84, 0.036, 0.043, steel);
+  for (const side of [-1, 1]) {
+    const track = gate + side * 0.63;
+    place(track, mid, 2.869, 0.138, length, 0.224, navy);
+    place(track, mid, 2.769, 0.202, length, 0.047, steel);
+    place(track, toe - 0.026, 2.899, 0.19, 0.062, 0.159, recess);
+    place(track, toe - 0.067, 2.908, 0.088, 0.042, 0.075, steel);
+    place(
+      gate + side * 0.821,
+      toe - 0.096,
+      3.074,
+      0.128,
+      0.133,
+      0.018,
+      side > 0 ? 0x9c9278 : steel,
+    );
+  }
   for (const side of [-1, 1]) {
     const u = gate + side * 0.95;
     place(u, mid, 3.08, 0.13, length, 0.22, gold);
