@@ -49,3 +49,14 @@ test("directional service IDs map to the same crossing without guessing a berth"
   expect(crossing(null)).toEqual(["kt-unassigned"]);
   expect(crossing("999")).toEqual(crossing(null));
 });
+
+test("retain the fix without reusing an expired direction or inferring another trip", () => {
+  const position = { ...fix, routeUntil: at + 1 };
+  const snapshot = { ...doc, positions: [position] };
+  expect(fastPositions(snapshot, at * 1000)?.[0]?.insvc).toBe(true);
+  for (const p of [position, { ...fix, route: null, unverified: true }]) {
+    expect(fastPositions({ ...doc, positions: [p] }, (at + 1) * 1000)).toMatchObject([
+      { insvc: false, routes: ["kt-unassigned"], fast: { routeMissing: false, service: undefined } },
+    ]);
+  }
+});

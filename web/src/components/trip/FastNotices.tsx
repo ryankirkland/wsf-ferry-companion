@@ -8,10 +8,11 @@ export function FastNotices({ day }: { day: ReturnType<typeof useFastFerry> }) {
   return (
     <div className={styles.fastNotices}>
       {!day.known && <p>Fast Ferry schedule unavailable for this date.</p>}
-      {!day.fresh && <p>Fast Ferry alerts unavailable. Confirm service before leaving.</p>}
+      {!day.fresh && <p>Fast Ferry alerts unavailable. <a href={day.source}>Confirm service with Kitsap Transit ↗</a></p>}
+      {day.uncertain && <p>Service is suspended. Kitsap Transit has not confirmed a restart time. <a href={day.source}>Check for updates ↗</a></p>}
       {day.notices.map((n, i) => (
         <details key={i}><summary>{n.title}</summary>{n.body && <p>{n.body}</p>}
-          <a href="https://www.kitsaptransit.com/service/fast-ferry">Check Kitsap Transit ↗</a>
+          <a href={day.source}>Check Kitsap Transit ↗</a>
         </details>
       ))}
     </div>

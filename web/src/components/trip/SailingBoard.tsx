@@ -46,12 +46,12 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
     </span>
   );
   return (
-    <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status}
+    <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status} data-unconfirmed={sailing.fast?.unconfirmed || undefined}
       data-testid={ticket ? "answer-line" : "board-row"}>
       <div className={board.body}>
         <div className={board.times}>
           <div>
-            <span className={board.label}>{ticket ? label : "Departs"}</span>
+            <span className={board.label}>{sailing.fast?.unconfirmed ? "Unconfirmed" : ticket ? label : "Departs"}</span>
             <strong>{soundTimeShort(sailing.depart_ms)}</strong>
             {options.mixed && options.fromSeattle && !sailing.fast && <div className={board.caption}>Colman Dock</div>}
             {sailing.fast ? <span className={board.caption}>{sailing.fast.from}</span> :
@@ -60,7 +60,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
             </Link>}
           </div>
           <div>
-            <span className={board.label}>{sailing.fast ? "Arrives" : "Est. arrival"}</span>
+            <span className={board.label}>{sailing.fast ? "Scheduled arrival" : "Est. arrival"}</span>
             <strong>{arrival === null ? "Unknown" : soundTimeShort(arrival)}</strong>
             {sailing.fast && <span className={board.caption}>{sailing.fast.to}</span>}
             {options.mixed && !options.fromSeattle && !sailing.fast && <span className={board.caption}>Seattle · Colman Dock</span>}

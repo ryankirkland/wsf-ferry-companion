@@ -303,3 +303,8 @@ Bremerton-Seattle travel. The Fast Ferry schedule supplies arrival times.
 Fast Ferry map links open routes that support Kitsap with `?mode=walk`.
 This initializes the board for passengers, including mixed Bremerton
 departures. Only an explicit rider choice writes the saved preference.
+
+Fast Ferry arrivals are scheduled. Missing alerts and departures beyond
+an active indefinite closure's advisory cutoff remain visible as
+Unconfirmed. They cannot become the next or first sailing. Only times
+inside the suspension interval are cancelled. See the [Kitsap field audit](kitsap-fast-ferries.md#field-audit-dec-28-2026-pacific).

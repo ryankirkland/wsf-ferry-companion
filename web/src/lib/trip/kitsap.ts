@@ -34,18 +34,25 @@ export function fastDay(route: Route, date: string, now: number,
       t.arrive > t.depart && soundDate(new Date(t.depart)) === date);
   const fresh = alerts?.v === 1 && now - alerts.asOf < 600000 && alerts.asOf <= now + 60000 &&
     Array.isArray(alerts.items) && alerts.items.every(n => n && Array.isArray(n.routes) &&
-      typeof n.title === "string" && typeof n.body === "string" && Array.isArray(n.periods) &&
+      typeof n.title === "string" && typeof n.body === "string" && typeof n.suspended === "boolean" && Array.isArray(n.periods) && n.periods.length > 0 &&
       n.periods.every(p => Array.isArray(p) && validTime(p[0]) &&
-        (p[1] === null || validTime(p[1]))));
+        (p[1] === null || (validTime(p[1]) && p[1] > p[0]))));
   const applicable = fresh ? alerts.items.filter(n => n.routes.includes(id)) : [];
-  const notices = applicable.filter(n =>
+  // An advisory expiry can be the next repair update, not a reopening.
+  // Keep the warning only while the operator still reports the closure.
+  const uncertain = applicable.filter(n => n.suspended === true &&
+    /until (?:further notice|.*repair)|no (?:estimated|confirmed) (?:date|time)|do not have an estimated date/i.test(n.title + " " + n.body) &&
+    n.periods.some(([from, to]) => from <= now && to !== null && now < to));
+  const notices = applicable.filter(n => uncertain.includes(n) ||
     n.periods.some(([from, to]) => soundDate(new Date(from)) <= date &&
       (to === null || (to > now && soundDate(new Date(to - 1)) >= date))));
   const items = (known ? trips : []).map(t => {
     const cancelled = applicable.some(n => n.suspended === true &&
       n.periods.some(([from, to]) => from <= t.depart && (to === null || t.depart < to)));
+    const unconfirmed = !cancelled && (!fresh || uncertain.some(n =>
+      n.periods.some(([from, to]) => from <= now && to !== null && now < to && t.depart >= to)));
     const sailing: Sailing = {
-      fast: { arrival: t.arrive, from: dock(route.depName), to: dock(route.arrName),
+      fast: { unconfirmed, arrival: t.arrive, from: dock(route.depName), to: dock(route.arrName),
         fare: typeof fare === "string" && /^\d+(\.\d{1,2})?$/.test(fare) ? "$" + fare.replace(/\.00$/, "") : null },
       depart: new Date(t.depart).toISOString(), depart_ms: t.depart,
       vessel: "Fast Ferry", vessel_id: 0, pos_num: null, accessible: false,
@@ -55,5 +62,7 @@ export function fastDay(route: Route, date: string, now: number,
       state: cancelled ? "cancelled" : t.depart <= now ? "gone" : "comfortable" };
     return { sailing, signal, cancelledReason: cancelled ? "Fast Ferry service suspended" : null };
   });
-  return { items, notices, known, fresh };
+  const port = route.depName === "Seattle" ? route.arrName : route.depName;
+  const source = "https://www.kitsaptransit.com/service/fast-ferry/" + port.toLowerCase() + "-fast-ferry";
+  return { items, notices, known, fresh, source, uncertain: uncertain.length > 0 };
 }

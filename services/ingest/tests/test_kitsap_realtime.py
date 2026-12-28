@@ -65,6 +65,7 @@ def test_fleet_positions():
         v = data.entity.add(id=str(len(data.entity))).vehicle
         v.vehicle.id = name
         v.trip.route_id = route
+        v.trip.trip_id = "example"
         v.position.latitude, v.position.longitude = 47.56, -122.62
         v.timestamp = at
         return v
@@ -79,7 +80,9 @@ def test_fleet_positions():
     add("Finest").position.latitude = 0
     add("Solano").vehicle.label = "Finest"
     add("RP1", "500")
-    result = realtime.positions(data, 1000)
+    result = realtime.positions(
+        data, 1000, {(r, "example"): (900, 1100) for r in ["400", "401", "403"]}
+    )
     a, b = result["positions"]
     assert a["boat"] == "commander" and a["route"] is None and a["speed_kn"] is None
     assert b["boat"] == "lady-swift" and b["route"] == "400" and b["speed_kn"] == 29.2
@@ -102,6 +105,7 @@ def test_independent_publications(monkeypatch, failure):
 
 def vehicle(data, code, route="400", label="", at=990):
     v = data.entity.add(id=str(len(data.entity))).vehicle
+    v.trip.trip_id = "example"
     v.vehicle.id, v.vehicle.label = code, label
     v.trip.route_id = route
     v.position.latitude, v.position.longitude = 47.56, -122.62
@@ -115,6 +119,7 @@ def test_reliance_publication(monkeypatch, route):
     v = vehicle(data, "Relnce", route)
     v.trip.trip_id = "1402020"
     v.position.speed = 15.6
+    monkeypatch.setattr(realtime, "read_windows", lambda now: {(route, "1402020"): (900, 1100)})
     published = {}
     monkeypatch.setattr(realtime.time, "time", lambda: 1000)
     monkeypatch.setattr(realtime, "read", lambda url: data if url.endswith("/vehicles") else feed())
@@ -138,7 +143,9 @@ def test_identity_monitoring(monkeypatch, capsys):
     vehicle(data, "other", "", "Enetai")
     counts = {}
     monkeypatch.setattr("wsf_ingest.kitsap.positions.emit", lambda **kw: counts.update(kw))
-    fixes = realtime.positions(data, 1000)["positions"]
+    fixes = realtime.positions(
+        data, 1000, {(r, "example"): (900, 1100) for r in ["400", "401", "403"]}
+    )["positions"]
     assert [(p["boat"], p["route"]) for p in fixes] == [
         ("reliance", "403"),
         ("lady-swift", "401"),
@@ -150,5 +157,53 @@ def test_identity_monitoring(monkeypatch, capsys):
     assert "newAlias" in logs[0] and "Lady Swift" in logs[0]
     assert "unknown" in logs[1] and "405" in logs[1]
     assert "conflict" in logs[2] and "Comandr" in logs[2]
-    realtime.positions(feed(), 1000)
+    realtime.positions(feed(), 1000, {})
     assert counts == {"KitsapUnresolvedIdentity": 0, "KitsapLabelRecovery": 0}
+
+
+def test_stale_trip_does_not_hide_fresh_gps():
+    from wsf_ingest.kitsap.assignments import windows
+    from wsf_ingest.kitsap.schedule import STOPS
+
+    now = 1798482517
+    data = feed()
+    v = vehicle(data, "LdySwft", "403", at=now)
+    v.trip.trip_id = "895020"
+    day = {route: [] for route in STOPS}
+    day["403"] = [{"trip": "895020", "depart": 1798473600000, "arrive": 1798475400000}]
+    table = {"v": 1, "expires": "2026-12-28", "checked": now * 1000, "days": {"2026-12-28": day}}
+    lookup = windows(table, now)
+    [boat] = realtime.positions(data, now, lookup)["positions"]
+    assert boat["boat"] == "lady-swift" and boat["route"] is None
+    assert boat["unverified"] is True
+    with pytest.raises(ValueError):
+        windows(table, now + 86400)
+
+
+@pytest.mark.parametrize(
+    "offset,expected", [(-301, None), (-300, "400"), (0, "400"), (1799, "400"), (1800, None)]
+)
+def test_assignment_boundaries(offset, expected):
+    data = feed()
+    now = 1798471500 + offset
+    v = vehicle(data, "Relnce", at=now)
+    lookup = {("400", "example"): (1798471500, 1798473300)}
+    assert realtime.positions(data, now, lookup)["positions"][0]["route"] == expected
+    v.trip.start_date = "20261227"
+    assert realtime.positions(data, now, lookup)["positions"][0]["route"] is None
+    v.trip.start_date = "20261228"
+    v.trip.schedule_relationship = v.trip.CANCELED
+    assert realtime.positions(data, now, lookup)["positions"][0]["route"] is None
+
+
+def test_lookup_failure_still_publishes_boats_and_alerts(monkeypatch):
+    data = feed()
+    vehicle(data, "LdySwft")
+    monkeypatch.delenv("DATA_BUCKET", raising=False)
+    monkeypatch.setattr(realtime.time, "time", lambda: 1000)
+    monkeypatch.setattr(realtime, "read", lambda url: data if url.endswith("/vehicles") else feed())
+    published = {}
+    monkeypatch.setattr(realtime, "publish", lambda name, doc, ttl: published.update({name: doc}))
+    realtime.lambda_handler(None, None)
+    assert published["fleet"]["positions"][0]["route"] is None
+    assert published["alerts"]["items"]

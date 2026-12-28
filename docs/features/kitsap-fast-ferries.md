@@ -96,8 +96,56 @@ The display estimates motion for at most 30 seconds, fades cross-track offsets n
 ## Route visibility
 
 The live and ambient maps use the schedule directory to group the six
-directional services into three Seattle crossings. Only an explicit
-service ID assigns a Fast Ferry. The Routes panel lists fresh or aging
-GPS fixes without an assignment under No route reported. Turning off WSF
+directional services into three Seattle crossings. Only a verified
+service and trip ID pair assigns a Fast Ferry. The Routes panel lists fresh or aging
+GPS fixes without an assignment under No confirmed route. Turning off WSF
 out-of-service boats leaves these visible. A vessel without a recent fix
 has no marker, even if its usual berth is known.
+
+## Checking assignments
+
+The realtime poller reads only data/kitsap/schedule.json from the data
+bucket when the tracker names a Fast Ferry route. Validate the tuple
+(Pacific day, route ID, trip ID) against the same timetable used by the
+board. Require a scheduled trip, a matching start date if supplied and a
+fix from five minutes before departure through scheduled arrival
+(exclusive). The five-minute allowance covers pre-departure reporting.
+A delayed boat can lose its route while GPS remains visible. Never reuse
+a trip ID to identify a vessel or assign a missing service.
+
+An invalid claim yields route null and unverified true. Keep these
+positions out of GPS-only scenery selection. A genuinely absent claim
+can still qualify for GPS-only tracking. routeUntil is the scheduled end
+in epoch seconds, rechecked when the client processes a cached fix.
+A failed timetable read degrades to positions without route claims.
+One small read per active minute avoids downloading the schedule for
+every map viewer and keeps the public feed consistent across consumers.
+
+## Field audit, Dec 28 2026 Pacific
+
+At 10:28, an independent join of the official GTFS archive to the public
+14-day snapshot matched all 486 service-date, direction, trip, departure
+and arrival tuples. All 162 static trip records have exactly two stops.
+The six directions use the four pinned docks. Dec 28 matched 54 weekday
+sailings and all 108 time cells on the operator's [Bremerton](https://www.kitsaptransit.com/service/fast-ferry/bremerton-fast-ferry),
+[Kingston](https://www.kitsaptransit.com/service/fast-ferry/kingston-fast-ferry)
+and [Southworth](https://www.kitsaptransit.com/service/fast-ferry/southworth-fast-ferry)
+pages. The latter showed the three-boat timetable. Verify temporary
+two-boat changes separately. Full fares matched in both directions.
+Jan 1 and both weekends had no scheduled trips.
+
+From 04:00 through 10:28, CloudWatch recorded 389 successful fleet and
+389 successful alert publications. Only six distinct Bremerton trips had
+route-tagged vehicle records. Each ID appeared on two boats over time.
+At 10:28 Lady Swift had fresh GPS but still named 895020, due at 08:30.
+There were no assigned Southworth GPS records. This cannot establish
+which crossings ran or which vessel operated an individual departure.
+The public schedule is a timetable, never a vessel manifest.
+
+All seven remaining Kingston trips in the 10:28 trip update sample were
+marked CANCELED and agreed with the service alert. None specified a
+service date. Keep these updates diagnostic until date semantics are
+confirmed. An alert expiry is not a promise of restored service. While
+an active route-wide notice reports indefinite repairs, mark later
+times beyond its interval unconfirmed. Recheck after the operator's
+next update. Missing or stale alerts also leave timings unconfirmed.

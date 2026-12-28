@@ -117,7 +117,7 @@ test("legacy Kitsap opt-out migrates and unassigned boats have an independent fi
   await expect(page.getByTestId("route-count")).toHaveText("8");
   await page.getByRole("button", {name: "Show all routes"}).click();
   await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(3);
-  await page.getByLabel("No route reported (Fast Ferry)").uncheck();
+  await page.getByLabel("No confirmed route (Fast Ferry)").uncheck();
   await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(1);
   await expect(page.locator('[data-vessel="-405"]')).toBeVisible();
 });

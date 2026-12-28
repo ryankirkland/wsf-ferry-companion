@@ -255,6 +255,11 @@ table. The historical sample omitted labels, so it could not distinguish a
 dropped ID from a successful label match. Measure unresolved identities
 and label recoveries separately from successful writes.
 
+**Fresh GPS can carry an expired trip (Dec 28).** A current Lady Swift
+fix still named an 08:30 arrival almost two hours later. Check the trip
+and the fix on separate clocks. Likewise, the end of a repair advisory
+does not establish a restart. See the [audit](features/kitsap-fast-ferries.md#field-audit-dec-28-2026-pacific).
+
 ## 5. Static export and CDN traps
 
 - A `useSearchParams` Suspense boundary placed too high leaves the
