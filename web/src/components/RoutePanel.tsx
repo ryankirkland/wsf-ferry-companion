@@ -12,6 +12,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ROUTES,
+  ALL_ROUTES,
+  FAST_ROUTES,
+  FAST_UNASSIGNED,
   routeForPair,
   readHiddenRoutes,
   readHideOutOfService,
@@ -19,6 +22,7 @@ import {
   writeHideOutOfService,
 } from "@/lib/map/routes";
 import { useRouteTour } from "@/components/chrome/RouteTour";
+import type { VesselFix } from "@/lib/data/types";
 import { PAIRS } from "@/lib/trip/pairs";
 import styles from "./route-panel.module.css";
 
@@ -46,10 +50,12 @@ function RouteGlyph() {
 }
 
 export function RoutePanel({
+  fast,
   onChange,
   onOosChange,
   tourSlug,
 }: {
+  fast: VesselFix[];
   tourSlug?: string;
   onChange: (hidden: ReadonlySet<string>) => void;
   onOosChange: (hide: boolean) => void;
@@ -101,10 +107,8 @@ export function RoutePanel({
     onOosChange(next);
   };
 
-  // The accent fill says "this map is filtered" - either way; the badge
-  // counts routes only (an 8-route badge for a boats-only filter would
-  // mislead).
-  const hiddenCount = hidden.size - Number(hidden.has("kitsap"));
+  // Boat-only toggles affect the accent, never the route count.
+  const hiddenCount = hidden.size - Number(hidden.has(FAST_UNASSIGNED));
   const filtering = hidden.size > 0 || hideOos;
 
   return (
@@ -127,7 +131,7 @@ export function RoutePanel({
         <RouteGlyph />
         {hiddenCount > 0 && (
           <span className={styles.badge} data-testid="route-count" aria-hidden="true">
-            {ROUTES.length - hiddenCount}
+            {ALL_ROUTES.length - hiddenCount}
           </span>
         )}
       </button>
@@ -137,13 +141,14 @@ export function RoutePanel({
           {preferred && (
             <button data-guide="only" type="button" className={`${styles.all} ${styles.only}`}
               onClick={() => {
-                apply(new Set(["kitsap", ...ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
+                apply(new Set([FAST_UNASSIGNED, ...ALL_ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
                 setOpen(false);
                 if (tour?.step === "routes") tour.showResult("Showing " + preferred.label);
               }}>
               Show only {preferred.label}
             </button>
           )}
+          <div className={styles.heading}>Washington State Ferries</div>
           {ROUTES.map((r) => (
             <label key={r.abbrev} className={styles.row}>
               <input
@@ -155,13 +160,24 @@ export function RoutePanel({
             </label>
           ))}
           <label className={styles.row}>
-            <input type="checkbox" checked={!hidden.has("kitsap")} onChange={() => toggle("kitsap")} />
-            Kitsap Fast Ferries
-          </label>
-          <label className={`${styles.row} ${styles.oosRow}`}>
             <input type="checkbox" checked={!hideOos} onChange={toggleOos} />
             Out-of-service boats
           </label>
+          <div role="group" aria-label="Kitsap Fast Ferries" className={styles.fast}>
+            <div className={styles.heading}>Kitsap Fast Ferries</div>
+            {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No route reported" }].map(({ abbrev, label }) => {
+              const boats = fast.filter(boat => boat.routes.includes(abbrev));
+              return (
+                <label className={styles.row} key={abbrev}>
+                  <input type="checkbox" checked={!hidden.has(abbrev)}
+                    onChange={() => toggle(abbrev)} aria-label={label + " (Fast Ferry)"} />
+                  <span>{label}
+                    {boats.length > 0 && <small className={styles.names}>{boats.map(b => b.name).join(", ")}</small>}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
           <button
             type="button"
             className={styles.all}

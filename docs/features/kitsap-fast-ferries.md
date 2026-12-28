@@ -85,3 +85,12 @@ without feeding Kitsap fixes into WSF sailing predictions.
 ## Scenic tracking
 
 The three [scenic pages](scenic-crossing.md#kitsap-fast-ferries) share the map's Fast Ferry poller and keep both directions separate from WSF. A fresh route assignment is required. GPS fixes older than 150 seconds or farther than 800 metres from the course are excluded. The display estimates motion for at most 30 seconds, fades cross-track offsets near the docks and never assigns a boat from the timetable. Zero speed does not establish a berth. Without an eligible report the live view waits. Select Simulation to explore the route without polling.
+
+## Route visibility
+
+The live and ambient maps use the schedule directory to group the six
+directional services into three Seattle crossings. Only an explicit
+service ID assigns a Fast Ferry. The Routes panel lists fresh or aging
+GPS fixes without an assignment under No route reported. Turning off WSF
+out-of-service boats leaves these visible. A vessel without a recent fix
+has no marker, even if its usual berth is known.

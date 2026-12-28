@@ -45,11 +45,17 @@ test("Fast Ferries are selectable and independent of WSF filters", async ({ page
   await expect(card.getByRole("link",{name:"View sailing schedule"})).toHaveAttribute("href","/trip/seattle-southworth/?mode=walk");
   await page.getByLabel("Close vessel details").click();
   await page.getByRole("button", {name:"Routes", exact:true}).click();
-  await page.getByLabel("Kitsap Fast Ferries").uncheck();
+  const group = page.getByRole("group", {name: "Kitsap Fast Ferries"});
+  await expect(group.getByText("Seattle - Southworth")).toContainText("Enetai");
+  await group.getByLabel("Seattle - Southworth (Fast Ferry)").uncheck();
+  await page.getByLabel("Out-of-service boats").uncheck();
+  await expect(page.locator('[data-vessel="-406"]')).toBeVisible();
+  await expect(page.locator('[data-vessel="-403"]')).toBeVisible();
   await expect(moving).not.toBeVisible();
   await page.goto("/ambient/");
   await expect(fast).toHaveCount(3);
   await expect(moving).not.toBeVisible();
+  await expect(page.locator('[data-vessel="-406"]')).toBeVisible();
 });
 
 test("deep link works even without WSF", async ({ page }) => {
@@ -97,3 +103,21 @@ test("assigned Fast Ferry opens the matching Pier 50 service without WSF or WebG
  await expect(page.locator('#vessel')).toHaveAttribute("data-class","solano")
  expect(wsf).toBe(0)
 })
+
+test("legacy Kitsap opt-out migrates and unassigned boats have an independent filter", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("fs.hidden-routes:v1", '["kitsap"]');
+    localStorage.setItem("fs.hide-oos:v1", "1");
+  });
+  await page.goto("/");
+  const fast = page.locator('[data-operator="kitsap"]');
+  await expect(fast).toHaveCount(3);
+  await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(0);
+  await page.getByRole("button", { name: "Routes", exact: true }).click();
+  await expect(page.getByTestId("route-count")).toHaveText("8");
+  await page.getByRole("button", {name: "Show all routes"}).click();
+  await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(3);
+  await page.getByLabel("No route reported (Fast Ferry)").uncheck();
+  await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(1);
+  await expect(page.locator('[data-vessel="-405"]')).toBeVisible();
+});
