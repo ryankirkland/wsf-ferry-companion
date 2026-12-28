@@ -42,7 +42,8 @@ moves to the next control as the short prompt changes. It follows
 the control on scroll and resize, including when a panel opens. Actions that change the view
 leave their results on screen until the rider chooses another destination. Opening a picker leaves it open
 until a choice is made. Manual navigation remains available to skip a task.
-The tour can still advance during a feed outage.
+The tour can still advance during a feed outage. The guide follows the
+rider switch if late service notices move it after the first layout.
 
 1. Tap Driving or Walking on to move straight to the date picker.
 2. Choose a date and review that day’s schedule. Live map opens the next step.
