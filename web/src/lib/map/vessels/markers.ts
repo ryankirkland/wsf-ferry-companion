@@ -59,6 +59,7 @@ export class VesselMarkerPool {
   private handles = new Map<number, Handle>();
   private glides: GlideLoop;
   private lastSnapshotAt: number | null = null;
+  private preview?: string;
   private hiddenRoutes: ReadonlySet<string> = new Set();
   private hideOutOfService = false;
   // VesselID -> class info. Dims usually resolve after the first fleet
@@ -189,10 +190,15 @@ export class VesselMarkerPool {
   /** Route filter: hidden boats keep their handles (glide state, DOM
    *  reuse) and simply stop rendering - a filter toggle must not churn
    *  the pool's bookkeeping. */
-  setHiddenRoutes(hidden: ReadonlySet<string>): void {
+  private hidden(routes: string[]) {
+    return this.preview ? !routes.includes(this.preview) : vesselHidden(routes, this.hiddenRoutes);
+  }
+
+  setHiddenRoutes(hidden: ReadonlySet<string>, preview?: string): void {
+    this.preview = preview;
     this.hiddenRoutes = hidden;
     for (const h of this.handles.values()) {
-      h.el.classList.toggle("route-off", vesselHidden(h.routes, hidden));
+      h.el.classList.toggle("route-off", this.hidden(h.routes));
     }
   }
 
@@ -328,7 +334,7 @@ export class VesselMarkerPool {
     handle.fix = fix;
     handle.routes = fix.routes;
     handle.insvc = fix.insvc;
-    handle.el.classList.toggle("route-off", vesselHidden(fix.routes, this.hiddenRoutes));
+    handle.el.classList.toggle("route-off", this.hidden(fix.routes));
     handle.el.classList.toggle("svc-off", this.hideOutOfService && !fix.insvc);
     const nameText = companions > 0 && !fix.fast ? `${fix.name} +${companions}` : fix.name;
     if (nameText !== handle.nameEl.textContent) handle.nameEl.textContent = nameText;

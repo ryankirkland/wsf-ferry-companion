@@ -179,3 +179,39 @@ test("the closed circle sits on the FAB's plane; the open card beats the notices
     "an open card must cover the route circle, not sit under it",
   ).toBeGreaterThan(Number(closed));
 });
+
+test("Show only previews the chosen boats until the rider leaves the tour", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("button", { name: "Quick tour" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: /^From / }).click();
+  await dialog.getByRole("button", { name: "Bremerton", exact: true }).click();
+  await dialog.getByRole("button", { name: /^To / }).click();
+  await dialog.getByRole("button", { name: "Seattle", exact: true }).click();
+  await dialog.getByRole("button", { name: "Next sailings" }).click();
+  const tour = page.getByRole("region", { name: "Guided tour" });
+  const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
+  await step("More sailings");
+  await step("Live map");
+  await page.locator('[data-guide="map"]').first().click();
+  const details = page.getByTestId("vessel-card");
+  await expect(details).toBeVisible();
+  await step("Show routes");
+  await page.getByRole("button", { name: "Routes", exact: true }).click();
+  await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click();
+  const boat = (id: number) => page.locator(`[data-vessel="${id}"]`);
+  const unassigned = fleetFix.vessels.find(v => !v.routes.length)!;
+  await expect(boat(bremertonBoat.id)).toBeVisible();
+  await expect(boat(sanJuanBoat.id)).toBeHidden();
+  await expect(boat(unassigned.id)).toBeHidden();
+  await expect(tour.getByRole("status")).toContainText("Seattle - Bremerton");
+  await expect(details).toHaveCount(0);
+  await page.setViewportSize({ width: 667, height: 375 });
+  await boat(bremertonBoat.id).click();
+  await expect(details).toBeVisible();
+  await expect(tour).toBeHidden();
+  await page.getByRole("button", { name: "Close vessel details" }).click();
+  await step("End tour");
+  await expect(boat(unassigned.id)).toBeVisible();
+  await expect(boat(sanJuanBoat.id)).toBeHidden();
+});

@@ -52,6 +52,9 @@ export default function Home() {
   const boats = useMemo(() => [...(fleet.snapshot?.vessels ?? []), ...fast], [fleet.snapshot, fast]);
   const [mapLoading, setMapLoading] = useState(true);
 
+  // Don't resurrect a previous boat when Show only reveals the filtered map.
+  if (tour?.step === "routes" && !tour.result && selectedId !== null) setSelectedId(null);
+
   // Deep link: trip pages link vessel chips to /?vessel=<id>. Honor it
   // once the fleet is in hand (window.location keeps the static-export
   // page free of a Suspense boundary just for one param).
@@ -102,7 +105,7 @@ export default function Home() {
         <TourBoats slug={tour.slug} fleet={fleet} select={onVesselClick} />
       ) : tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
       <BoatFab vessels={boats} selectVessel={onVesselClick} />
-      {selected && tour?.step !== "routes" && (
+      {selected && (
         <VesselCard fix={selected} fleet={fleet} onClose={() => {
           setSelectedId(null);
           if (tour?.step === "map") tour.go("routes");

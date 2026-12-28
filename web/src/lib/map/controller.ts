@@ -20,7 +20,7 @@ import { servedTerminalIds } from "@/lib/data/pairs-served";
 import { getTerminalDims } from "@/lib/data/dims";
 import { getWeather, nowRow } from "@/lib/data/weather";
 import { glyphMarkup } from "@/lib/weather-glyphs";
-import { readHiddenRoutes, readHideOutOfService, terminalHidden } from "@/lib/map/routes";
+import { type RouteDef, readHiddenRoutes, readHideOutOfService, terminalHidden } from "@/lib/map/routes";
 import { vesselScaleForZoom } from "./vessels/anchor";
 import { VesselMarkerPool } from "./vessels/markers";
 
@@ -43,6 +43,7 @@ export class PaperSoundMap {
   private recolorDirty = false;
   private resizeObserver: ResizeObserver;
   private resizeTimer: number | undefined;
+  private focusedTerminals?: number[];
   private terminalMarkers: Marker[] = [];
   // Stored preference read once at construction; the panel updates it
   // live via setHiddenRoutes. Ambient reads the same store - no panel,
@@ -114,6 +115,7 @@ export class PaperSoundMap {
             );
             dedupePlaceLabels(this.map, suppressedTownNames(terminals));
             this.applyTerminalRouteFilter();
+            if (this.focusedTerminals) this.fitSound();
             this.syncLabelZoom();
             // Weather chips ride the terminal markers; refreshed on the
             // contract's cadence. Weather failing to load costs chips,
@@ -233,6 +235,15 @@ export class PaperSoundMap {
     this.applyTerminalRouteFilter();
   }
 
+  // The walkthrough temporarily isolates assigned boats. It must never
+  // change the rider's independent out-of-service preference.
+  previewRoute(route?: RouteDef): void {
+    if (this.focusedTerminals === route?.terminals) return;
+    this.focusedTerminals = route?.terminals;
+    this.vesselPool?.setHiddenRoutes(this.hiddenRoutes, route?.abbrev);
+    this.fitSound();
+  }
+
   setHideOutOfService(hide: boolean): void {
     this.hideOutOfService = hide;
     this.fastPool?.setHideOutOfService(hide);
@@ -267,6 +278,21 @@ export class PaperSoundMap {
   }
 
   fitSound(): void {
+    // Use the same terminal positions as the markers, including after
+    // rotation or a late terminal response. Leave room for the tour and dock.
+    const ids = this.focusedTerminals;
+    if (ids) {
+      const points = this.terminalMarkers.filter(m => ids.includes(Number(m.getElement().dataset.terminal)));
+      if (points.length >= 2) {
+        const bounds = new maplibregl.LngLatBounds();
+        for (const point of points) bounds.extend(point.getLngLat());
+        const vertical = Math.min(136, Math.floor(this.map.getContainer().clientHeight * .32));
+        this.map.fitBounds(bounds, {
+          padding: { top: vertical, bottom: vertical, left: 80, right: 80 }, maxZoom: 12, duration: 0,
+        });
+        return;
+      }
+    }
     this.map.fitBounds(SOUND_BOUNDS, { padding: FIT_PADDING, duration: 0 });
   }
 
