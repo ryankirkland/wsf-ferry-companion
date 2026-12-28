@@ -69,6 +69,14 @@ void main(){
  float station=stern?-48.3-u*9.:50.27-11.*u*u;
  float across=stern?2.33+v*3.91:8.45+max(0.,48.-station)*.49;
  if(!stern&&station>48.)across-=pow((station-48.)*.44,3.)*v*8.;
+ #ifdef PASSENGER
+ if(stern){
+   across=8.64+(hullScale.y<.26?(v<.5?-1.:1.):0.)+.56*(seed-.5);
+ }else{
+   station=47.-11.*u;
+   across=8.64+3.5*smoothstep(0.,1.,u)+.77*v;
+ }
+ #endif
  vec2 start=vec2(across,station);
  float burst=n(start*.47+birth*.29);
  float launch=stern?(.38+.59*burst):(.24+burst*.32);

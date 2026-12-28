@@ -58,6 +58,7 @@ function createScene(
     data.line.westbound,
     data.ports || data.passenger ? data.land : undefined,
     data.line.fast === "kingston",
+    data.line.fast === "southworth",
   );
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
@@ -92,6 +93,7 @@ function createScene(
     gl.TEXTURE_MIN_FILTER,
     gl.LINEAR_MIPMAP_LINEAR,
   );
+  if (data.western) device.texture(14, 1024, 1024, data.western.streets);
   device.coast(data.land);
   const overflow = data.blocks.find(
     ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
@@ -155,7 +157,7 @@ function createScene(
   const shadowPass = shadows(gl, device);
   const droplets = spray(gl, device);
   const braking = brakingWash(gl, device);
-  const bowWave = breaker(gl, device);
+  const bowWave = breaker(gl, device, !!data.passenger);
   const expose = lens(gl, device);
   const water = device.program(plane, ocean);
   gl.enable(gl.DEPTH_TEST);
@@ -179,7 +181,11 @@ function createScene(
     }
     const ship = selectShip(model);
     const profile = profileFor(model);
-    track.orient(motion, profile.longitudinal);
+    track.orient(
+      motion,
+      profile.longitudinal,
+      "design" in model ? model.beamM : undefined,
+    );
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
     // Change the internal viewport under load. Resizing the display
@@ -188,7 +194,15 @@ function createScene(
     const outputHeight = Math.round(canvas.clientHeight * density);
     if (canvas.width !== outputWidth) canvas.width = outputWidth;
     if (canvas.height !== outputHeight) canvas.height = outputHeight;
-    const { x, z, dx, dz, speed, s: distance } = track.at(seconds);
+    const {
+      x,
+      z,
+      headingX: dx,
+      headingZ: dz,
+      speed,
+      propulsion,
+      s: distance,
+    } = track.at(seconds);
     const {
       x: ex,
       z: ez,
@@ -262,6 +276,7 @@ function createScene(
         if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrolUniforms);
         gl.uniform1f(u.speed ?? null, speed);
         gl.uniform1i(u.streets ?? null, 9);
+        if (u.westernRoads) gl.uniform1i(u.westernRoads, 14);
         gl.uniform1i(u.coast ?? null, 1);
         gl.uniform1i(u.mirror ?? null, 2);
         gl.uniform1i(u.lightCamera ?? null, sign === 0 ? 1 : 0);
@@ -291,8 +306,8 @@ function createScene(
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds, profile.longitudinal);
         if (!data.passenger && speed > 0.025 && speed < 4.2) braking(apply);
-        if (!data.passenger && speed > 0.7) bowWave(apply, speed, distance);
-        const hullSpray = speed > 1 && scale >= 0.75;
+        if (propulsion === 1 && speed > 0.7) bowWave(apply, speed, distance);
+        const hullSpray = speed * propulsion > 1 && scale >= 0.75;
         const parkSpray = x < 1100;
         if (hullSpray || parkSpray)
           droplets(apply, h / (2 * fov), hullSpray, parkSpray);

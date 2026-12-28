@@ -8,6 +8,18 @@ const transport = `
 // A slowly varying pressure imbalance and smaller individual surges
 // travel with the release station. Use the same signed forcing for
 // surface displacement and entrained air on both sides of the jet.
+#ifdef PASSENGER
+// Waterjets are fixed on the two demi-hull axes. Follow lateral
+// expansion of the wake mesh in metres, not in normalized beam units.
+float nozzle(float side,float aft){
+ float beam=mix(hullScale.x,1.,smoothstep(0.,50.,aft));
+ float lateral=abs(side)*beam-8.64*hullScale.x;
+ float pair=hullScale.y<.26?.34:0.;
+ float width=(pair>0.?.28:.67)+.18*aft;
+ float offset=abs(lateral)-pair;
+ return exp(-offset*offset/(width*width));
+}
+#endif
 float shaftBias(vec2 flow){
  float station=flow.y+1.72*(n(flow*.29)-.5);
  float longRoll=n(vec2(station*.037,19.7))-.5;
@@ -135,6 +147,12 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // uninterrupted ridges by breaking their span at weak points.
  float tear=smoothstep(.02,.32,shatter+.39*curl);
  lift*=1.-.54*tear*collapse*source.w;
+ #ifdef PASSENGER
+ float aft=max(0.,d-96.);
+ float plume=nozzle(x+min(2.1,aft*.42)*curl,aft);
+ float feedLift=smoothstep(93.,96.,d)*plume*(.085+.46*boil+.19*curl+.19*shatter);
+ lift=mix(feedLift,lift*(hullScale.y<.26?.48:.76),smoothstep(0.,26.,aft));
+ #endif
  return bowLift+load*energy*lift;
 }
 void main(){
@@ -532,10 +550,26 @@ void main(){
  #ifdef PASSENGER
  // A thin lip of white spray rides outside the blue-green subsurface
  // bubbles. Fade with actual speed even on the final approach.
- float lipFoam=sheet*strength*(1.-smoothstep(12.,63.,d))
-     *smoothstep(.19,.67,contact+.28*roll.y)*(.61+.39*micro);
+ float lipFoam=sheet*power*smoothstep(.0,2.,d)*(1.-smoothstep(12.,63.,d))
+     *(.39+.74*smoothstep(.19,.67,contact+.28*roll.y))*(.75+.49*micro);
  c=mix(c,spindrift,smoothstep(.03,.36,lipFoam));
  alpha=max(alpha,min(.89,1.48*lipFoam));
+ // Dark central tunnel, two pairs of white streams on the foil boats.
+ // Let each mix into the entrained bubbles before merging downstream.
+ float exitMask=stern*(1.-smoothstep(3.,24.,aft));
+ float wavelet=roll.x+curl.y+.57*(boil-.5);
+ float plumeJet=nozzle(side+wavelet*min(2.7,aft*.57),aft);
+ // Entrained air bursts through the surface in clusters downstream
+ // of each outlet, with a torn rim around the unbroken core.
+ float burst=smoothstep(.27,.72,.54*boil+.46*tuft+.32*curl.x);
+ float jetRim=4.*plumeJet*(1.-plumeJet);
+ float sprayJet=plumeJet*(.14+.57*micro+.74*burst+.29*lace);
+ sprayJet+=jetRim*(.19+.66*threads+.52*lace)*(.38+.78*burst);
+ sprayJet+=.48*sqrt(plumeJet)*smoothstep(.28,.61,threads);
+ alpha=mix(alpha,min(.97,alpha*.32+sprayJet*strength),exitMask);
+ c=mix(c,spindrift,exitMask*plumeJet*(.18+.49*burst+.29*micro));
+ if(hullScale.y<.26)alpha*=1.-.52*smoothstep(5.,18.,abs(side))*stern;
+
  #endif
  c*=.8+.2*sunshine(vec3(point.x,wave.w,point.y));
  color=vec4(fog(c,length(eye-vec3(point.x,.1,point.y))),alpha);
@@ -562,7 +596,7 @@ export function wakeTrail(track: ReturnType<typeof course>) {
           p.x + ahead * longitudinal * p.dx,
           p.z + ahead * longitudinal * p.dz,
           b.s - p.s + 48 - ahead,
-          p.speed / (longitudinal < 0.5 ? 15 : 7.5),
+          (p.propulsion * p.speed) / (longitudinal < 0.5 ? 15 : 7.5),
         ],
         i * 4,
       );

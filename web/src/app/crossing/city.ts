@@ -391,6 +391,20 @@ void main(){
    stain=mix(stain,1.19,marina*pale*smoothstep(-.04,.64,world.y)*(1.-smoothstep(2.4,4.,world.y)));
  }
  c*=stain;
+ // The open boarding float south of Pier 50 sees the sky below the
+ // pier's shadow cutoff. Resolve tread joints only at close range.
+ if(abs(world.x-21508.47)<18. && abs(world.z+4342.44)<4.68){
+   if(abs(world.y-1.555)<.006){
+     float grain=surfaceNoise(world.xz*9.,pixel.xz*9.);
+     float wet=smoothstep(.15,1.1,4.57-abs(world.z+4342.44)+.23*grain);
+     c=pigment*(.72+.27*grain+.19*wet);
+     bounce=max(.8,bounce);
+   }else if(world.y<1.5){
+     float salt=n(vec2((world.x+world.z)*3.,world.y*.73));
+     c=mix(pigment*vec3(.24,.33,.29),pigment*(.64+.26*salt),
+       smoothstep(.38,1.29,world.y+.19*salt));
+   }
+ }
  // Sun reaches the outboard faces of the timber piles. Separate
  // bleached grain, galvanized bands and the dark tidal zone.
  if(world.x>21444.4&&world.x<21445.92&&world.z> -4807.6&&world.z< -4775.&&world.y<3.82){
@@ -872,46 +886,9 @@ export function city(
       pier58(district, walls, plantings);
       continue;
     }
-    // The passenger float already covers the inner end of this
-    // diagonal gangway. Support the exposed segment on paired piles.
     if (pier && x === 21536 && z === -4367) {
       const path = anchored(20700, -4500);
       boardingFloat(path, x, z, angle);
-      path(
-        x + Math.cos(angle) * 22,
-        2.81,
-        z + Math.sin(angle) * 22,
-        34,
-        1,
-        d,
-        0x918b7f,
-        angle,
-      );
-      for (const side of [-1, 1]) {
-        for (let i = 0; i < 6; i++) {
-          const u = 9 + i * 5.6;
-          path(
-            x + Math.cos(angle) * u - Math.sin(angle) * side * 3.9,
-            1.59,
-            z + Math.sin(angle) * u + Math.cos(angle) * side * 3.9,
-            0.47,
-            5.62,
-            0.47,
-            0x46443f,
-            angle,
-          );
-        }
-        path(
-          x + Math.cos(angle) * 24 - Math.sin(angle) * side * 3.9,
-          4.37,
-          z + Math.sin(angle) * 24 + Math.cos(angle) * side * 3.9,
-          30,
-          0.12,
-          0.14,
-          0xbebdac,
-          angle,
-        );
-      }
       continue;
     }
     // This small mapped rectangle lies entirely inside Pier 48.

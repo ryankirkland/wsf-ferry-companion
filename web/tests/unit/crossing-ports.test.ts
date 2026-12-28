@@ -28,7 +28,9 @@ test("guide piles reach below the water and leave both slip mouths clear", () =>
 
 test("Southworth keeps walk-ons and waiting cars clear of the unloading lanes", () => {
   const yard = boxes();
-  southworth(yard.add);
+  const plaza = boxes();
+  southworth(yard.add, plaza.add, 57, 8);
+  expect(plaza.data.length).toBeGreaterThan(0);
   let wheels = 0;
   for (let i = 0; i < yard.data.length; i += 14) {
     const z = yard.data[i + 2]!,

@@ -1,3 +1,4 @@
+export { boardingFloat } from "./pier50Float";
 import type { boxes } from "./boxes";
 type Add = ReturnType<typeof boxes>["add"];
 
@@ -215,6 +216,50 @@ export function passengerPier(add: Add) {
       }
     }
   }
+  // Pile-shaped queue stanchions and blue mooring rope, set inside
+  // the southern shelter so the apron and the cross aisle remain open.
+  for (const z of [-4381.3, -4376.7]) {
+    for (let i = 0; i <= 10; i++) {
+      const x = 21476 + i * 3;
+      add(x, 3.82, z, 0.17, 1.06, 0.17, 0x665447);
+      add(x, 3.34, z, 0.35, 0.09, 0.35, frame);
+      add(x, 4.28, z, 0.2, 0.11, 0.2, ivory);
+      if (i === 10) continue;
+      for (const sign of [-1, 1])
+        add(
+          x + 1.5 + sign * 0.75,
+          4.03,
+          z,
+          1.54,
+          0.058,
+          0.058,
+          0x16669a,
+          0,
+          -6,
+          sign * 0.141,
+        );
+    }
+  }
+  // Continue the edge guard around the exposed west end of the apron.
+  for (let i = 0; i <= 13; i++) {
+    const z = -4403.35 + i * 3.3;
+    add(21472.4, 3.86, z, 0.1, 1.21, 0.1, frame);
+  }
+  for (const h of [3.54, 3.89, 4.17, 4.42]) {
+    const size = h === 4.42 ? 0.1 : 0.036;
+    add(21472.4, h, -4381.9, size, size, 42.9, frame);
+    for (const side of [-1, 1])
+      add(
+        21473.2,
+        h,
+        -4381.9 + side * 21.775,
+        Math.hypot(1.6, 0.65),
+        size,
+        size,
+        frame,
+        side * Math.atan2(0.65, 1.6),
+      );
+  }
   for (const z of [-4404, -4359.8]) {
     for (let i = 0; i <= 30; i++) {
       const x = 21474 + 4 * i;
@@ -227,45 +272,5 @@ export function passengerPier(add: Add) {
       for (const h of [3.54, 3.89, 4.17])
         add(x + 2, h, z, 4.04, 0.031, 0.031, 0x898985);
     }
-  }
-}
-
-// The mapped diagonal extends only to the head of the boarding float.
-// Project the last span from that same endpoint to avoid a water gap.
-export function boardingFloat(add: Add, x: number, z: number, a: number) {
-  const endX = x + 39 * Math.cos(a),
-    endZ = z + 39 * Math.sin(a);
-  add(endX, 2.684, endZ, 11, 1.23, 11, concrete);
-  add(endX - 6, 0.46, endZ + 4.7, 44, 1.81, 9, 0x393936);
-  add(endX - 6, 1.46, endZ + 4.7, 44, 0.19, 9.1, 0xa9a79e);
-  for (const sign of [-1, 1]) {
-    for (let i = 0; i < 10; i++) {
-      const height = 3.31 - (i + 1) * 0.1755;
-      add(
-        endX + sign * (5.68 + i * 0.36),
-        height - 0.14,
-        endZ + 3,
-        0.37,
-        0.28,
-        4,
-        concrete,
-      );
-    }
-    for (const u of [-4, 4])
-      add(endX + u, 1, endZ + sign * 4, 1, 3.8, 1, frame);
-  }
-  // Shore power cabinets and guard rails leave both stair exits open.
-  for (const u of [-25, 13]) {
-    add(endX + u, 2.16, endZ + 2, 1.16, 1.23, 0.84, ivory);
-    add(endX + u, 2.81, endZ + 2, 1.27, 0.13, 0.96, frame);
-  }
-  for (const u of [-27, -22, -17, -12, -7, -2, 3, 8, 13, 15]) {
-    add(endX + u, 2.09, endZ + 0.37, 0.1, 1.11, 0.12, frame);
-  }
-  for (const h of [2.09, 2.63])
-    add(endX - 6, h, endZ + 0.37, 42, 0.09, 0.11, frame);
-  for (const u of [-27, -16, -5, 6, 15]) {
-    add(endX + u, 1.65, endZ + 8.87, 0.66, 5.22, 0.72, 0x383731);
-    add(endX + u, 4.36, endZ + 8.87, 0.69, 0.21, 0.76, ivory);
   }
 }

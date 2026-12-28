@@ -28,6 +28,12 @@ export function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
     reach,
     id,
     inside(px: number, pz: number, pad: number) {
+      if (
+        id === 20 &&
+        Math.abs(px - x + 163) < 64 + pad &&
+        Math.abs(pz - z - 116) < 25 + pad
+      )
+        return true;
       const u = (px - x) * c + (pz - z) * s,
         v = (pz - z) * c - (px - x) * s;
       return (
@@ -118,8 +124,18 @@ function queue(place: Add, lanes: number, id: number) {
     }
   }
   for (const side of [-1, 1]) {
-    place(0, 3.82, side * (width / 2 + 1.4), 90, 0.66, 0.48, concrete);
-    for (let u = -42; u < 45; u += 18) {
+    // The Southworth walk-on lane flares out over the shore end.
+    const cut = id === 20 && side === 1 ? 18 : 0;
+    place(
+      -cut / 2,
+      3.82,
+      side * (width / 2 + 1.4),
+      90 - cut,
+      0.66,
+      0.48,
+      concrete,
+    );
+    for (let u = -42; u < 45 - cut; u += 18) {
       place(u, 7.54, side * (width / 2 + 1.4), 0.18, 8, 0.18, steel);
       place(u, 11.44, side * (width / 2 + 0.7), 0.53, 0.26, 1.65, rail);
     }
@@ -200,12 +216,25 @@ function landing(district: District, port: Berth) {
       place(center, 3.541, v, length, 0.042, 0.157, rail);
   }
   const inland = Math.max(54, reach);
+  if (id === 20) {
+    // The holding lanes follow the shoreline road, not the trestle axis.
+    const plaza = frame(add, x - 163, z + 116, 0.04);
+    queue(plaza, 7, id);
+    const dx = 163 - 156 * c - 8.94 * s,
+      dz = -116 - 156 * s - 8.94 * c;
+    return southworth(
+      place,
+      plaza,
+      dx * Math.cos(0.04) + dz * Math.sin(0.04),
+      dz * Math.cos(0.04) - dx * Math.sin(0.04),
+    );
+  }
   queue(
     frame(add, x - c * (inland + 44), z - s * (inland + 44), angle),
-    big ? 9 : dual || id === 20 ? 7 : 4,
+    big ? 9 : dual ? 7 : 4,
     id,
   );
-  if (id === 20) return southworth(place);
+
   const offset = -width / 2 - 6;
   const u = -inland + (big ? 12 : 0);
   waitingHall(
@@ -239,7 +268,7 @@ export function ports(
   const defines =
     "\n#define REGIONAL" +
     ends
-      .map(({ x, z, c, s, reach }, i) => {
+      .map(({ x, z, c, s, reach, id }, i) => {
         const tag = i === 0 ? "A" : "B";
         return (
           "\n#define PORT_" +
@@ -257,7 +286,8 @@ export function ports(
           ")\n#define REACH_" +
           tag +
           " " +
-          reach.toFixed(1)
+          reach.toFixed(1) +
+          (id === 20 ? "\n#define SOUTHWORTH PORT_" + tag : "")
         );
       })
       .join("");

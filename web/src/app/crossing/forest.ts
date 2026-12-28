@@ -11,6 +11,15 @@ import type { Gpu } from "./gpu";
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
 uniform sampler2D streets;
+#ifdef WESTERN_RAMP
+uniform sampler2D westernRoads;
+float westernStreet(vec2 p){
+ vec2 delta=(p-WESTERN_RAMP)*vec2(WESTERN_SCALE,1.);
+ float edge=max(abs(delta.x),abs(delta.y));
+ if(edge>1020.)return 0.;
+ return textureLod(westernRoads,delta/2048.+.5,0.).r*(1.-smoothstep(940.,1020.,edge));
+}
+#endif
 vec2 parcelUV(vec2 p){
  #ifdef NORTH_SOUND
  return (p+vec2(4000,28500))/vec2(32768,32768);
@@ -58,10 +67,18 @@ float slipGap(vec2 p,vec2 axis,float reach){
  return max(q.x-reach*.5-57.,q.y-31.);
 }
 float grade(vec2 p){
- #ifdef WESTERN_RAMP
- return smoothstep(0.,42.,slipGap(p-WESTERN_RAMP,WESTERN_AXIS,WESTERN_REACH));
+ #ifdef SOUTHWORTH
+ vec2 lot=abs(p-SOUTHWORTH-vec2(-163.,116.))-vec2(64.,25.);
+ float apron=smoothstep(0.,114.,max(lot.x,lot.y));
  #else
- return smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
+ float apron=1.;
+ #endif
+ #ifdef WESTERN_RAMP
+ // Preserve the level apron, then blend the approach into the hillside
+ // across a full block so the road does not fold at the toll booths.
+ return apron*smoothstep(0.,146.,slipGap(p-WESTERN_RAMP,WESTERN_AXIS,WESTERN_REACH));
+ #else
+ return apron*smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
  #endif
 }
 #endif
@@ -254,6 +271,10 @@ void main(){
  c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
  if(min(distance(p,PORT_A),distance(p,PORT_B))<870.)c*=.62+.38*visibility(world+vec3(0.,.8,0.),sun);
  #else
+ #ifdef WESTERN_RAMP
+ float asphalt=westernStreet(p)*smoothstep(1.,5.,d);
+ c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
+ #endif
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
   vec2 path=mat2(.72,.694,-.694,.72)*p;
@@ -393,7 +414,7 @@ void main(){
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef WESTERN_RAMP
- if(grade(p)<.1){gl_Position=vec4(2.,2.,2.,1.);return;}
+ if(grade(p)<.1||westernStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef REGIONAL
  if(grade(p)<.1||localStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}

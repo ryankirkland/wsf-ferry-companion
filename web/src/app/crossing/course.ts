@@ -15,6 +15,7 @@ export function course(
   westbound = false,
   land?: Uint8Array,
   north = false,
+  bowLoad = false,
 ) {
   const distances = [0];
   for (let i = 1; i < points.length; i++) {
@@ -47,7 +48,15 @@ export function course(
     cruise = length / (duration - ramp);
   let motion: Motion | undefined;
   let extra = 0;
-  function orient(next?: typeof motion, longitudinal = 1) {
+  let landingOffset = 0;
+  function orient(
+    next?: typeof motion,
+    longitudinal = 1,
+    passengerBeam?: number,
+  ) {
+    // All three passenger charts end at z=-4330 on the eastbound tangent.
+    // Put the port side 0.45 m off Pier 50's fenders at z=-4337.68.
+    landingOffset = passengerBeam === undefined ? 0 : passengerBeam / 2 - 7.23;
     extra = 50 * (longitudinal - 1);
     motion = next;
   }
@@ -90,9 +99,13 @@ export function course(
     );
     const sign = (motion?.reverse ?? westbound) ? -1 : 1;
     const s = sign < 0 ? length - travelled : travelled;
+    // A short passenger ferry must clear the float before turning.
+    // Blend the look-ahead radius back into the open-water stencil.
+    const clear = clamp((Math.min(s, length - s) - 42) / 70);
+    const radius = extra < -25 ? 12 + 73 * clear * clear * (3 - 2 * clear) : 85;
     const [x, z] = sample(s),
-      [a, b] = sample(s - 85),
-      [c, e] = sample(s + 85);
+      [a, b] = sample(s - radius),
+      [c, e] = sample(s + radius);
     const l = Math.hypot(c - a, e - b);
     const w = Math.min(1, s / 85, (length - s) / 85) * 0.25;
     // Move the vessel centre clear of the ramp at each berth, tapering
@@ -119,11 +132,23 @@ export function course(
       east *= fraction;
       south *= fraction;
     }
+    const approach = clamp((s - length + 135) / 120);
+    south += landingOffset * approach * approach * (3 - 2 * approach);
+    // Enetai backs out of Southworth's bow-loading slip, then turns
+    // beyond the outer guide. Keep track and wake history on the same
+    // route, independent of which way the wheelhouse is pointing.
+    const uTurn = bowLoad && sign > 0 ? clamp((s - 132) / 155) : 1;
+    const yaw = Math.PI * (1 - uTurn * uTurn * (3 - 2 * uTurn));
+    const dx = (sign * (c - a)) / l,
+      dz = (sign * (e - b)) / l;
     return {
+      headingX: yaw ? dx * Math.cos(yaw) - dz * Math.sin(yaw) : dx,
+      headingZ: yaw ? dz * Math.cos(yaw) + dx * Math.sin(yaw) : dz,
+      propulsion: clamp((uTurn - 0.61) / 0.39),
       x: x + east + (offset * (c - a)) / l + (a + c - 2 * x) * w,
       z: z + south + (offset * (e - b)) / l + (b + e - 2 * z) * w,
-      dx: (sign * (c - a)) / l,
-      dz: (sign * (e - b)) / l,
+      dx,
+      dz,
       speed: motion?.speed ?? cruise * clamp(u / ramp),
       s: travelled,
     };

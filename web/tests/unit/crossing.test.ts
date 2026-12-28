@@ -802,13 +802,28 @@ test("Pier 50 leaves open water under the shelter and connects to the float", ()
   const { add, data } = boxes();
   boardingFloat(add, 21536, -4367, 2.586);
   expect(data.every(Number.isFinite)).toBe(true);
-  const top = (index: number) =>
-    data[index * 14 + 1]! + data[index * 14 + 4]! / 2;
-  expect(top(0)).toBeCloseTo(3.31, 1);
-  expect(top(12)).toBeCloseTo(top(2));
-  expect(top(24)).toBeCloseTo(top(2));
-  for (let i = 0; i < data.length; i += 14) {
-    expect(data[i + 2]! + data[i + 5]! * 0.5).toBeLessThan(-4320);
+  const parts = Array.from({ length: data.length / 14 }, (_, i) =>
+    data.slice(i * 14, i * 14 + 12),
+  );
+  const landing = parts.find((p) => p[5] === 4.6 && p[10] === 0)!;
+  const deck = parts.find((p) => p[5] === 4.6 && p[10] === -6)!;
+  const panel = parts.find((p) => p[5] === 30 * 0.3048 && p[4] === 0.31)!;
+  const angle = deck[11]!;
+  expect(angle).toBeLessThan(0);
+  expect(Math.abs(Math.tan(angle))).toBeLessThan(1 / 12);
+  const middle = deck[1]! + Math.cos(angle) * deck[4]! / 2;
+  const rise = -Math.sin(angle) * deck[3]! / 2;
+  expect(middle + rise).toBeCloseTo(landing[1]! + landing[4]! / 2);
+  expect(middle - rise).toBeCloseTo(panel[1]! + panel[4]! / 2);
+  // All three tracks finish at z = -4330. Include the yawed roof
+  // and every fender in the clearance check for the widest boat.
+  for (const p of parts) {
+    const width = p[10] === -6
+      ? Math.abs(Math.cos(p[11]!)) * p[3]! + Math.abs(Math.sin(p[11]!)) * p[4]!
+      : p[3]!;
+    const extent =
+      Math.abs(Math.sin(p[9]!)) * width + Math.abs(Math.cos(p[9]!)) * p[5]!;
+    expect(p[2]! + extent / 2).toBeLessThan(-4330 - 38 * 0.3048 / 2);
   }
 });
 

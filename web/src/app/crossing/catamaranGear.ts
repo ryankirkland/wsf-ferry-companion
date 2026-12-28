@@ -1,3 +1,4 @@
+import type { FastFerry } from "@/lib/data/fast-ferries";
 import type { shipyard } from "./shipyard";
 type Yard = ReturnType<typeof shipyard>;
 type V = [number, number, number];
@@ -27,6 +28,7 @@ export function deckGear(
   foil: boolean,
   back: number,
   top: number,
+  design: FastFerry["design"],
 ) {
   const mast = pilot - half + 0.5;
   rod([0, roof, mast], [0, roof + 3.17, mast], 0.067, white);
@@ -56,7 +58,14 @@ export function deckGear(
       19,
     );
     // Liferaft canisters, cradle bands and deck bollards.
-    for (const z of foil ? [L * 0.64] : [-L * 0.73, -L * 0.83]) {
+    const rafts = foil
+      ? [L * 0.64]
+      : design === "finest"
+        ? [L * 0.83]
+        : design === "solano"
+          ? [-L * 0.86]
+          : [-L * 0.73, -L * 0.83];
+    for (const z of rafts) {
       const a = s * B * 0.56;
       plate(a, D + 0.18, z, 1.31, 0.32, 0.54, silver);
       rod([a - 0.64, D + 0.56, z], [a + 0.64, D + 0.56, z], 0.346, white, 16);
@@ -69,7 +78,9 @@ export function deckGear(
       for (const u of [-0.21, 0.21])
         rod([a, D + 0.11, z + u], [a, D + 0.49, z + u], 0.099, dark);
     }
-    const vent = back * L + 1.27;
+    const vent =
+      (design === "finest" ? -0.72 : design === "solano" ? -0.55 : back) * L +
+      1.27;
     const y = foil || back > -0.6 ? top + 0.14 : top + 2.36;
     plate(s * B * 0.56, y + 0.29, vent, 1.23, 0.65, 1.56, white);
     for (let j = 0; j < 8; j++)

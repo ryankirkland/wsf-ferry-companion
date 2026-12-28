@@ -1,3 +1,4 @@
+import { boardingGate, footGangway } from "./footFerries";
 import type { boxes } from "./boxes";
 import { fastFerry } from "./marina";
 type Add = ReturnType<typeof boxes>["add"];
@@ -36,7 +37,9 @@ export function passengerFloat(add: Add, empty = false) {
   const ivory = 0xdad8c9,
     beam = 0x41535a;
   place(-16, -13, 2.43, 57, 18, 1.14, 0x857e72);
-  place(7, 0, 2.42, 106, 8, 1.16, 0x877d6c);
+  place(-17, 0, 2.42, 58, 8, 1.16, 0x877d6c);
+  footGangway(place);
+  boardingGate(place, empty);
   // Exposed end of the waiting platform. The crossbeams bear on
   // paired piles. Socket plates pick up the ends of the guardrail.
   for (const u of [-43.2, -33.2, -23.2, -13.2, -3.2, 6.8]) {
@@ -106,8 +109,7 @@ export function passengerFloat(add: Add, empty = false) {
     [-5, -21.71, 9],
     [5, -21.71, 9],
     [11.25, -21.71, 1.5],
-    [35, -3.76, 46],
-    [6, 3.76, 103],
+    [-17, 3.76, 58],
   ] as const) {
     for (const y of [3.37, 3.71, 4.08]) place(u, v, y, w, 0.069, 0.063, ivory);
     const bays = Math.ceil(w / 2.6);
@@ -144,7 +146,7 @@ export function passengerFloat(add: Add, empty = false) {
     place(u, -22.04, 2.87, w, 0.16, 0.24, beam);
     place(u, -21.96, 3.025, w, 0.25, 0.05, 0xd9a94c);
   }
-  for (let i = -4; i <= 5; i++) {
+  for (let i = -4; i <= 1; i++) {
     for (const v of [-3.21, 3.21]) {
       place(i * 11, v, 1.19, 1.03, 1.03, 4.2, 0x433c35);
       place(i * 11, v, 4.62, 0.19, 0.19, 3.71, beam);
@@ -156,7 +158,7 @@ export function passengerFloat(add: Add, empty = false) {
   }
   // The waiting room is offset from the public walk. Leave a clear
   // path along the outer apron to the gate at u=-15.35.
-  place(-17, -10, 5.02, 30, 9, 4.07, 0x81939a, 5);
+  waitingHall(place);
   place(-17, -10, 7.15, 32.16, 10, 0.36, ivory);
   place(-17, -10, 7.96, 32, 10.3, 1.41, 0x396075, 0, -0.97);
   // Match the glazing pitch of the terminal room. Projecting
@@ -166,14 +168,15 @@ export function passengerFloat(add: Add, empty = false) {
       place(-17 + j * 5.77, -10 + side * 4.56, 5.03, 0.17, 0.26, 4.08, ivory);
     }
     const x = -17 + side * 15.04;
-    for (let j = -1; j <= 1; j++)
-      place(x, -10 + j * 2.885, 5.03, 0.26, 0.16, 4.08, ivory);
+    if (side > 0)
+      for (let j = -1; j <= 1; j++)
+        place(x, -10 + j * 2.885, 5.03, 0.26, 0.16, 4.08, ivory);
     for (const y of [3.31, 5.97]) {
       place(-17, -10 + side * 4.56, y, 30.16, 0.21, 0.14, beam);
-      place(x, -10, y, 0.23, 9.18, 0.14, beam);
+      if (side > 0) place(x, -10, y, 0.23, 9.18, 0.14, beam);
     }
     place(-17, -10 + side * 4.56, 3.14, 30.2, 0.32, 0.29, ivory);
-    place(x, -10, 3.14, 0.32, 9.21, 0.29, ivory);
+    if (side > 0) place(x, -10, 3.14, 0.32, 9.21, 0.29, ivory);
     // Rubber rubbing strip and timber fender shoes.
     for (let i = 0; i < 6; i++) {
       const u = -40 + i * 10;
@@ -184,11 +187,79 @@ export function passengerFloat(add: Add, empty = false) {
   }
   for (let j = 0; j < 16; j++)
     place(-32 + j * 2, -10, 7.28, 0.095, 10.52, 0.13, beam);
-  place(6, 0, 6.52, 104, 7.2, 0.31, ivory);
-  place(6, 0, 7.24, 104, 7.31, 1.22, 0x416374, 0, -0.98);
+  place(-17, 0, 6.52, 58, 7.2, 0.31, ivory);
+  place(-17, 0, 7.24, 58, 7.31, 1.22, 0x416374, 0, -0.98);
   for (const u of [-17.4, -13.3]) {
     for (const v of [-15.1, -20.39]) place(u, v, 4.62, 0.17, 0.21, 3.36, beam);
     place(u, -20.69, 3.65, 0.65, 0.43, 1.38, 0xa94426);
   }
   place(-15.35, -17.69, 6.39, 4.65, 7.23, 0.33, 0x3f6173);
+}
+
+// The rendered glass is opaque. Recess it behind the actual seat row
+// and entry porch so the columns and benches separate as the view turns.
+function waitingHall(
+  place: (
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    paint: number,
+    style?: number,
+  ) => void,
+) {
+  const teal = 0x275064,
+    trim = 0xdad8c9,
+    aluminum = 0xb4c1c1;
+  place(-16.36, -9.42, 5.02, 28.72, 7.84, 4.07, 0x81939a, 5);
+  place(-2.09, -13.91, 5, 0.18, 1.2, 4, 0x769ca8, 6);
+  place(-2.04, -14.53, 5, 0.18, 0.18, 4, trim);
+  // Recessed double doors face the diagonal finger. Side lights sit
+  // forward of the door plane and return into the deep jambs.
+  for (const side of [-1, 1]) {
+    const v = -10 + side * 3.13;
+    place(-31.34, v, 5, 1.32, 2.74, 4, 0x769ca8, 6);
+    place(-32.05, v, 3.2, 0.19, 2.76, 0.4, trim);
+    for (const y of [3.48, 5.85]) place(-32.04, v, y, 0.14, 2.72, 0.13, teal);
+    for (const offset of [-1.36, 0, 1.36])
+      place(-32.05, v + offset, 5, 0.15, 0.14, 4, trim);
+    place(-31.44, -10 + side * 1.69, 4.57, 1.48, 0.18, 3.14, teal);
+    place(-32.19, -10 + side * 1.69, 4.57, 0.13, 0.24, 3.14, 0xdc9a36);
+    const door = -10 + side * 0.78;
+    place(-30.86, door, 4.31, 0.26, 1.56, 2.62, teal);
+    place(-31, door, 4.44, 0.07, 1.37, 2.16, 0x416979, 6);
+    place(-31.04, door, 3.19, 0.1, 1.41, 0.27, aluminum);
+    place(-31.06, door, 4.03, 0.085, 1.43, 0.12, aluminum);
+    const handle = -10 + side * 0.22;
+    for (const y of [3.83, 4.58])
+      place(-31.14, handle, y, 0.24, 0.085, 0.085, teal);
+    place(-31.27, handle, 4.21, 0.088, 0.086, 0.88, 0xffcf66);
+  }
+  place(-31.72, -10, 3.03, 1.52, 3.18, 0.06, aluminum);
+  place(-32.45, -10, 3.065, 0.18, 3.2, 0.03, 0xe8af48);
+  place(-33.3, -10, 3.017, 1.41, 2.96, 0.034, 0x37484c);
+  place(-31.91, -10, 5.86, 2.36, 3.87, 0.36, teal);
+  place(-32.81, -10, 5.65, 0.32, 3.2, 0.08, 0xffecc1);
+  place(-33.12, -10, 5.86, 0.12, 3.92, 0.18, 0xffbe57);
+  place(-32, -10, 6.51, 0.15, 3.54, 0.94, 0x688e9d, 6);
+  // Reflective clerestory panes and a sheltered timber bench
+  // in selected bays. Keep the gate canopy and approach clear.
+  for (const j of [-2, -1, 0, 1]) {
+    const u = -17 + (j + 0.5) * 5.77;
+    place(u, -14.51, 6.49, 5.6, 0.12, 0.88, 0x72939c, 6);
+    for (const offset of [-1.44, 0, 1.44])
+      place(u + offset, -14.6, 6.49, 0.08, 0.1, 0.97, aluminum);
+    if (j === 0) continue;
+    for (const offset of [-1.62, 0, 1.62]) {
+      place(u + offset, -13.85, 3.23, 0.11, 0.56, 0.46, teal);
+      place(u + offset, -13.59, 3.55, 0.11, 0.12, 1.11, teal);
+      place(u + offset, -14.12, 3.64, 0.08, 0.08, 0.28, aluminum);
+      place(u + offset, -13.89, 3.8, 0.09, 0.64, 0.1, aluminum);
+    }
+    place(u, -13.94, 3.47, 4.14, 0.56, 0.11, 0xc3844d);
+    for (const y of [3.71, 3.92, 4.13])
+      place(u, -13.69, y, 4.14, 0.11, 0.16, 0xda9d62);
+  }
 }

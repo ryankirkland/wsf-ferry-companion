@@ -24,6 +24,11 @@ export function camera(
   north = false,
 ) {
   const b = track.at(seconds);
+  // Only deck cameras rotate with the ship during the backing turn.
+  if (view === 1 || view === 5) {
+    b.dx = b.headingX;
+    b.dz = b.headingZ;
+  }
   const zoom = rotation.zoom ?? 1;
   const heave = 0.105 * Math.sin(time * 0.85) + 0.042 * Math.sin(time * 1.27);
   const bearing = Math.atan2(b.dz, b.dx);
@@ -126,7 +131,9 @@ export function camera(
       if (view === 3 && b.x > 21120) {
         const u = clamp((b.x - 21120) / 330),
           f = u * u * (3 - 2 * u);
-        const angle = 1.069 - 0.81 * f;
+        // Cross to the passenger side above the berth, keeping Pier 48's
+        // rail and lights out of the sightline to the arriving hull.
+        const angle = 1.069 - 1.47 * f;
         ahead = -262 * Math.cos(angle);
         side = 262 * Math.sin(angle);
         yaw = bearing - angle;

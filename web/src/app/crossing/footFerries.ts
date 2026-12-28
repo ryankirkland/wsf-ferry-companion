@@ -1,0 +1,179 @@
+// In passengerFloat coordinates +u is shoreward, -v faces the ferry.
+type Place = (
+  u: number,
+  v: number,
+  y: number,
+  w: number,
+  d: number,
+  h: number,
+  paint: number,
+  style?: number,
+  tilt?: number,
+) => void;
+const steel = 0xabb9bb,
+  navy = 0x204865,
+  gold = 0xefad31;
+
+export function footGangway(place: Place) {
+  // Incline deck, fascia, canopy and handrails about the same hinge.
+  // Both ends are level landings. Keep the span between them clear of piles.
+  const toe = 12,
+    run = 33,
+    rise = 2.64;
+  const grade = Math.atan2(rise, run);
+  const length = Math.hypot(run, rise);
+  const span = (
+    v: number,
+    h: number,
+    d: number,
+    depth: number,
+    color: number,
+  ) =>
+    place(
+      toe + run / 2,
+      v,
+      3 + rise / 2 + h,
+      length,
+      d,
+      depth,
+      color,
+      -6,
+      grade,
+    );
+  span(0, -0.19, 7.85, 0.38, 0x878882);
+  span(0, 3.53, 7.27, 0.23, 0x476d80);
+  place(53, 0, 5.19, 16, 8, 0.9, 0x877d6c);
+  place(53, 0, 9.17, 16, 7.27, 0.23, 0x476d80);
+  for (const side of [-1, 1]) {
+    const v = side * 3.48;
+    span(v, -0.41, 0.26, 0.48, navy);
+    span(v, 3.38, 0.23, 0.21, steel);
+    place(53, v, 9.02, 16, 0.23, 0.21, steel);
+    for (const h of [0.12, 0.61, 1.1]) {
+      span(v, h, 0.115, 0.098, steel);
+      place(53, v, 5.64 + h, 16, 0.115, 0.098, steel);
+    }
+    for (let j = 0; j <= 12; j++) {
+      const u = toe + (j * run) / 12,
+        y = 3 + (rise * j) / 12;
+      place(u, v, y + 1.68, 0.14, 0.14, 3.43, steel);
+      if (j === 12) break;
+      const dy = rise / 12 + (j % 2 ? -3.12 : 3.12);
+      place(
+        u + run / 24,
+        v,
+        y + rise / 24 + 1.71,
+        Math.hypot(run / 12, dy),
+        0.12,
+        0.137,
+        steel,
+        -6,
+        Math.atan2(dy, run / 12),
+      );
+    }
+    for (const u of [45.6, 53, 60.4]) {
+      place(u, v, 1.9, 0.81, 0.81, 5.94, 0x433c35);
+      place(u, v, 7.31, 0.19, 0.19, 3.46, navy);
+    }
+  }
+  // A stair and glazed lift join the upper landing to the boardwalk.
+  for (let i = 0; i < 15; i++) {
+    const u = 61.14 + i * 0.28;
+    const h = ((15 - i) * rise) / 16;
+    place(u, -2.11, 3 + h / 2, 0.28, 2.88, h, 0x949287);
+    place(u + 0.1, -2.11, 3.01 + h, 0.074, 2.88, 0.025, gold);
+  }
+  for (const v of [-3.51, -0.71]) {
+    place(
+      63.1,
+      v,
+      5.4,
+      Math.hypot(4.2, rise),
+      0.1,
+      0.1,
+      steel,
+      -6,
+      -Math.atan2(rise, 4.2),
+    );
+    for (const i of [0, 7, 14])
+      place(
+        61.14 + i * 0.28,
+        v,
+        3.61 + ((15 - i) * rise) / 16,
+        0.1,
+        0.1,
+        1.25,
+        steel,
+      );
+  }
+  place(62.54, 0.82, 4.31, 3.1, 3, 10.74, 0x486576, 5);
+  place(62.54, 0.82, 9.79, 3.59, 3.49, 0.27, navy);
+  for (const u of [61, 64.08]) {
+    for (const v of [-0.67, 2.31]) place(u, v, 6.3, 0.17, 0.17, 6.74, steel);
+    place(u, 0.82, u === 61 ? 6.77 : 4.13, 0.18, 1.64, 2.25, 0x273843);
+  }
+}
+
+export function boardingGate(place: Place, away: boolean) {
+  // Raised lettering on the waterside fascia, reading toward decreasing u.
+  const glyphs: Record<string, number[]> = {
+    F: [7, 4, 6, 4, 4],
+    O: [7, 5, 5, 5, 7],
+    T: [7, 2, 2, 2, 2],
+    E: [7, 4, 6, 4, 7],
+    R: [6, 5, 6, 5, 5],
+    I: [7, 2, 2, 2, 7],
+    S: [7, 4, 7, 1, 7],
+  };
+  const gate = -15.35,
+    pitch = 0.17;
+  place(gate, -21.31, 6.16, 8.9, 0.2, 1.37, navy);
+  place(gate, -21.43, 5.56, 8.91, 0.075, 0.105, gold);
+  Array.from("FOOT FERRIES").forEach((letter, index) => {
+    glyphs[letter]?.forEach((mask, row) => {
+      for (let col = 0; col < 3; col++) {
+        if (mask & (4 >> col))
+          place(
+            gate - ((index - 5.5) * 4 + col - 1) * pitch,
+            -21.44,
+            6.21 + (2 - row) * pitch,
+            pitch,
+            0.08,
+            pitch,
+            0xfff9dd,
+          );
+      }
+    });
+  });
+  for (const side of [-1, 1]) {
+    const u = gate + side * 1.96;
+    place(u, -21.37, 4.31, 0.18, 0.2, 2.62, navy);
+    place(u, -21.37, 4.12, 0.41, 0.3, 0.37, gold);
+    place(u, -21.37, 4.48, 0.17, 0.17, 0.35, away ? 0xe84b26 : 0x5cc683);
+    for (let i = 0; i < 7; i++) {
+      const offset = (i + 0.5) * 0.28;
+      place(
+        u - side * (away ? offset : 0),
+        -21.17 + (away ? 0 : offset),
+        4.09,
+        away ? 0.28 : 0.118,
+        away ? 0.118 : 0.28,
+        0.19,
+        i % 2 ? 0xc83f29 : 0xf6f0df,
+      );
+    }
+  }
+  place(gate, -20.96, 3.018, 3.61, 0.38, 0.034, gold);
+  // Curbs frame the turn into the two gate leaves.
+  for (const v of [-19.7, -16.4]) {
+    const start = v === -19.7 ? -13.69 : -16.98;
+    const span = 7 - start;
+    place(start + span / 2, v, 3.019, span, 0.11, 0.036, gold);
+    for (let i = 0; i <= 9; i++) {
+      const u = start + (i * span) / 9;
+      place(u, v, 3.48, 0.09, 0.09, 0.96, steel);
+      place(u, v, 3.98, 0.14, 0.14, 0.11, navy);
+    }
+    place(start + span / 2, v, 3.86, span, 0.072, 0.08, navy);
+  }
+}

@@ -7,9 +7,49 @@ const timber = 0x534437,
   blue = 0x34475e,
   white = 0xebeae1;
 
+// A simplified location board on the sea-facing fascia. From the boat,
+// text reads toward negative v. Rotate the strokes in the vertical plane.
+function nameboard(add: Add) {
+  add(-41.32, 7.46, 21, 0.24, 1.36, 11.96, blue);
+  const strokes = [
+    ["480804444000"], // S
+    ["0008484000"],
+    ["08004048"],
+    ["0848", "2820"],
+    ["0800", "0444", "4840"],
+    ["0810243048"],
+    ["0008484000"],
+    ["0008484404", "2440"],
+    ["0848", "2820"],
+    ["0800", "0444", "4840"],
+  ];
+  strokes.forEach((letter, index) => {
+    for (const line of letter) {
+      for (let j = 2; j < line.length; j += 2) {
+        const x = Number(line[j - 2]);
+        const y = Number(line[j - 1]);
+        const dv = (x - Number(line[j])) * 0.17;
+        const dy = (Number(line[j + 1]) - y) * 0.116;
+        add(
+          -41.17,
+          7 + y * 0.116 + dy / 2,
+          26.29 - index * 1.1 - x * 0.17 + dv / 2,
+          0.09,
+          0.15,
+          Math.hypot(dv, dy) + 0.1,
+          white,
+          Math.atan2(dy, dv),
+          -1,
+        );
+      }
+    }
+  });
+}
+
 // The existing waiting room is on piles beside the transfer span. Its
 // square white roof and dark fascia are prominent on the approach from sea.
 function waitingRoom(add: Add) {
+  nameboard(add);
   add(-50, 3.12, 19.5, 20, 0.9, 18, 0x978e7e);
   for (let u = -59; u <= -41; u += 3) {
     add(u, 2.43, 19.5, 0.56, 0.55, 18, timber);
@@ -26,6 +66,20 @@ function waitingRoom(add: Add) {
   for (const y of [4.14, 4.72]) add(-50, y, 28.4, 20, 0.1, 0.1, zinc);
   for (let u = -58; u <= -42; u += 2) add(u, 4.15, 28.4, 0.11, 1.2, 0.11, zinc);
 
+  // Alternating diagonal timber braces below the seaward stringer.
+  for (let bay = 0; bay < 5; bay++)
+    add(
+      -40.7,
+      1.26,
+      12.7 + bay * 3.4,
+      0.25,
+      0.24,
+      4.09,
+      timber,
+      bay % 2 ? 0.57 : -0.57,
+      -1,
+    );
+
   // Keep the arcade open along the lane side of the room.
   add(-50, 5.42, 20, 15, 3.7, 13.6, 0xdcdad0);
   add(-50, 7.39, 19.2, 17.2, 0.6, 16.7, blue);
@@ -38,12 +92,17 @@ function waitingRoom(add: Add) {
   }
   add(-44.9, 7.96, 18, 3.4, 0.32, 4.3, 0xa5a297);
   for (const u of [-57.5, -42.5]) {
-    for (let v = 17; v <= 25.4; v += 2.8) {
+    for (const v of [17, 19.8, 22.6, 25.4]) {
       add(u, 5.78, v, 0.16, 1.69, 2.62, blue);
       add(u, 5.78, v, 0.2, 1.47, 2.42, 0x263c47);
     }
     add(u, 4.91, 21.2, 0.36, 0.14, 11.3, zinc);
   }
+  // Service entrance on the narrow apron between the windows and arcade.
+  add(-42.43, 4.99, 14.5, 0.22, 2.84, 1.66, blue);
+  add(-42.29, 5.44, 14.5, 0.1, 1.5, 1.18, 0x42606b);
+  add(-42.2, 4.62, 14.5, 0.12, 0.11, 1.31, zinc);
+  add(-42.21, 6.57, 14.5, 0.66, 0.13, 2.17, white);
   for (let u = -57; u <= -43; u += 3.5) {
     add(u, 5.41, 11.23, 0.17, 3.7, 0.17, blue);
     add(u, 5.74, 26.8, 2.47, 1.6, 0.16, 0x2d4954);
@@ -55,8 +114,42 @@ function waitingRoom(add: Add) {
   }
 }
 
-export function southworth(add: Add) {
-  waitingRoom(add);
+function boardingGate(add: Add) {
+  // Windsock above the seaward corner, clear of the gate and tower.
+  add(-40.53, 9.12, 27.9, 0.14, 11.1, 0.14, zinc);
+  add(-40.53, 14.18, 28.25, 0.09, 0.09, 0.79, blue);
+  for (let i = 0; i < 5; i++) {
+    const width = 0.82 - i * 0.11;
+    add(
+      -40.53,
+      14.17 - i * 0.12,
+      28.96 + i * 0.61,
+      width,
+      width,
+      0.65,
+      i % 2 ? white : 0xf26a29,
+      -0.19,
+      -1,
+    );
+  }
+
+  // Flexible posts at the head of the vehicle queue and a striped
+  // pedestrian refuge where the walk-on line turns onto the shared span.
+  for (let u = -65; u < -47; u += 3) {
+    add(u, 4.44, 7.42, 0.14, 1, 0.14, 0xeb7628);
+    add(u, 4.76, 7.42, 0.16, 0.15, 0.16, white);
+  }
+  for (let u = -43.4; u < -40.3; u += 0.72)
+    add(u, 3.746, 8.91, 0.3, 0.05, 2.65, white);
+  // Red stop lights face the waiting cars. Cantilever from the curb to
+  // keep the centre of the deck clear for vehicles merging onto the ramp.
+  add(-47, 7, 7.42, 0.21, 6.5, 0.21, zinc);
+  add(-47, 10.18, 4.36, 0.2, 0.2, 6.3, zinc);
+  for (const v of [1.77, 5.31]) {
+    add(-47, 9.45, v, 0.43, 1.41, 0.62, 0x292e30);
+    add(-47.26, 9.75, v, 0.15, 0.38, 0.38, 0xf6402a);
+    add(-47.26, 9.15, v, 0.15, 0.38, 0.38, 0x153e36);
+  }
   // Walk-ons follow the painted curb to a gate beside the loading lanes.
   add(-98, 3.64, 8.94, 116, 0.16, 3.08, 0xaaa69b);
   add(-101, 3.78, 7.42, 110, 0.32, 0.28, yellow);
@@ -78,6 +171,47 @@ export function southworth(add: Add) {
   add(-44, 4.35, 8.91, 0.14, 0.18, 2.8, white);
   for (const v of [7.91, 8.91, 9.91])
     add(-44, 4.35, v, 0.16, 0.2, 0.38, 0xca5036);
+}
+
+function approach(add: Add, u: number, v: number) {
+  // Connect the oblique trestle to the holding lanes in plaza coordinates.
+  add((u + 43) / 2, 1, 0, u - 41, 4.94, 28, 0x595a58);
+  const length = Math.hypot(u - 27, v - 15.36);
+  const angle = Math.atan2(v - 15.36, u - 27);
+  const x = (u + 27) / 2,
+    z = (v + 15.36) / 2;
+  add(x, 2.53, z, length + 0.48, 2.5, 3.14, 0xada99c, angle);
+  add(x, 3.82, z - 1.43, length, 0.22, 0.21, yellow, angle);
+  add(-9, 2.55, 15.36, 72, 2.45, 3.18, 0xaaa799);
+  add(-9, 3.83, 13.89, 72, 0.16, 0.19, yellow);
+  for (const y of [4.34, 4.92]) {
+    add(x, y, z + 1.51, length, 0.097, 0.095, zinc, angle);
+    add(-9, y, 16.87, 72, 0.097, 0.095, zinc);
+  }
+  for (let i = -45; i <= 27; i += 4)
+    add(i, 4.32, 16.87, 0.13, 1.29, 0.13, zinc);
+  const spans = Math.ceil(length / 4);
+  for (let i = 1; i <= spans; i++)
+    add(
+      27 + ((u - 27) * i) / spans,
+      4.32,
+      16.87 + ((v - 15.36) * i) / spans,
+      0.13,
+      1.29,
+      0.13,
+      zinc,
+    );
+  add(-48, 2.05, 1.13, 6, 2.9, 31.61, 0x535657);
+  for (let i = 0; i < 24; i++)
+    add(-48, 3.53, 15.21 - 1.22 * i, 3.47, 0.048, 0.46, white);
+  for (const edge of [-50.21, -45.79])
+    add(edge, 3.53, 1.2, 0.13, 0.048, 29.36, white);
+}
+
+export function southworth(add: Add, plaza: Add, u: number, v: number) {
+  waitingRoom(add);
+  approach(plaza, u, v);
+  boardingGate(add);
 
   // Two files of vehicles wait short of the stop bars. Leave the other
   // half of the trestle clear for unloading.

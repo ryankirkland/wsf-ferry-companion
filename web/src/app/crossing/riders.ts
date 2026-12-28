@@ -275,13 +275,24 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     c = Math.cos(a),
     s = Math.sin(a);
   for (let i = 0; i < 19; i++) {
-    const u = seattle ? -48 + i * 4.4 : -17 + i * 1.31;
+    // Turn the front group toward the ferry. The remaining line runs
+    // parallel to the berth, leaving a through aisle beside the shelter.
+    const turn = Math.min(1, i / 2);
+    const u = seattle
+      ? -42 +
+        [
+          0, 1.1, 2.2, 5, 6, 7.4, 9, 10.1, 11.3, 12.6, 15, 16.1, 17.3, 27, 28,
+          33, 34.1, 54, 55.1,
+        ][i]!
+      : -15.35 + Math.max(0, i - 2) * 1.33 + 0.19 * Math.sin(i * 3.7);
     const v = seattle
-      ? 13 + 3 * Math.sin(i * 5.2)
-      : -18 + 1.56 * Math.cos(i * 2.13);
+      ? 16.4 + 0.8 * Math.sin(i * 5.2)
+      : -20.21 + 2.06 * turn + (i <= 2 ? 0 : 0.43 * Math.sin(i * 2.13));
     const x = (seattle ? 21547 : 145) + u * c - v * s;
     const z = (seattle ? -4382 : 37) + u * s + v * c;
-    const angle = a + (seattle ? 0 : Math.PI) + 0.84 * Math.sin(i * 1.6);
+    const angle = seattle
+      ? (i < 13 ? 0 : Math.PI) + 0.84 * Math.sin(i * 1.6)
+      : a + Math.PI * (1 - 0.5 * turn) + 0.31 * Math.sin(i * 1.6);
     figure(
       yard,
       [x, seattle ? 3.295 : 3, z],
