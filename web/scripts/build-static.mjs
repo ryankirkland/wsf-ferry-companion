@@ -1,14 +1,17 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 // The deploy uploads _next/static first and retains old revisions.
 // Keep a single snapshot so a terrain rebuild cannot change the bytes
 // between hashing and export.
-const files = ["course.json", "sound.gz", "streets.gz"].map((name) => ({
-  name,
-  bytes: readFileSync("public/crossing/" + name),
-}));
+const files = readdirSync("public/crossing")
+  .filter((name) => /\.(gz|json)$/.test(name))
+  .sort()
+  .map((name) => ({
+    name,
+    bytes: readFileSync("public/crossing/" + name),
+  }));
 const digest = createHash("sha256");
 for (const { name, bytes } of files)
   digest.update(name + ":" + bytes.length + ":").update(bytes);

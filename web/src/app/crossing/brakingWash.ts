@@ -12,14 +12,21 @@ out vec3 local;
 out vec2 parcel;
 out vec3 state;
 void main(){
+ #ifdef REGIONAL
+ vec2 berth=distance(boat.xy,PORT_A)<distance(boat.xy,PORT_B)?PORT_A:PORT_B;
+ float screw=dot(berth-boat.xy,boat.zw)>0.?1.:-1.;
+ #else
  float screw=(boat.x>20000.)==(boat.z>0.)?1.:-1.;
+ #endif
  float x=float(gl_VertexID/2)*.25-18.;
  float d=float(gl_InstanceID+gl_VertexID%2)*.25-1.;
  // The lip at Colman Dock is fixed in world space. Only the water
  // between hull and lip can carry a free jet. At departure in
  // Bremerton the working screw is at the opposite end.
  float room=boat.x>20000.?21457.-boat.x-48.*hullScale.y:48.;
- #ifdef EAGLE_HARBOR
+ #ifdef REGIONAL
+ room=distance(boat.xy,berth)-48.*hullScale.y;
+ #elif defined(EAGLE_HARBOR)
  if(boat.x<9000.)room=dot(boat.xy-vec2(8698.49,-6726.92),vec2(.981,.195))-48.*hullScale.y;
  #endif
  float stop=1.-smoothstep(room-1.8,room+1.,d);
@@ -69,7 +76,12 @@ void main(){
  vec2 footprint=max(fwidth(parcel),vec2(.065));
  if(local.y<.001) discard;
  if(upwell.y<0.)upwell=-upwell;
+ #ifdef REGIONAL
+ vec2 berth=distance(boat.xy,PORT_A)<distance(boat.xy,PORT_B)?PORT_A:PORT_B;
+ float screw=dot(berth-boat.xy,boat.zw)>0.?1.:-1.;
+ #else
  float screw=(boat.x>20000.)==(boat.z>0.)?1.:-1.;
+ #endif
  vec2 crossAxis=vec2(-boat.w,boat.z);
  vec2 axis=boat.zw*screw;
  vec2 p=boat.xy+axis*(48.*hullScale.y+local.z)+crossAxis*local.x;

@@ -16,7 +16,9 @@ flowchart LR
     U --> TOUR[Local tour dismissal flag]
     PAIRS[Generated terminal pairs] --> DIRECTORY[Static route links and sitemap] --> WEB
     OSM[Local Washington OSM extract] --> EXTRACT[Offline route, building section and street extractors]
-    EXTRACT --> CROSS[Shared terrain and streets, Bremerton and Bainbridge courses, route scenery]
+    EXTRACT --> CROSS[Regional terrain, terminal streets and 19 WSF courses]
+    PAIRS --> LEGS[WSF terminal pair and vessel selection]
+    LEGS --> SCENE
     CROSS --> SCENE[Browser WebGL 2 crossing or illustrated fallback] --> U
     CF -->|Optional fleet.json| FOLLOW[Browser route projection] --> SCENE
     CLOCK[Pacific time] --> SCENE

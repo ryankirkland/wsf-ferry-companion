@@ -289,3 +289,12 @@ test("Bainbridge map card pins the vessel on the island crossing", async ({ page
     { timeout: 20_000 },
   );
 });
+
+test("regional map card opens the named ferry and the correct leg", async ({ page }) => {
+  await interceptData(page, buildDay(Date.now()));
+  await page.goto("/?vessel=19");
+  await expect(page.getByTestId("vessel-card").getByRole("link", { name: "Follow in 3D" })).toHaveAttribute(
+    "href", "/crossing/southworth-vashon-island/?vessel=19&v=3&live=1",
+    { timeout: 20_000 },
+  );
+});

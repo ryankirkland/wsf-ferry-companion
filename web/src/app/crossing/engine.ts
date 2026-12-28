@@ -27,7 +27,7 @@ export function engine(
   gl: WebGL2RenderingContext,
   watchStart = 0,
 ) {
-  const device = gpu(gl, data.line.terminal === 3);
+  const device = gpu(gl, data.line.terminal === 3, data.ports?.defines);
   try {
     return createScene(canvas, gl, device, data, watchStart);
   } catch (error) {
@@ -42,7 +42,12 @@ function createScene(
   data: Awaited<ReturnType<typeof geography>>,
   watchStart: number,
 ) {
-  const track = course(data.points, data.line.seconds, data.line.westbound);
+  const track = course(
+    data.points,
+    data.line.seconds,
+    data.line.westbound,
+    data.ports ? data.land : undefined,
+  );
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
   let inboard: number | undefined;
@@ -64,7 +69,12 @@ function createScene(
   const sky = clouds(gl, device);
   let lastLight: Mode | undefined;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-  device.texture(9, 4096, 4096, data.streets);
+  device.texture(
+    9,
+    data.ports ? 1024 : 4096,
+    data.ports ? 2048 : 4096,
+    data.streets,
+  );
   gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(
     gl.TEXTURE_2D,
@@ -85,8 +95,16 @@ function createScene(
     data.sections,
     plantings,
     data.harborScene,
+    data.ports?.build,
   );
-  const terrain = forest(gl, device, data.blocks, plantings, data.land);
+  const terrain = forest(
+    gl,
+    device,
+    data.blocks,
+    plantings,
+    data.land,
+    !!data.ports,
+  );
   const mirror = device.texture(2, 800, 450, null);
   // Four reductions cover a 16-pixel footprint in the reflection pass.
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 4);
@@ -164,7 +182,17 @@ function createScene(
       yaw,
       fov,
       heave,
-    } = camera(track, data.land, seconds, time, view, rotation, w / h, profile);
+    } = camera(
+      track,
+      data.land,
+      seconds,
+      time,
+      view,
+      rotation,
+      w / h,
+      profile,
+      data.line.region,
+    );
     const clip = nearPlane(view, rotation.yaw, pitch, fov, w / h);
     const ax = Math.cos(yaw),
       az = Math.sin(yaw),
@@ -228,12 +256,12 @@ function createScene(
       if (!sign) {
         terrain.shadow(apply, x, z, reduced);
         towns(apply, frustum, { x, z });
-        ship.draw(apply, heave, true, x);
+        ship.draw(apply, heave, true, data.ports ? undefined : x);
         continue;
       }
       terrain.draw(apply, frustum, reduced);
       towns(apply, frustum);
-      ship.draw(apply, heave, false, x);
+      ship.draw(apply, heave, false, data.ports ? undefined : x);
       if (sign < 0) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.activeTexture(gl.TEXTURE2);

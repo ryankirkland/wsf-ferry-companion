@@ -199,14 +199,16 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
 
 // Eight metres per texel over the mapped waterfront. Clear nearby trees
 // from the footprint and leave a wider, irregular fringe of low shrubs.
-export function clearings(device: Gpu, blocks: number[][]) {
+export function clearings(device: Gpu, blocks: number[][], regional = false) {
   const mask = new Uint8Array(4096 * 2048);
   for (const block of blocks) {
     const [x = 0, z = 0, w = 0, d = 0, , pier, angle = 0] = block;
     if (pier) continue;
     // The residential blocks include yard space. Leave the actual
     // roof and porch clear, allowing trees along the property edges.
-    const home = x > 800 && x < 12500 && !(x > 7100 && z < -4500 && w * d > 580);
+    const home = regional
+      ? w * d < 450 && (block[4] ?? 0) < 10
+      : x > 800 && x < 12500 && !(x > 7100 && z < -4500 && w * d > 580);
     const { width, depthSize } = home
       ? houseSize(x, z, w, d)
       : { width: w, depthSize: d };

@@ -11,10 +11,21 @@ import type { Gpu } from "./gpu";
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
 uniform sampler2D streets;
+#ifdef REGIONAL
+float localStreet(vec2 p){
+ bool first=distance(p,PORT_A)<distance(p,PORT_B);
+ vec2 delta=p-(first?PORT_A:PORT_B);
+ vec2 uv=delta/vec2(2048.,4096.)+vec2(.5,first?.25:.75);
+ return textureLod(streets,uv,0.).r*(1.-smoothstep(940.,1020.,max(abs(delta.x),abs(delta.y))));
+}
+#endif
 vec2 roadUV(vec2 p){
  return (p.x>10000.?p-vec2(18432.,-6800.):p+vec2(1380.,2048.))/4096.;
 }
 bool inTown(vec2 p){
+#ifdef REGIONAL
+ return false;
+#endif
  return (p.x>20482.&&p.x<22525.&&p.y> -6795.&&p.y< -2706.)||
         (p.x> -1376.&&p.x<665.&&abs(p.y)<2043.);
 }
@@ -32,6 +43,15 @@ uniform sampler2D lots;
 uniform vec2 origin;
 uniform float stepSize;
 uniform float qualityStep;
+#ifdef REGIONAL
+float slipGap(vec2 p,vec2 axis,float reach){
+ vec2 q=abs(vec2(dot(p,axis)+reach*.5+43.,dot(p,vec2(-axis.y,axis.x))));
+ return max(q.x-reach*.5-57.,q.y-31.);
+}
+float grade(vec2 p){
+ return smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
+}
+#endif
 float elevation(vec2 p,float d){
  float rise=.11+.23*n(p*.002)+.085*n(p*.018);
  float city=smoothstep(20200.,21400.,p.x)+1.-smoothstep(200.,1200.,length(p));
@@ -43,6 +63,9 @@ float elevation(vec2 p,float d){
  float height=min(d*.14,1.4)+hills*mix(1.,.39,city);
  // Suppress random lumps under the city. Downtown climbs east
  // from the waterfront, with a flatter apron south of Pioneer Square.
+ #ifdef REGIONAL
+ return mix(min(2.8,height),min(d*.14,1.4)+hills*.68,grade(p));
+ #endif
  if(inTown(p)){
    float streetRise=max(0.,p.x-21610.-min(0.,p.y+4500.)*.45);
    float cityHeight=3.51+min(66.,streetRise*.086)*(1.-smoothstep(-4400.,-3650.,p.y));
@@ -98,6 +121,9 @@ float bankLevel(vec2 p,float d){
  float h=elevation(p,d)+(inTown(p)?0.:detailHeight);
  #ifdef EAGLE_HARBOR
  h=mix(min(2.83,h),h,terminalGrade(p));
+ #endif
+ #ifdef REGIONAL
+ h=mix(min(h,2.85),h,grade(p));
  #endif
  return h;
 }
@@ -166,8 +192,12 @@ void main(){
  vec2 p=world.xz;
  // At distance a single terrain triangle can span multiple blocks.
  // Clip inside the solid road and sidewalks even on the 160 m grid.
+ #ifdef REGIONAL
+ if(world.y<0.)discard;
+ #else
  if(p.x>21200.&&all(lessThan(northAvenue(p),vec2(10.9,173.99))))discard;
  if(outsideWall(p)||underPark(p)||underWharf(p)||underPier56(p)||pier57(p)||all(lessThan(overflowPier(p),vec2(133.5,78.)))||world.y<0.||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.))discard;
+ #endif
  float range=max(abs(p.x-eye.x),abs(p.y-eye.z));
  if((detail.y>20.&&range<1250.)||(detail.y>60.&&range<5000.))discard;
  float d=shore(p);
@@ -203,6 +233,11 @@ void main(){
    c*=mix(vec3(1.),vec3(.61,.68,.76),shade);
    c*=1.-.18*smoothstep(.72,.98,lawn);
  }
+ #ifdef REGIONAL
+ float asphalt=localStreet(p)*smoothstep(1.,5.,d);
+ c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
+ if(min(distance(p,PORT_A),distance(p,PORT_B))<870.)c*=.62+.38*visibility(world+vec3(0.,.8,0.),sun);
+ #else
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
   vec2 path=mat2(.72,.694,-.694,.72)*p;
@@ -290,6 +325,7 @@ void main(){
      c*=mix(vec3(.49,.57,.67),vec3(1.),sunlit);
    }
  }
+ #endif
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
  c*=.69+.31*sunshine(world);
@@ -340,6 +376,9 @@ void main(){
  #ifdef EAGLE_HARBOR
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
+ #ifdef REGIONAL
+ if(grade(p)<.1||localStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
+ #endif
  // Dense ground cover occurs in pockets along the upper beach.
  // Skip open water and inland cells before sampling the parcel map.
  if(stepSize<6.){
@@ -368,6 +407,9 @@ void main(){
  float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
  float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+ #ifdef REGIONAL
+ city=0.;
+ #else
  vec2 path=mat2(.72,.694,-.694,.72)*p;
  // Remove volunteer trees from terminal paving, including the
  // pedestrian forecourt and the overflow pier south of Colman Dock.
@@ -399,11 +441,16 @@ void main(){
       rooftop(at+vec2(gap.x,-gap.y))<.5&&rooftop(at+vec2(-gap.x,gap.y))<.5)
      parcel=.04;
  }
+ #endif
  bool southEnd=p.x>21410.&&p.x<22200.&&p.y> -4470.&&p.y< -3830.;
  bool distant=stepSize>30.*qualityStep;
  bool bankGrowth=p.x>800.&&p.x<12500.&&d<38.&&density>.085;
  bool shrubs=bankGrowth||city<.55&&(d<16.+seed*11.||parcel>.28);
+ #ifdef REGIONAL
+ if(parcel>.91||d<5.+seed*10.||dist>(distant?7500.:4400.)||density<.105||
+ #else
  if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
+ #endif
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;
  }
@@ -548,9 +595,9 @@ export function forest(
   device: Gpu,
   blocks: number[][],
   plantings: number[],
-  coastField: Uint8Array,
+  coastField: Uint8Array,regional=false,
 ) {
-  clearings(device, blocks);
+  clearings(device, blocks,regional);
   const rocks = stones(gl, device, coastField, relief);
   canopy(gl, device);
   const land = device.program(bank, ground),

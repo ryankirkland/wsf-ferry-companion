@@ -16,29 +16,52 @@ export async function geography(
     new Response(
       (await get(file)).body!.pipeThrough(new DecompressionStream("gzip")),
     ).arrayBuffer();
-  const [data, field, streets, extra, harborScene] = await Promise.all([
-    get("course.json").then(
-      (res) =>
-        res.json() as Promise<{
-          points: Point[];
-          sections?: Sections;
-          blocks: [number, number, number, number, number, number, number][];
-        }>,
-    ),
-    unpack("sound.gz"),
-    unpack("streets.gz"),
-    line.terminal === 3
-      ? import("./bainbridge/blocks.json").then((m) => m.default)
-      : [],
-    line.terminal === 3
-      ? import("./eagleHarbor").then((m) => m.eagleHarbor)
-      : undefined,
-  ]);
-  if (field.byteLength !== 6400 * 4800 || streets.byteLength !== 4096 * 4096)
+  const region = line.region;
+  const regionalStreets = async () => {
+    const maps = await Promise.all(
+      [points[0]!, points.at(-1)!].map(([x, z]) =>
+        unpack("roads-" + Math.round(x) + "-" + Math.round(z) + ".gz"),
+      ),
+    );
+    const combined = new Uint8Array(1024 * 2048);
+    maps.forEach((map, i) => {
+      if (map.byteLength !== 1024 * 1024) throw Error("Incomplete street map");
+      combined.set(new Uint8Array(map), i * map.byteLength);
+    });
+    return combined.buffer;
+  };
+  const [data, field, streets, extra, harborScene, regional] =
+    await Promise.all([
+      get(region ? region.region + ".json" : "course.json").then(
+        (res) =>
+          res.json() as Promise<{
+            floats?: [number, number, number, number][];
+            sections?: Sections;
+            blocks: [number, number, number, number, number, number, number][];
+          }>,
+      ),
+      unpack(region ? region.region + ".gz" : "sound.gz"),
+      region ? regionalStreets() : unpack("streets.gz"),
+      line.terminal === 3
+        ? import("./bainbridge/blocks.json").then((m) => m.default)
+        : [],
+      line.terminal === 3
+        ? import("./eagleHarbor").then((m) => m.eagleHarbor)
+        : undefined,
+      region ? import("./regionalPorts") : undefined,
+    ]);
+  if (
+    field.byteLength !== 6400 * 4800 ||
+    streets.byteLength !== (region ? 1024 * 2048 : 4096 * 4096)
+  )
     throw Error("Incomplete terrain");
   return {
     ...data,
     harborScene,
+    ports:
+      regional && region
+        ? regional.ports(region, points, data.blocks, data.floats ?? [])
+        : undefined,
     points,
     line,
     blocks: data.blocks.concat(extra as typeof data.blocks),

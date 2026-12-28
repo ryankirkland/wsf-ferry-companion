@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { regionalLegs } from "@/lib/data/scenic";
 import { PAIRS } from "@/lib/trip/pairs";
 import { readStorage, TOUR_SEEN_KEY, writeStorage } from "@/lib/storage";
 import { useTripMemory } from "../nav/TripMemory";
@@ -37,6 +38,10 @@ export function useTourAlertsNavigation() {
   };
 }
 
+function scenicLeg(slug:string) {
+  return regionalLegs.find(l=>l.slug===slug || l.mate===slug);
+}
+
 function isBainbridge(slug: string) {
   return slug === "seattle-bainbridge-island" || slug === "bainbridge-island-seattle";
 }
@@ -48,9 +53,13 @@ function destination(step: Step, slug: string) {
     case "dates": return `/trip/${slug}/`;
     case "map":
     case "routes": return "/";
-    case "scene": return isBainbridge(slug)
+    case "scene": {
+      const leg = scenicLeg(slug);
+      if (leg) return leg.path + "?live=0&v=3&t=75&pause=1";
+      return isBainbridge(slug)
       ? "/crossing/bainbridge/?live=0&v=3&t=830&pause=1"
       : "/crossing/?v=3&t=830&pause=1";
+    }
     case "alerts":
     case "email": return `/alerts/?dep=${pair.dep}&arr=${pair.arr}${step === "alerts" ? "&view=active" : ""}`;
   }
@@ -132,8 +141,10 @@ export function RouteTour({ children }: { children: ReactNode }) {
     go: (step: Step, fromTab = false) => move(stops.findIndex(([name]) => name === step), visit.slug, fromTab),
   } : null;
   const pair = visit && PAIRS[visit.slug];
-  const tip = visit && stop?.[0] === "scene" && isBainbridge(visit.slug)
-    ? "Open crossing controls, then tap Play to sail from Seattle to Bainbridge."
+  const preview = visit && stop?.[0] === "scene" && scenicLeg(visit.slug);
+  const tip = preview ? `Open crossing controls, then tap Play to watch a simulation between ${preview.depName} and ${preview.arrName}.`
+    : visit && stop?.[0] === "scene" && isBainbridge(visit.slug)
+    ? "Open crossing controls, then tap Play to watch a simulated trip from Seattle to Bainbridge."
     : stop?.[2];
   const backBy = skippedScene && stop?.[0] === "alerts" ? 2 : 1;
 
