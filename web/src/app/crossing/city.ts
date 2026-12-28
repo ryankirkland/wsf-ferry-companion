@@ -1,4 +1,4 @@
-import { kingstonContacts } from "./kingstonQueue";
+import { kingstonContacts, queueMotion } from "./kingstonQueue";
 import { seventh, towerTrim } from "./northTowers";
 import { centerDolphin } from "./dolphin";
 import { uphillBlocks } from "./uphill";
@@ -213,7 +213,7 @@ float surfaceNoise(vec2 uv,vec2 footprint){
  return textureLod(noiseMap,uv/256.,log2(max(1.,max(footprint.x,footprint.y)))).r;
 }
 ` +
-  spanFinish +
+  spanFinish + queueMotion +
   `
 centroid in vec3 detail;
 in vec3 world;
@@ -262,6 +262,31 @@ void main(){
  c*=.82+.31*wear;
  #ifdef SOUTHWORTH
  #ifdef WESTERN_RAMP
+ // Maintenance decks in guides.ts. Resolve each panel in its own
+ // axes, including the diagonal wings and the two detached dolphins.
+ if((abs(facade.y-.42)<.002||abs(facade.y-.34)<.002)&&abs(detail.y-.5*facade.y)<.002&&distance(world.xz,SOUTHWORTH)<112.){
+   vec2 d=world.xz-SOUTHWORTH;
+   vec2 q=vec2(dot(d,WESTERN_AXIS),abs(dot(d,vec2(-WESTERN_AXIS.y,WESTERN_AXIS.x))));
+   bool wing=facade.y<.38;
+   float station=q.x<33.?12.:q.x<78.?54.:102.;
+   float halfSpan=wing?10.5475:station==12.?8.25:station==54.?5.15:3.6;
+   vec2 uv=wing?mat2(.85328,-.52145,.52145,.85328)*(q-vec2(-5.,14.75)):q-vec2(station,20.5);
+   float edge=(wing?.93:2.275)-abs(uv.y);
+   float end=halfSpan-abs(uv.x);
+   if(edge>-.01&&end>-.01&&world.y>3.6){
+     float aa=max(.018,.46*facePixel.x);
+     float pitch=wing?2.1095:1.55;
+     float joint=abs(mod(uv.x+halfSpan-(wing?0.:.5)+pitch*.5,pitch)-pitch*.5);
+     float line=(1.-smoothstep(.013,.046+aa,joint))*min(1.,.062/aa);
+     float bolt=length(vec2(joint-.14,edge-.21));
+     float stud=(1.-smoothstep(.012,.046+aa,bolt))*min(1.,.043/aa);
+     float grain=surfaceNoise(uv*vec2(1.5,12.),facePixel.xx*vec2(1.5,12.));
+     float bit=wing?9.:length(vec2(end-.9,uv.y-1.));
+     float damp=1.-smoothstep(.02,.91,min(min(edge,end),bit-.16)+.67*(wear-.5));
+     c*=vec3(.84+.26*grain+.12*facade.x-.28*line-.21*stud)-vec3(.33,.29,.25)*damp;
+     c+=vec3(.099,.12,.136)*sunlight*stud;
+   }
+ }
  // Project the crosshead and tower bracing onto the span in local
  // metres. The moving shadow map loses thin latticework at this range.
  if(world.y>3.51&&world.y<4.06&&distance(world.xz,SOUTHWORTH)<52.){
@@ -397,15 +422,18 @@ void main(){
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
     c=spanSurface(world,c,wear,pixel);
  #ifdef NORTH_SOUND
- // Pile pairs beneath Kingston's glazed approach, at 12 m centres.
- if(world.y<3.38&&world.z< -25815.&&world.z> -25890.){
-   vec2 q=kingLocal(world.xz)+vec2(84.,-.6);
-   if(abs(q.x)<30.4&&abs(abs(q.y)-1.98)<.35){
+ // The same tide mark continues up both boardwalk reaches.
+ if(world.y<3.38&&world.z< -25815.&&world.z> -26032.&&abs(world.x-9660.)<110.){
+   mat2 basis;
+   vec4 row;
+   vec2 q=kingWalk(world.xz,basis,row);
+   float post=-row.x*clamp(round(-q.x/row.x),0.,row.y);
+   if(abs(q.x-post)<row.w+.025&&abs(abs(q.y)-row.z)<row.w+.025){
      float grain=surfaceNoise(vec2(q.x+q.y,world.y)*vec2(21.,.94),facePixel*vec2(21.,.94));
      float tide=world.y-1.08+.58*(grain-.5)+.43*(wear-.5)+.34*(facade.x-.5);
-     float dry=smoothstep(-.29,.32,tide);
+     float dry=smoothstep(-.45,.56,tide);
      c=mix(vec3(.078,.129,.109),pigment*(.79+.44*facade.x),dry)*(.62+.72*grain+.11*wear);
-     c+=vec3(.14,.125,.088)*(1.-smoothstep(.02,.16,abs(tide)))*grain;
+     c+=vec3(.14,.125,.088)*(1.-smoothstep(.02,.24,abs(tide)))*grain;
    }
  }
  // Salt streaks follow the fall of the Kingston gable from the
@@ -478,7 +506,8 @@ void main(){
    float endPost=8.4+2.*round(clamp(q.y-8.4,0.,6.)*.5);
    base=min(base,length(q-vec2(38.,endPost)));
    float contact=.52*(1.-smoothstep(.10,.4+aa,base));
-   if(q.x>6.&&q.x<22.4&&q.y>9.1&&q.y<12.7){
+   if(q.x>6.&&q.x<22.4&&q.y>8.85&&q.y<12.7){
+     float travel=queueTravel();
      ${kingstonContacts}
    }
    c*=1.-contact*(1.-smoothstep(.1,.37,aa));
@@ -668,13 +697,16 @@ void main(){
      float damp=1.-smoothstep(.018,.105,abs(tide));
      vec3 timber=pigment*(.76+.29*grain+.12*streak-.22*dirty-.13*joint);
      timber*=mix(vec3(.45,.63,.65),vec3(1.),dry);
-     timber+=vec3(.049,.089,.115)*exposed*(1.-.43*damp);
+     // Wet wood darkens into the water without a bright horizontal rim.
+     float immersion=smoothstep(-.09,.51,world.y+.12*(grain-.5));
+     timber+=vec3(.041,.071,.091)*exposed*(1.-.43*damp)*(.32+.68*immersion);
+     timber*=.76+.24*immersion;
      if(world.y<.68){
        // Two moving bands break up the water glints along the posts.
        float swell=surfaceNoise(vec2(along*2.7+time*.61,time*.83),vec2(facePixel.x*2.7,1.));
        float ripple=surfaceNoise(vec2(along*5.2-time*.94,world.y*9.+time*.55),facePixel*vec2(5.2,9.));
        float glint=1.-smoothstep(.015,.136+min(.16,pixel.y),abs(world.y-.036-.16*swell));
-       timber+=vec3(.23,.337,.375)*exposed*glint*smoothstep(.34,.87,ripple);
+       timber+=vec3(.067,.104,.124)*exposed*glint*smoothstep(.54,.93,ripple);
      }
      c=mix(c,timber,under);
      bounce=max(bounce,under*(.69+.23*exposed));
@@ -794,6 +826,25 @@ void main(){
      c=pigment*(.74+.21*tone+.13*washed+.09*wear);
      c*=.81+.19*smoothstep(.01,.105,edge);
      c*=.62+.38*smoothstep(.17,1.46,margin+.37*washed);
+     // Pier 50's glazed end and column line meet the apron. Leave
+     // the open connector and the recessed double doors unobstructed.
+     vec2 hall=world.xz-vec2(21534.,-4384.);
+     vec2 walls=abs(hall)-vec2(60.,9.75);
+     float jamb=abs(world.x-21519.);
+     float openBay=max(1.-smoothstep(4.46,4.84,abs(world.x-21539.)),
+                       (1.-smoothstep(3.08,3.36,jamb))*step(0.,hall.y));
+     float sill=abs(max(walls.x,walls.y));
+     float inset=1.-smoothstep(.09,.84,sill);
+     float columnGap=abs(mod(hall.x+5.,10.)-5.);
+     float base=1.-smoothstep(.14,.76,length(vec2(columnGap,walls.y)));
+     c*=1.-max(.41*inset*(1.-openBay),.48*base);
+     c*=.78+.22*smoothstep(-.65,1.06,max(walls.x,walls.y));
+     // Filtered skylight beneath the 10.32 x 4.67 m blue canopy.
+     // Keep the soft footprint local. The sun depth map supplies the
+     // sharper cast shadow as the direction of the sun changes.
+     vec2 overhang=abs(world.xz-vec2(21519.,-4373.11))-vec2(5.16,2.335);
+     float porch=1.-smoothstep(-.68,.83,max(overhang.x,overhang.y));
+     c*=mix(vec3(1.),vec3(.61,.685,.747),porch);
      if(world.z> -4369.){
        // Walking arc around the reader, toward the gangway hinge.
        vec2 gate=world.xz-vec2(21527.,-4363.5);

@@ -62,6 +62,20 @@ function relianceStern(
   }
 }
 
+export function mastFrame(
+  design: FastFerry["design"],
+  roof: number,
+  mast: number,
+) {
+  // The smaller sister vessels carry a compact aft-raked radar tree.
+  const compact = design === "reliance";
+  return (x: number, h: number): V => [
+    x,
+    roof + h * (compact ? 0.77 : 1),
+    mast - (compact ? 0.215 * h : 0),
+  ];
+}
+
 export function deckGear(
   { plate, rod }: Yard,
   L: number,
@@ -77,13 +91,7 @@ export function deckGear(
 ) {
   if (design === "reliance") relianceStern({ plate, rod }, L - stairRun, D);
   const mast = pilot - half + 0.5;
-  // The smaller sister vessels carry a compact aft-raked radar tree.
-  const compact = design === "reliance";
-  const atMast = (x: number, h: number): V => [
-    x,
-    roof + h * (compact ? 0.77 : 1),
-    mast - (compact ? 0.215 * h : 0),
-  ];
+  const atMast = mastFrame(design, roof, mast);
   rod(atMast(0, 0), atMast(0, 3.17), 0.067, white);
   for (const y of [1.15, 2.13, 2.78]) {
     plate(...atMast(0, y), 3.32 - y * 0.8, 0.083, 0.19, white);
@@ -100,9 +108,10 @@ export function deckGear(
     rod([s * 0.19, roof + 0.09, mast - 0.48], atMast(0, 2.11), 0.031, silver);
     rod([s * 0.32, roof + 0.08, mast + 0.88], atMast(0, 1.46), 0.032, silver);
     const x = s * B * 0.36;
-    plate(x, roof + 0.062, pilot, 0.22, 0.15, 0.28, dark);
+    rod([x, roof - 0.033, pilot], [x, roof + 0.133, pilot], 0.053, white);
+    plate(x - s * 0.087, roof + 0.213, pilot, 0.027, 0.173, 0.196, dark);
     const light = (y: number): V => [x, roof + y, pilot];
-    rod(light(0.13), light(0.167), 0.099, dark, 10);
+    rod(light(0.13), light(0.167), 0.086, dark, 10);
     plate(
       x,
       roof + 0.218,

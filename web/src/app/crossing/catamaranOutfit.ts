@@ -1,4 +1,5 @@
 import type { shipyard } from "./shipyard";
+import { mastFrame } from "./catamaranGear";
 import { stairRun } from "./jetStation";
 import type { FastFerry } from "@/lib/data/fast-ferries";
 
@@ -26,6 +27,7 @@ export function outfit(
   const foil = boat.engines === 4;
   const roof = base + 2.24,
     mast = pilot - half + 0.5;
+  const atMast = mastFrame(boat.design, roof, mast);
   // Radar scanner, navigation receivers and whip aerials.
   plate(0, roof + 0.12, mast, 1.13, 0.26, 0.82, zinc);
   for (const side of [-1, 1]) {
@@ -60,13 +62,8 @@ export function outfit(
       zinc,
       12,
     );
-    rod(
-      [0, roof + 2.09, mast],
-      [side * 0.84, roof + 0.08, mast + 0.84],
-      0.022,
-      zinc,
-    );
-    plate(side * 0.68, roof + 1.59, mast, 0.45, 0.086, 0.27, graphite);
+    rod(atMast(0, 2.09), [side * 0.84, roof + 0.08, mast + 0.84], 0.022, zinc);
+    plate(...atMast(side * 0.68, 1.59), 0.45, 0.086, 0.27, graphite);
     // Searchlights and brow gutter. Dark seals under the pilothouse cap.
     const x = side * (span - 0.34);
     const lightZ =

@@ -44,13 +44,13 @@ export function enetai(
       [aft + 1.5, w + 0.03, top + 0.045, roof + 0.804],
       [bridgeBack, w + 0.03, top + 0.045, base - 0.02],
       [pilot + half + 0.87, w + 0.03, top + 0.045, base + 0.024],
-      [L * 0.639, w - 0.04, top + 0.045, top + 0.167],
     ],
     white,
     0,
     0,
     surface.enamel,
   );
+  bowCanopy(yard, pilot + half + 0.87, L * 0.64, w, D, top, base);
   // Safety rail around the lower service deck behind the raised cabin.
   const rim = w - 0.85;
   rails(yard, [-rim, roof, wall + 0.11], [rim, roof, wall + 0.11]);
@@ -359,4 +359,82 @@ export function enetai(
       );
   }
   plate(0, D + 0.06, wall - 0.247, 2.21, 0.089, 0.408, aluminium);
+}
+
+// The forward deckhead rolls over the boarding doors and sweeps back
+// into both sides. Match the last full-width station behind the bridge.
+function bowCanopy(
+  { quad, rod, plate }: Yard,
+  start: number,
+  end: number,
+  w: number,
+  D: number,
+  top: number,
+  base: number,
+) {
+  type Point = [number, number, number];
+  const at = (u: number, v: number, lower = false): Point => {
+    const crown = 1 - u * u;
+    const lip = end + 0.51 - 0.21 * u * u - 0.52 * u ** 12;
+    const height = base + 0.024;
+    return [
+      u * (w + 0.03 + 0.073 * v),
+      lower
+        ? top + 0.045 - 0.15 * v
+        : height + (top + 0.135 + 0.29 * crown - height) * v,
+      start + (lip - start) * v,
+    ];
+  };
+  for (let i = -12; i < 12; i++) {
+    const a = i / 12;
+    const b = (i + 1) / 12;
+    const left = at(a, 1);
+    const right = at(b, 1);
+    const low = at(a, 1, true);
+    const high = at(b, 1, true);
+    quad(at(a, 0), left, right, at(b, 0), white);
+    quad(low, high, right, left, white);
+    quad(at(a, 0, true), at(b, 0, true), high, low, shadow);
+    rod(low, high, 0.049, white);
+  }
+  for (const s of [-1, 1]) {
+    const a = s > 0 ? 0 : 1;
+    const b = 1 - a;
+    quad(at(s, a), at(s, b), at(s, b, true), at(s, a, true), white);
+    // Paired glazed leaves follow the rake of the recessed wall.
+    const x = s * 0.493;
+    const door = (h: number) => end - 0.54 - (0.48 * h) / (top - D);
+    const panel = (
+      y: number,
+      width: number,
+      height: number,
+      depth: number,
+      color: number,
+      kind = surface.steel,
+    ) => {
+      const bottom = y - height / 2;
+      plate(
+        x,
+        D + y,
+        door(bottom) + depth,
+        width,
+        height,
+        0.045,
+        color,
+        kind,
+        width,
+        0.045,
+        door(bottom + height) - door(bottom),
+      );
+    };
+    panel(1.126, 0.974, 2.25, 0.021, aluminium);
+    panel(1.437, 0.786, 1.198, 0.055, rubber, surface.tinted);
+    panel(0.74, 0.872, 0.059, 0.096, shadow);
+    const rail = (z: number, h: number): Point => [s * 0.89, D + h, end + z];
+    for (const z of [-0.334, 0.611])
+      rod(rail(z, 0), rail(z, 1.18), 0.049, aluminium);
+    for (const h of [0.58, 1.18])
+      rod(rail(-0.334, h), rail(0.611, h), 0.044, aluminium);
+    rod(rail(-0.334, 1.18), rail(-0.65, 1.18), 0.044, aluminium);
+  }
 }

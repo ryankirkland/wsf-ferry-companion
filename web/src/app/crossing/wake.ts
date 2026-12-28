@@ -89,7 +89,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float axis=abs(x)-8.64*hullScale.x;
  float flank=2.78*hullScale.x*(1.-exp(-.162*run/hullScale.y));
  float line=(axis-flank-.28*run)/(.51+.089*run);
- float ridge=.185*exp(-line*line-.085*run);
+ // Vary the angle and relief of the pressure ridge with incident
+ // chop. The release station advects past the hull as the boat moves.
+ float chopAtBow=n(vec2(x*.61,distanceAtRelease*.26));
+ line+=.71*(chopAtBow-.5);
+ float ridge=(.081+.21*chopAtBow)*exp(-line*line-.085*run);
  float climb=exp(-abs(axis-flank)*2.14-.052*run);
  ridge+=.118*climb*smoothstep(-.7,1.2,run);
  if(hullScale.y<.26){
@@ -123,6 +127,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  float train=rim*smoothstep(.07,.47,age)*smoothstep(-.21,.27,crest)*(.23+.337*boil);
  train+=rim*smoothstep(.23,.69,age)*smoothstep(.03,.32,.34*chop+j.z)*.24;
  float lift=train*exp(-.41*age)+(jet*drop+lip)*exp(-age*.89)*smoothstep(-.39,.39+.73*pulse,d);
+ if(hullScale.y>=.26){
+   // The outlets are submerged beneath the stern platforms. Leave
+   // room for the jet to surface before the first breaking crest.
+   lift*=smoothstep(.42,1.94+.81*pulse,d);
+ }
  return load*(ridge+max(0.,lift)*(hullScale.y<.26?.63:1.));
  #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
@@ -220,10 +229,19 @@ void main(){
  // travels only about one metre. Subdivide on BOTH sides of the
  // stern so its first peak never spans the full eight metres.
  float row=float(gl_VertexID/2);
+ #ifdef PASSENGER
+ // Reallocate rows from the densely sampled jet to the short hull.
+ // A single eight-metre interval otherwise spans multiple bow caps.
+ float station=row*.25;
+ if(row>=44.) station=11.+(row-44.)/12.;
+ if(row>=56.) station=12.+(row-56.)/11.;
+ if(row>=122.) station=18.+(row-122.)/7.;
+ #else
  float station=row;
  if(row>=11.) station=11.+(row-11.)/21.;
  if(row>=32.) station=12.+(row-32.)/14.;
  if(row>=116.) station=18.+(row-116.)/8.;
+ #endif
  if(row>=164.) station=24.+(row-164.)/3.;
  if(row>=176.) station=row-148.;
  int i=min(98,int(station));
@@ -382,13 +400,22 @@ void main(){
    float build=smoothstep(3.1,18.,run);
    float trailing=exp(-abs(chine-.23-.4*build)/(.15+.49*build+.34*cloud));
    flank*=.091+.58*build;
+   float skirt=smoothstep(9.,19.,run)*(1.-smoothstep(-.46,2.,aft));
+   flank+=skirt*exp(-abs(chine-.13)/.38)*(.59+.39*cloud+.36*thread);
    float skim=smoothstep(1.24,3.4,run)*(1.-smoothstep(5.,9.,run));
    flank+=skim*exp(-abs(chine-.12)/.19)*(.27+.54*broken+.41*lace);
    flank+=build*trailing*(.44+.66*lace+.73*broken+.48*thread)*(1.-smoothstep(-.7,4.7,aft));
  }
  // Each stream starts at the nozzle and fractures at its edge.
  // The dark tunnel closes only when the inner margins actually meet.
- float exit=smoothstep(-.34,.39,aft);
+ float exit=hullScale.y<.26?smoothstep(-.34,.39,aft):
+    smoothstep(.21,1.33+.73*rolling,aft);
+ if(hullScale.y>=.26){
+   float spill=smoothstep(.17,.74,.56*cloud+.24*grain+.2*pulse+.17*curl.x);
+   float feather=smoothstep(.05,.99,chine);
+   flank*=mix(.84+.23*spill,.12+1.04*spill*spill+.33*thread,feather);
+   flank*=1.-smoothstep(-1.21,.23,aft)*(1.-exit);
+ }
  float r=j.x+.34*curl.x+.34*(grain-.5);
  float core=exp(-r*r);
  float rim=4.*core*(1.-core);
@@ -428,8 +455,17 @@ void main(){
  float gaps=smoothstep(.33,.79,cloud+.36*curl.y+.18*(grain-.5));
  float entrained=exp(-.046*max(0.,aft))*sqrt(core)*(.37+.79*broken+.39*thread+.45*lace);
  entrained*=1.-smoothstep(.09,.51,age)*gaps*.89;
- float white=flank*smoothstep(.08,.75,load)+air*(film+wash+entrained);
- float depth=air*(submerged+.31*tunnel);
+ // A translucent aerated seam starts at the outlet. It widens
+ // into the breaking crest but the channel between hulls stays dark.
+ float seam=0.;
+ if(hullScale.y>=.26){
+   float spread=.81+.41*max(0.,aft)+.22*grain;
+   float offset=axis+.19*max(0.,aft)+.28*curl.x;
+   float trace=exp(-abs(offset)/spread);
+   seam=trace*smoothstep(-.44,.08,aft)*(1.-exit)*power*(1.17+.94*thread+.82*broken+.57*lace);
+ }
+ float white=seam+flank*smoothstep(.08,.75,load)+air*(film+wash+entrained);
+ float depth=air*(submerged+.31*tunnel)+.35*seam;
  float alpha=clamp(white+.67*depth,0.,.976);
  // Shade the vertical roller face separately from bubbles in the
  // trough. Filter the fine breakup above with the noise mip pyramid.
@@ -790,7 +826,7 @@ export function wake(
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    // 100 physical history rows plus 148 extra rows at the stern.
+    // 100 physical history rows plus 148 refinements along the hull and jets.
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (100 + 148), 160);
     gl.depthMask(true);
     gl.disable(gl.BLEND);

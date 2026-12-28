@@ -1,3 +1,4 @@
+import { queueMotion } from "./kingstonQueue";
 import { indexMesh } from "./indexed";
 import { attention, idleMotion, maxPeople } from "./idle";
 import { galleryCut } from "./gallery";
@@ -26,6 +27,7 @@ ${watch}
 ${attention}
 ${watchMovement}
 ${idleMotion}
+${queueMotion}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
@@ -45,6 +47,38 @@ void main(){
  vec3 norm=normal;
  if(material>=${surface.person}){
    settle(p,norm,material-${surface.person},fract(kind));
+   #ifdef NORTH_SOUND
+   if(parked==3&&position.z< -25755.){
+     vec3 base=people[material-${surface.person}].xyz;
+     vec2 q=kingLocal(base.xz)+vec2(20.,11.4);
+     float travel=queueTravel();
+     vec2 shift=queueShift(q.x,travel);
+     vec2 local=transpose(kingBasis)*(p.xz-base.xz);
+     float height=p.y-base.y;
+     if(abs(q.x-20.69)<.03){
+       float stride=6.2831853*shift.y/1.32;
+       float leg=sign(local.x);
+       float weight=1.-smoothstep(.1,.89,height);
+       float sway=sin(stride)*leg;
+       float walking=smoothstep(0.,.39,-shift.y);
+       float swing=.19*sway*walking;
+       shift.y+=swing*(weight-.64*smoothstep(.22,.31,abs(local.x)));
+       p.y+=.312*max(0.,8.74-q.y-shift.y-local.y*weight);
+       p.y+=walking*(.085*weight*max(0.,leg*cos(stride))+.025*sway*sway*(1.-weight));
+     }else if(q.x<19.){
+       float phase=shift.x/.71;
+       float leg=sign(local.y);
+       float stepLift=sin(phase*3.14159);
+       shift.x+=.16*leg*stepLift*(1.-smoothstep(.11,.86,height));
+       p.y+=.061*stepLift*max(0.,leg*cos(phase*3.14159))*(1.-smoothstep(.1,.87,height));
+     }else if(q.x>21.){
+       mat2 turn=watchRotation(-.56*smoothstep(.09,.42,travel)*smoothstep(.61,1.55,height));
+       p.xz=base.xz+turn*(p.xz-base.xz);
+       norm.xz=turn*norm.xz;
+     }
+     p.xz+=kingBasis*shift;
+   }
+   #endif
    material=${surface.person};
  }
  if(parked==0&&(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))){

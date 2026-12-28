@@ -106,6 +106,29 @@ export function footGangway(place: Place) {
       place(u, v, 7.31, 0.19, 0.19, 3.46, navy);
     }
   }
+  // Shore approach. The glazed walkway on the skewed boardwalk
+  // ends at (88.1,-19.5) in these axes. Turn through its rail break
+  // to meet the stair foot without crossing the lift landing.
+  const stripe = 0xf6c55f;
+  place(76.48, -19.48, 3.022, 22.84, 0.32, 0.049, stripe);
+  place(65.06, -11.23, 3.027, 0.32, 16.5, 0.058, stripe);
+  place(65.06, -19.48, 3.053, 0.89, 0.89, 0.048, stripe);
+  place(65.06, -2.51, 3.034, 0.61, 1.15, 0.071, stripe);
+  // A left arrow faces the arriving passengers at the turn.
+  place(63.72, -19.44, 4.62, 0.17, 0.17, 3.25, navy);
+  place(63.72, -19.44, 5.68, 0.19, 2.63, 1.27, navy);
+  place(63.82, -19.44, 5.09, 0.05, 2.64, 0.114, gold);
+  place(63.84, -19.66, 5.73, 0.076, 1.34, 0.164, 0xf4efe2);
+  for (let j = 0; j < 4; j++)
+    place(
+      63.85,
+      -19.05 + j * 0.149,
+      5.73,
+      0.09,
+      0.154,
+      0.91 - j * 0.219,
+      0xf4efe2,
+    );
   // A stair and glazed lift join the upper landing to the boardwalk.
   // The boardwalk in harbor.ts meets the stair side at an angle.
   // Carry the lower landing past the lift doors on its own pile cap.

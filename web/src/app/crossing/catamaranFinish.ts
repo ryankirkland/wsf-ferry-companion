@@ -11,7 +11,15 @@ export const finish = `
    float edge=1.-clamp(abs(dot(normal,view)),0.,1.);
    vec3 sky=mix(vec3(.07,.135,.17),bank.rgb+(1.-bank.a)*vec3(.47,.639,.76),smoothstep(-.03,.26,ray.y));
    float specular=pow(max(0.,dot(ray,sun)),146.)*light;
-   if(material==19){color=vec4(fog(c,length(world-eye)),1.);return;}
+   if(material==19){
+     // The inboard screen hides the opposite sidelight. Fade across
+     // the lens edge so an orbit does not pop from bright to black.
+     vec2 bearing=normalize(vec2(dot(view.xz,vec2(-boat.w,boat.z)),dot(view.xz,boat.zw))+vec2(.000001));
+     float sector=smoothstep(-.025,.025,bearing.x*sign(p.x))*smoothstep(-.41,-.36,bearing.y);
+     c=mix(vec3(.127,.147,.15),c,sector);
+     color=vec4(fog(c,length(world-eye)),1.);
+     return;
+   }
    if(material==22){
      // Parallax through the outer pane. Project onto the seats and
      // partitions behind it, keeping each row fixed to the vessel.
@@ -89,11 +97,25 @@ export const finish = `
      if(hullScale.y<.26&&p.y<4.05){
        inside*=vec3(.41,.48,.59);
        reflectance*=vec3(.38,.46,.51)*(.66+.58*pane);
+       if(hullScale.x<.35){
+         // The deep side window band takes a broad glint of sky
+         // above the seat backs even where the water reflects dark.
+         float horizonBand=smoothstep(-.64,.15,horizon+.22*(pane-.5));
+         reflectance+=vec3(.113,.154,.167)*(.46+.54*horizonBand)*(.48+.81*pane);
+         inside+=vec3(.047,.074,.081)*chair*(1.-silhouette);
+       }
      }
      float gloss=.28+.26*pane+.43*pow(edge,3.);
      if(hullScale.x>=.44&&hullScale.x<=.477&&p.y<5.38){
        gloss*=.71;
        inside*=.67+.49*chair;
+     }
+     if(hullScale.x>.477&&p.y<8.1){
+       // Paler panes along Solano's two passenger decks. Broad bands
+       // of cool skylight pick up the water below each window.
+       vec3 bankLight=mix(vec3(.119,.21,.265),vec3(.398,.492,.529),.64*strip+.36*pane);
+       reflectance=mix(reflectance,bankLight,.47);
+       inside+=vec3(.067,.088,.092)*chair*(1.-silhouette);
      }
      if(hullScale.y>=.26&&hullScale.x<.44){
        float skyLight=smoothstep(-.65,.12,horizon+.23*(pane-.5));
@@ -124,7 +146,7 @@ export const finish = `
      float grit=n(sheet*vec2(12.,27.));
      c*=.983+.034*grit;
      c*=1.-.25*exp(-abs(p.y-deck-.09)*5.2)*side;
-     c*=1.-.24*exp(-abs(p.y-top+.16)*4.2)*side;
+     c*=1.-.16*exp(-abs(p.y-top+.16)*4.2)*side;
      float salt=n(sheet*vec2(1.72,.59));
      float drain=n(sheet*vec2(5.3,.31));
      float wet=1.-smoothstep(.05,.67,p.y-.26*salt);

@@ -13,7 +13,7 @@ export const livery = `
        float star=abs(t-.398-.151*(h-.61))-.016-.179*pow(abs(h-.61),1.72);
        float edge=min(min(arc,min(curl,inner)),3.2*star);
        float paintWidth=max(.004,fwidth(h)+fwidth(t));
-       float shoulder=.943+.113*sin(5.2*t-1.78);
+       float shoulder=.943+.113*sin(5.2*t-1.78)-.105*smoothstep(.6,.99,t);
        edge=max(edge,.255-h);
        edge=min(edge,shoulder-h);
        // Reserve a dark field under the white name on either flank.

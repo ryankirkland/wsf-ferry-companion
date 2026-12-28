@@ -212,7 +212,9 @@ export function passengerFloat(add: Add, empty = false) {
     // Rubber rubbing strip and timber fender shoes.
     for (let i = 0; i < 6; i++) {
       const u = -40 + i * 10;
-      place(u + side * 0.41, -22.54, 2.1, 0.18, 0.19, 3.87, 0x292b2b);
+      // Carry the rubbing shoes through the full wave trough, retaining
+      // the fixing height above the water and the existing berth clearance.
+      place(u + side * 0.41, -22.54, 1.55, 0.18, 0.19, 4.97, 0x292b2b);
       for (const y of [1.48, 3.97])
         place(u + side * 0.41, -22.66, y, 0.12, 0.08, 0.12, 0x828077);
     }

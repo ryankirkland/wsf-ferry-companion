@@ -50,6 +50,23 @@ const mat2 kingBasis=mat2(.276670,.960965,-.960965,.276670);
 vec2 kingLocal(vec2 p){
  return transpose(kingBasis)*(p-vec2(9749.41,-25791.14))-vec2(20.,11.4);
 }
+// Match kingstonPier's two angled boardwalk runs and straight
+// waiting room. Return station from the first pile and lateral offset.
+vec2 kingWalk(vec2 p,out mat2 basis,out vec4 row){
+ vec2 q=kingLocal(p)+vec2(20.,11.4);
+ if(q.x> -95.){
+   basis=kingBasis;
+   row=vec4(12.,5.,1.98,.325);
+   // The seaward pile is at -53 + 19. Indices increase shoreward.
+   return q-vec2(-34.,12.);
+ }
+ bool inland=q.x< -201.;
+ vec2 axis=inland?vec2(.990830,-.135113):vec2(.801812,-.597577);
+ mat2 turn=mat2(axis,vec2(-axis.y,axis.x));
+ basis=kingBasis*turn;
+ row=vec4(8.,inland?8.:16.,1.48,.23);
+ return transpose(turn)*(q-(inland?vec2(-201.,91.):vec2(-95.,12.)))+vec2(2.,0.);
+}
 vec2 kingFender(vec2 q){
  float bay=clamp(round(q.x/3.8),-5.,5.);
  if(q.y<0.&&bay==0.)bay=q.x<0.?-1.:1.;
@@ -290,6 +307,32 @@ void main(){
    d+=swell.x*nearWeight/r.y;
    hit=eye+d*r;
   }
+  // Bremerton outer float: use the same ten-metre fender spacing
+  // as landings.ts, and the adjacent row of smaller support piles.
+  float floatChop=0.;
+  vec2 floatSlope=vec2(0.);
+  #ifndef REGIONAL
+  if(d<260.&&abs(hit.x-145.)<32.&&abs(hit.z-60.)<36.){
+    mat2 frame=mat2(-.5548675,-.8319387,.8319387,-.5548675);
+    vec2 q=transpose(frame)*(hit.xz-vec2(145.,37.));
+    vec2 pad=q-vec2(10.*clamp(round(q.x/10.),-4.,1.),-21.91);
+    vec2 pile=q-vec2(10.*clamp(round((q.x+3.2)/10.),-4.,1.)-3.2,-19.8);
+    float gap=length(pad)-.29-length(pile);
+    vec2 radial=gap<0.?pad:pile;
+    float radius=length(radial);
+    if(radius<3.2){
+      vec2 dir=frame*radial/max(.32,radius);
+      float chop=n(hit.xz*1.64+time*.41);
+      float phase=radius*8.73-time*8.91+chop*2.7+dot(hit.xz-frame*radial,vec2(.42,.71));
+      floatChop=(1.-smoothstep(.48,3.2,radius))*smoothstep(.0,.58,abs(gap))*(1.-smoothstep(85.,260.,d));
+      floatSlope=dir*(.087*cos(phase)*floatChop);
+      // Shift the depth receiver as well as the reflected image, so
+      // short wave crests meet the actual shoes at the waterline.
+      d+=.012*sin(phase)*floatChop/min(-.14,r.y);
+      hit=eye+d*r;
+    }
+  }
+  #endif
   // Keep ray depth on the swell. The displaced bow sheet owns
   // the pressure ridge, even for rays nearly parallel to the surface.
   vec2 ab=hit.xz-boat.xy;
@@ -325,7 +368,15 @@ void main(){
   sheltered=mix(sheltered,1.,.86*basinShelter(p));
   #endif
   float gust=(.42+.91*n(breeze)+.25*n(p*.006))*(1.-.53*sheltered);
+  #ifdef PASSENGER
+  // Bands of calmer water run with the prevailing wind. Reuse the
+  // secondary gust sample to modulate short wave energy and colour.
+  vec2 fetchUV=vec2(dot(p,upwind),dot(p,vec2(-upwind.y,upwind.x)));
+  float catspaw=smoothstep(.25,.76,n(fetchUV*vec2(.016,.051)+vec2(.049,-.006)*time));
+  gust*=.59+.78*catspaw;
+  #else
   gust*=.81+.34*smoothstep(.28,.69,n(p*vec2(.017,.029)+.034*time));
+  #endif
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
   // Filter by the projected footprint. Short waves travel independently
   // across the larger swells, with a little refraction from each crest.
@@ -345,6 +396,7 @@ void main(){
   g+=(.158*longBand+.107*oblique+.201*shortBand+.148*crossBand*(1.-smoothstep(92.,410.,d)))*gust;
   g+=vec2(.012,.008)*sin(p.x*1.65+p.y*.58+time*3.5+8.*n(p*.23))*(1.-smoothstep(65.,210.,d));
   g-=nearWeight*swell.yz;
+  g+=floatSlope+.13*floatChop*crossBand;
   vec2 rel=p-boat.xy;
   vec2 hull=abs(vec2(dot(rel,boat.zw),dot(rel,vec2(-boat.w,boat.z))))/hullScale.yx;
   float clearance=max(hull.x-50.,hull.y-12.+.31*max(0.,hull.x-35.));
@@ -481,6 +533,42 @@ void main(){
     // reflection footprint than open water at the same eye distance.
     scatter.y*=1.-.57*pier;
   }
+  // Avoid smoothing away the local wakelets in the pier filter.
+  scatter+=floatChop*(.018*crossBand+.012*shortBand)*vec2(1.,1.47);
+  // The footprint of a reflected pile extends several metres beyond
+  // its base. Follow the view ray back to the dock instead of applying
+  // chop only in a small circle around the waterline.
+  float berthImage=0.;
+  #ifdef NORTH_SOUND
+  if(d<380.&&abs(p.x-9740.)<100.&&abs(p.y+25825.)<104.){
+    vec2 q=kingLocal(p+3.36*r.xz/max(.19,-r.y))+vec2(20.,-.6);
+    float reach=length(max(abs(q+vec2(48.,0.))-vec2(48.,3.52),0.));
+    berthImage=(1.-smoothstep(2.,13.,reach))*(1.-smoothstep(185.,380.,d));
+    scatter+=berthImage*(vec2(.024,.052)*crossBand+vec2(.016,.034)*shortBand);
+  }
+  #endif
+  #ifndef REGIONAL
+  if(d<380.&&nearPier){
+    vec2 slopeToDock=r.xz/max(.18,-r.y);
+    float edgeDistance=40.;
+    if(abs(p.x-145.)<61.&&abs(p.y-60.)<60.){
+      vec2 q=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(p+2.26*slopeToDock-vec2(145.,37.));
+      vec2 delta=abs(q+vec2(16.,13.))-vec2(28.5,9.);
+      edgeDistance=length(max(delta,0.))+abs(min(max(delta.x,delta.y),0.));
+    }else if(abs(p.x-21534.)<85.&&abs(p.y+4362.)<62.){
+      vec2 walk=abs(p+2.92*slopeToDock-vec2(21533.5,-4382.))-vec2(61.5,22.5);
+      vec2 pontoon=abs(p+1.66*slopeToDock-vec2(21508.47,-4342.44))-vec2(17.83,4.57);
+      edgeDistance=min(length(max(walk,0.))+abs(min(max(walk.x,walk.y),0.)),
+                       length(max(pontoon,0.))+abs(min(max(pontoon.x,pontoon.y),0.)));
+    }
+    berthImage=(1.-smoothstep(1.6,8.,edgeDistance))*(1.-smoothstep(210.,380.,d));
+    #ifdef PASSENGER
+    berthImage*=1.-.76*nearHull;
+    #endif
+    scatter+=berthImage*(vec2(.014,.044)*crossBand+vec2(.009,.026)*shortBand+.017*chop);
+    berthImage*=.26+.74*smoothstep(.27,.7,warp.x+.41*chop.y);
+  }
+  #endif
   // Filter the reflected radiance before distorting it. At each
   // footprint, integrate more slopes along the vertical screen axis.
   float rough=smoothstep(14.,146.,d);
@@ -491,6 +579,7 @@ void main(){
   #ifdef PASSENGER
   lod=mix(lod,.37,nearHull*(1.-.6*pier));
   #endif
+  lod=mix(lod,min(lod,.73),.84*berthImage);
   vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
   #ifdef PASSENGER
   blur*=1.-.79*nearHull;
@@ -548,24 +637,29 @@ void main(){
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
       ((waterfront*.21+pier*.32+harbor*.32)*(1.-.82*aerial)+bay*.23)*land.a));
   #ifdef PASSENGER
+  c*=.943+.114*catspaw;
   float rippleGlint=smoothstep(.049,.185,dot(crossBand,vec2(.67,.72))+.38*shortBand.y);
   c=mix(c,reflected,.29*nearHull*land.a);
   c=mix(c,vec3(.48,.596,.641),.41*nearHull*(1.-contactBand)*rippleGlint*land.a);
   c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
   #endif
   #ifdef NORTH_SOUND
-  // Project the six pile pairs into the reflected view. The ray
-  // through a wave can see the near pile even under the roof shadow.
-  if(d<280.&&p.y< -25808.&&p.y> -25898.){
-    vec2 q=kingLocal(p)+vec2(84.,-.6);
-    vec2 slopeUV=transpose(kingBasis)*r.xz/max(.24,-r.y);
-    if(abs(q.x)<39.&&abs(q.y)<12.){
+  // Reflect the near-face timber in the same local axes as each
+  // reach of the walk. Fade in shallows instead of cutting at the bend.
+  if(d<370.&&p.y< -25808.&&p.y> -26032.&&abs(p.x-9660.)<110.){
+    mat2 basis;
+    vec4 row;
+    vec2 q=kingWalk(p,basis,row);
+    vec2 slopeUV=transpose(basis)*r.xz/max(.24,-r.y);
+    if(q.x<10.&&abs(q.y)<12.){
+      float shoreFade=smoothstep(1.,13.,-coastDistance)*(1.-smoothstep(238.,370.,d));
       for(int side=-1;side<=1;side+=2){
-        vec2 pile=vec2(12.*clamp(round((q.x+1.34*slopeUV.x+30.)/12.),0.,5.)-30.,float(side)*1.98);
-        vec2 delta=pile-q+.56*crossBand+.16*chop;
+        float nearest=clamp(round((-q.x-1.17*slopeUV.x)/row.x),0.,row.y);
+        vec2 pile=vec2(-row.x*nearest,float(side)*row.z);
+        vec2 delta=pile-q+.49*crossBand+.15*chop;
         float h=clamp(dot(delta,slopeUV)/max(.001,dot(slopeUV,slopeUV)),0.,3.2);
-        float pileImage=1.-smoothstep(.16,.48+.075*h,length(delta-h*slopeUV));
-        float amount=pileImage*(1.-smoothstep(.78,3.2,h))*(1.-smoothstep(158.,280.,d));
+        float pileImage=1.-smoothstep(row.w*.51,row.w+.17+.075*h,length(delta-h*slopeUV));
+        float amount=pileImage*(1.-smoothstep(.78,3.2,h))*shoreFade;
         c=mix(c,mix(vec3(.029,.054,.047),vec3(.154,.122,.092),smoothstep(.75,1.6,h)),.76*amount);
       }
     }
@@ -633,6 +727,15 @@ void main(){
     c*=dockLight*(1.-.76*cover);
     #endif
   }
+  // Recover just the mirrored fascia and a few sky-facing facets
+  // beneath the pier shadow. Both follow the existing wave samples.
+  if(berthImage>.01){
+    float fleck=smoothstep(.064,.256,dot(crossBand,vec2(.73,.54))+.51*shortBand.y);
+    c+=berthImage*(.074*land.rgb+vec3(.061,.094,.114)*fleck*(.27+.73*land.a));
+  }
+  // Narrow, broken patches of reflected sky remain visible where
+  // the outer bents meet the shadowed channel.
+  c+=vec3(.044,.072,.089)*floatChop*smoothstep(.013,.24,crossBand.x+.56*shortBand.y);
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
  if(dusk){c+=vec3(1.,.61,.23)*(.24*pow(glint,58.)+.62*pow(glint,420.)+7.*pow(glint,3600.))*direct;}else{c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;}
   float surf=coastDistance+n(p*.3)*3.+sin(time*1.4+p.x*.45);

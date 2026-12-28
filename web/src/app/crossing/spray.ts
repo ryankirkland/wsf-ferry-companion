@@ -108,16 +108,19 @@ void main(){
    if(gl_VertexID%16<4){
      cloud=1.;
      float pulse=n(vec2((time-age)*5.1,side*21.));
-     float lift=pair>0.?2.5:2.82+.92*gust;
-     across=axis+offset-(pair>0.?.2:1.05)+kick*1.36-age*.79;
+     float lift=pair>0.?2.5:3.14+1.36*gust;
+     across=axis+offset-(pair>0.?.2:1.05)+kick*1.15-age*.75;
      station=-50.*hullScale.y+jetInset()-.1-age*speed*(.74+.65*seed);
-     if(pair==0.)station-=speed*(.251+.134*gust);
+     if(pair==0.)station-=speed*(.22+.134*gust);
      rise=.24+age*(lift*(.49+.5*pulse+.48*v)*force-4.905*age);
    }
  }else{
    // Keep the short, lateral fan aft of the stem. The launching
    // crests break at different instants on the two demi-hulls.
-   float run=hullScale.y<.26?4.9+12.4*u:.23+4.27*u*u;
+   // Spray peels off the after quarter as the lifting foils unload.
+   bool skirt=hullScale.y<.26&&gl_VertexID%4<2;
+   float drift=fract(u+.618034*i);
+   float run=hullScale.y<.26?(skirt?13.2+7.1*drift:4.9+12.4*u):.23+4.27*drift*drift;
    float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
    float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
    float launch=(.84+3.03*v*v)*force*(.51+.69*burst);
@@ -125,7 +128,15 @@ void main(){
    station=stem-run-age*speed*(.43+.35*seed);
    if(hullScale.y<.26){
      rise*=.53*smoothstep(4.,10.,run);
+     if(skirt){
+       float pressure=smoothstep(12.,19.,run);
+       // Fine ballistic streaks interleave with the continuous foam.
+       // The density peak is at the water, well below the hull lettering.
+       rise=.117+age*((1.24+1.73*v+.54*pressure)*force-4.905*age);
+       station=stem-run-age*speed*.72;
+     }
      across=axis+knuckle+age*(1.4+seed*3.7)*force;
+     if(skirt)across=axis+knuckle+.074+age*(.51+seed*1.38)*force;
    }else across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
  }
  #else
@@ -149,15 +160,16 @@ void main(){
  // Large isolated sprites read as snow, particularly in a low
  // stern view. Blend a soft base into the water and taper the tips.
  float mist=1.-smoothstep(.37,.94,rise);
- size*=stern?1.91+2.08*mist:2.46;
- if(cloud>.5)size=(.19+.25*u)*projectionScale/max(1.,gl_Position.w);
+ size*=stern?1.91+2.08*mist:(hullScale.y<.26?1.32:2.46);
+ if(cloud>.5)size=(.145+.184*u)*projectionScale/max(1.,gl_Position.w);
  #endif
  gl_PointSize=clamp(size,1.,8.+cloud*14.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
  #ifdef PASSENGER
  opacity*=stern?.85+.5*mist:1.48;
- if(cloud>.5)opacity*=.31*smoothstep(.06,.24,age);
+ if(cloud>.5)opacity*=.34*smoothstep(.06,.24,age);
+ if(stern&&hullScale.y>=.26)opacity*=smoothstep(.82,2.59,-station-50.*hullScale.y);
  #endif
 }`;
 const fragment = `#version 300 es

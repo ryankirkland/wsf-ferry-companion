@@ -111,16 +111,47 @@ export function catamaran(boat: FastFerry) {
       const [a, w] = stations[i - 1]!,
         [b, h] = stations[i]!;
       if (rp && a >= 0.45) continue;
-      rod(
-        [
-          axis + sign * B * 0.28 * w,
-          D - 0.11 + rise(a),
-          aftZ(a) + (design === "enetai" && a === -1 ? 0.43 : 0),
-        ],
-        [axis + sign * B * 0.28 * h, D - 0.11 + rise(b), aftZ(b)],
-        0.073,
-        black,
-      );
+      if (sisters) {
+        // The rubbing strip sits below the name and dies into the hull
+        // before the shoulders sweep up towards the stems.
+        const rail = (t: number, width: number): V => [
+          axis + sign * B * 0.278 * width,
+          D - 0.47,
+          aftZ(t),
+        ];
+        if (a < 0.45) rod(rail(a, w), rail(b, h), 0.068, black);
+        else if (a === 0.45) {
+          rod(rail(a, w), rail(0.493, 0.985), 0.047, black);
+          rod(rail(0.493, 0.985), rail(0.524, 0.966), 0.025, black);
+        }
+        if (a >= 0.45) {
+          const rim = (t: number, width: number, height: number): V => [
+            axis + sign * (B * 0.28 * width + 0.014),
+            D + rise(t) + height,
+            t * L,
+          ];
+          const depth = (t: number) => 0.086 + 0.24 * (1 - t);
+          facing(
+            sign,
+            rim(a, w, 0.035),
+            rim(b, h, 0.035),
+            rim(b, h, -depth(b)),
+            rim(a, w, -depth(a)),
+            white,
+          );
+          rod(rim(a, w, 0.018), rim(b, h, 0.018), 0.043, white);
+        }
+      } else
+        rod(
+          [
+            axis + sign * B * 0.28 * w,
+            D - 0.11,
+            aftZ(a) + (design === "enetai" && a === -1 ? 0.43 : 0),
+          ],
+          [axis + sign * B * 0.28 * h, D - 0.11, aftZ(b)],
+          0.073,
+          black,
+        );
       if (foil && !rp && a >= 0.83) {
         // The individual bows extend beyond the common foredeck.
         // Carry a pale gunwale around the exposed nonskid surface.
@@ -245,28 +276,54 @@ export function catamaran(boat: FastFerry) {
   ) {
     const run = b - a,
       mid = (b + a) / 2;
-    plate(
-      0,
-      y + h / 2,
-      mid,
-      2 * w,
-      h,
-      run,
-      white,
-      surface.enamel,
-      2 * w,
-      run - lean,
-      -lean / 2,
-    );
-    plate(
-      0,
-      y + h + 0.045,
-      mid - lean / 2 - (foil ? (a + 0.885 * L) / 2 : 0),
-      2 * w + 0.31 + (rp ? 0.74 : 0),
-      0.13,
-      run - lean + 0.35 + (foil ? a + 0.885 * L : 0),
-      white,
-    );
+    const entry = design === "enetai" && b > 0;
+    // The two outer bays project beyond the recessed centre doors.
+    const wall = (x: number, width: number, recess: number) =>
+      plate(
+        x,
+        y + h / 2,
+        mid - recess / 2,
+        width,
+        h,
+        run - recess,
+        white,
+        surface.enamel,
+        width,
+        run - lean - recess,
+        -lean / 2,
+      );
+    if (entry) {
+      wall(0, 2.06, 0.54);
+      for (const side of [-1, 1]) wall((side * (w + 1.03)) / 2, w - 1.03, 0);
+    } else wall(0, 2 * w, 0);
+    if (sisters) {
+      // Keep the bike rack under the level section. The last part of
+      // the canopy drops and rounds off above the transom stairs.
+      const width = w + 0.155;
+      loft(
+        [
+          [-0.891 * L, width - 0.68, top - 0.307, top - 0.207],
+          [-0.878 * L, width - 0.34, top - 0.278, top - 0.163],
+          [-0.835 * L, width - 0.118, top - 0.189, top - 0.054],
+          [-0.75 * L, width - 0.029, top - 0.055, top + 0.079],
+          [-0.63 * L, width, top - 0.02, top + 0.11],
+          [b - lean + 0.175, width, top - 0.02, top + 0.11],
+        ],
+        white,
+      );
+      const hatch = -0.66 * L;
+      plate(0, top + 0.13, hatch, 2.24, 0.089, 1.09, metal);
+      plate(0, top + 0.285, hatch, 2.12, 0.26, 1.01, white, 0, 1.97, 0.84);
+    } else
+      plate(
+        0,
+        y + h + 0.045,
+        mid - lean / 2 - (rp ? (a + 0.885 * L) / 2 : 0),
+        2 * w + 0.31 + (rp ? 0.74 : 0),
+        0.13,
+        run - lean + 0.35 + (rp ? a + 0.885 * L : 0),
+        white,
+      );
     for (const s of [-1, 1]) {
       if (rp) {
         // Narrow nonskid gallery with two cables below the window sills.
@@ -345,7 +402,7 @@ export function catamaran(boat: FastFerry) {
           );
       }
     }
-    if (y === D) {
+    if (y === D && !entry) {
       const depth = b + 0.008;
       plate(
         0,
@@ -422,8 +479,10 @@ export function catamaran(boat: FastFerry) {
     );
   const base = top + (finest ? 0.67 : solano ? 1.03 : foil ? 0.1 : 1.11),
     pilot = foil ? 0.09 * L : finest ? 0.28 * L : tall ? 0.275 * L : 0.25 * L;
-  const half = foil ? 1.69 : finest ? 2.52 : 3.15,
-    span = B * (foil ? 0.45 : finest ? 0.77 : solano ? 0.79 : 0.522),
+  const half = sisters ? 1.59 : foil ? 1.69 : finest ? 2.52 : 3.15,
+    span =
+      B *
+      (sisters ? 0.418 : foil ? 0.45 : finest ? 0.77 : solano ? 0.79 : 0.522),
     ink = rp ? white : orange;
   if (design === "reliance") {
     // Narrow service vestibule behind the saloon, recessed from the
@@ -770,6 +829,20 @@ export function catamaran(boat: FastFerry) {
     ];
     const edge = (u: number, topEdge: boolean) => {
       const t = nose - 0.078 + (foot - nose + 0.078) * u;
+      if (sisters) {
+        // The opening starts farther forward than the glass. Carry
+        // the shoulder past the last window, then drop into a low rail.
+        const y = 1 - Math.pow(u, 3.48);
+        const opening = Math.max(0, Math.min(1, (u - 0.236) * 16));
+        return side(
+          t,
+          topEdge
+            ? y
+            : u < 0.154
+              ? 0.848
+              : Math.max(0.001, (y - 0.138 - 0.37 * u ** 6) * opening),
+        );
+      }
       const y = 1 - Math.pow(u, foil ? 2.46 : 1.34);
       if (!foil) {
         // The high-sided foredeck cheeks frame a small triangular

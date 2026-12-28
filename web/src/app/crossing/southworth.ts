@@ -326,10 +326,85 @@ function walkOnAccess(add: Add) {
   add(-46.49, 3.5, 15.36, 3.05, 0.27, 3.06, 0xaaa799, Math.atan2(0.275, 3), -3);
 }
 
+// Guide the holding lanes toward the trestle on tangent curves.
+// The walk-on endpoint is 8.94 m off the trestle center line.
+function laneBend(add: Add, u: number, v: number) {
+  const turn = Math.atan2(-127.62, 104.49) - 0.04;
+  const c = Math.cos(turn),
+    s = Math.sin(turn);
+  for (let lane = -2; lane <= 2; lane++) {
+    const start = 3.45 * lane - 1.725;
+    const across = 3.54 * lane - 8.94;
+    const endX = u - s * across,
+      endZ = v + c * across;
+    let x = 44.5,
+      z = start;
+    for (let i = 1; i <= 12; i++) {
+      const t = i / 12,
+        a = 1 - t;
+      const nextX =
+        a * a * a * 44.5 +
+        3 * a * a * t * 52 +
+        3 * a * t * t * (endX - 5 * c) +
+        t * t * t * endX;
+      const nextZ =
+        a * a * (1 + 2 * t) * start +
+        3 * a * t * t * (endZ - 5 * s) +
+        t * t * t * endZ;
+      const dx = nextX - x,
+        dz = nextZ - z;
+      add(
+        (x + nextX) / 2,
+        3.53,
+        (z + nextZ) / 2,
+        Math.hypot(dx, dz) + 0.025,
+        0.065,
+        0.18,
+        lane === -2 ? yellow : white,
+        Math.atan2(dz, dx),
+      );
+      x = nextX;
+      z = nextZ;
+    }
+  }
+}
+
 function approach(add: Add, u: number, v: number) {
   parkingLot(add);
   walkOnAccess(add);
   entrance(add);
+  laneBend(add, u, v);
+  // Flare into the vacant stall between the last cars and the aisle.
+  // The curb cut descends from the walk onto the first parking aisle.
+  add(26.6, 3.53, 17.85, 5.34, 0.48, 2.12, 0xb4afa1);
+  add(
+    26.6,
+    3.46,
+    20.82,
+    3.66,
+    0.24,
+    3.89,
+    0xb4afa1,
+    -Math.atan2(0.38, 3.87),
+    -1,
+  );
+  for (const side of [-1, 1]) {
+    add(26.6 + side * 2.57, 3.82, 17.85, 0.17, 0.16, 2.09, yellow);
+    add(
+      26.6 + side * 1.74,
+      3.62,
+      20.82,
+      0.16,
+      0.14,
+      3.89,
+      yellow,
+      -Math.atan2(0.38, 3.87),
+      -1,
+    );
+    add(26.6 + side * 1.72, 3.44, 25.7, 0.12, 0.09, 5.86, white);
+  }
+  for (let i = -3; i <= 3; i++)
+    add(26.6, 3.42, 25.7 + 0.79 * i, 3.04, 0.09, 0.41, white);
   // Connect the oblique trestle to the holding lanes in plaza coordinates.
   add((u + 43) / 2, 1, 0, u - 41, 4.94, 28, 0x595a58);
   const length = Math.hypot(u - 27, v - 15.36);
@@ -341,11 +416,30 @@ function approach(add: Add, u: number, v: number) {
   add(-9, 2.55, 15.36, 72, 2.45, 3.18, 0xaaa799);
   add(-9, 3.83, 13.89, 72, 0.16, 0.19, yellow);
   for (const y of [4.34, 4.92]) {
-    add(x, y, z + 1.51, length, 0.097, 0.095, zinc, angle);
-    add(-9, y, 16.87, 72, 0.097, 0.095, zinc);
+    add(
+      x + 1.15 * Math.cos(angle),
+      y,
+      z + 1.51 + 1.15 * Math.sin(angle),
+      length - 2.3,
+      0.097,
+      0.095,
+      zinc,
+      angle,
+    );
+    add(-10.5, y, 16.87, 69, 0.097, 0.095, zinc);
   }
-  for (let i = -45; i <= 27; i += 4)
+  for (let i = -45; i <= 24; i += 4)
     add(i, 4.32, 16.87, 0.13, 1.29, 0.13, zinc);
+  add(24, 4.32, 16.87, 0.13, 1.29, 0.13, zinc);
+  add(
+    27 + 2.3 * Math.cos(angle),
+    4.32,
+    16.87 + 2.3 * Math.sin(angle),
+    0.13,
+    1.29,
+    0.13,
+    zinc,
+  );
   const spans = Math.ceil(length / 4);
   for (let i = 1; i <= spans; i++)
     add(
