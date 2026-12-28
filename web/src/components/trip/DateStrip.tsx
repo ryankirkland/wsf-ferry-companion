@@ -60,6 +60,7 @@ export function DateStrip({
           <button
             key={d}
             role="tab"
+            data-guide={d === dates[1] ? "tomorrow" : "day"}
             aria-selected={d === selected}
             className={`${styles.dateChip} ${d === selected ? styles.dateChipActive : ""}`}
             onClick={() => onSelect(d)}

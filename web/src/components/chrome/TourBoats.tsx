@@ -16,7 +16,7 @@ export function TourBoats({ slug, fleet, select }: {
     <div className={styles.boats} role="group" aria-label={route.label}>
       {boats.length === 0 && <span>No boats reporting on {route.label}.</span>}
       {boats.map((boat) => (
-        <button key={boat.id} onClick={() => select(boat.id)}>
+        <button data-guide="map" key={boat.id} onClick={() => select(boat.id)}>
           {boat.name}<span>{boat.state === "underway" ? "Underway" : boat.state === "docked" ? "At dock" : "Check status"}</span>
         </button>
       ))}

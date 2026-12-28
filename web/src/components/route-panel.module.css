@@ -144,11 +144,7 @@
   .row { min-height: 44px; white-space: normal; }
   .row input { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
 }
-body:has([data-tour="routes"]) .circle {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
 body:has([data-tour="routes"]) .card {
-  max-height: max(6rem, calc(100dvh - var(--dock-height, 0px) - 15rem));
+  max-height: max(6rem, calc(100dvh - var(--dock-height, 0px) - 17rem));
 }
 .card .only { min-height: 44px; white-space: normal; }

@@ -1,0 +1,60 @@
+.hint, .ring { position: fixed; z-index: 55; pointer-events: none; }
+.ring {
+  border-radius: 1rem;
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 100vmax #05242e35;
+}
+.hint {
+  z-index: 56;
+  pointer-events: auto;
+  width: min(21rem, calc(100vw - 20px));
+  color: var(--ink);
+  background: var(--card);
+  border-radius: 1rem;
+  box-shadow: 0 5px 28px #05242e42, 0 0 0 1px var(--card-line);
+  padding: .3rem .85rem .75rem;
+  line-height: 1.3;
+  outline: none;
+}
+.hint:not([data-side]) { opacity: 0; }
+.hint::before {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  background: inherit;
+}
+.hint[data-side="below"]::before { content: ""; left: calc(var(--tip-x) - 8px); top: -8px; }
+.hint[data-side="above"]::before { content: ""; left: calc(var(--tip-x) - 8px); bottom: -8px; }
+.hint[data-side="left"]::before { content: ""; top: calc(var(--tip-y) - 8px); right: -8px; }
+.hint[data-side="right"]::before { content: ""; top: calc(var(--tip-y) - 8px); left: -8px; }
+.top, .actions { display: flex; align-items: center; gap: .45rem; }
+.top span { font-size: .8rem; font-weight: 750; color: var(--accent); white-space: nowrap; }
+.top button { font-size: 1.4rem; margin: 0 -.65rem 0 auto; color: var(--ink-soft); }
+.hint p { font-size: .95rem; margin-bottom: .75rem; }
+.hint button { min-height: 44px; min-width: 44px; }
+.actions { flex-wrap: wrap; font-size: .9rem; font-weight: 650; }
+.actions button { padding-inline: .3rem; color: var(--ink-soft); }
+.actions .next {
+  padding-inline: .75rem;
+  border-radius: .7rem;
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--card);
+}
+@media (max-height: 460px) {
+  .hint { width: min(18rem, calc(100vw - 20px)); padding: 0 .55rem .4rem; }
+  .hint p { font-size: .87rem; margin-bottom: .35rem; }
+}
+.hint[data-compact="true"] {
+  width: fit-content;
+  max-width: calc(100vw - 1rem);
+  right: .5rem;
+  bottom: calc(var(--dock-height, 0px) + .65rem);
+  padding: .25rem;
+}
+.hint[data-compact="true"] .top { display: none; }
+.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"], [data-tour="scene"]) {
+  bottom: auto;
+  top: max(.6rem, env(safe-area-inset-top));
+}

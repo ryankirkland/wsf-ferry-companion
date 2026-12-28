@@ -401,3 +401,10 @@ mobile height made the transparent control taller than its label, intercepting
 Retry 3D taps below it at 512 × 360. Keep the select inside the label and
 verify the adjacent button with an actual click. A screenshot alone misses
 this problem.
+
+### First focus in a mobile dialog
+
+A browser can focus the first native select as soon as a dialog opens.
+Check actual focus on the first visit and on replay. Give introductory
+dialogs a heading to focus, make choosing an option an explicit action,
+and keep long lists scrollable inside the available screen height.

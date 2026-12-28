@@ -52,10 +52,7 @@ export function PairPicker() {
   );
 }
 
-export function CrossingPicker({ onChoose, initialSlug = "" }: {
-  onChoose: (slug: string) => void;
-  initialSlug?: string;
-}) {
+export function useCrossingPicker(initialSlug = "") {
   const [from, setFrom] = useState(initialSlug ? String(PAIRS[initialSlug]!.dep) : "");
   const [to, setTo] = useState(initialSlug);
   const departures = useMemo(() => {
@@ -73,6 +70,16 @@ export function CrossingPicker({ onChoose, initialSlug = "" }: {
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [from]);
 
+  function chooseFrom(id: string) {
+    if (id === from) return;
+    setFrom(id);
+    setTo("");
+  }
+  return { departures, arrivals, from, to, chooseFrom, setTo };
+}
+
+function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
+  const { departures, arrivals, from, to, chooseFrom, setTo } = useCrossingPicker();
   return (
       <div className={styles.picker} data-testid="pair-picker">
         <label>
@@ -80,10 +87,7 @@ export function CrossingPicker({ onChoose, initialSlug = "" }: {
           <select
             aria-label="From"
             value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setTo("");
-            }}
+            onChange={(e) => chooseFrom(e.target.value)}
           >
             <option value="">Choose a terminal…</option>
             {departures.map(([id, name]) => (

@@ -120,6 +120,7 @@ export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void 
               Email
               <input
                 type="email"
+                data-guide="email"
                 autoComplete="email"
                 required
                 value={email}
