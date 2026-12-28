@@ -84,3 +84,27 @@ The first-visit export test checks the sitemap, guide and HTML for every
 crossing. Keep the Google ownership file in web/public across deploys. Submit
 https://soundferries.com/sitemap.xml in the verified Search
 Console property and inspect the home page and one directional URL after deploy.
+
+## Dated timetable discovery
+
+Riders without JavaScript and search tools can read up to three dated service
+days on each directional URL. See [the schedule contract](trip-planner.md#published-html).
+The production web workflow runs on web changes, manual dispatch and at 08:23 UTC
+daily. Normal local builds stay offline. To exercise publication locally, set
+`TIMETABLE_DATE` and `TIMETABLE_END` to the current Pacific date and the
+published horizon end (YYYY-MM-DD) for both build and Playwright.
+Only directional sitemap entries get the rolled service date as lastmod.
+
+Preserve the homepage Bing verification tag and Google ownership file.
+Submit /sitemap.xml for the HTTPS site in Google Search Console and Bing
+Webmaster Tools. Discovery, indexing and ranking are separate outcomes.
+
+The web build compares rendered timetable hashes with /timetable-hashes.json.
+IndexNow receives only changed canonical route URLs. Missing prior manifests
+trigger a full route submission. The deploy job publishes the public ownership
+file from the INDEXNOW_KEY Actions secret. Use 32 lowercase hex characters.
+After cache invalidation a separate job without AWS access checks the public
+manifest digest and key file before sending one batch. HTTP 200 or 202 records
+receipt only. Retry a failed notification by rerunning just the failed job
+before the next deployment. A later deploy compares against the live HTML
+manifest, not the last acknowledged submission.

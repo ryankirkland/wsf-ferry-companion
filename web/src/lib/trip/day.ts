@@ -26,6 +26,15 @@ export interface GhostCancel {
   certain: boolean;
 }
 
+// schedule.Times.LoadingRule: 1 passengers only, 2 vehicles only, 3 both
+// (wsdot-ferries.md). Who can board is a property of the sailing, so it
+// is said on the row - never as a badge floating over the whole day.
+const LOADING_NOTE: Record<number, string> = { 1: "Passengers only", 2: "Vehicles only" };
+
+export function loadingNote(sailing: Sailing, passengerOnly = false) {
+  return LOADING_NOTE[passengerOnly ? 1 : sailing.loading_rule ?? 3];
+}
+
 export interface DayView {
   sailings: Sailing[];
   /** depart_ms values struck by a matched cancel at the departure terminal. */

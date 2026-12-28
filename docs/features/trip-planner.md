@@ -272,3 +272,21 @@ are reported, with no exact travel dates.
 ## Guided first visit
 
 The first visit shares the schedule directory’s terminal picker and uses the same trip memory when returning from the tour. See [First visit](first-visit.md).
+
+## Published HTML
+
+The static export provides a native disclosure below the live board for riders
+and readers without JavaScript. The production build reads the public pair
+documents for the Pacific build date and up to two additional service dates
+within the horizon. Scheduled times are independent of the interactive date
+picker. Each service day is explicitly dated even if a refresh fails. Mark
+overnight departures as next day. Preserve route and sailing boarding restrictions, additions and provider notes. Use the same cancellation matching as the
+board, skip struck departures and retain uncertain cancellation notes.
+Live status, vehicle space and fare calculations remain interactive.
+
+Transient fetch failures retry. An invalid direction, date, timestamp or
+unavailable document stops publication and leaves the previous dated pages
+in place. Check web deploy logs, the pairs index horizon and affected JSON,
+then rerun web deploy from main. This reuses the verified schedule feed and
+existing static deployment boundary without another live API or per-request
+rendering service. The daily rebuild costs CI time and can lag same-day changes.

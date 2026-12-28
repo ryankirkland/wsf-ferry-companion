@@ -1,6 +1,6 @@
 # Deploys the static export to the web bucket on merge to main.
 #
-# TWO JOBS ON PURPOSE. `pnpm install` runs thousands of transitive packages'
+# SEPARATE JOBS ON PURPOSE. `pnpm install` runs thousands of transitive packages'
 # postinstall hooks, and `pnpm build` runs plugin code - none of it audited by
 # us. That work happens in `build`, which has NO AWS credentials and no
 # id-token permission, and hands off a tarball. `deploy` takes the artifact,
@@ -20,6 +20,9 @@ on:
     paths:
       - "web/**"
       - ".github/workflows/web-deploy.yml"
+  # After midnight Pacific, including during daylight saving time.
+  schedule:
+    - cron: "23 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -36,6 +39,9 @@ env:
 jobs:
   build:
     name: build (no credentials)
+    outputs:
+      digest: ${{ steps.timetables.outputs.digest }}
+      changed: ${{ steps.timetables.outputs.urls }}
     env:
       NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
     runs-on: ubuntu-latest
@@ -64,10 +70,25 @@ jobs:
       - name: unit tests
         run: pnpm test:unit
 
+      - name: pin Pacific service dates within the published schedule horizon
+        run: |
+          today=$(TZ=America/Los_Angeles date +%F)
+          curl -fsS --retry 3 --max-time 20 https://soundferries.com/data/pairs/index.json -o "$RUNNER_TEMP/pairs.json"
+          horizon=$(jq -er --arg d "$today" '.horizon | select(.from <= $d and .to >= $d) | .to' "$RUNNER_TEMP/pairs.json")
+          passengers=$(jq -ce '[.pairs[] | select(.passenger_only) | "\(.dep)-\(.arr)"]' "$RUNNER_TEMP/pairs.json")
+          echo "TIMETABLE_PASSENGER_ROUTES=$passengers" >> "$GITHUB_ENV"
+          [[ "$horizon" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]
+          echo "TIMETABLE_DATE=$today" >> "$GITHUB_ENV"
+          echo "TIMETABLE_END=$horizon" >> "$GITHUB_ENV"
+
       - name: build (live data)
         run: pnpm build
         env:
           NEXT_PUBLIC_DATA_MODE: live
+
+      - name: identify changed route HTML
+        id: timetables
+        run: node scripts/timetable-changes.mjs >> "$GITHUB_OUTPUT"
 
       - name: install Chromium
         run: pnpm exec playwright install --with-deps chromium
@@ -105,6 +126,13 @@ jobs:
       - name: unpack the export
         run: mkdir -p out && tar -xzf export.tgz -C out
 
+      - name: include public IndexNow ownership proof
+        env:
+          KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          [[ "$KEY" =~ ^[a-f0-9]{32}$ ]]
+          printf '%s' "$KEY" > "out/$KEY.txt"
+
       - uses: aws-actions/configure-aws-credentials@e6de054238d6b7531b4efff3b6587d9aade6a06c # v6.2.3
         with:
           role-to-assume: arn:aws:iam::654654574183:role/wsf-github-web-deploy
@@ -124,3 +152,35 @@ jobs:
         run: |
           aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
             --paths "/*" --query Invalidation.Status --output text
+
+  indexnow:
+    needs: [build, deploy]
+    if: needs.build.outputs.changed != '[]'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: notify IndexNow after public verification
+        env:
+          KEY: ${{ secrets.INDEXNOW_KEY }}
+          DIGEST: ${{ needs.build.outputs.digest }}
+          URLS: ${{ needs.build.outputs.changed }}
+        run: |
+          # Wait for the deployed manifest without granting any AWS read permissions.
+          for attempt in {1..15}; do
+            if curl -fsS --max-time 10 https://soundferries.com/timetable-hashes.json -o manifest.json &&
+              [[ "$(sha256sum manifest.json | cut -d ' ' -f1)" == "$DIGEST" ]]; then
+              break
+            fi
+            sleep 5
+          done
+          echo "$DIGEST  manifest.json" | sha256sum --check
+          proof=$(curl -fsS --max-time 20 --retry 3 "https://soundferries.com/$KEY.txt")
+          [[ "$proof" == "$KEY" ]]
+          jq -en --arg key "$KEY" --argjson urls "$URLS" '
+            select(($urls | length) > 0 and all($urls[]; test("^https://soundferries[.]com/trip/[a-z-]+/$"))) |
+            {host:"soundferries.com", key:$key, urlList:$urls}' > request.json
+          code=$(curl -sS --max-time 30 --retry 2 -o response.txt -w '%{http_code}' \
+            -H 'Content-Type: application/json; charset=utf-8' --data-binary @request.json \
+            https://api.indexnow.org/indexnow)
+          echo "IndexNow returned $code for $(jq '.urlList | length' request.json) route pages"
+          [[ "$code" == 200 || "$code" == 202 ]]

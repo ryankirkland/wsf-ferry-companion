@@ -227,6 +227,12 @@ flowchart LR
     DEV([PR branch]) -- "pull_request" --> PLAN[GitHub Actions<br/>fmt / validate / tflint<br/>+ read-only plan]
     PLAN -- "OIDC: wsf-github-plan<br/>(ReadOnlyAccess)" --> AWS1[(AWS)]
     DEV -- merge --> MAIN([main])
+    MAIN -- web changes --> BUILD[Static export and tests]
+    DAILY[Daily 08:23 UTC] --> BUILD
+    PAIRDOC[Public schedule JSON] --> BUILD
+    BUILD --> DEPLOY[S3 web and CloudFront invalidation]
+    DEPLOY --> VERIFY[Verify public timetable hashes and key]
+    VERIFY -- changed route URLs --> INDEXNOW[IndexNow]
     MAIN -- push --> APPLY[GitHub Actions<br/>re-plan + apply, serialized]
     APPLY -- "OIDC: wsf-github-apply<br/>(pinned to refs/heads/main)" --> AWS2[(AWS envs/prod)]
 ```
@@ -410,7 +416,7 @@ documented where they are implemented rather than assumed:
 | PAIR, ROUTE | `/data/pairs/index.json` |
 | CLASS_PROFILE | Compiled scenic model plans and vessel roster in the static export |
 | FLEET_FIX | `/data/fleet.json` and `raw/vessellocations/` |
-| SAILING_SCHEDULED | `/data/pairs/{dep}-{arr}/{date}.json`, archived in `raw/schedule_refresh/` |
+| SAILING_SCHEDULED | `/data/pairs/{dep}-{arr}/{date}.json`, archived in `raw/schedule_refresh/`, projected into dated route HTML with per-route hashes in `/timetable-hashes.json` |
 | SAILING_ACTUAL | `analytics/history/year=YYYY/part-0.parquet` |
 | PAIR_STATS | `/data/stats/pairs/{dep}-{arr}.json` + `/data/stats/summary.json` |
 | CAPACITY_READING | `/data/capacity.json` (1 min) + `raw/terminalsailingspace/` |

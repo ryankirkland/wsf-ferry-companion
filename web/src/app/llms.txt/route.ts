@@ -22,7 +22,7 @@ export function GET() {
 
 ## Directional schedules
 
-Current sailings, fares and vehicle space load with JavaScript. Do not infer departures or availability from missing data. Vehicle space is not reported on every route.
+Use the dated HTML timetables only for the service dates shown. Times are Pacific and next-day departures are labeled. Live status, fares and vehicle space require JavaScript. Do not infer departures or availability from missing data. Vehicle space is not reported on every route.
 
 ${routes.join("\n")}
 `, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
