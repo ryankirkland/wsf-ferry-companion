@@ -12,10 +12,12 @@ const vertex =
 uniform float projectionScale;
 out float opacity;
 out vec2 streak;
+out float cloud;
 float randomValue(float seed){
  return n(vec2(mod(seed,256.),floor(seed/256.))+.5);
 }
 void main(){
+ cloud=0.;
  // Park jets use IDs above the hull spray. Sample pressure at
  // release so falling droplets continue when the pump slows down.
  if(gl_VertexID>=10240){
@@ -101,6 +103,16 @@ void main(){
    across-=mistKick*(.25+age*1.56);
    float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst)+2.25*mistKick)*force*(.73+.52*burst);
    rise=.16+.22*burst+age*(launch-4.905*age);
+   // Entrained air breaks out along the inboard lip. Reuse a
+   // quarter of the drops, balanced across all four outlets.
+   if(gl_VertexID%16<4){
+     cloud=1.;
+     float pulse=n(vec2((time-age)*5.1,side*21.));
+     float lift=pair>0.?2.5:3.92;
+     across=axis+offset-(pair>0.?.2:1.24)+kick*.72-age*.83;
+     station=-50.*hullScale.y+jetInset()-.1-age*speed*(.47+.45*seed);
+     rise=.24+age*(lift*(.49+.5*pulse+.48*v)*force-4.905*age);
+   }
  }else{
    // Keep the short, lateral fan aft of the stem. The launching
    // crests break at different instants on the two demi-hulls.
@@ -137,22 +149,25 @@ void main(){
  // stern view. Blend a soft base into the water and taper the tips.
  float mist=1.-smoothstep(.37,.94,rise);
  size*=stern?1.91+2.08*mist:2.46;
+ if(cloud>.5)size=(.19+.25*u)*projectionScale/max(1.,gl_Position.w);
  #endif
- gl_PointSize=clamp(size,1.,8.);
+ gl_PointSize=clamp(size,1.,8.+cloud*14.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
  #ifdef PASSENGER
  opacity*=stern?.85+.5*mist:1.48;
+ if(cloud>.5)opacity*=.47;
  #endif
 }`;
 const fragment = `#version 300 es
 precision highp float;
 in float opacity;
 in vec2 streak;
+in float cloud;
 out vec4 color;
 void main(){
  vec2 q=gl_PointCoord-.5;
- float d=length(vec2(dot(q,streak),dot(q,vec2(-streak.y,streak.x))*1.86));
+ float d=length(vec2(dot(q,streak),dot(q,vec2(-streak.y,streak.x))*(1.86-.86*cloud)));
  color=vec4(.898,.959,.963,opacity*(1.-smoothstep(.08,.5,d)));
 }`;
 export function spray(gl: WebGL2RenderingContext, device: Gpu) {

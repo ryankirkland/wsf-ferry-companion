@@ -229,6 +229,15 @@ export function enetai(
         aluminium,
       );
     lifeRing(rack, base + 0.51, bridgeBack + 0.077);
+    if (side > 0) lifeRing(3.54, D + 1.14, L * 0.64 - 0.09);
+    // Recessed mooring gear visible inside the cheek opening.
+    plate(side * (w - 0.232), D + 0.715, 0.69 * L, 0.134, 0.606, 1.59, shadow);
+    rod(
+      [side * (w - 0.15), D + 0.794, 0.662 * L],
+      [side * (w - 0.15), D + 0.794, 0.707 * L],
+      0.084,
+      orange,
+    );
     plate(side * 0.494, D + 1.06, wall - 0.085, 0.959, 2.12, 0.133, aluminium);
     plate(
       side * 0.494,

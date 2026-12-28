@@ -294,6 +294,9 @@ void main(){
        float plate=1.-smoothstep(.24,.35+aa,hinge);
        c=mix(c,vec3(.444,.418,.36)*(.73+.47*wear),plate*.73);
        c*=1.-.73*line;
+       // Contact immediately behind the bow bridge's fixed hinge.
+       float heel=length(max(abs(q-vec2(-10.29,0.))-vec2(.3,1.12),0.));
+       c*=1.-.46*(1.-smoothstep(.01,.23,heel));
      }
    }
  }
@@ -364,14 +367,26 @@ void main(){
    vec2 pitch=vec2(4.,2.3);
    vec2 uv=q-vec2(0.,6.8);
    vec2 edge=abs(mod(uv+pitch*.5,pitch)-pitch*.5);
-   float seam=(1.-smoothstep(.012,.044+aa,min(edge.x,edge.y)))*min(1.,.072/aa);
-   float joint=1.-smoothstep(.046,.103+aa,length(edge));
+   // Filter each axis separately. At a grazing angle the short ends
+   // foreshorten much more than the long edges along the berth.
+   vec2 halfPixel=max(vec2(.009),.5*mat2(.277,.961,.961,.277)*pixel.xz);
+   vec2 lines=(1.-smoothstep(vec2(.007),vec2(.029,.022)+halfPixel,edge))
+              *min(vec2(1.),vec2(.031,.021)/halfPixel);
+   float seam=max(.23*lines.x,.17*lines.y);
+   float joint=(1.-smoothstep(.032,.077+aa,length(edge)))*min(1.,.051/aa);
    float grit=surfaceNoise(uv*15.,facePixel.xx*15.);
    float sweep=surfaceNoise(uv*vec2(1.9,8.),facePixel.xx*vec2(1.9,8.));
    float panel=surfaceNoise(floor(uv/pitch)+.5,vec2(1.));
    float turn=length((q-vec2(19.8,10.3))*vec2(.79,1.));
-   float scuff=(1.-smoothstep(.72,2.65,turn+.48*(wear-.5)))*smoothstep(.27,.76,.55*sweep+.45*grit);
-   c=pigment*(.65+.16*wear+.23*grit+.15*sweep+.15*panel-.22*scuff-.43*seam-.12*joint);
+   float scuff=(1.-smoothstep(.63,2.85,turn+.68*(wear-.5)))*smoothstep(.21,.73,.66*sweep+.34*grit);
+   // Rust and trapped moisture gather at the cleats and guide shoes.
+   float lateral=abs(q.y-11.4);
+   float cleat=min(abs(q.x-7.),min(abs(q.x-14.),abs(q.x-32.)));
+   float hardware=min(length(vec2(cleat,lateral-3.89)),
+                      length(vec2(abs(q.x-20.)-18.,lateral-3.64))-.59);
+   float rust=1.-smoothstep(.11,.97,hardware+.46*(sweep-.5));
+   c=pigment*(.65+.16*wear+.23*grit+.15*sweep+.15*panel-.29*scuff-seam-.10*joint);
+   c*=1.-vec3(.12,.24,.31)*rust;
    // Match the queue posts and return rail bases in boardingFloat.
    bool inner=q.y<11.4;
    float span=inner?15.84:18.16;
@@ -388,6 +403,19 @@ void main(){
    c*=1.-contact*(1.-smoothstep(.1,.37,aa));
  }
  #endif
+ // Local coordinates on Bremerton's tapered canopy and shelter.
+ if(world.x>115.&&world.x<179.&&world.z>24.&&world.z<93.&&world.y>6.61&&world.y<8.68){
+   vec2 roof=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   bool shelter=roof.y< -4.;
+   float inset=shelter?5.15-abs(roof.y+10.):3.655-abs(roof.y);
+   float sheet=shelter?7.255+inset*1.41/4.9955:6.63+inset*1.22/3.5819;
+   if(inset>0.&&abs(roof.x+17.)<(shelter?16.:29.)&&abs(world.y-sheet)<.005){
+     float seam=abs(mod(roof.x+(shelter?1.:0.),2.)-1.);
+     float wet=surfaceNoise(roof*vec2(4.4,.76),facePixel.xx*vec2(4.4,.76));
+     float drip=(1.-smoothstep(.08,1.08,inset))*(.18+.56*wet);
+     c*=.95+.11*wet-.28*drip-.13*(1.-smoothstep(.07,.23,seam));
+   }
+ }
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
  if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
@@ -604,6 +632,15 @@ void main(){
    float daylightEdge=smoothstep(.0,1.54,edge);
    c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
    bounce=max(bounce,.84*daylightEdge);
+ }
+ // The gravel strip overlays the terrain's tree shadows. Restore
+ // dappled contact around the planted mounds on this higher surface.
+ if(world.x>21670.&&world.x<21742.&&world.z> -4373.&&world.z< -4313.&&world.y>3.21&&world.y<3.36){
+   float d=min(length(world.xz-vec2(21700.76,-4356.34)),length(world.xz-vec2(21714.52,-4349.85)));
+   float scatter=surfaceNoise(world.xz*.34,pixel.xz*.34);
+   float cover=1.-smoothstep(1.6,8.6,d+1.93*(scatter-.5));
+   c=mix(c,vec3(.26,.297,.163),.62*smoothstep(.38,.73,scatter));
+   c*=(.74+.39*wear+.19*scatter)*(1.-.62*cover);
  }
  // Pier 50. Match each sloped sheet in pier50.ts at its upper face:
  // 0.08 m center offset plus half the normal thickness / cos(pitch).

@@ -429,6 +429,22 @@ export function passengerApron(add: Add, setback: number) {
   add(mid, height - 0.04, 0, length, 0.08, 2.43, 0x879395, slope, -3);
   add(-setback, 3.34, 0, 0.38, 0.45, 14.7, steel);
   add(0.88, 2.744, 0, 0.24, 0.038, 2.39, yellow, slope, -3);
+  // A fixed sill and a sloping leaf meet at the knuckle. Run the
+  // darker rubber bedding just beyond both plates at the transition.
+  add(-setback - 0.31, 3.59, 0, 0.62, 0.046, 2.21, 0x292e30);
+  add(-setback - 0.26, 3.616, 0, 0.45, 0.042, 2.08, 0xadb6af);
+  add(-setback + 0.29, 3.57, 0, 0.58, 0.04, 2.16, 0x2c363b, slope, -3);
+  add(-setback + 0.26, 3.598, 0, 0.4, 0.045, 2.07, 0xc7cdca, slope, -3);
+  for (let pin = -3; pin <= 3; pin++)
+    add(
+      -setback,
+      3.616,
+      pin * 0.28,
+      0.13,
+      0.111,
+      0.264,
+      pin % 2 ? steel : zinc,
+    );
   for (const side of [-1, 1]) {
     const edge = side * 1.16;
     // Side girders stop short of the bow so the thin toe can lie flat.
@@ -444,12 +460,15 @@ export function passengerApron(add: Add, setback: number) {
       -3,
     );
     add(mid, height + 0.08, edge, length, 0.18, 0.12, yellow, slope, -3);
-    for (const y of [0.58, 1.1])
-      add(mid, height + y, edge, length, 0.095, 0.1, zinc, slope, -3);
+    // The safety-yellow handhold sits over a shadowed steel channel.
+    add(mid, height + 0.58, edge, length, 0.089, 0.1, zinc, slope, -3);
+    add(mid, height + 1.01, edge, length, 0.103, 0.136, steel, slope, -3);
+    add(mid, height + 1.11, edge, length, 0.115, 0.135, yellow, slope, -3);
     for (let i = 0; i <= 6; i++) {
       const u = -setback + (run * i) / 6;
       const y = 3.585 - (drop * i) / 6;
-      add(u, y + 0.56, edge, 0.1, 1.13, 0.1, steel);
+      add(u, y + 0.56, edge, 0.133, 1.13, 0.13, 0x25343c);
+      add(u, y + 0.18, edge, 0.18, 0.25, 0.16, steel);
       if (i === 0 || i === 6) add(u, y + 1.09, edge, 0.16, 0.16, 0.16, yellow);
     }
     // Safety gates across the unused vehicle lanes, leaving the aisle clear.
@@ -458,6 +477,8 @@ export function passengerApron(add: Add, setback: number) {
     for (const y of [4.06, 4.66])
       add(-setback - 0.24, y, side * 4.18, 0.14, 0.13, 5.56, yellow);
     add(-setback, 3.54, edge, 0.52, 0.26, 0.43, steel);
+    add(-setback, 3.67, edge, 0.33, 0.21, 0.36, zinc);
+    add(-setback, 3.66, side * 1.36, 0.17, 0.17, 0.072, yellow);
   }
 
   // Walk-ons turn inboard before the span rail starts at u = -40.

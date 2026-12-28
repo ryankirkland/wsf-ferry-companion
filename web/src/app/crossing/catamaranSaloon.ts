@@ -214,9 +214,12 @@ function windowsAndRails(
     }
     if (finest) {
       row(w, D + 0.774, aft + 0.48, 0.478 * L, 1.076, 18, 0.019);
+      // Two more bays sit on the proud face of the forward bulwark.
+      row(w + 0.081, D + 0.774, 0.478 * L, 0.626 * L, 1.076, 2, 0.019);
       row(inset, top + 0.54, upper + 1.72, bridge - 0.38, 1.19, 10, 0.042);
       window(s, inset, top + 0.6, upper + 0.37, 0.815, 1.05, 0.01, -0.21);
     } else {
+      aftRack(yard, s, w, sill, upper);
       // Recessed side boarding door and jambs split Solano's lower band.
       const door = -0.094 * L;
       row(w, D + 0.83, aft + 0.65, door - 1.04, 1.03, 10, 0.063);
@@ -284,7 +287,24 @@ function windowsAndRails(
         quad(start, end, point(b, false), point(a, false), white, kind);
       else quad(end, start, point(a, false), point(b, false), white, kind);
       rod(start, end, 0.044, white);
-      if (!finest) {
+      if (finest) {
+        if (i < 3) continue;
+        // Follow each facet through the turn of the bow. The two strokes
+        // fan out below the final window and meet the rubbing rail.
+        const stripe = (p: Point, u: number, offset: number): Point => [
+          p[0] + s * 0.016,
+          D + 0.09 + (1 - u) * 0.62 + offset,
+          p[2],
+        ];
+        for (const spread of [0, 0.23]) {
+          const low = stripe(start, a, spread * (1 - a));
+          const high = stripe(end, b, spread * (1 - b));
+          const lowTop = stripe(start, a, spread * (1 - a) + 0.074);
+          const highTop = stripe(end, b, spread * (1 - b) + 0.074);
+          if (s > 0) quad(lowTop, highTop, high, low, 0x008e9e);
+          else quad(highTop, lowTop, low, high, 0x008e9e);
+        }
+      } else {
         // The inner face and cap are visible looking across the bow.
         const inner = (p: Point): Point => [p[0] - s * 0.1, p[1], p[2]];
         const left = s > 0 ? start : end;
@@ -327,6 +347,37 @@ function windowsAndRails(
   }
   plate(0, sill + 1.02, upper - 0.028, 1.12, 2.04, 0.082, frame);
   plate(0, sill + 1.4, upper - 0.086, 0.85, 0.93, 0.048, glass, surface.tinted);
+}
+
+// White equipment cradles on the open gallery behind Solano's saloon.
+// Mirror the visible rack across the centreline.
+function aftRack(
+  { plate, rod }: Yard,
+  s: number,
+  w: number,
+  sill: number,
+  upper: number,
+) {
+  const x = s * (w - 0.42);
+  const z = upper - 1.69;
+  plate(x, sill + 0.41, z, 0.91, 0.115, 2.99, white);
+  for (const dz of [-1.32, 0, 1.32]) {
+    const post = z + dz;
+    plate(x, sill + 0.84, post, 0.145, 1.68, 0.134, white);
+    rod(
+      [x, sill + 0.49, post],
+      [x + s * 0.38, sill + 1.14, post],
+      0.055,
+      white,
+    );
+    plate(x, sill + 1.16, post, 0.89, 0.098, 0.14, white);
+  }
+  for (const dz of [-0.66, 0.66]) {
+    const end = (u: number): Point => [x, sill + 0.85, z + dz + u];
+    rod(end(-0.55), end(0.55), 0.346, white, 10);
+    for (const u of [-0.35, 0.35])
+      rod(end(u), end(u + 0.053), 0.362, frame, 10);
+  }
 }
 
 function foredeck(

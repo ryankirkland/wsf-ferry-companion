@@ -411,23 +411,36 @@ function slipBank(add: Add) {
       );
     }
   }
-  // Smaller scattered rock and low scrub soften the transition up to
-  // the trees, outside the public path and clear of the street.
-  for (let i = 0; i < 50; i++) {
-    const x = 21692 + ((i * 13.73) % 42);
-    const z = -4369 + ((i * 7.33) % 49);
-    const w = 1.87 + Math.sin(i * 2.3);
-    add(
-      x,
-      3.29,
-      z,
-      w * 1.64,
-      0.78 + 0.42 * Math.cos(i * 3.41),
-      w * 1.18,
-      i % 3 === 0 ? dry[i % 5]! : i % 2 === 0 ? 0x52583a : 0x676944,
-      i * 0.83,
-      0,
-      0.59,
-    );
+  // Overlapping clumps cover the tree bases even where the cutout
+  // trunk ends above the gravel. Leave open pockets between groups.
+  const foliage = [0x515b3a, 0x384938, 0x696f43, 0x47583a, 0x58653a];
+  for (const [x, z, radius] of [
+    [21700.76, -4356.34, 5.8],
+    [21714.52, -4349.85, 5.1],
+    [21684.9, -4348.1, 3.8],
+    [21689.4, -4328.5, 4.2],
+    [21722.6, -4326.8, 5.1],
+    [21734.4, -4356.4, 3.4],
+    [21708.2, -4333.5, 3.6],
+    [21692.7, -4366.7, 3.1],
+  ] as const) {
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.399 + x;
+      const r = radius * Math.sqrt(i / 11);
+      const h = 0.86 + 0.89 * (1 - r / radius) + 0.35 * Math.cos(a * 1.72);
+      const width = 2.4 + 0.74 * Math.sin(a * 2.33);
+      add(
+        x + r * Math.cos(a),
+        3.09 + h * 0.5,
+        z + r * 0.76 * Math.sin(a),
+        width * 1.27,
+        h,
+        width,
+        foliage[i % 5]!,
+        a,
+        0,
+        0.49 + 0.21 * Math.cos(a),
+      );
+    }
   }
 }

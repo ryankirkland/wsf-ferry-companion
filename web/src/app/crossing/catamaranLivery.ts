@@ -103,14 +103,14 @@ export const livery = `
        c=mix(c,vec3(.0,.47,.54),1.-smoothstep(cap-width,cap+width,h));
      }
      if(solano&&material==7&&side>.87&&pigment.r>.8&&h>=1.&&h<1.31){
-       float cap=1.265-2.98*pow(abs(t-.546),2.);
+       float cap=max(1.265-2.98*pow(abs(t-.546),2.),1.23-5.7*pow(abs(t+.636),2.));
        c=mix(c,vec3(.034,.34,.448),1.-smoothstep(cap-width,cap+width,h));
      }
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
      float line=small?.779:solano?1.115:commuter?1.128:.823;
-     float station=t-(small?.608:solano?.52:finest?.46:.397);
+     float station=t-(small?.608:solano?(t<0.?-.636:.52):finest?.46:.397);
      if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
        vec2 uv=vec2(.5+station*sign(p.x)/(solano?.125:finest?.167:small?(foilPair?.213:.259):.176),.125-(h-line)*(solano?1.39:.99));
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
@@ -145,7 +145,7 @@ export const livery = `
      float brand=t-(solano?.165:finest?-.31:commuter?.146:foilPair?.131:-.2);
      float fascia=p.y-top-(commuter?.49:foilPair?-1.97:-.22);
      if(small&&material==7&&side>.97&&p.y>top+.19&&p.y<top+1.04){
-       float along=(p.z-.84)*sign(p.x);
+       float along=(p.z-1.17)*sign(p.x);
        float above=p.y-top-.634;
        if(research){
          vec3 teal=vec3(.027,.208,.239);

@@ -408,6 +408,48 @@ export function catamaran(boat: FastFerry) {
   const half = foil ? 1.69 : finest ? 2.52 : 3.15,
     span = B * (foil ? 0.45 : finest ? 0.77 : solano ? 0.79 : 0.522),
     ink = rp ? white : orange;
+  if (design === "reliance") {
+    // Narrow service vestibule behind the saloon, recessed from the
+    // bike racks. Keep the outboard embarkation gates unobstructed.
+    const end = back * L;
+    for (const sign of [-1, 1]) {
+      const x = sign * (w - 0.54);
+      plate(sign * (w - 1.28), D + 1.182, end - 1.089, 1.48, 2.36, 2.22, white);
+      plate(x, D + 1.244, end - 0.583, 0.058, 2.19, 0.974, metal);
+      plate(
+        x + sign * 0.04,
+        D + 1.533,
+        end - 0.583,
+        0.035,
+        0.613,
+        0.681,
+        glass,
+        surface.tinted,
+      );
+      plate(x + sign * 0.073, D + 0.961, end - 0.87, 0.062, 0.043, 0.18, black);
+      plate(
+        x,
+        D + 1.536,
+        end - 1.631,
+        0.065,
+        0.699,
+        0.673,
+        glass,
+        surface.tinted,
+      );
+      rod([x, D + 0.87, end - 1.193], [x, D + 1.89, end - 1.193], 0.033, metal);
+      plate(
+        sign * (w - 1.29),
+        D + 1.46,
+        end - 2.232,
+        1.12,
+        0.8,
+        0.084,
+        glass,
+        surface.tinted,
+      );
+    }
+  }
   if (design === "enetai") enetai(yard, L, B, D, top, w, base, pilot, half);
   if (tall)
     saloon(
@@ -472,24 +514,24 @@ export function catamaran(boat: FastFerry) {
       base,
       foil && !rp ? span * 1.097 : span,
       pilot - half,
-      pilot + half + (foil ? 1.35 : 0.82),
+      pilot + half + (foil ? 1.61 : 0.82),
     ),
     ring(
       base + (foil ? 1.01 : tall ? 1.05 : 0.91),
       span * 0.99,
-      pilot - half,
-      pilot + half + 0.18,
+      pilot - half + (foil && !rp ? 0.31 : 0),
+      pilot + half + (foil ? 0.63 : 0.18),
     ),
     ring(
       base + 1.89,
       span * 0.95,
-      pilot - half + 0.12,
+      pilot - half + (foil && !rp ? 0.59 : 0.12),
       pilot + half + (design === "enetai" ? 0.48 : tall ? -0.78 : -0.39),
     ),
     ring(
       base + 2.1,
       span * 0.94,
-      pilot - half + 0.12,
+      pilot - half + (foil && !rp ? 0.59 : 0.12),
       pilot + half - (tall ? 0.61 : 0.22),
     ),
   ];
@@ -580,10 +622,25 @@ export function catamaran(boat: FastFerry) {
   }
   // Door coaming, grab bars and inspection hatches under the side lights.
   for (const s of [-1, 1]) {
-    const extra = foil && !rp ? span * 0.097 : 0;
+    if (foil) {
+      // A short return below the visor frames the recessed aft glazing.
+      const z = pilot - half;
+      rod(
+        [s * span, base + 0.03, z],
+        [s * (span - 0.11), base + 1.989, z + (rp ? 0.12 : 0.6)],
+        0.076,
+        ink,
+      );
+      rod(
+        [s * (span - 0.27), base + 0.02, z - 0.45],
+        [s * (span - 0.27), base + 2.04, z + 0.09],
+        0.058,
+        ink,
+      );
+      continue;
+    }
     const x = s * (span + 0.017),
-      skin = (h: number) =>
-        x + s * (extra * Math.max(0, 1 - h / 1.01) - 0.011 * h),
+      skin = (h: number) => x - s * 0.011 * h,
       aft = pilot - half + 0.18;
     const sidePoint = (z: number, h: number): V => [skin(h), base + h, z];
     for (const z of [aft, aft + 0.79]) {
@@ -647,7 +704,7 @@ export function catamaran(boat: FastFerry) {
           0,
           Math.min(1, (0.753 - t) / 0.091, (t - 0.652) / 0.012),
         );
-        return side(t, topEdge ? y : 0.287 * opening);
+        return side(t, topEdge ? y : 0.48 * opening);
       }
       return side(
         t,
@@ -670,8 +727,8 @@ export function catamaran(boat: FastFerry) {
       rod(edge(a, true), edge(b, true), foil ? 0.054 : 0.032, white);
     }
     if (!foil) {
-      const p = side(0.691, 0.1);
-      plate(p[0], p[1], p[2], 0.122, 0.51, 2.23, white);
+      const p = side(0.691, 0.072);
+      plate(p[0], p[1], p[2], 0.122, 0.37, 2.23, white);
       rod(
         [p[0], D + 0.59, 0.665 * L],
         [p[0], D + 0.59, 0.719 * L],

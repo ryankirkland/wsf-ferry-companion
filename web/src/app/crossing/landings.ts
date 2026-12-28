@@ -192,7 +192,7 @@ export function passengerFloat(add: Add, empty = false) {
   // path along the outer apron to the gate at u=-15.35.
   waitingHall(place);
   place(-17, -10, 7.15, 32.16, 10, 0.36, ivory);
-  place(-17, -10, 7.96, 32, 10.3, 1.41, 0x396075, 0, -0.97);
+
   // Match the glazing pitch of the terminal room. Projecting
   // columns, sill and transom frame the recessed queue on each end.
   for (const side of [-1, 1]) {
@@ -217,23 +217,48 @@ export function passengerFloat(add: Add, empty = false) {
         place(u + side * 0.41, -22.66, y, 0.12, 0.08, 0.12, 0x828077);
     }
   }
-  // Folded ridge caps and raised seams on both pitched metal roofs.
-  for (const [v, length, depth, rise, base] of [
-    [-10, 32, 5, 1.41, 7.255],
-    [0, 58, 3.58, 1.22, 6.63],
+  // The taper narrows the top face only. Measure the seam from the
+  // outer edge of the flat ridge to the full width of the eave.
+  for (const [v, length, width, rise, center, taper, paint] of [
+    [-10, 32, 10.3, 1.41, 7.96, 0.97, 0x396075],
+    [0, 58, 7.31, 1.22, 7.24, 0.98, 0x416374],
   ] as const) {
-    place(-17, v, base + rise, length, 0.32, 0.14, 0x577784);
+    const base = center - rise / 2;
+    const run = (width * taper) / 2;
+    const ridge = width - 2 * run;
+    place(-17, v, center, length, width, rise, paint, 0, -taper);
+    place(-17, v, base + rise + 0.045, length, ridge + 0.19, 0.135, 0x698991);
     for (const side of [-1, 1]) {
-      const angle = -side * Math.atan2(rise, depth);
+      const angle = -side * Math.atan2(rise, run);
+      const eave = v + (side * width) / 2;
+      // Dark trough with a bright turned lip, below the seam ends.
+      place(
+        -17,
+        eave + side * 0.096,
+        base - 0.023,
+        length,
+        0.26,
+        0.12,
+        0x263e48,
+      );
+      place(
+        -17,
+        eave + side * 0.22,
+        base + 0.021,
+        length,
+        0.074,
+        0.183,
+        0x94a5a6,
+      );
       for (let j = 1; j < length; j += 2)
         place(
           -17 - length / 2 + j,
-          v + side * (depth / 2 + 0.08),
-          base + rise / 2,
-          0.066,
-          Math.hypot(depth, rise),
-          0.086,
-          0x527485,
+          eave - (side * run) / 2,
+          center + 0.052,
+          0.087,
+          Math.hypot(run, rise),
+          0.126,
+          j % 6 === 1 ? 0x698899 : 0x5b7e90,
           -5,
           angle,
         );
@@ -242,7 +267,7 @@ export function passengerFloat(add: Add, empty = false) {
   for (let j = 0; j < 16; j++)
     place(-32 + j * 2, -10, 7.28, 0.095, 10.52, 0.13, beam);
   place(-17, 0, 6.52, 58, 7.2, 0.31, ivory);
-  place(-17, 0, 7.24, 58, 7.31, 1.22, 0x416374, 0, -0.98);
+
   for (const u of [-17.4, -13.3]) {
     for (const v of [-15.1, -20.39]) place(u, v, 4.62, 0.17, 0.21, 3.36, beam);
     place(u, -20.69, 3.65, 0.65, 0.43, 1.38, 0xa94426);
