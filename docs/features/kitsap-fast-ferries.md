@@ -84,7 +84,11 @@ without feeding Kitsap fixes into WSF sailing predictions.
 
 ## Scenic tracking
 
-The three [scenic pages](scenic-crossing.md#kitsap-fast-ferries) share the map's Fast Ferry poller and keep both directions separate from WSF. A fresh route assignment is required. GPS fixes older than 150 seconds or farther than 800 metres from the course are excluded. The display estimates motion for at most 30 seconds, fades cross-track offsets near the docks and never assigns a boat from the timetable. Zero speed does not establish a berth. Without an eligible report the live view waits. Select Simulation to explore the route without polling.
+The three [scenic pages](scenic-crossing.md#kitsap-fast-ferries) share the map's Fast Ferry poller and keep both directions separate from WSF. The map link and scene share a GPS freshness cutoff of 150 seconds. An assigned boat must be within 800 metres of its reported course.
+
+When Kitsap supplies coordinates with a null route, **GPS only** can select scenery without claiming a sailing. Require at least 5 knots, a heading within 45 degrees of either direction, a single course within 800 metres, a distance of at most 400 metres from that course and at least 640 metres along the course from either berth. This excludes the shared approach, stationary boats and unknown service codes. Preserve the vessel identity and the map's unassigned status. Prefer reported services when choosing an initial vessel.
+
+The display estimates motion for at most 30 seconds, fades cross-track offsets near the docks and never assigns a boat from the timetable. Zero speed does not establish a berth. Without an eligible report the live view waits. Select Simulation to explore the route without polling.
 
 ## Route visibility
 

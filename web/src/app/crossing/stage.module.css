@@ -74,7 +74,6 @@
   background: #091922db;
   font-size: .8rem;
 }
-.stage:not(:has([data-waiting="true"])) .waiting,
 .stage:has(:popover-open) .status {
   display: none;
 }

@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
     v: 1, asOf: at, positions: [
       { boat: "commander", lat: 47.561451, lon: -122.622818, at, speed_kn: 0, route: null },
       { boat: "lady-swift", lat: 47.561771, lon: -122.623245, at, speed_kn: 0, route: null },
-      { boat: "enetai", lat: 47.55, lon: -122.405, at, speed_kn: 31, bearing: 235, route: "405" },
+      { boat: "enetai", lat: 47.5959, lon: -122.41233, at, speed_kn: 31, bearing: 235, route: "405" },
     ],
   } }));
 });
@@ -120,4 +120,54 @@ test("legacy Kitsap opt-out migrates and unassigned boats have an independent fi
   await page.getByLabel("No route reported (Fast Ferry)").uncheck();
   await expect(page.locator('[data-operator="kitsap"]:visible')).toHaveCount(1);
   await expect(page.locator('[data-vessel="-405"]')).toBeVisible();
+});
+
+test("map and crossing share Lady Swift GPS, including older and missing reports", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const now = Math.floor(Date.now() / 1000);
+  await page.clock.setFixedTime(new Date(now * 1000));
+  let age = 42;
+  await page.route("**/data/kitsap/fleet.json", r => r.fulfill({ json: {
+    v: 1, asOf: now, positions: [{
+      boat: "lady-swift", at: now - age, lat: 47.566299, lon: -122.516495,
+      speed_kn: 22.6, bearing: 255, route: null,
+    }],
+  } }));
+  await page.goto("/?vessel=-403");
+  const card = page.getByTestId("vessel-card");
+  await expect(card).toContainText("No route reported");
+  await expect(card).toContainText("22.6 kn");
+  const link = card.getByRole("link", { name: "Follow in 3D" });
+  await expect(link).toHaveAttribute("href", "/crossing/fast-bremerton-seattle/?vessel=-403&v=3&live=1");
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+  await page.route("**/sound.gz", r => r.abort());
+  await page.goto((await link.getAttribute("href"))!, {waitUntil:"domcontentloaded"});
+  await expect(page.getByText("GPS only · Last updated 42s ago", {exact:true})).toBeVisible();
+  await page.getByLabel("Open crossing controls").click();
+  await expect(page.getByLabel("Follow ferry")).toHaveValue("-403");
+  await expect(page.locator("[data-waiting]")).toHaveText("Last updated 42s ago · GPS only");
+  await page.getByLabel("Close crossing controls").click();
+  const refresh = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  age = 0;
+  await refresh();
+  await expect(page.getByText("GPS only · No route reported",{exact:true})).toBeVisible();
+  age = 301;
+  await refresh();
+  await expect(page.getByText("Waiting for live GPS…", {exact:true}).first()).toBeVisible();
+});
+
+test("Follow in 3D expires between map polls", async ({ page }) => {
+  const at = Math.floor(Date.now() / 1000);
+  await page.clock.setFixedTime(new Date((at + 149) * 1000));
+  await page.route("**/data/kitsap/fleet.json", r => r.fulfill({ json: {
+    v: 1, asOf: at, positions: [
+      { boat: "enetai", lat: 47.5959, lon: -122.41233, at, speed_kn: 31, route: "405" },
+    ],
+  } }));
+  await page.goto("/?vessel=-405");
+  const link = page.getByRole("link", { name: "Follow in 3D" });
+  await expect(link).toBeVisible();
+  await page.clock.setFixedTime(new Date((at + 151) * 1000));
+  await expect(page.getByTestId("vessel-card")).toContainText("Last known position");
+  await expect(link).toHaveCount(0);
 });

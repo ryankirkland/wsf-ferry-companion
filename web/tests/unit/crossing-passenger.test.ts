@@ -5,7 +5,10 @@ import { passengerRoutes } from "@/app/crossing/passengerRoutes";
 import { fastFerries } from "@/lib/data/fast-ferries";
 import { fastPositions } from "@/lib/data/fast-positions";
 import { catamaran } from "@/app/crossing/catamaran";
-import { passengerSailings } from "@/app/crossing/passengerLive";
+import {
+  passengerScene,
+  passengerSailings,
+} from "@/app/crossing/passengerLive";
 import { course, type Point } from "@/app/crossing/course";
 import tracks from "@/app/crossing/fastTracks.json";
 
@@ -68,7 +71,7 @@ for (const [i, line] of passengerRoutes.entries()) {
       )!;
     }
     const select = (route: string | null, s = at) =>
-      passengerSailings(track, fixes(route, s), now, line.terminal);
+      passengerSailings(fixes(route, s), now, line.terminal);
     const out = select(String(400 + i)),
       back = select(String(403 + i));
     expect(out[0]).toMatchObject({ id: line.simulation.id, reverse: false });
@@ -212,4 +215,58 @@ test("the Kingston side ramp overlaps the Enetai-class sill and clears every hul
       expect(Math.abs(along + 0.33 - 20)).toBeLessThan(0.17);
     }
   }
+});
+
+test("GPS-only scenery preserves map position, identity and report time without claiming service", () => {
+  const at = 1798472460;
+  const now = at * 1000;
+  const position = {
+    boat: "lady-swift",
+    lat: 47.566299,
+    lon: -122.516495,
+    speed_kn: 22.6,
+    bearing: 255,
+    at,
+    route: null,
+  };
+  const read = (patch: Record<string, unknown> = {}) =>
+    fastPositions(
+      { v: 1, asOf: at, positions: [{ ...position, ...patch }] },
+      now,
+    )![0]!;
+  const fix = read();
+  expect(fix.insvc).toBe(false);
+  expect(fix.routes).toEqual(["kt-unassigned"]);
+  const scene = passengerScene(fix, now)!;
+  expect(scene.line.fast).toBe("bremerton");
+  const [boat] = passengerSailings([fix], now, 4);
+  expect(boat).toMatchObject({
+    id: fix.id,
+    reported: now,
+    reverse: true,
+    gpsOnly: true,
+    east: scene.point.east,
+    south: scene.point.south,
+  });
+  expect(boat!.distance).toBeCloseTo(scene.track.length - scene.point.distance);
+  expect(passengerScene(fix, now + 150999)).toBeDefined();
+  expect(passengerScene(fix, now + 151000)).toBeUndefined();
+  expect(passengerSailings([fix], now + 151000, 4)).toEqual([]);
+  expect(passengerSailings([fix], now, 20)).toEqual([]);
+  expect(
+    passengerScene(
+      read({ boat: "commander", lat: 47.53418, lon: -122.46745, bearing: 40 }),
+      now,
+    ),
+  ).toMatchObject({ line: { fast: "southworth" }, reverse: false });
+  for (const patch of [
+    { bearing: null },
+    { speed_kn: 0 },
+    { bearing: 10 },
+    { route: "999" },
+    { route: "401" },
+    { lat: 47.5959, lon: -122.41233, bearing: 53 }, // overlapping approaches
+    { lat: 47.55, lon: -122.405, route: "405" }, // outside assigned corridor
+  ])
+    expect(passengerScene(read(patch), now)).toBeUndefined();
 });

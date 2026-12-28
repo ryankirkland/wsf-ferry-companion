@@ -14,6 +14,7 @@ export type Sailing = {
   distance: number;
   reported: number;
   docked: boolean;
+  gpsOnly?: boolean;
   awaitingDestination?: boolean;
   east: number;
   south: number;

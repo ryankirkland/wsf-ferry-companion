@@ -71,6 +71,7 @@ export function Stage({
   const controls = useRef<ReturnType<typeof playback>["control"] | null>(null);
   const illustration = useRef<SVGSVGElement>(null);
   const [mode, report] = useState<Mode>("loading");
+  const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const ready = mode === "ready";
   const [paused, pause] = useState(false);
   const [choice, choose] = useState(-1);
@@ -164,12 +165,9 @@ export function Stage({
       <Link href="/" className={styles.logo}>
         {brand}
       </Link>
-      <div className={styles.status}>
+      <div className={styles.status} ref={setStatus}>
         {!ready && mode !== "loading" && (
           <span>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</span>
-        )}
-        {live && !paused && (
-          <span className={styles.waiting}>Waiting for a current report</span>
         )}
       </div>
       <ControlDrawer>
@@ -177,6 +175,7 @@ export function Stage({
           <span>{live ? "Live tracking" : "Simulation"}</span>
           {live ? (
             <LiveSailing
+              status={status}
               initial={tracking}
               points={points}
               route={route}
