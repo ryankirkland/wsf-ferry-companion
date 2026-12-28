@@ -1,7 +1,7 @@
 import { optedOut } from "./choice";
 import { acquisition } from "./acquisition";
 import { GOOGLE_CONSENT_KEY, readStorage } from "@/lib/storage";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES } from "@/lib/trip/routes";
 import { origin } from "@/lib/site-metadata";
 
 const id = process.env.NEXT_PUBLIC_GA_ID ?? "";
@@ -26,7 +26,7 @@ type Action =
 function publicPath(path: string) {
   const pair = path.match(/^\/trip\/([a-z-]+)\/$/)?.[1];
   return ["/", "/trip/", "/stats/", "/crossing/", "/alerts/", "/ambient/"].includes(path)
-    || !!(pair && Object.hasOwn(PAIRS, pair));
+    || !!(pair && Object.hasOwn(ROUTES, pair));
 }
 
 // Keep one document alive across public SPA navigations so queued clicks,

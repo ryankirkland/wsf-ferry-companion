@@ -47,7 +47,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
     </span>
   );
   return (
-    <li className={ticket ? board.ticket : board.later} data-state={status}
+    <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status}
       data-testid={ticket ? "answer-line" : "board-row"}>
       {ticket && options.scene}
       <div className={board.body}>

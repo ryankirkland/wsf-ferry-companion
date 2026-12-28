@@ -77,7 +77,7 @@ export function CrossingScene({ atMs, token, vessel, fast }: {
         <path fill={sea} d="M0 80h320v24H0z"/>
         <path stroke="#a5d9df" opacity=".55" d="M0 85h61m-42 6h67m168-4h66M75 97h38m100-2h43m-105 5h48m70-3h46M4 100h56M98 89h127"/>
       </svg>
-      {fast ? <Image className={styles.profile} src="/fleet-art/fast-ferry.svg" alt="" fill unoptimized /> : vessel && <Profile key={vessel.id} vessel={vessel} />}
+      {fast ? <Image className={styles.profile} src="/kitsap/fast-ferry.svg" alt="" fill unoptimized /> : vessel && <Profile key={vessel.id} vessel={vessel} />}
     </div>
   );
 }
