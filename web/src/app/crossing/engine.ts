@@ -1,3 +1,4 @@
+import { olympicRidges } from "./olympicRidges";
 import type { Model } from "./passengerRoutes";
 import { kitsapModel } from "@/lib/data/ferry-models";
 import { profileFor } from "./passengerProfile";
@@ -28,15 +29,17 @@ export function engine(
   gl: WebGL2RenderingContext,
   watchStart = 0,
 ) {
+  const bremerton = data.line.terminal === 4;
   const device = gpu(
     gl,
     data.line.terminal === 3,
-    data.ports?.defines ??
-      (data.passenger
-        ? "\n#define PASSENGER" +
-          (data.line.fast === "kingston" ? "\n#define NORTH_SOUND" : "") +
-          (data.western?.defines ?? "")
-        : ""),
+    (bremerton ? "\n#define BREMERTON_RIDGES" : "") +
+      (data.ports?.defines ??
+        (data.passenger
+          ? "\n#define PASSENGER" +
+            (data.line.fast === "kingston" ? "\n#define NORTH_SOUND" : "") +
+            (data.western?.defines ?? "")
+          : "")),
   );
   try {
     return createScene(canvas, gl, device, data, watchStart);
@@ -166,6 +169,14 @@ function createScene(
   const bowWave = breaker(gl, device, !!data.passenger);
   const expose = lens(gl, device);
   const water = device.program(plane, ocean);
+  if (data.line.terminal === 4) {
+    device.texture(
+      15,
+      1536,
+      5,
+      Uint8Array.from(atob(olympicRidges), (c) => c.charCodeAt(0)),
+    );
+  }
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   let pierOffset = watchStart - 12;
@@ -320,6 +331,7 @@ function createScene(
         gl.generateMipmap(gl.TEXTURE_2D);
       } else {
         const waterUniforms = apply(water);
+        if (waterUniforms.ridges) gl.uniform1i(waterUniforms.ridges, 15);
         gl.uniform1i(waterUniforms.ripples!, 10);
 
         gl.uniform1i(waterUniforms.roofDepth!, 8);
