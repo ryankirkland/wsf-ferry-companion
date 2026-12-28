@@ -4,17 +4,17 @@ import { common } from "./ocean";
 
 // The first positive band of the five metre coast field follows the
 // strand. Seed each cell separately so recentering never moves a stone.
-export function strand(land: Uint8Array, x: number, z: number) {
+export function strand(land: Uint8Array, x: number, z: number, north = false) {
   const instances: number[] = [];
   const ix = (x + 4000) / 5,
-    iz = (z + 14000) / 5;
+    iz = (z + (north ? 29000 : 14000)) / (north ? 6.25 : 5);
   for (let j = Math.max(0, iz - 164); j < Math.min(4800, iz + 164); j++) {
     for (let i = Math.max(960, ix - 164); i < Math.min(3300, ix + 164); i++) {
       const index = j * 6400 + i;
       const intertidal = land[index] === 63;
       if (!intertidal && land[index] !== 65) continue;
       const a = i * 5 - 3997.5,
-        b = j * 5 - 13997.5;
+        b = (j + 0.5) * (north ? 6.25 : 5) - (north ? 29000 : 14000);
       const rng = random(Math.imul(index, 2654435761) >>> 0);
       const shelf =
         0.49 +
@@ -59,6 +59,7 @@ export function stones(
   device: Gpu,
   land: Uint8Array,
   relief: string,
+  north = false,
 ) {
   const activate = device.program(
     relief +
@@ -137,7 +138,7 @@ export function stones(
     const a = Math.round(x / 150) * 150,
       b = Math.round(z / 150) * 150;
     if (a !== lastX || b !== lastZ) {
-      const data = strand(land, a, b);
+      const data = strand(land, a, b, north);
       if (data.length) {
         contacts(mask, data, a, b);
         gl.activeTexture(gl.TEXTURE13);

@@ -199,24 +199,40 @@ export function canopy(gl: WebGL2RenderingContext, device: Gpu) {
 
 // Eight metres per texel over the mapped waterfront. Clear nearby trees
 // from the footprint and leave a wider, irregular fringe of low shrubs.
-export function clearings(device: Gpu, blocks: number[][], regional = false) {
+export function clearings(
+  device: Gpu,
+  blocks: number[][],
+  regional = false,
+  western?: number[][],
+  north = false,
+) {
+  // Match parcelUV in forest.ts. Keep the atlas size fixed on mobile.
+  const origin = north ? 28500 : western ? 8750 : 12000;
+  const step = north ? 16 : 8;
   const mask = new Uint8Array(4096 * 2048);
-  for (const block of blocks) {
+  for (const block of western ? blocks.concat(western) : blocks) {
     const [x = 0, z = 0, w = 0, d = 0, , pier, angle = 0] = block;
     if (pier) continue;
     // The residential blocks include yard space. Leave the actual
     // roof and porch clear, allowing trees along the property edges.
-    const home = regional
-      ? w * d < 450 && (block[4] ?? 0) < 10
-      : x > 800 && x < 12500 && !(x > 7100 && z < -4500 && w * d > 580);
+    const home =
+      regional || (western && (z < -24000 || z > 4400))
+        ? w * d < 450 && (block[4] ?? 0) < 10
+        : x > 800 && x < 12500 && !(x > 7100 && z < -4500 && w * d > 580);
     const { width, depthSize } = home
       ? houseSize(x, z, w, d)
       : { width: w, depthSize: d };
     const halfWidth = width * 0.5 + (home ? 1 : 0);
     const halfDepth = depthSize * 0.5 + (home ? 2.2 : 0);
-    const feather = home ? 7 + 2 * Math.sin(x * 0.037 + z * 0.043) ** 2 : 24;
+    const feather = home
+      ? step - 1 + 2 * Math.sin(x * 0.037 + z * 0.043) ** 2
+      : 24;
     const r = Math.hypot(w, d) * 0.5 + 25;
-    for (let j = Math.floor((z + 12000 - r) / 8); j <= (z + 12000 + r) / 8; j++)
+    for (
+      let j = Math.floor((z + origin - r) / step);
+      j <= (z + origin + r) / step;
+      j++
+    )
       for (
         let i = Math.floor((x + 4000 - r) / 8);
         i <= (x + 4000 + r) / 8;
@@ -224,7 +240,7 @@ export function clearings(device: Gpu, blocks: number[][], regional = false) {
       ) {
         if (i < 0 || j < 0 || i >= 4096 || j >= 2048) continue;
         const u = i * 8 + 4 - 4000 - x,
-          v = j * 8 + 4 - 12000 - z;
+          v = (j + 0.5) * step - origin - z;
         const c = Math.cos(angle),
           s = Math.sin(angle);
         const gap = Math.max(

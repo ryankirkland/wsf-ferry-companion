@@ -21,6 +21,7 @@ export function camera(
   aspect = 16 / 9,
   profile = standard,
   region?: Region,
+  north = false,
 ) {
   const b = track.at(seconds);
   const zoom = rotation.zoom ?? 1;
@@ -88,7 +89,9 @@ export function camera(
           pz = anchor.z + dz * r;
         const v =
           land[
-            Math.floor((pz + 14000) / 5) * 6400 + Math.floor((px + 4000) / 5)
+            Math.floor((pz + (north ? 29000 : 14000)) / (north ? 6.25 : 5)) *
+              6400 +
+              Math.floor((px + 4000) / 5)
           ];
         if (v && v >= 64) {
           distance = r;
@@ -111,27 +114,61 @@ export function camera(
       };
     }
   }
+  const fast = profile.longitudinal < 0.5;
+  const focus = fast ? profile.bridge * 0.48 : 8;
+  if (fast) {
+    if (view === 1 || view === 5) {
+      height = (view === 1 ? profile.bridge * 0.57 : 4.65) + heave;
+      ahead = (view === 1 ? 36 : -46) * profile.longitudinal;
+      side = 0;
+    } else {
+      // Keep the parked vehicles on Pier 48 below the line of sight.
+      if (view === 3 && b.x > 21120) {
+        const u = clamp((b.x - 21120) / 330),
+          f = u * u * (3 - 2 * u);
+        const angle = 1.069 - 0.81 * f;
+        ahead = -262 * Math.cos(angle);
+        side = 262 * Math.sin(angle);
+        yaw = bearing - angle;
+        height += 46 * f;
+        pitch -= 0.165 * f;
+      }
+      if (north && view === 0 && b.z < -25500) {
+        const u = clamp((-25500 - b.z) / 220);
+        side *= 1 - 2 * u;
+        yaw = bearing - Math.atan2(side, -ahead);
+      }
+      const scale = profile.longitudinal * (view === 3 ? 1.35 : 1.05);
+      ahead *= scale;
+      side *= scale;
+      height = focus + (height - 8) * scale;
+      if (view === 2) height = 1.9 + heave;
+    }
+  }
   yaw += rotation.yaw;
   if (view === 1 || view === 5) pitch += rotation.tilt;
   else {
     // Orbit around a point on the passenger deck. Preserve the preset's
     // framing offset so a horizontal drag never moves the ship off screen.
     const range = Math.hypot(ahead, side),
-      alt = Math.atan2(height - 8, range);
+      alt = Math.atan2(height - focus, range);
     // Lift exterior orbits clear of the ramps and terminal buildings, then
     // ease down once the full orbit fits in open water.
     const open = clamp((Math.min(b.s, track.length - b.s) - 165) / 230);
-    const clearance =
-      42 - (view === 2 ? 40 : 10) * open * open * (3 - 2 * open);
-    const radius = Math.hypot(range, height - 8);
+    const clearance = fast
+      ? view === 2
+        ? 2
+        : focus + 1.5
+      : 42 - (view === 2 ? 40 : 10) * open * open * (3 - 2 * open);
+    const radius = Math.hypot(range, height - focus);
     const elevation = Math.min(
       1.16,
-      Math.max(Math.asin((clearance - 8) / radius), alt + rotation.tilt),
+      Math.max(Math.asin((clearance - focus) / radius), alt + rotation.tilt),
     );
     const azimuth = Math.atan2(side, ahead) + rotation.yaw;
     ahead = radius * Math.cos(elevation) * Math.cos(azimuth);
     side = radius * Math.cos(elevation) * Math.sin(azimuth);
-    height = 8 + radius * Math.sin(elevation);
+    height = focus + radius * Math.sin(elevation);
     pitch += alt - elevation;
     // Gradually bring the ship to the optical axis for long lenses.
     pitch += (-elevation - pitch) * (1 - 1 / zoom);
@@ -141,7 +178,9 @@ export function camera(
       fov,
       Math.min(
         0.92,
-        (63 * Math.max(1, profile.longitudinal)) / (range * aspect),
+        (63 *
+          (fast ? profile.longitudinal : Math.max(1, profile.longitudinal))) /
+          (range * aspect),
       ),
     );
   }

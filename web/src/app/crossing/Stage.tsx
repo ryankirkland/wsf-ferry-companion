@@ -1,5 +1,12 @@
 "use client";
-import { models, modelFor, type Model } from "@/lib/data/ferry-models";
+import { models } from "@/lib/data/ferry-models";
+import { fastFerries } from "@/lib/data/fast-ferries";
+import {
+  modelFor,
+  passengerRoutes,
+  type Port,
+  type Model,
+} from "./passengerRoutes";
 import { useMode, type ModePreference } from "@/hooks/use-mode";
 import { LiveSailing } from "./LiveSailing";
 import type { Point } from "./course";
@@ -29,15 +36,24 @@ export function Stage({
   points,
   island = false,
   region,
+  fast,
 }: {
   points: Point[];
   island?: boolean;
   region?: Region;
+  fast?: Port;
 }) {
   const tour = useRouteTour();
   const route = useMemo(
-    () => (region ? regionalRoute(region) : island ? bainbridge : bremerton),
-    [region, island],
+    () =>
+      fast
+        ? passengerRoutes.find((r) => r.fast === fast)!
+        : region
+          ? regionalRoute(region)
+          : island
+            ? bainbridge
+            : bremerton,
+    [region, island, fast],
   );
   const cinematic = route.seconds / 6;
   const { mode: light, pref, setPref } = useMode();
@@ -83,7 +99,7 @@ export function Stage({
     }
     const requestedBoat = modelFor(Number(query.get("vessel")));
     const sync = () => {
-      if (requestedBoat) {
+      if (requestedBoat && "design" in requestedBoat === !!route.fast) {
         if (startLive) setTracking(requestedBoat);
         else setSimulation(requestedBoat);
         scene.control.setModel(requestedBoat);
@@ -180,7 +196,7 @@ export function Stage({
                     controls.current!.setModel(next);
                   }}
                 >
-                  {models.map((m) => (
+                  {(fast ? fastFerries : models).map((m) => (
                     <option key={m.id} value={m.id}>
                       MV {m.name}
                     </option>
@@ -201,21 +217,34 @@ export function Stage({
                 );
             }}
           >
-            <option value={bremerton.path} disabled={route === bremerton}>
-              Bremerton ↔ Seattle
-            </option>
-            <option value={bainbridge.path} disabled={route === bainbridge}>
-              Seattle ↔ Bainbridge
-            </option>
-            {regionalLegs.map((l) => (
-              <option
-                key={l.path}
-                value={l.path}
-                disabled={route.path === l.path}
-              >
-                {l.depName} ↔ {l.arrName}
+            <optgroup label="Kitsap Fast Ferries">
+              {passengerRoutes.map((r) => (
+                <option
+                  key={r.path}
+                  value={r.path}
+                  disabled={route.path === r.path}
+                >
+                  {r.name} ↔ Pier 50
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Washington State Ferries">
+              <option value={bremerton.path} disabled={route === bremerton}>
+                Bremerton ↔ Seattle
               </option>
-            ))}
+              <option value={bainbridge.path} disabled={route === bainbridge}>
+                Seattle ↔ Bainbridge
+              </option>
+              {regionalLegs.map((l) => (
+                <option
+                  key={l.path}
+                  value={l.path}
+                  disabled={route.path === l.path}
+                >
+                  {l.depName} ↔ {l.arrName}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
         {!ready && (
@@ -257,7 +286,8 @@ export function Stage({
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
-              if (paused && tour?.step === "scene") document.getElementById("crossing-controls")?.hidePopover();
+              if (paused && tour?.step === "scene")
+                document.getElementById("crossing-controls")?.hidePopover();
             }}
           >
             {paused ? "Play" : "Pause"}

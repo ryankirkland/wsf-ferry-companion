@@ -30,26 +30,44 @@ export async function geography(
     });
     return combined.buffer;
   };
-  const [data, field, streets, extra, harborScene, regional] =
-    await Promise.all([
-      get(region ? region.region + ".json" : "course.json").then(
-        (res) =>
-          res.json() as Promise<{
-            floats?: [number, number, number, number][];
-            sections?: Sections;
-            blocks: [number, number, number, number, number, number, number][];
-          }>,
-      ),
-      unpack(region ? region.region + ".gz" : "sound.gz"),
-      region ? regionalStreets() : unpack("streets.gz"),
-      line.terminal === 3
-        ? import("./bainbridge/blocks.json").then((m) => m.default)
-        : [],
-      line.terminal === 3
-        ? import("./eagleHarbor").then((m) => m.eagleHarbor)
-        : undefined,
-      region ? import("./regionalPorts") : undefined,
-    ]);
+  const [
+    data,
+    field,
+    streets,
+    extra,
+    harborScene,
+    regional,
+    passenger,
+    western,
+  ] = await Promise.all([
+    get(region ? region.region + ".json" : "course.json").then(
+      (res) =>
+        res.json() as Promise<{
+          floats?: [number, number, number, number][];
+          sections?: Sections;
+          blocks: [number, number, number, number, number, number, number][];
+        }>,
+    ),
+    unpack(
+      region
+        ? region.region + ".gz"
+        : line.fast === "kingston"
+          ? "north-sound.gz"
+          : "sound.gz",
+    ),
+    region ? regionalStreets() : unpack("streets.gz"),
+    line.terminal === 3
+      ? import("./bainbridge/blocks.json").then((m) => m.default)
+      : [],
+    line.terminal === 3
+      ? import("./eagleHarbor").then((m) => m.eagleHarbor)
+      : undefined,
+    region ? import("./regionalPorts") : undefined,
+    line.fast ? import("./catamaran").then((m) => m.catamaran) : undefined,
+    line.fast && line.fast !== "bremerton"
+      ? import("./westernDock").then((m) => m.westernDock(line.fast!, get))
+      : undefined,
+  ]);
   if (
     field.byteLength !== 6400 * 4800 ||
     streets.byteLength !== (region ? 1024 * 2048 : 4096 * 4096)
@@ -58,6 +76,8 @@ export async function geography(
   return {
     ...data,
     harborScene,
+    passenger,
+    western,
     ports:
       regional && region
         ? regional.ports(region, points, data.blocks, data.floats ?? [])

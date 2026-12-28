@@ -11,6 +11,15 @@ import type { Gpu } from "./gpu";
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
 uniform sampler2D streets;
+vec2 parcelUV(vec2 p){
+ #ifdef NORTH_SOUND
+ return (p+vec2(4000,28500))/vec2(32768,32768);
+ #elif defined(WESTERN_RAMP)
+ return (p+vec2(4000,8750))/vec2(32768,16384);
+ #else
+ return (p + vec2(4000,12000))/vec2(32768,16384);
+ #endif
+}
 #ifdef REGIONAL
 float localStreet(vec2 p){
  bool first=distance(p,PORT_A)<distance(p,PORT_B);
@@ -43,13 +52,17 @@ uniform sampler2D lots;
 uniform vec2 origin;
 uniform float stepSize;
 uniform float qualityStep;
-#ifdef REGIONAL
+#if defined(REGIONAL) || defined(WESTERN_RAMP)
 float slipGap(vec2 p,vec2 axis,float reach){
  vec2 q=abs(vec2(dot(p,axis)+reach*.5+43.,dot(p,vec2(-axis.y,axis.x))));
  return max(q.x-reach*.5-57.,q.y-31.);
 }
 float grade(vec2 p){
+ #ifdef WESTERN_RAMP
+ return smoothstep(0.,42.,slipGap(p-WESTERN_RAMP,WESTERN_AXIS,WESTERN_REACH));
+ #else
  return smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
+ #endif
 }
 #endif
 float elevation(vec2 p,float d){
@@ -63,6 +76,9 @@ float elevation(vec2 p,float d){
  float height=min(d*.14,1.4)+hills*mix(1.,.39,city);
  // Suppress random lumps under the city. Downtown climbs east
  // from the waterfront, with a flatter apron south of Pioneer Square.
+ #ifdef WESTERN_RAMP
+ height=mix(min(2.8,height),height,grade(p));
+ #endif
  #ifdef REGIONAL
  return mix(min(2.8,height),min(d*.14,1.4)+hills*.68,grade(p));
  #endif
@@ -109,7 +125,7 @@ float bankLevel(vec2 p,float d){
  float detailHeight=max(0.,n(p*.16)-.39)*4.*smoothstep(-6.,2.,d);
  if(p.x>800.&&p.x<12500.){
    // Keep ungraded rock outcrops off the prepared house pads.
-   float plot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+   float plot=textureLod(lots,parcelUV(p),0.).r;
    float bluff=smoothstep(.37,.76,n(p*.039)*.68+.32*n(p*.011));
    detailHeight+=bluff*2.53*smoothstep(1.,10.,d)*(1.-smoothstep(12.,30.,d));
    // Shallow beaches roll up to a steeper scarp. Retain the same
@@ -122,7 +138,7 @@ float bankLevel(vec2 p,float d){
  #ifdef EAGLE_HARBOR
  h=mix(min(2.83,h),h,terminalGrade(p));
  #endif
- #ifdef REGIONAL
+ #if defined(REGIONAL) || defined(WESTERN_RAMP)
  h=mix(min(h,2.85),h,grade(p));
  #endif
  return h;
@@ -205,7 +221,7 @@ void main(){
  vec3 beach=mix(vec3(.135,.149,.135),vec3(.63,.577,.477),rocky);
  vec3 trees=vec3(.082,.151,.116)*(.34+rocky);
  vec3 c=mix(beach,trees,smoothstep(9.,22.,d+rocky*8.-6.*n(p*.046)));
- float lawn=texture(lots,(p+vec2(4000,12000))/vec2(32768,16384)).r;
+ float lawn=texture(lots,parcelUV(p)).r;
  c=mix(c,vec3(.23,.265,.132)*(.58+rocky),lawn*smoothstep(6.,14.,d));
  if(p.x>800.&&p.x<12500.){
    // Gravel beaches interrupted by darker, wet cobble shelves.
@@ -225,7 +241,7 @@ void main(){
    }
    // Outside the ferry shadow map, sample the developed lot in
    // the direction of the sun at the height of a wall and a ridge.
-   vec2 yard=(p+vec2(4000,12000))/vec2(32768,16384);
+   vec2 yard=parcelUV(p);
    vec2 slope=sun.xz/(sun.y*vec2(32768,16384));
    float wall=texture(lots,yard+slope*3.6).r;
    float ridge=texture(lots,yard+slope*7.3).r;
@@ -376,6 +392,9 @@ void main(){
  #ifdef EAGLE_HARBOR
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
+ #ifdef WESTERN_RAMP
+ if(grade(p)<.1){gl_Position=vec4(2.,2.,2.,1.);return;}
+ #endif
  #ifdef REGIONAL
  if(grade(p)<.1||localStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
@@ -386,7 +405,7 @@ void main(){
      gl_Position=vec4(2.,2.,2.,1.);return;
    }
    float growth=n(p*.046)*.65+n(p*.117)*.35;
-   float lot=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+   float lot=textureLod(lots,parcelUV(p),0.).r;
    if(lot>.69||growth<.38||d<14.-growth*9.+2.1*seed){
      gl_Position=vec4(2.,2.,2.,1.);return;
    }
@@ -406,7 +425,7 @@ void main(){
  }
  float city=max(smoothstep(20400.,21300.,p.x)*(1.-smoothstep(1220.,1750.,abs(p.y+4650.))),1.-smoothstep(370.,1100.,length(p)));
  float density=n(p*.009);
- float parcel=textureLod(lots,(p+vec2(4000,12000))/vec2(32768,16384),0.).r;
+ float parcel=textureLod(lots,parcelUV(p),0.).r;
  #ifdef REGIONAL
  city=0.;
  #else
@@ -595,10 +614,10 @@ export function forest(
   device: Gpu,
   blocks: number[][],
   plantings: number[],
-  coastField: Uint8Array,regional=false,
+  coastField: Uint8Array,regional=false,north=false,western?:number[][],
 ) {
-  clearings(device, blocks,regional);
-  const rocks = stones(gl, device, coastField, relief);
+  clearings(device, blocks,regional,western,north);
+  const rocks = stones(gl, device, coastField, relief,north);
   canopy(gl, device);
   const land = device.program(bank, ground),
     trees = device.program(conifer, needles),

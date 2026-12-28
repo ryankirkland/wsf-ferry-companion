@@ -402,6 +402,8 @@ public fleet ID. Opening a vessel deep link does not count as a selection.
 
 ## Scenic crossing
 
+Assigned Kitsap Fast Ferries offer **Follow in 3D** using their negative vessel ID and Pier 50 route. Unassigned and stale positions do not offer the link. See [Kitsap tracking](kitsap-fast-ferries.md#scenic-tracking).
+
 [Follow live](scenic-crossing.md#map-time-and-live-sailings) reuses the map’s fleet poller and Pacific lighting schedule on the crossing page. The vessel card offers **Follow in 3D** for in-service WSF sailings between modeled terminals. It pins the vessel ID and opens the matching route. A docked ferry with no destination needs its route tag to disambiguate Colman Dock. Other cards offer **Preview in 3D** on the modeled route. The roster is local so the card does not import WebGL. On regional pages, a multi-stop ferry without a destination can be shown at its reported dock. The next confirmed leg on that service opens automatically while tracking. Ambiguous underway reports do not establish a leg. Tracking starts automatically except on the original Bremerton landing page. The scene estimates progress along the selected course while the map shows geographic fixes.
 
 ## Guided first visit

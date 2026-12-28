@@ -2,7 +2,9 @@ import { regionalLeg } from "@/lib/data/scenic";
 import { STALE_S } from "@/config";
 import { FEED_STALE_MS } from "@/lib/data/fleet-poller";
 import { direction, type CrossingRoute } from "./routes";
-import type { Model } from "@/lib/data/ferry-models";
+import type { Model } from "./passengerRoutes";
+import { passengerSailings } from "./passengerLive";
+import { useFastFleet } from "@/hooks/use-fast-fleet";
 import { useState, useEffect, useMemo } from "react";
 import { DATA_MODE } from "@/config";
 import { useFleet } from "@/hooks/use-fleet";
@@ -23,13 +25,16 @@ export function LiveSailing({
   follow: (fix: Sailing | null) => void;
   paused: boolean;
 }) {
-  const update = useFleet();
+  const update = useFleet(!route.fast);
+  const fast = useFastFleet(!!route.fast);
   const now = useNow(1000);
   const track = useMemo(
     () => course(points, route.seconds, route.westbound),
     [points, route],
   );
-  const boats = sailings(track, update, now, route);
+  const boats = route.fast
+    ? passengerSailings(track, fast, now, route.terminal)
+    : sailings(track, update, now, route);
   const [selected, select] = useState<{ id: number; name: string } | undefined>(
     initial,
   );

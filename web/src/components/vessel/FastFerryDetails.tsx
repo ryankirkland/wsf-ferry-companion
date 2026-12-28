@@ -1,3 +1,4 @@
+import { passengerRoutes } from "@/app/crossing/passengerRoutes";
 import Link from "next/link";
 import Image from "next/image";
 import type { FastFerry } from "@/lib/data/fast-ferries";
@@ -7,6 +8,7 @@ import styles from "./vessel-card.module.css";
 
 export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFix }) {
   const { service, at, speed, heading } = fix.fast!;
+  const crossing = service && passengerRoutes.find(r=>r.terminal===fix.dep||r.terminal===fix.arr);
   const stale = fix.state === "stale";
   return <>
     <p className={styles.klass}>Kitsap Fast Ferry · Passenger catamaran</p>
@@ -18,6 +20,7 @@ export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFi
         speed < 1 ? "Stationary" : `${speed} kn${heading === null ? "" : " · " + Math.round(heading) + "°"}`}
       {" · GPS "}{soundClock(new Date(at * 1000))}
     </p>
+    {crossing && !stale && <Link prefetch={false} href={crossing.path+"?vessel="+boat.id+"&v=3&live=1"}>Follow in 3D</Link>}
     <figure className={styles.drawing} data-testid="class-drawing">
       <Image src={boat.profile} width={360} height={116} unoptimized
         alt={`Illustrated side profile of ${boat.name}`} />

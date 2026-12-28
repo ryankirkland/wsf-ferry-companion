@@ -14,8 +14,9 @@ import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
 import { buildFerry } from "./kitsap";
-import { fleet } from "./fleet";
-import type { Model } from "@/lib/data/ferry-models";
+import { profileFor } from "./passengerProfile";
+import { finish } from "./catamaranFinish";
+import type { Model } from "./passengerRoutes";
 import { surface, shipyard } from "./shipyard";
 
 const vertex =
@@ -88,6 +89,9 @@ void main(){
  // Reposition passengers and crew by their feet without stretching their pose.
  if(parked==0){
    vec2 axis=hullScale.xy;
+   #ifdef PASSENGER
+   axis=vec2(1.);
+   #endif
    if(material==${surface.person})p.xz+=people[int(kind)-${surface.person}].xz*(axis-1.);
    else if(material==${surface.commuter})p.xz+=vec2(10.05,37.026)*(axis-1.);
    else if(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))
@@ -205,6 +209,7 @@ void main(){
  float ambient=parked==0?skyAccess(p,normal):1.;
  float facing=max(0.,dot(normal,sun));
  vec3 c=pigment;
+ ${finish}
  if(material==${surface.mesh}){
    // Integrate both wire families across the projected pixel.
    // At a distance each contributes its average coverage.
@@ -765,6 +770,7 @@ export function ferry(
   gl: WebGL2RenderingContext,
   device: Gpu,
   pierAngle?: number,
+  passenger?: typeof import("./catamaran").catamaran,
 ) {
   const depth = device.program(
     vertex,
@@ -801,7 +807,7 @@ export function ferry(
   return select;
 
   function assemble(model: Model) {
-    const profile = fleet[model.slug];
+    const profile = profileFor(model);
     const ports = new Float32Array([
       profile.lower,
       profile.upper,
@@ -809,7 +815,8 @@ export function ferry(
       profile.gap,
     ]);
     const people: number[] = [];
-    const vessel = buildFerry(people, profile),
+    const vessel =
+        "design" in model ? passenger!(model) : buildFerry(people, profile),
       { vertices: cars, models } = queue();
     const overflow = pierAngle === undefined ? [] : parking(pierAngle);
     // Separate the translucent infill once at startup. Keep full triangles
@@ -828,7 +835,7 @@ export function ferry(
     const passengers = shipyard(people);
     pierVisitors(passengers, false);
     museumShip(passengers);
-    richPassage(passengers);
+    if (!passenger) richPassage(passengers);
     const westCount = passengers.vertices.length;
     pierVisitors(passengers, true);
     harborCruiser(passengers);

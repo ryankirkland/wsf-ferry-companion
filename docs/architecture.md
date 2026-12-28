@@ -17,7 +17,9 @@ flowchart LR
     U --> TOUR[Local tour dismissal flag]
     PAIRS[Generated terminal pairs] --> DIRECTORY[Static route links and sitemap] --> WEB
     OSM[Local Washington OSM extract] --> EXTRACT[Offline route, building section and street extractors]
-    EXTRACT --> CROSS[Regional terrain, terminal streets and 19 WSF courses]
+    EXTRACT --> CROSS[Regional terrain, terminal streets and 19 WSF and 3 Fast Ferry courses]
+    KTBOATS --> CAT[Procedural passenger catamarans] --> SCENE
+    CF -->|Optional kitsap/fleet.json| FOLLOW
     PAIRS --> LEGS[WSF terminal pair and vessel selection]
     LEGS --> SCENE
     CROSS --> SCENE[Browser WebGL 2 crossing or illustrated fallback] --> U
@@ -300,6 +302,8 @@ erDiagram
     KITSAP_DESIGN ||--o{ KITSAP_VESSEL : describes
     KITSAP_VESSEL ||--o| KITSAP_POSITION : reports
     KITSAP_SERVICE |o--o{ KITSAP_POSITION : assigned
+    SCENIC_COURSE |o..o{ KITSAP_SERVICE : depicts
+    KITSAP_DESIGN ||..|| CATAMARAN_PLAN : shapes
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules
     KITSAP_SERVICE }o--|| KITSAP_DOCK : departs
     KITSAP_SERVICE }o--|| KITSAP_DOCK : arrives

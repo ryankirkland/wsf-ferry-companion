@@ -4,14 +4,25 @@ import { regionalLegs } from "@/lib/data/scenic";
 import { readChart } from "../readChart";
 import { Stage } from "../Stage";
 
+import tracks from "../fastTracks.json";
+import type { Point } from "../course";
+import { passengerRoutes } from "../passengerRoutes";
+const legs = [
+  ...regionalLegs,
+  ...passengerRoutes.map((r) => ({
+    ...r,
+    depName: r.name,
+    arrName: "Seattle Pier 50 Fast Ferry",
+  })),
+];
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return regionalLegs.map((leg) => ({ sailing: leg.slug }));
+  return legs.map((leg) => ({ sailing: leg.slug }));
 }
 type Props = { params: Promise<{ sailing: string }> };
 async function resolve({ params }: Props) {
   const { sailing } = await params;
-  return regionalLegs.find((l) => l.slug === sailing) ?? notFound();
+  return legs.find((l) => l.slug === sailing) ?? notFound();
 }
 export async function generateMetadata(props: Props) {
   const leg = await resolve(props);
@@ -27,5 +38,13 @@ export async function generateMetadata(props: Props) {
 }
 export default async function Page(props: Props) {
   const leg = await resolve(props);
+  if ("fast" in leg)
+    return (
+      <Stage
+        key={leg.slug}
+        fast={leg.fast}
+        points={tracks[leg.fast] as Point[]}
+      />
+    );
   return <Stage key={leg.slug} {...readChart(leg)} />;
 }

@@ -4,7 +4,7 @@ People who want to leave the Sound on a television can follow a simulated MV Kit
 
 ## Route coverage
 
-Use **Choose crossing** in the crossing controls to choose any of the 19 WSF terminal pairs. Live tracking works in either direction. The original Seattle pages keep their URLs. Each of the other 17 pages uses a schedule slug such as `/crossing/anacortes-friday-harbor/`. A shared link opens live by default. Add `?live=0&pause=1&v=3&t=75` to inspect the simulated departure. The simulation direction, nominal length and example vessel are configured in `web/src/lib/data/scenic.ts`. These lengths are for playback and do not predict arrival times. Kitsap Transit passenger-only service is outside this WSF feed.
+Use **Choose crossing** in the crossing controls to choose any of the 19 WSF terminal pairs. Live tracking works in either direction. The original Seattle pages keep their URLs. Each of the other 17 pages uses a schedule slug such as `/crossing/anacortes-friday-harbor/`. A shared link opens live by default. Add `?live=0&pause=1&v=3&t=75` to inspect the simulated departure. The simulation direction, nominal length and example vessel are configured in `web/src/lib/data/scenic.ts`. These lengths are for playback and do not predict arrival times. Kitsap Transit uses its own GPS feed and a separate group in the same picker.
 
 For a map link, keep the vessel ID pinned. For the Triangle and San Juan services, a boat docked with no destination shows its current terminal only. The initial page supplies the local scenery until the next destination is known. If a fresh report confirms a different leg in the same service, replace the current page with that leg and preserve the vessel. If an underway report lacks a destination, wait for a confirmed pair. The illustrated version follows the same rules.
 
@@ -13,6 +13,14 @@ For a map link, keep the vessel ID pinned. For the Triangle and San Juan service
 Run `uv run tools/crossing/regions.py` from the project root with the same local Washington OSM source used below. This builds six regional coast distance fields, nearby building envelopes, marina segments, individual street masks and a build-time course index. Direct OSM ferry ways supply the tracks. Approach points are aligned with each ramp. The generated pages serialize just their own points. A 3D session fetches one region and the two endpoint street masks. The illustrated fallback does not download terrain. Reusing a region across island pairs avoids shipping ten copies of the same coastline.
 
 Regional loading lanes, towers, passenger buildings and floats are procedural interpretations fitted to the mapped shore. Pier lengths and orientation depend on the selected approach. They do not establish exact slip assignments or represent live vehicle queues. Offshore, reported lateral offsets ease out near the terminals and are limited by available water in narrow passages. The route tests check both directions, terrain clearance, masks and scheduled pair coverage.
+
+## Kitsap Fast Ferries
+
+Under **Choose crossing**, select Bremerton, Kingston or Southworth in the Kitsap Fast Ferries group. Each page defaults to reported positions. For a departure without active service use `/crossing/fast-bremerton-seattle/?live=0&v=3&t=35`. Substitute kingston or southworth in the slug. In simulation all seven vessels are selectable, regardless of their normal assignments. The default examples are Reliance, Commander and Enetai respectively. Simulated times are nominal.
+
+The active model is lofted in metres with the same shipyard, indexed buffers, lighting, reflections and sky occlusion as WSF ships. Five plans use the [operator's photos and principal dimensions](https://www.kitsaptransit.com/our-ferry-fleet). Cabin stations, hardware, livery, wake, docking paths and terminal architecture are visual approximations. No external mesh or photo texture is required. The WSF vehicle gallery masks do not apply to the catamarans. The camera and twin jet wake scale with the selected vessel. The illustrated view includes a passenger silhouette for devices without WebGL.
+
+Run `uv run tools/crossing/fast.py` with the same local OSM source as the WSF extractor. Ways 1193449026 through 1193449028 supply the routes with modeled final approaches. Kingston uses a separate 6400 by 4800 northern coast field at 5 by 6.25 metres per cell to preserve the Seattle coordinate frame and GPU texture budget. Southworth and Kingston reuse the mapped neighborhoods from the regional WSF pages.
 
 ## Seattle and Bainbridge Island
 

@@ -1,5 +1,5 @@
 import type { CrossingRoute } from "./routes";
-import { modelFor, type Model } from "@/lib/data/ferry-models";
+import { modelFor, type Model } from "./passengerRoutes";
 import type { Mode as Light } from "@/lib/time/sound-time";
 import { advance, type Sailing } from "./live";
 import { course, type Motion, type Point } from "./course";
