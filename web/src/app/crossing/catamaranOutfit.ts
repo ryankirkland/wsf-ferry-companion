@@ -1,4 +1,6 @@
 import type { shipyard } from "./shipyard";
+import { mastFrame } from "./catamaranGear";
+import { stairRun } from "./jetStation";
 import type { FastFerry } from "@/lib/data/fast-ferries";
 
 type Yard = ReturnType<typeof shipyard>;
@@ -25,6 +27,21 @@ export function outfit(
   const foil = boat.engines === 4;
   const roof = base + 2.24,
     mast = pilot - half + 0.5;
+  const atMast = mastFrame(boat.design, roof, mast);
+  if (boat.slug === "commander") {
+    // A separate forward scanner clears the mast-mounted array.
+    const forward = mast + 2.07;
+    plate(0, roof + 0.07, forward, 0.64, 0.17, 0.56, zinc);
+    rod([0, roof + 0.14, forward], [0, roof + 0.77, forward], 0.128, white);
+    plate(0, roof + 0.83, forward, 0.42, 0.15, 0.34, graphite);
+    for (const [x, y, z] of [
+      atMast(0, 2.46),
+      [0, roof + 0.901, forward] as P,
+    ]) {
+      plate(x, y + 0.058, z, 2.07, 0.116, 0.151, 0x164981);
+      plate(x, y + 0.121, z, 2.07, 0.025, 0.155, zinc);
+    }
+  }
   // Radar scanner, navigation receivers and whip aerials.
   plate(0, roof + 0.12, mast, 1.13, 0.26, 0.82, zinc);
   for (const side of [-1, 1]) {
@@ -59,26 +76,25 @@ export function outfit(
       zinc,
       12,
     );
-    rod(
-      [0, roof + 2.09, mast],
-      [side * 0.84, roof + 0.08, mast + 0.84],
-      0.022,
-      zinc,
-    );
-    plate(side * 0.68, roof + 1.59, mast, 0.45, 0.086, 0.27, graphite);
+    rod(atMast(0, 2.09), [side * 0.84, roof + 0.08, mast + 0.84], 0.022, zinc);
+    plate(...atMast(side * 0.68, 1.59), 0.45, 0.086, 0.27, graphite);
     // Searchlights and brow gutter. Dark seals under the pilothouse cap.
     const x = side * (span - 0.34);
-    plate(x, roof + 0.1, pilot + half - 0.35, 0.21, 0.22, 0.24, graphite);
+    const lightZ =
+      pilot +
+      half -
+      (boat.design === "solano" || boat.design === "finest" ? 1.37 : 0.35);
+    plate(x, roof + 0.1, lightZ, 0.21, 0.22, 0.24, graphite);
     rod(
-      [x, roof + 0.32, pilot + half - 0.56],
-      [x, roof + 0.32, pilot + half - 0.19],
+      [x, roof + 0.32, lightZ - 0.21],
+      [x, roof + 0.32, lightZ + 0.16],
       0.165,
       zinc,
       12,
     );
     rod(
-      [x, roof + 0.32, pilot + half - 0.19],
-      [x, roof + 0.32, pilot + half - 0.16],
+      [x, roof + 0.32, lightZ + 0.16],
+      [x, roof + 0.32, lightZ + 0.19],
       0.139,
       0xf1ebd1,
       12,
@@ -93,18 +109,23 @@ export function outfit(
       graphite,
     );
     // Toe rail and cleats beside the open afterdeck.
-    const run = foil ? 1.25 : L * (1 + back);
+    const inset = boat.design === "reliance" ? stairRun : 0;
+    const run = foil ? 1.25 - inset : L * (1 + back);
     plate(
       side * B * 0.918,
       deck + 0.062,
-      -L + run * 0.5,
+      -L + inset + run * 0.5,
       0.106,
       0.114,
       run,
       zinc,
     );
     // Lifesaving stations on rail, with retroreflective tape and throw line.
-    const hub: P = [side * B * 0.92, deck + 0.72, -L * 0.918];
+    const hub: P = [
+      side * B * 0.92,
+      deck + 0.72,
+      boat.design === "reliance" ? -L + 3.48 : -L * 0.918,
+    ];
     for (let i = 0; i < 24; i++) {
       const pt = (j: number, r: number): P => [
         hub[0],
@@ -114,6 +135,34 @@ export function outfit(
       rod(pt(i, 0.296), pt(i + 1, 0.296), 0.068, i % 6 ? 0xff5424 : white);
       if (i % 3 === 0) rod(pt(i, 0.395), pt(i + 3, 0.395), 0.014, zinc, 4);
     }
+    if (boat.design === "reliance") {
+      // Paired raised grab rails over the forward edge of the saloon.
+      const point = (angle: number, h: number): P => [
+        side * B * 0.77,
+        top + 0.09 + h,
+        L * 0.393 + 0.29 * Math.cos(angle),
+      ];
+      for (const a of [0, Math.PI])
+        rod(point(a, 0), point(a, 0.39), 0.033, white);
+      for (let k = 0; k < 10; k++) {
+        const bow = (j: number) =>
+          point((j * Math.PI) / 10, 0.39 + 0.29 * Math.sin((j * Math.PI) / 10));
+        rod(bow(k), bow(k + 1), 0.033, white);
+      }
+      // Ring mounted on the slanted rail below the arch.
+      const pt = (k: number): P => {
+        const z = 0.767 * L + 0.277 * Math.sin((k * Math.PI) / 12);
+        const x = B * (0.933 - (0.133 * (z / L - 0.49)) / (0.921 - 0.49));
+        return [
+          side * (x + 0.074),
+          deck + 0.733 + 0.277 * Math.cos((k * Math.PI) / 12),
+          z,
+        ];
+      };
+      for (let k = 0; k < 24; k++)
+        rod(pt(k), pt(k + 1), 0.059, k % 6 ? 0xf24a23 : white, 6);
+    }
+    if (boat.design === "enetai") continue;
     // Companionway fittings and handrails either side of the aft door.
     const aft = back * L;
     plate(side * 0.55, deck + 1.09, aft - 0.038, 0.097, 2.18, 0.08, zinc);
@@ -146,7 +195,7 @@ export function outfit(
     );
     // Aft vents, service covers and drain pipes on the main roof.
     const y = top + 0.13;
-    if (boat.design === "enetai" || foil) {
+    if (foil) {
       const z = aft + 2.45;
       plate(side * B * 0.37, y + 0.03, z, 0.85, 0.095, 0.89, 0x65737b);
       plate(side * B * 0.37, y + 0.09, z, 0.76, 0.052, 0.8, white);
@@ -164,17 +213,17 @@ export function outfit(
       );
     }
   }
+  if (boat.design === "enetai") return cycleBay(yard, deck, L);
   const aft = back * L;
   plate(0, deck + 1.045, aft - 0.05, 1, 2.09, 0.1, white);
   plate(0, deck + 1.43, aft - 0.113, 0.74, 0.92, 0.044, graphite);
   plate(0.35, deck + 0.87, aft - 0.14, 0.17, 0.045, 0.07, zinc);
   plate(0, deck + 0.04, aft - 0.23, 1.11, 0.073, 0.39, ochre);
-  if (boat.design === "enetai") cycleBay(yard, deck, L);
 }
 
 function cycleBay({ rod, plate }: Yard, D: number, L: number) {
   // Stainless hoops leave the gate and the path between the rafts clear.
-  const z = -L * 0.6;
+  const z = -L * 0.816;
   for (const side of [-1, 1]) {
     for (const end of [-1, 1])
       plate(side * 2.76, D + 0.064, z + end * 0.54, 2.96, 0.13, 0.11, graphite);

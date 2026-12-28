@@ -555,6 +555,7 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
   const ids = new Set<number>();
   const arms = new Set<number>();
   const headings = new Map<number, number>();
+  const groups = new Set<number>();
   for (let i = 0; i < yard.vertices.length; i += 10) {
     const tag = yard.vertices[i + 9]!;
     if (tag < surface.person) continue;
@@ -567,10 +568,12 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
     if (yard.vertices[i - (i % 30) + 9] !== tag || Math.fround(tag) !== tag)
       throw Error("Unstable pose tag");
     ids.add(id);
-    const code = (tag - Math.floor(tag)) * 1024 - 1;
-    if (code < 0 || code >= 768 || !Number.isInteger(code))
+    const code = (tag - Math.floor(tag)) * 2048 - 1;
+    if (code < 0 || code >= 1536 || !Number.isInteger(code))
       throw Error("Invalid body tag");
-    if (code < 256 || code >= 512) arms.add(id);
+    const group = Math.floor(code / 256);
+    groups.add(group);
+    if (group === 0 || group === 2 || group === 3) arms.add(id);
     const heading = code % 256;
     if (headings.has(id) && headings.get(id) !== heading)
       throw Error("Arm and body axes disagree");
@@ -578,6 +581,7 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
   }
   expect(ids.size).toBe(yard.people.length / 4);
   expect(arms.size).toBeGreaterThan(5);
+  expect(groups).toEqual(new Set([0, 1, 2, 3, 4, 5]));
 });
 
 test("the whole moving watchkeeper follows the step, including tubular sleeves", () => {
@@ -802,13 +806,28 @@ test("Pier 50 leaves open water under the shelter and connects to the float", ()
   const { add, data } = boxes();
   boardingFloat(add, 21536, -4367, 2.586);
   expect(data.every(Number.isFinite)).toBe(true);
-  const top = (index: number) =>
-    data[index * 14 + 1]! + data[index * 14 + 4]! / 2;
-  expect(top(0)).toBeCloseTo(3.31, 1);
-  expect(top(12)).toBeCloseTo(top(2));
-  expect(top(24)).toBeCloseTo(top(2));
-  for (let i = 0; i < data.length; i += 14) {
-    expect(data[i + 2]! + data[i + 5]! * 0.5).toBeLessThan(-4320);
+  const parts = Array.from({ length: data.length / 14 }, (_, i) =>
+    data.slice(i * 14, i * 14 + 12),
+  );
+  const landing = parts.find((p) => p[5] === 4.6 && p[10] === 0)!;
+  const deck = parts.find((p) => p[5] === 4.6 && p[10] === -6)!;
+  const panel = parts.find((p) => p[5] === 30 * 0.3048 && p[4] === 0.31)!;
+  const angle = deck[11]!;
+  expect(angle).toBeLessThan(0);
+  expect(Math.abs(Math.tan(angle))).toBeLessThan(1 / 12);
+  const middle = deck[1]! + Math.cos(angle) * deck[4]! / 2;
+  const rise = -Math.sin(angle) * deck[3]! / 2;
+  expect(middle + rise).toBeCloseTo(landing[1]! + landing[4]! / 2);
+  expect(middle - rise).toBeCloseTo(panel[1]! + panel[4]! / 2);
+  // All three tracks finish at z = -4330. Include the yawed roof
+  // and every fender in the clearance check for the widest boat.
+  for (const p of parts) {
+    const width = p[10] === -6
+      ? Math.abs(Math.cos(p[11]!)) * p[3]! + Math.abs(Math.sin(p[11]!)) * p[4]!
+      : p[3]!;
+    const extent =
+      Math.abs(Math.sin(p[9]!)) * width + Math.abs(Math.cos(p[9]!)) * p[5]!;
+    expect(p[2]! + extent / 2).toBeLessThan(-4330 - 38 * 0.3048 / 2);
   }
 });
 
@@ -1202,6 +1221,10 @@ test("Pier 50 leaves both queue connectors open and seats the outer caps on pile
       w = data[j + 3]!,
       h = data[j + 4]!,
       d = data[j + 5]!;
+    // No individual component, including partly submerged pieces,
+    // should exceed the main slab's span along either local axis.
+    expect(Math.max(w, d)).toBeLessThanOrEqual(123);
+    expect(Math.min(w, h, d)).toBeGreaterThan(0);
     if (w === 2.64) {
       const stem = j + 14;
       expect(data[stem]).toBe(x);
@@ -1631,10 +1654,19 @@ test("Alaskan Way storefronts leave the roadway clear and rooftop plant stays wi
   for (let i = 0; i < yard.data.length; i += 14) {
     const part = yard.data.slice(i, i + 14);
     expect(part[0]! - part[3]! / 2).toBeGreaterThan(21616);
-    if (part[4]! > 18 && part[3]! > 20) {
+    const plaza = part[0] === 21689 && part[2] === -4395 && part[3] === 29 && part[5] === 44;
+    if (plaza || (part[4]! > 18 && part[3]! > 20)) {
       main = part;
       buildings++;
-      expect(main[1]! - main[4]! / 2).toBeLessThanOrEqual(-6);
+      // The plaza entrance is recessed. Its ground floor now has a
+      // separate foundation supporting the full-width upper storeys.
+      const foundation = plaza ? yard.data.slice(i + 14, i + 28) : main;
+      if (plaza) {
+        expect(foundation[0]! - foundation[3]! / 2).toBeCloseTo(21676.3);
+        expect(foundation[1]! + foundation[4]! / 2).toBeCloseTo(main[1]! - main[4]! / 2);
+        expect(foundation[5]).toBe(main[5]);
+      }
+      expect(foundation[1]! - foundation[4]! / 2).toBeLessThanOrEqual(-6);
       expect(main.slice(12)).toEqual([21610, -4500]);
       continue;
     }

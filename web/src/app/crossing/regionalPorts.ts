@@ -1,3 +1,4 @@
+import { waitingVehicle } from "./waitingVehicle";
 import type { boxes } from "./boxes";
 import type { Point } from "./course";
 import { random } from "./gpu";
@@ -5,7 +6,7 @@ import { mooring } from "./marina";
 import type { Region } from "./routes";
 import { shoreHome } from "./shoreHomes";
 import { portBlock } from "./waterfront";
-import { southworth } from "./southworth";
+import { southworth, passengerApron } from "./southworth";
 import { frame, slip } from "./slip";
 
 type District = ReturnType<typeof boxes>;
@@ -28,6 +29,12 @@ export function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
     reach,
     id,
     inside(px: number, pz: number, pad: number) {
+      if (
+        id === 20 &&
+        Math.abs(px - x + 163) < 64 + pad &&
+        Math.abs(pz - z - 116) < 25 + pad
+      )
+        return true;
       const u = (px - x) * c + (pz - z) * s,
         v = (pz - z) * c - (px - x) * s;
       return (
@@ -38,7 +45,7 @@ export function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
     },
   };
 }
-type Berth = ReturnType<typeof berth>;
+type Berth = ReturnType<typeof berth> & { bowLoading?: boolean };
 
 function waitingHall(place: Add, id: number, large: boolean) {
   const cedar = id === 14,
@@ -118,8 +125,18 @@ function queue(place: Add, lanes: number, id: number) {
     }
   }
   for (const side of [-1, 1]) {
-    place(0, 3.82, side * (width / 2 + 1.4), 90, 0.66, 0.48, concrete);
-    for (let u = -42; u < 45; u += 18) {
+    // The Southworth walk-on lane flares out over the shore end.
+    const cut = id === 20 && side === 1 ? 18 : 0;
+    place(
+      -cut / 2,
+      3.82,
+      side * (width / 2 + 1.4),
+      90 - cut,
+      0.66,
+      0.48,
+      concrete,
+    );
+    for (let u = -42; u < 45 - cut; u += 18) {
       place(u, 7.54, side * (width / 2 + 1.4), 0.18, 8, 0.18, steel);
       place(u, 11.44, side * (width / 2 + 0.7), 0.53, 0.26, 1.65, rail);
     }
@@ -140,7 +157,10 @@ function landing(district: District, port: Berth) {
   const big = [1, 5, 8, 12, 14].includes(id);
   const dual = [1, 5, 12, 22].includes(id);
   const width = big || dual ? 31 : 21;
-  slip(add, x, z, 1, angle, dual);
+  // Only replace the outer leaf of the vehicle span for fast sailings.
+  const setback = id === 20 && port.bowLoading ? 10 : 0;
+  slip(add, x, z, 1, angle, dual, setback);
+  if (setback) passengerApron(place, setback);
   const length = Math.max(14, reach - 39);
   const center = -40 - length / 2;
   place(center, 2.52, 0, length + 0.35, 1.91, width, concrete);
@@ -188,6 +208,18 @@ function landing(district: District, port: Berth) {
       for (let i = 67; i < reach - 7; i += 7.2) {
         const seed = Math.sin(i * 23 + v * 5 + id);
         if (seed < -0.45 || (id === 22 && i < reach * 0.63)) continue;
+        if (id === 12) {
+          const index = Math.round((i - 67) / 7.2);
+          const key = 13 * index + Math.round(v * 29);
+          waitingVehicle(
+            place,
+            -i + 0.755 * Math.cos(key),
+            v + 1.71 + 0.16 * Math.sin(key * 2.3),
+            key,
+            3.495,
+          );
+          continue;
+        }
         const paint = seed > 0.74 ? 0xf0f1ed : seed < 0 ? 0x354453 : 0x807979;
         place(-i, 4.1, v + 1.7, 4.77, 1.02, 1.89, paint);
         place(-i, 4.85, v + 1.7, 2.86, 0.61, 1.71, 0x293b42, 0, 0, 0.2);
@@ -200,12 +232,25 @@ function landing(district: District, port: Berth) {
       place(center, 3.541, v, length, 0.042, 0.157, rail);
   }
   const inland = Math.max(54, reach);
+  if (id === 20) {
+    // The holding lanes follow the shoreline road, not the trestle axis.
+    const plaza = frame(add, x - 163, z + 116, 0.04);
+    queue(plaza, 7, id);
+    const dx = 163 - 156 * c - 8.94 * s,
+      dz = -116 - 156 * s + 8.94 * c;
+    return southworth(
+      place,
+      plaza,
+      dx * Math.cos(0.04) + dz * Math.sin(0.04),
+      dz * Math.cos(0.04) - dx * Math.sin(0.04),
+    );
+  }
   queue(
     frame(add, x - c * (inland + 44), z - s * (inland + 44), angle),
-    big ? 9 : dual || id === 20 ? 7 : 4,
+    big ? 9 : dual ? 7 : 4,
     id,
   );
-  if (id === 20) return southworth(place);
+
   const offset = -width / 2 - 6;
   const u = -inland + (big ? 12 : 0);
   waitingHall(
@@ -239,7 +284,7 @@ export function ports(
   const defines =
     "\n#define REGIONAL" +
     ends
-      .map(({ x, z, c, s, reach }, i) => {
+      .map(({ x, z, c, s, reach, id }, i) => {
         const tag = i === 0 ? "A" : "B";
         return (
           "\n#define PORT_" +
@@ -257,7 +302,8 @@ export function ports(
           ")\n#define REACH_" +
           tag +
           " " +
-          reach.toFixed(1)
+          reach.toFixed(1) +
+          (id === 20 ? "\n#define SOUTHWORTH PORT_" + tag : "")
         );
       })
       .join("");

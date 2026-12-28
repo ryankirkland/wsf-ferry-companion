@@ -9,7 +9,13 @@ vec2 skySlope(int i){
  return vec2(i%3-1,i/3-1)*1.22;
 }
 vec2 skyPlane(vec3 p,vec2 slope){
+ #ifdef PASSENGER
+ // The smaller fleet fits a tighter tile even at maximum shear.
+ // Keep the same texture budget and the same projection for both passes.
+ return (p.zx-(p.y-6.5)*slope)/vec2(64.,36.);
+ #else
  return (p.zx-(p.y-11.)*slope)/vec2(136.,62.);
+ #endif
 }
 `;
 
@@ -20,7 +26,11 @@ uniform highp sampler2DShadow skyDepth;
 float skyAccess(vec3 p,vec3 normal){
  mat2 basis=mat2(-boat.w,boat.z,boat.z,boat.w);
  normal.xz=basis*normal.xz;
+ #ifdef PASSENGER
+ p+=normal*.069;
+ #else
  p+=normal*.122;
+ #endif
  float openLight=0.,total=0.;
  for(int i=0;i<9;i++){
    vec2 slope=skySlope(i);

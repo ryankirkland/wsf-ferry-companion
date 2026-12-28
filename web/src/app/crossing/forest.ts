@@ -11,6 +11,39 @@ import type { Gpu } from "./gpu";
 // Keep the land surface and vegetation below the fixed pier decks.
 export const pier57 = `
 uniform sampler2D streets;
+#ifdef WESTERN_RAMP
+uniform sampler2D westernRoads;
+float westernStreet(vec2 p,bool filterRoad){
+ vec2 delta=(p-WESTERN_RAMP)*vec2(WESTERN_SCALE,1.);
+ float edge=max(abs(delta.x),abs(delta.y));
+ if(edge>1020.)return 0.;
+ vec2 uv=delta/2048.+.5;
+ float weight=1.-smoothstep(940.,1020.,edge);
+ #ifdef SOUTHWORTH
+ // A road texel spans two metres. Filter the classified shoulder
+ // pixels on the ground only. Tree culling still uses the raw mask.
+ if(filterRoad){
+   vec2 offset=vec2(.65,.65)/1024.;
+   return weight*.25*(textureLod(westernRoads,uv+offset,0.).r+
+     textureLod(westernRoads,uv-offset,0.).r+
+     textureLod(westernRoads,uv+vec2(offset.x,-offset.y),0.).r+
+     textureLod(westernRoads,uv+vec2(-offset.x,offset.y),0.).r);
+ }
+ #endif
+ return textureLod(westernRoads,uv,0.).r*weight;
+}
+#endif
+#ifdef SOUTHWORTH
+// Inverse of the shore-side queue frame. The three mapped parking
+// aisles share one surface, rounded where the last aisle turns back.
+vec2 southworthPlaza(vec2 p){
+ return mat2(.9992001,-.0399893,.0399893,.9992001)*(p-SOUTHWORTH-vec2(-163.,116.));
+}
+float southworthLot(vec2 q){
+ vec2 corner=abs(q-vec2(-36.,17.))-vec2(77.,32.);
+ return length(max(corner,vec2(0.)))+min(0.,max(corner.x,corner.y))-13.;
+}
+#endif
 vec2 parcelUV(vec2 p){
  #ifdef NORTH_SOUND
  return (p+vec2(4000,28500))/vec2(32768,32768);
@@ -58,10 +91,17 @@ float slipGap(vec2 p,vec2 axis,float reach){
  return max(q.x-reach*.5-57.,q.y-31.);
 }
 float grade(vec2 p){
- #ifdef WESTERN_RAMP
- return smoothstep(0.,42.,slipGap(p-WESTERN_RAMP,WESTERN_AXIS,WESTERN_REACH));
+ #ifdef SOUTHWORTH
+ float apron=smoothstep(0.,114.,southworthLot(southworthPlaza(p)));
  #else
- return smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
+ float apron=1.;
+ #endif
+ #ifdef WESTERN_RAMP
+ // Preserve the level apron, then blend the approach into the hillside
+ // across a full block so the road does not fold at the toll booths.
+ return apron*smoothstep(0.,146.,slipGap(p-WESTERN_RAMP,WESTERN_AXIS,WESTERN_REACH));
+ #else
+ return apron*smoothstep(0.,42.,min(slipGap(p-PORT_A,AXIS_A,REACH_A),slipGap(p-PORT_B,AXIS_B,REACH_B)));
  #endif
 }
 #endif
@@ -140,6 +180,10 @@ float bankLevel(vec2 p,float d){
  #endif
  #if defined(REGIONAL) || defined(WESTERN_RAMP)
  h=mix(min(h,2.85),h,grade(p));
+ #endif
+ #ifdef SOUTHWORTH
+ // Keep the approach just below the fixed crosswalk and pier deck.
+ h=mix(h,3.39,smoothstep(5.,15.,d)*(1.-smoothstep(15.,32.,southworthLot(southworthPlaza(p)))));
  #endif
  return h;
 }
@@ -254,6 +298,15 @@ void main(){
  c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
  if(min(distance(p,PORT_A),distance(p,PORT_B))<870.)c*=.62+.38*visibility(world+vec3(0.,.8,0.),sun);
  #else
+ #ifdef WESTERN_RAMP
+ float asphalt=westernStreet(p,true)*smoothstep(1.,5.,d);
+ #ifdef SOUTHWORTH
+ vec3 shoulder=mix(vec3(.249,.251,.212),vec3(.201,.21,.21),smoothstep(.27,.65,asphalt));
+ c=mix(c,shoulder*(.79+.36*rocky),smoothstep(.09,.47,asphalt+.12*(rocky-.5)));
+ #else
+ c=mix(c,mix(vec3(.39,.387,.35),vec3(.22,.229,.227),smoothstep(.47,.69,asphalt))*(.77+.39*rocky),smoothstep(.08,.4,asphalt));
+ #endif
+ #endif
  if(length(p)<390.||p.x>21200.){
   vec3 quay=mix(vec3(.2,.195,.184),vec3(.46,.438,.39),rocky);
   vec2 path=mat2(.72,.694,-.694,.72)*p;
@@ -342,6 +395,22 @@ void main(){
    }
  }
  #endif
+ #ifdef SOUTHWORTH
+ vec2 q=southworthPlaza(p);
+ float lotEdge=southworthLot(q);
+ float pixel=max(.12,fwidth(q.x));
+ if(lotEdge<2.){
+   // Stalls back onto the aisles at 26, 41 and 56 m. Leave a
+   // circulation lane around their ends. Fade paint below a pixel.
+   float stall=abs(mod(q.x+1.4,2.8)-1.4);
+   float row=abs(mod(q.y-18.5+7.5,15.)-7.5);
+   float stripe=(1.-smoothstep(0.,pixel,stall))*.12/pixel;
+   float bays=step(17.5,q.y)*step(q.y,53.5)*step(row,4.8)*step(abs(q.x+40.),72.);
+   vec3 paving=vec3(.274,.277,.27)*(.82+.35*rocky);
+   paving+=vec3(.42,.411,.37)*bays*stripe*(1.-smoothstep(1.,2.,pixel));
+   c=mix(c,paving,(1.-smoothstep(-.6,1.5,lotEdge))*smoothstep(2.,8.,d));
+ }
+ #endif
  c*=.84+.16*n(p*.62);
  c*=.66+.37*n(p*.004+time*.01);
  c*=.69+.31*sunshine(world);
@@ -393,7 +462,27 @@ void main(){
  if(terminalGrade(p)<.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef WESTERN_RAMP
- if(grade(p)<.1){gl_Position=vec4(2.,2.,2.,1.);return;}
+ #ifdef SOUTHWORTH
+ // The apron grade fades well into the residential strip. Plant small
+ // clumps beyond the uphill curb while keeping streets and roofs clear.
+ vec2 yard=southworthPlaza(p);
+ bool frontage=stepSize<6.&&abs(yard.x+21.)<136.&&yard.y>69.&&yard.y<114.;
+ if(frontage&&dist<672.&&d>14.&&westernStreet(p,false)<.08){
+   float cover=.57*n(p*.084)+.43*n(p*.216);
+   float plot=textureLod(lots,parcelUV(p),0.).r;
+   if(plot<.61&&cover>.37){
+     float height=(1.52+5.7*seed*seed)*smoothstep(.33,.63,cover)*(1.-smoothstep(485.,672.,dist));
+     vec2 uv=vec2(gl_VertexID%2,gl_VertexID/2);
+     vec3 axis=lightCamera?normalize(vec3(-sun.z,0.,sun.x)):right;
+     world=vec3(p.x,streetGrade(p),p.y)+height*(axis*(uv.x-.5)*1.22+vec3(0.,uv.y-.14,0.));
+     exposure=.68+.46*cover;
+     detail=vec3(uv,height>3.2?-seed:-2.-seed);
+     gl_Position=project(world);
+     return;
+   }
+ }
+ #endif
+ if(grade(p)<.1||westernStreet(p,false)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
  #endif
  #ifdef REGIONAL
  if(grade(p)<.1||localStreet(p)>.12){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -468,7 +557,7 @@ void main(){
  #ifdef REGIONAL
  if(parcel>.91||d<5.+seed*10.||dist>(distant?7500.:4400.)||density<.105||
  #else
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
+ if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.&&p.y<1200.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
  #endif
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;

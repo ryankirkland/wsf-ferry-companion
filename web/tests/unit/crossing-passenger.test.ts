@@ -79,3 +79,137 @@ for (const [i, line] of passengerRoutes.entries()) {
     expect(select(String(400 + i), at - 151)).toEqual([]);
   });
 }
+
+test("every fast ferry stays parallel to the berth until its stern clears", () => {
+  for (const line of passengerRoutes) {
+    const points = tracks[line.fast] as Point[];
+    const track = course(points, line.seconds);
+    const [[x, z], [u, v]] = points as [Point, Point, ...Point[]];
+    const angle = Math.atan2(v - z, u - x);
+    for (const model of fastFerries) {
+      const scale = model.lengthM / 100;
+      track.orient(undefined, scale, model.beamM);
+      for (const s of [0, 12, 31, 40]) {
+        const b = track.at(track.secondsAt(s));
+        expect(b.dx).toBeCloseTo(Math.cos(angle), 7);
+        expect(b.dz).toBeCloseTo(Math.sin(angle), 7);
+        expect((b.z - z) * b.dx - (b.x - x) * b.dz).toBeCloseTo(0, 6);
+      }
+      const arrival = track.at(line.seconds);
+      expect(arrival.x + model.lengthM / 2).toBeCloseTo(points.at(-1)![0], 5);
+      expect(arrival.z - model.beamM / 2).toBeCloseTo(-4337.23, 5);
+      expect(arrival.z + model.beamM / 2).toBeLessThan(-4325);
+      track.orient({ reverse: true, speed: 0 }, scale, model.beamM);
+      expect(track.at(0).z).toBeCloseTo(arrival.z, 6);
+    }
+  }
+});
+
+test("Southworth backs clear, turns offshore and approaches bow first on the return leg", () => {
+  const track = course(
+    tracks.southworth as Point[],
+    1560,
+    false,
+    undefined,
+    false,
+    true,
+  );
+  const scale = fastFerries.find((f) => f.design === "enetai")!.lengthM / 100;
+  track.orient(undefined, scale);
+  for (const distance of [0, 45, 110, 132, 170, 201, 235, 287, 420]) {
+    const b = track.at(track.secondsAt(distance));
+    const alignment = b.dx * b.headingX + b.dz * b.headingZ;
+    expect(Math.hypot(b.headingX, b.headingZ)).toBeCloseTo(1);
+    if (distance <= 132) {
+      expect(alignment).toBeCloseTo(-1);
+      expect(b.propulsion).toBe(0);
+    } else if (distance >= 287) {
+      expect(alignment).toBeCloseTo(1);
+      expect(b.propulsion).toBeCloseTo(1);
+    }
+  }
+  track.orient({ reverse: true, speed: 0 }, scale);
+  const b = track.at(1560);
+  expect(b.headingX).toBeCloseTo(b.dx);
+  expect(b.headingZ).toBeCloseTo(b.dz);
+  expect(b.x + b.headingX * scale * 50).toBeCloseTo(
+    tracks.southworth[0]![0]!,
+    5,
+  );
+  expect(b.z + b.headingZ * scale * 50).toBeCloseTo(
+    tracks.southworth[0]![1]!,
+    5,
+  );
+});
+
+test("alternate Fast Ferries clear the Bremerton fenders and Southworth apron in both directions", () => {
+  for (const port of ["bremerton", "southworth"] as const) {
+    const points = tracks[port] as Point[];
+    const track = course(
+      points,
+      1560,
+      false,
+      undefined,
+      false,
+      port === "southworth",
+    );
+    const [[x, z], [u, v]] = points as [Point, Point, ...Point[]];
+    const heading = Math.atan2(v - z, u - x),
+      c = Math.cos(heading),
+      s = Math.sin(heading);
+    for (const boat of fastFerries)
+      for (const reverse of [false, true]) {
+        track.orient({ reverse, speed: 0 }, boat.lengthM / 100, boat.beamM, {
+          port,
+          design: boat.design,
+        });
+        const atPier50 = track.at(reverse ? 0 : 1560);
+        expect(atPier50.z - boat.beamM / 2).toBeCloseTo(-4337.23, 5);
+        expect(atPier50.x + boat.lengthM / 2).toBeCloseTo(points.at(-1)![0], 5);
+        const b = track.at(reverse ? 1560 : 0);
+        if (port === "bremerton") {
+          const off = (b.z - 37) * c - (b.x - 145) * s;
+          expect(off - boat.beamM / 2 - 0.073).toBeGreaterThan(22.635);
+        } else {
+          const gap = (b.x - x) * c + (b.z - z) * s - boat.lengthM / 2;
+          if (boat.design === "enetai") expect(gap).toBeCloseTo(0);
+          else expect(gap).toBeGreaterThan(1.05);
+        }
+      }
+  }
+});
+
+test("the Kingston side ramp overlaps the Enetai-class sill and clears every hull when stowed", () => {
+  const points = tracks.kingston as Point[];
+  const track = course(points, 2340);
+  const [[x, z], [u, v]] = points as [Point, Point, ...Point[]];
+  const angle = Math.atan2(v - z, u - x);
+  for (const boat of fastFerries) {
+    track.orient({ reverse: false, speed: 0 }, boat.lengthM / 100, boat.beamM, {
+      port: "kingston",
+      design: boat.design,
+    });
+    const at = track.at(0);
+    const along = (at.x - x) * Math.cos(angle) + (at.z - z) * Math.sin(angle);
+    const across = (at.z - z) * Math.cos(angle) - (at.x - x) * Math.sin(angle);
+    const mesh = catamaran(boat);
+    let outerEdge = 0;
+    let overlap = 0;
+    for (let i = 0; i < mesh.length; i += 10) {
+      const station = mesh[i + 2]! + along;
+      const edge = mesh[i]! + across;
+      outerEdge = Math.max(outerEdge, edge);
+      if (
+        Math.abs(station - 20) < 1.5 &&
+        Math.abs(mesh[i + 1]! - 2.745) < 0.005
+      ) {
+        overlap = Math.max(overlap, edge - (6.37 - 1.28));
+      }
+    }
+    expect(outerEdge).toBeLessThan(6.1);
+    if (boat.design === "enetai") {
+      expect(overlap).toBeGreaterThan(0.25);
+      expect(Math.abs(along + 0.33 - 20)).toBeLessThan(0.17);
+    }
+  }
+});

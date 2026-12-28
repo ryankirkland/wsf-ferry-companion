@@ -7,6 +7,10 @@ uniform bool overhead;
 uniform bool westernMap;
 #ifdef REGIONAL
 const vec2 westOrigin=PORT_A;
+#elif defined(WESTERN_RAMP)
+// Passenger routes keep the Seattle half of the atlas. The western
+// half must follow the selected pier across chart projections.
+const vec2 westOrigin=WESTERN_RAMP;
 #elif defined(EAGLE_HARBOR)
 const vec2 westOrigin=vec2(8550.,-6700.);
 #else
@@ -23,7 +27,7 @@ vec2 district(vec2 p){
  #ifdef REGIONAL
  vec2 texel=distance(p,PORT_A)<distance(p,PORT_B)?p-PORT_A+vec2(1024.,2048.):p-PORT_B+vec2(4096.,2048.);
  #else
- vec2 texel=p.x<10000.?p-westOrigin+vec2(1024.,2048.):p-vec2(17404.,-6998.);
+ vec2 texel=p.x<max(10000.,westOrigin.x+1024.)?p-westOrigin+vec2(1024.,2048.):p-vec2(17404.,-6998.);
  #endif
  return texel/vec2(6144.,4096.);
 }

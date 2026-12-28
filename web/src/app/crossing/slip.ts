@@ -35,6 +35,7 @@ export function slip(
   number: number,
   angle = 0.196,
   dual = true,
+  setback = 0,
 ) {
   const span = frame(add, x, z, angle);
   // The tower assembly faces west at Colman Dock. Rotate about its lip.
@@ -45,18 +46,20 @@ export function slip(
     number,
     false,
   );
-  span(-20, 2.9, 0, 40, 1.24, 14.8, steel);
-  span(-20, 3.54, 0, 39.96, 0.09, 13.9, 0x686867);
-  span(-19, 3.6, 0, 37, 0.034, 0.17, zinc);
+  const length = 40 - setback;
+  const mid = -40 + length / 2;
+  span(mid, 2.9, 0, length, 1.24, 14.8, steel);
+  span(mid, 3.54, 0, length - 0.04, 0.09, 13.9, 0x686867);
+  if (!setback) span(-19, 3.6, 0, 37, 0.034, 0.17, zinc);
   for (const side of [-1, 1]) {
-    span(-20, 3.8, side * 7, 40, 0.48, 0.42, ochre);
-    span(-20, 4.55, side * 7, 40, 0.105, 0.13, zinc);
-    for (let j = 1; j < 40; j += 2)
+    span(mid, 3.8, side * 7, length, 0.48, 0.42, ochre);
+    span(mid, 4.55, side * 7, length, 0.105, 0.13, zinc);
+    for (let j = 1 + setback; j < 40; j += 2)
       span(-j, 4.24, side * 7, 0.1, 0.65, 0.1, steel);
-    for (let j = 2; j < 37; j += 6)
+    for (let j = 2 + setback; j < 37; j += 6)
       span(-j, 2, side * 6.8, 1.23, 1.57, 0.31, steel);
     for (const u of [7, 20, 33])
-      span(-u, 3.62, side * 3.4, 2.3, 0.04, 0.12, zinc);
+      if (u > setback) span(-u, 3.62, side * 3.4, 2.3, 0.04, 0.12, zinc);
   }
   guides(span, number, dual);
 }

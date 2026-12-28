@@ -1,3 +1,4 @@
+import { queueMotion } from "./kingstonQueue";
 import { indexMesh } from "./indexed";
 import { attention, idleMotion, maxPeople } from "./idle";
 import { galleryCut } from "./gallery";
@@ -7,7 +8,7 @@ import { bakeSkylight, skyAccess } from "./skylight";
 import { watch, watchMovement } from "./watch";
 import { harborCruiser, tourFloat } from "./pier55";
 import { museumShip } from "./museum";
-import { pierVisitors } from "./riders";
+import { fastVisitors, pierVisitors } from "./riders";
 import { glazing } from "./glazing";
 import { holdingLanes, queue } from "./vehicle";
 import { common } from "./ocean";
@@ -26,6 +27,7 @@ ${watch}
 ${attention}
 ${watchMovement}
 ${idleMotion}
+${queueMotion}
 layout(location=0) in vec3 position;
 layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
@@ -44,7 +46,39 @@ void main(){
  vec3 p=position;
  vec3 norm=normal;
  if(material>=${surface.person}){
-   settle(p,norm,material-${surface.person},fract(kind));
+   settle(p,norm,material-${surface.person},fract(kind),parked==3);
+   #ifdef NORTH_SOUND
+   if(parked==3&&position.z< -25755.){
+     vec3 base=people[material-${surface.person}].xyz;
+     vec2 q=kingLocal(base.xz)+vec2(20.,11.4);
+     float travel=queueTravel();
+     vec2 shift=queueShift(q.x,travel);
+     vec2 local=transpose(kingBasis)*(p.xz-base.xz);
+     float height=p.y-base.y;
+     if(abs(q.x-20.69)<.03){
+       float stride=6.2831853*shift.y/1.32;
+       float leg=sign(local.x);
+       float weight=1.-smoothstep(.1,.89,height);
+       float sway=sin(stride)*leg;
+       float walking=smoothstep(0.,.39,-shift.y);
+       float swing=.19*sway*walking;
+       shift.y+=swing*(weight-.64*smoothstep(.22,.31,abs(local.x)));
+       p.y+=.312*max(0.,8.74-q.y-shift.y-local.y*weight);
+       p.y+=walking*(.085*weight*max(0.,leg*cos(stride))+.025*sway*sway*(1.-weight));
+     }else if(q.x<19.){
+       float phase=shift.x/.71;
+       float leg=sign(local.y);
+       float stepLift=sin(phase*3.14159);
+       shift.x+=.16*leg*stepLift*(1.-smoothstep(.11,.86,height));
+       p.y+=.061*stepLift*max(0.,leg*cos(phase*3.14159))*(1.-smoothstep(.1,.87,height));
+     }else if(q.x>21.){
+       mat2 turn=watchRotation(-.56*smoothstep(.09,.42,travel)*smoothstep(.61,1.55,height));
+       p.xz=base.xz+turn*(p.xz-base.xz);
+       norm.xz=turn*norm.xz;
+     }
+     p.xz+=kingBasis*shift;
+   }
+   #endif
    material=${surface.person};
  }
  if(parked==0&&(material==${surface.freeArm}||(material>=${surface.watch}&&material<=${surface.radio}&&material!=${surface.fixture}))){
@@ -727,7 +761,7 @@ if(z>48.62&&z<49.2&&y>2.94){
 }`;
 
 // Rasterize type locally so the name stays sharp at close range.
-function markings(gl: WebGL2RenderingContext, name: string) {
+function markings(gl: WebGL2RenderingContext, name: string, fast: boolean) {
   const title = name.toUpperCase().split("").join(" ");
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
@@ -739,21 +773,44 @@ function markings(gl: WebGL2RenderingContext, name: string) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "black";
-  ctx.font = "bold 164px sans-serif";
+  ctx.font = fast && name === "Rich Passage 1" ? "italic bold 164px sans-serif" : "bold 164px sans-serif";
   ctx.fillText(title, 512, 99, 920);
   ctx.font = "bold 68px sans-serif";
   ctx.save();
   ctx.scale(1, 2.2);
-  ctx.fillText("WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
+  if (fast && (name === "Enetai" || name === "Commander")) {
+    ctx.font = "bold 36px sans-serif";
+    ctx.fillText("Connecting", 512, 253 / 2.2);
+    ctx.fillText("Communities", 512, 331 / 2.2);
+  } else ctx.fillText(fast ? "Connecting Communities" : "WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
   ctx.restore();
   ctx.font = "bold 114px sans-serif";
   ctx.fillText(title, 512, 442, 784);
   ctx.font = "bold 61px sans-serif";
-  ctx.fillText("SEATTLE WA", 512, 537);
+  ctx.fillText(fast ? "BREMERTON WA" : "SEATTLE WA", 512, 537);
   ctx.font = "bold 54px sans-serif";
   ctx.fillText("Kitsap Transit", 512, 609);
   ctx.fillText("RICH PASSAGE 1", 512, 673);
-  ctx.fillText("Kitsap Fast Ferries", 512, 737);
+  if (fast) {
+    // Reserve the gap between the wordmarks for the round ferry emblem.
+    ctx.textAlign = "right";
+    ctx.fillText("Kitsap", 427, 737);
+    ctx.textAlign = "left";
+    ctx.fillText("Fast Ferries", 496, 737);
+    ctx.beginPath();
+    ctx.arc(461, 736, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.fillRect(453, 724, 16, 5);
+    ctx.fillRect(448, 730, 26, 4);
+    ctx.beginPath();
+    ctx.moveTo(439, 736);
+    ctx.lineTo(483, 736);
+    ctx.lineTo(474, 745);
+    ctx.lineTo(446, 745);
+    ctx.fill();
+    ctx.fillRect(441, 748, 40, 2);
+  } else ctx.fillText("Kitsap Fast Ferries", 512, 737);
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -779,6 +836,7 @@ export function ferry(
   device: Gpu,
   pierAngle?: number,
   passenger?: typeof import("./catamaran").catamaran,
+  port?: import("./passengerRoutes").Port,
 ) {
   const depth = device.program(
     vertex,
@@ -807,7 +865,7 @@ export function ferry(
     }
     if (selected !== model) {
       gl.deleteTexture(atlas);
-      atlas = markings(gl, model.name);
+      atlas = markings(gl, model.name, "design" in model);
       selected = model;
     }
     return active;
@@ -841,9 +899,13 @@ export function ferry(
     }
     vessel.set(net, solid);
     const passengers = shipyard(people);
-    pierVisitors(passengers, false);
-    museumShip(passengers);
-    if (!passenger) richPassage(passengers);
+    const western = port === "kingston" || port === "southworth";
+    if (western) fastVisitors(passengers, port);
+    else {
+      pierVisitors(passengers, false);
+      museumShip(passengers);
+      if (!passenger) richPassage(passengers);
+    }
     const westCount = passengers.vertices.length;
     pierVisitors(passengers, true);
     harborCruiser(passengers);
@@ -934,6 +996,8 @@ export function ferry(
             );
           }
         }
+      }
+      if (east > 20000 || east < 1000 || (western && east < 10500)) {
         const first = east > 20000 ? westCount : 0;
         const count = east > 20000 ? eastCount : westCount;
         gl.uniform1i(u.parked ?? null, 3);

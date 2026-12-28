@@ -1,3 +1,4 @@
+import { berth, waterfront } from "@/app/crossing/regionalPorts";
 import { expect, test } from "vitest";
 import { boxes } from "@/app/crossing/boxes";
 import { guides } from "@/app/crossing/guides";
@@ -28,7 +29,9 @@ test("guide piles reach below the water and leave both slip mouths clear", () =>
 
 test("Southworth keeps walk-ons and waiting cars clear of the unloading lanes", () => {
   const yard = boxes();
-  southworth(yard.add);
+  const plaza = boxes();
+  southworth(yard.add, plaza.add, 57, 8);
+  expect(plaza.data.length).toBeGreaterThan(0);
   let wheels = 0;
   for (let i = 0; i < yard.data.length; i += 14) {
     const z = yard.data[i + 2]!,
@@ -40,4 +43,25 @@ test("Southworth keeps walk-ons and waiting cars clear of the unloading lanes", 
     }
   }
   expect(wheels).toBe(38);
+});
+
+test("Southworth plaza path meets the trestle curb at the Fast Ferry berth", () => {
+  const yard = boxes();
+  const ramp = berth([9716.51, 5451.62], [9821, 5324], 155, 20);
+  waterfront(yard, [ramp], [], []);
+  const data = yard.data;
+  const i =
+    data.findIndex(
+      (value, index) =>
+        index % 14 === 5 && value === 3.14 && data[index - 4] === 2.53,
+    ) - 5;
+  expect(i).toBeGreaterThanOrEqual(0);
+  const angle = data[i + 9]!,
+    half = data[i + 3]! / 2;
+  const endX = data[i]! + half * Math.cos(angle),
+    endZ = data[i + 2]! + half * Math.sin(angle);
+  const dx = endX - ramp.x,
+    dz = endZ - ramp.z;
+  expect(Math.abs(dx * ramp.c + dz * ramp.s + 156)).toBeLessThan(0.3);
+  expect(Math.abs(dz * ramp.c - dx * ramp.s - 8.94)).toBeLessThan(0.3);
 });

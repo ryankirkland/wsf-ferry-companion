@@ -56,3 +56,17 @@ test("the porch rail clears the deep projecting bay on the 6957 lot", () => {
   }
   expect(rails).toBe(2);
 });
+
+test("fractional shoreline coordinates select a valid roof finish", () => {
+  const colors = new Set<string>();
+  for (let i = 0; i < 16; i++) {
+    const yard = boxes();
+    const x = 5813.25 + i;
+    const z = -4698.375;
+    shoreHome(yard.anchored(x, z), x, z, 38, 23, 8.2, 0xbebcb8, 1.2);
+    const rgb = yard.data.slice(20, 23);
+    expect(rgb).not.toEqual([0, 0, 0]);
+    colors.add(rgb.join(","));
+  }
+  expect(colors.size).toBeGreaterThan(1);
+});

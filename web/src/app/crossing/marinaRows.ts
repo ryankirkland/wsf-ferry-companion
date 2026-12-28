@@ -74,6 +74,8 @@ export function marinaRows({ anchored }: District) {
             a + Math.PI * 0.5,
             1000 + i * 100 + side * 34 + j * 2 + (slot > 0.5 ? 1 : 0),
             i === 0 ? 1.13 : 1.07,
+            0,
+            i === 0,
           );
         }
       }

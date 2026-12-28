@@ -1,3 +1,5 @@
+import { promenadePoint } from "./bremertonQueue";
+import { frame } from "./slip";
 import { transferTower } from "./transferTower";
 import { shipyardCranes } from "./waterfront";
 import type { boxes } from "./boxes";
@@ -8,6 +10,7 @@ const steel = 0x929da1,
 
 // Use a common sea-level datum for structures spanning land and water.
 export function bremerton({ anchored }: Yard) {
+  marinaFrontage(anchored);
   const add = anchored(340, 270);
   // Manette Bridge, from the mapped abutments. Deepen each girder
   // over its support with short stepped haunches.
@@ -313,6 +316,127 @@ export function yardSheds({ anchored }: Yard) {
   }
 }
 
+// These return walls overlook the marina, where the view from the
+// fast ferry runs almost parallel to the glass. Keep the same anchors
+// and shell dimensions as portBlock so the trim follows the hillside.
+function marinaFrontage(anchored: Yard["anchored"]) {
+  const stone = 0xd3c5ae,
+    bronze = 0x455051;
+  const blocks = [
+    // Mapped centre, frontage, depth, angle, subdivision, facing,
+    // return windows, upper storeys, trim.
+    [48, -187, 79, 23, 0.441, 2, 1, 7, 4, 0x935041],
+    [57, -241, 65, 30, -2.733, 0, -1, 11, 3, 0xb09d79],
+    [76, -281, 66, 39, 0.345, 1, 1, 14, 3, 0x738486],
+  ] as const;
+  for (const [
+    x,
+    z,
+    w,
+    d,
+    angle,
+    index,
+    face,
+    windows,
+    floors,
+    trim,
+  ] of blocks) {
+    const count = Math.round(w / 30);
+    const offset = w * ((index + 0.5) / count - 0.5);
+    const east = x + offset * Math.cos(angle),
+      south = z + offset * Math.sin(angle);
+    // Rotate both horizontal axes at the north-facing end of the block.
+    const part = frame(
+      anchored(east, south),
+      east,
+      south,
+      angle + (face < 0 ? Math.PI : 0),
+    );
+    const width = (w * 0.93) / count,
+      depth = d * 0.87;
+    const end = width / 2,
+      front = depth / 2;
+    const top = (floors + 1) * 3.3,
+      rise = (top - 4) / floors;
+    const pitch = depth / windows;
+    // Deep jambs divide groups of windows. The sills project past
+    // the dark underside of the head in a different rhythm on each wall.
+    const group = index === 0 ? 3 : 2;
+    for (let i = 0; i < windows; i += group) {
+      const span = Math.min(group, windows - i) * pitch;
+      const v = i * pitch - front;
+      part(end + 0.17, (top + 4) / 2, v, 0.45, top - 4, 0.38, trim);
+      for (let j = 0; j < floors; j++) {
+        const sill = 4 + rise * j + 0.38;
+        part(
+          end + 0.22,
+          sill,
+          v + span / 2,
+          0.57,
+          0.19,
+          span - 0.18,
+          index === 1 ? bronze : stone,
+        );
+        if (j === floors - 1 || index === 2)
+          part(
+            end + 0.17,
+            4 + rise * (j + 1) - 0.27,
+            v + span / 2,
+            0.48,
+            0.25,
+            span - 0.24,
+            trim,
+          );
+      }
+    }
+    part(end + 0.18, (top + 4) / 2, front, 0.49, top - 4, 0.44, trim);
+    part(end + 0.31, 4.06, 0, 0.87, 0.36, depth + 0.76, stone);
+    // The return has a continuous plinth in the generic block.
+    // Set display glazing behind a deep canopy with substantial piers.
+    const bays = Math.round(depth / 5);
+    const bay = depth / bays;
+    for (let j = 0; j < bays; j++) {
+      const v = -front + (j + 0.5) * bay;
+      part(end + 0.06, 1.95, v, 0.19, 3.77, bay - 0.2, 0x395260, 0, 14);
+      part(end + 0.32, 1.88, v - bay / 2, 0.77, 4.02, 0.48, trim);
+      part(end + 0.19, 2.92, v, 0.18, 0.14, bay - 0.26, bronze);
+      part(end + 0.21, 1.53, v, 0.22, 2.93, 0.125, bronze);
+      if ((j + index) % 3 !== 0)
+        part(
+          end + 0.68,
+          3.35,
+          v,
+          1.57,
+          0.24,
+          bay - 0.15,
+          index === 2 ? 0x355a58 : bronze,
+        );
+    }
+    part(end + 0.32, 1.88, front, 0.77, 4.02, 0.48, trim);
+
+    // The red corner building has four paired bays between the five
+    // existing pilasters. Retain their glass and add actual masonry
+    // depth at the heads, sills and receding side of each opening.
+    if (index === 2) {
+      const bay = width / 5;
+      for (const j of [-1.5, -0.5, 0.5, 1.5]) {
+        const u = j * bay;
+        part(u, (top + 4) / 2, front + 0.15, 0.27, top - 4, 0.41, trim);
+        for (let k = 0; k < floors; k++) {
+          const y = 4 + k * rise;
+          part(u, y + 0.43, front + 0.21, bay - 0.48, 0.18, 0.59, stone);
+          part(u, y + rise - 0.36, front + 0.16, bay - 0.47, 0.26, 0.46, trim);
+        }
+      }
+      // Two flues break the parapet above the recessed mechanical room.
+      for (const u of [-8.7, -7.56]) {
+        part(u, top + 1.46, -4.3, 0.91, 2.37, 1.19, trim);
+        part(u, top + 2.67, -4.3, 1.13, 0.19, 1.44, stone);
+      }
+    }
+  }
+}
+
 // The conference centre block faces the marina. Segment the barrel
 // roof across its span so the glazing and rib ends meet the same arc.
 export function conference({ anchored }: Yard) {
@@ -469,9 +593,48 @@ export function conference({ anchored }: Yard) {
   }
 }
 
+// The promenade follows the diagonal waterfront path from the covered
+// pier to the conference center. Keep the seawall on the pier datum even
+// where the sampled coastline falls away under the concrete cap.
+function landingWalk(add: Yard["add"]) {
+  const length = 58 * Math.SQRT2;
+  function place(
+    u: number,
+    v: number,
+    y: number,
+    w: number,
+    d: number,
+    h: number,
+    color: number,
+  ) {
+    const [x, z] = promenadePoint(u, v);
+    add(x, y, z, w, h, d, color, -Math.PI / 4);
+  }
+  place(length / 2, 0, 0.92, length, 2.68, 3.2, 0x746e63);
+  place(length / 2, 0, 2.75, length, 2.9, 0.54, 0xc7baa5);
+  for (const sign of [-1, 1])
+    place(length / 2, sign * 1.25, 3.013, length, 0.28, 0.065, 0x976f59);
+  for (let u = 8; u < length; u += 4)
+    place(u, 0, 3.016, 0.074, 2.23, 0.052, 0x928877);
+
+  // Leave the full width of the pier end clear for arrivals.
+  const rail = 0x344345;
+  for (const y of [3.47, 3.77, 4.08])
+    place(47, 1.14, y, 34, 0.093, 0.085, rail);
+  for (let u = 30; u <= 64; u += 2)
+    place(u, 1.14, 3.55, 0.116, 0.116, 1.13, rail);
+  for (const u of [30, 47, 64]) {
+    place(u, 1.02, 3.33, 0.56, 0.56, 0.65, 0x746d60);
+    place(u, 1.02, 5.64, 0.14, 0.14, 4.56, rail);
+    place(u, 1.02, 8.05, 0.44, 0.44, 0.66, 0xe1d5b4);
+    place(u, 1.02, 8.43, 0.57, 0.57, 0.15, rail);
+  }
+}
+
 // Position planting and lights in the plaza coordinate frame. Each
 // lamp shares a single grade sample with its base and lantern.
 export function marinaWalk({ anchored }: Yard, plantings: number[]) {
+  landingWalk(anchored(340, 270));
   const c = Math.cos(1.036),
     s = Math.sin(1.036);
   const at = (u: number, v: number) =>
