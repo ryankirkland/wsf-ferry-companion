@@ -193,6 +193,9 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
   await step("More sailings");
   await step("Live map");
+  await page.locator('[data-guide="map"]').first().click();
+  const details = page.getByTestId("vessel-card");
+  await expect(details).toBeVisible();
   await step("Show routes");
   await page.getByRole("button", { name: "Routes", exact: true }).click();
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click();
@@ -202,6 +205,12 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await expect(boat(sanJuanBoat.id)).toBeHidden();
   await expect(boat(unassigned.id)).toBeHidden();
   await expect(tour.getByRole("status")).toContainText("Seattle - Bremerton");
+  await expect(details).toHaveCount(0);
+  await page.setViewportSize({ width: 667, height: 375 });
+  await boat(bremertonBoat.id).click();
+  await expect(details).toBeVisible();
+  await expect(tour).toBeHidden();
+  await page.getByRole("button", { name: "Close vessel details" }).click();
   await step("End tour");
   await expect(boat(unassigned.id)).toBeVisible();
   await expect(boat(sanJuanBoat.id)).toBeHidden();

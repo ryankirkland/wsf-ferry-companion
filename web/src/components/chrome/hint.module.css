@@ -92,3 +92,17 @@ body:has([id="crossing-controls"]:popover-open) :is(.hint, .ring) { visibility: 
 .hint[data-side="dock"] .top { display: none; }
 .hint[data-side="dock"] p { margin-bottom: .3rem; }
 body:has(.hint[data-side="dock"]) .ring { box-shadow: 0 0 0 2px var(--card); }
+
+/* Keep vessel details and their close button accessible in landscape. */
+body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; }
+@media (max-height: 460px) and (min-width: 600px) {
+  .result[data-tour="routes"] {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: .3rem .7rem;
+  }
+  .result .actions { flex-shrink: 0; }
+}
