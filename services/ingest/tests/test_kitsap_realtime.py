@@ -36,3 +36,23 @@ def test_stale(monkeypatch):
     monkeypatch.setattr(realtime, "download", lambda *_: feed().SerializeToString())
     with pytest.raises(ValueError, match="Stale"):
         realtime.read("url")
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "All morning sailings are cancelled",
+        "All Kingston Fast Ferry sailings canceled after 5pm",
+        "All Kingston Fast Ferry sailings canceled except 8am",
+        "All Bremerton sailings are canceled",
+    ],
+)
+def test_partial_headlines_are_not_suspensions(title):
+    assert not realtime.whole_route(title, "401")
+
+
+def test_kingston_ramp_notice():
+    assert realtime.whole_route(
+        "All Kingston Fast Ferry sailings are canceled until the dock ramp is repaired - 12/21",
+        "404",
+    )

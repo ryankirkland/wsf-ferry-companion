@@ -31,6 +31,17 @@ def english(field):
     )
 
 
+def whole_route(title, route):
+    port = ("Bremerton", "Kingston", "Southworth")[int(route) % 3 - 1]
+    return re.fullmatch(
+        rf"all {port} (?:fast ferry )?sailings (?:are |have been )?cancelled"
+        r"(?: until the dock ramp is repaired| until further notice)?"
+        r"[.]?(?: [-\u2013\u2014] \d{1,2}/\d{1,2})?",
+        title.lower().replace("canceled", "cancelled"),
+        re.I,
+    )
+
+
 def notices(feed):
     items = []
     for entity in feed.entity:
@@ -64,9 +75,7 @@ def notices(feed):
                 and not target.stop_id
                 and not target.HasField("trip")
                 and not target.HasField("direction_id")
-                and re.match(
-                    r"^all (?:\w+ )*sailings (?:are |have been )?cancel(?:l)?ed\b", title, re.I
-                )
+                and whole_route(title, route)
             )
             items.append(
                 {
