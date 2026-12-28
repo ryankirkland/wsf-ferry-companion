@@ -1,0 +1,102 @@
+import type { shipyard } from "./shipyard";
+type Yard = ReturnType<typeof shipyard>;
+type V = [number, number, number];
+const silver = 0xbac4c6,
+  white = 0xe3e5df,
+  dark = 0x24313b;
+export function rails({ rod }: Yard, a: V, b: V) {
+  const at = (u: number, h: number): V => [
+    a[0] + (b[0] - a[0]) * u,
+    a[1] + h,
+    a[2] + (b[2] - a[2]) * u,
+  ];
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.22);
+  for (let i = 0; i <= n; i++) rod(at(i / n, 0), at(i / n, 1.04), 0.023, white);
+  for (const y of [0.22, 0.48, 0.74, 1.04])
+    rod(at(0, y), at(1, y), y > 1 ? 0.026 : 0.014, silver);
+}
+
+export function deckGear(
+  { plate, rod }: Yard,
+  L: number,
+  B: number,
+  D: number,
+  roof: number,
+  pilot: number,
+  half: number,
+  foil: boolean,
+  back: number,
+  top: number,
+) {
+  const mast = pilot - half + 0.5;
+  rod([0, roof, mast], [0, roof + 3.17, mast], 0.067, white);
+  for (const y of [1.15, 2.13, 2.78]) {
+    plate(0, roof + y, mast, 3.32 - y * 0.8, 0.083, 0.19, white);
+    plate(0, roof + y + 0.17, mast, 0.37, 0.31, 0.35, silver);
+  }
+  plate(0, roof + 1.5, mast, 2.13, 0.15, 0.24, white);
+  for (const s of [-1, 1]) {
+    rod([s * 0.83, roof, mast - 0.2], [0, roof + 2.13, mast], 0.042, white);
+    rod(
+      [s * 0.59, roof + 2.12, mast],
+      [s * 0.61, roof + 3.77, mast],
+      0.016,
+      dark,
+    );
+    const x = s * B * 0.36;
+    plate(x, roof + 0.11, pilot, 0.25, 0.22, 0.34, dark);
+    plate(
+      x,
+      roof + 0.27,
+      pilot,
+      0.16,
+      0.1,
+      0.16,
+      s > 0 ? 0x26e594 : 0xff481a,
+      19,
+    );
+    // Liferaft canisters, cradle bands and deck bollards.
+    for (const z of foil ? [L * 0.64] : [-L * 0.73, -L * 0.83]) {
+      const a = s * B * 0.56;
+      plate(a, D + 0.18, z, 1.31, 0.32, 0.54, silver);
+      rod([a - 0.64, D + 0.56, z], [a + 0.64, D + 0.56, z], 0.346, white, 16);
+      for (const u of [-0.38, 0.38])
+        rod([a + u, D + 0.56, z], [a + u + 0.045, D + 0.56, z], 0.36, dark, 16);
+    }
+    for (const z of [-L * 0.92, L * 0.746]) {
+      const a = s * B * 0.73;
+      plate(a, D + 0.09, z, 0.37, 0.16, 0.79, silver);
+      for (const u of [-0.21, 0.21])
+        rod([a, D + 0.11, z + u], [a, D + 0.49, z + u], 0.099, dark);
+    }
+    const vent = back * L + 1.27;
+    const y = foil || back > -0.6 ? top + 0.14 : top + 2.36;
+    plate(s * B * 0.56, y + 0.29, vent, 1.23, 0.65, 1.56, white);
+    for (let j = 0; j < 8; j++)
+      plate(
+        s * B * 0.56,
+        y + 0.64,
+        vent - 0.52 + j * 0.15,
+        0.95,
+        0.02,
+        0.087,
+        dark,
+      );
+    if (foil)
+      rod(
+        [s * B * 0.53, y + 0.5, vent],
+        [s * B * 0.53, y + 1.39, vent - 0.49],
+        0.11,
+        0x877966,
+        10,
+      );
+    // Segmented life rings on the aft bulkhead.
+    const ring = (i: number): V => [
+      s * B * 0.62 + 0.32 * Math.cos((i * Math.PI) / 12),
+      D + 1.27 + 0.32 * Math.sin((i * Math.PI) / 12),
+      back * L - 0.124,
+    ];
+    for (let i = 0; i < 24; i++)
+      rod(ring(i), ring(i + 1), 0.069, i % 6 ? 0xed5626 : white);
+  }
+}

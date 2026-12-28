@@ -1,0 +1,399 @@
+import type { FastFerry } from "@/lib/data/fast-ferries";
+import { shipyard, surface } from "./shipyard";
+import { deckGear, rails } from "./catamaranGear";
+
+type V = [number, number, number];
+const white = 0xedece7,
+  black = 0x17222c,
+  orange = 0xf55226,
+  glass = 0x132734,
+  metal = 0xaab3b3;
+// In metres, +Z is the bow. Stations trace the outsides of the demi-hulls.
+// The bridge deck stops short of the stems on the foil-assisted boats.
+export function catamaran(boat: FastFerry) {
+  const yard = shipyard(),
+    { plate, quad, rod, loft } = yard;
+  const { design } = boat,
+    rp = design === "rich-passage",
+    foil = rp || design === "reliance",
+    tall = design === "solano" || design === "finest",
+    finest = design === "finest";
+  const L = boat.lengthM / 2,
+    B = boat.beamM / 2,
+    D = foil ? 1.67 : finest ? 3.22 : 2.66;
+  const paint = rp ? white : 0x0b5874;
+  const nose = foil ? 0.49 : finest ? 0.58 : 0.64,
+    back = foil ? -0.71 : finest ? -0.86 : design === "solano" ? -0.75 : -0.49;
+  const top = D + (foil ? 2.38 : 2.72);
+  for (const sign of [-1, 1]) {
+    const axis = sign * B * 0.72;
+    const stations = [
+      [-1, 0.86],
+      [-0.89, 1],
+      [0.45, 1],
+      [0.7, 0.93],
+      [0.83, 0.78],
+      [0.92, 0.54],
+      [0.985, 0.19],
+      [1, 0.018],
+    ] as const;
+    // Pull the waterline aft of the gunwale, pinching the stem rather
+    // than ending the tunnel with a flat wall.
+    const ring = (t: number, width: number, h: number): V[] => {
+      const flare = Math.max(0, (t - 0.67) / 0.33) ** 2;
+      const z = L * t - flare * (D - h) * 0.48;
+      const w = B * 0.28 * width * (0.83 + 0.17 * Math.max(0, h / D));
+      return [
+        [axis - w, h, z],
+        [axis + w, h, z],
+      ];
+    };
+    for (const [lo, hi, color] of [
+      [-1.35, finest ? 0.87 : 0.38, black],
+      [finest ? 0.87 : 0.38, D, paint],
+    ] as const) {
+      const rings = stations.map(([t, w]) => [
+        ...ring(t, w, lo),
+        ...ring(t, w, hi).reverse(),
+      ]);
+      for (let i = 1; i < rings.length; i++)
+        for (let k = 0; k < 4; k++) {
+          const a = rings[i - 1]!,
+            b = rings[i]!,
+            j = (k + 1) % 4;
+          quad(a[k]!, a[j]!, b[j]!, b[k]!, color, surface.enamel);
+        }
+      for (const r of [rings[0]!.slice().reverse(), rings.at(-1)!])
+        quad(r[0]!, r[1]!, r[2]!, r[3]!, color);
+    }
+    for (let i = 1; i < stations.length; i++) {
+      const [a, w] = stations[i - 1]!,
+        [b, h] = stations[i]!;
+      rod(
+        [axis + sign * B * 0.28 * w, D - 0.11, a * L],
+        [axis + sign * B * 0.28 * h, D - 0.11, b * L],
+        0.073,
+        black,
+      );
+    }
+    // Waterjet transoms, steering nozzles and reversing buckets.
+    for (const off of foil ? [-0.34, 0.34] : [0]) {
+      const r = foil ? 0.26 : 0.53,
+        x = axis + off;
+      rod([x, 0.29, -L + 0.38], [x, 0.29, -L], r, metal, 14);
+      plate(x, 0.44, -L + 0.24, r * 2.2, 0.17, 0.46, black);
+    }
+  }
+  if (foil) plate(0, -0.48, -L * 0.48, B * 1.56, 0.108, 0.76, metal);
+  const end = foil ? 0.84 : 1;
+  loft(
+    [
+      [-L, B * 0.945, D - 0.53, D],
+      [-L * 0.85, B * 0.939, D - 0.68, D],
+      [0.67 * L, B * 0.941, D - 0.64, D],
+      [0.79 * L, B * 0.92, D - 0.56, D],
+      [L * end, B * (foil ? 0.86 : 0.77), D - 0.28, D],
+    ],
+    white,
+    0,
+    0,
+    surface.enamel,
+  );
+  plate(0, D + 0.015, 0, B * 1.8, 0.03, L * 1.61, 0xa5a8a5);
+  // Continuous dark spandrels with individual inset panes and an open boarding recess.
+  function cabin(
+    a: number,
+    b: number,
+    y: number,
+    h: number,
+    w: number,
+    n: number,
+    lean: number,
+  ) {
+    const run = b - a,
+      mid = (b + a) / 2;
+    plate(
+      0,
+      y + h / 2,
+      mid,
+      2 * w,
+      h,
+      run,
+      white,
+      surface.enamel,
+      2 * w,
+      run - lean,
+      -lean / 2,
+    );
+    plate(
+      0,
+      y + h + 0.045,
+      mid - lean / 2,
+      2 * w + 0.31,
+      0.13,
+      run - lean + 0.35,
+      white,
+    );
+    for (const s of [-1, 1]) {
+      const step = (run - 1) / n;
+      for (let i = 0; i < n; i++) {
+        const z = a + 0.42 + (i + 0.5) * step;
+        const gap = tall ? 0.125 : 0.065;
+        if (i === n - 1 && lean > 0.2) {
+          const pane = (u: number, edge: boolean): V => [
+            s * (w + 0.034),
+            y + h * (0.33 + 0.47 * u),
+            edge ? b - 0.21 - lean * u - 0.36 * u ** 3 : z - step / 2 + 0.03,
+          ];
+          for (let k = 0; k < 8; k++)
+            quad(
+              pane(k / 8, false),
+              pane(k / 8, true),
+              pane((k + 1) / 8, true),
+              pane((k + 1) / 8, false),
+              glass,
+              surface.tinted,
+            );
+          continue;
+        }
+        rod(
+          [s * (w + 0.04), y + h * 0.32, z - step / 2],
+          [s * (w + 0.04), y + h * 0.8, z - step / 2],
+          0.023,
+          metal,
+        );
+        plate(
+          s * (w + 0.012),
+          y + h * 0.568,
+          z,
+          0.032,
+          h * 0.49,
+          step - gap,
+          black,
+        );
+        plate(
+          s * (w + 0.035),
+          y + h * 0.568,
+          z,
+          0.021,
+          h * 0.445,
+          step - gap - 0.05,
+          glass,
+          surface.tinted,
+        );
+        if (i % 3 === 1)
+          rod(
+            [s * (w + 0.048), y + h * 0.36, z],
+            [s * (w + 0.048), y + h * 0.78, z],
+            0.013,
+            metal,
+          );
+      }
+    }
+    if (y === D) {
+      const depth = b - lean * 0.8 + 0.062;
+      plate(
+        0,
+        y + 1.04,
+        depth,
+        0.98,
+        2.08,
+        0.092,
+        metal,
+        surface.steel,
+        0.98,
+        0.092,
+        -lean * 0.74,
+      );
+      const door = (x: number, v: number): V => [
+        x,
+        y + h * v,
+        b - lean * v + 0.075,
+      ];
+      quad(
+        door(-0.46, 0.01),
+        door(0.46, 0.01),
+        door(0.46, 0.85),
+        door(-0.46, 0.85),
+        white,
+      );
+      quad(
+        door(-0.35, 0.41),
+        door(0.35, 0.41),
+        door(0.35, 0.78),
+        door(-0.35, 0.78),
+        glass,
+        surface.tinted,
+      );
+      rod(door(0.32, 0.37), door(0.46, 0.37), 0.038, black);
+    }
+    for (const dir of [-1, 1]) {
+      for (let i = 0; i < 8; i++) {
+        if (dir > 0 && y === D && (i === 3 || i === 4)) continue;
+        const p = (t: number, v: number): V => [
+          (t - 4) * w * 0.233,
+          y + h * v,
+          dir > 0 ? b - lean * v + 0.025 : a - 0.025,
+        ];
+        quad(
+          p(i, 0.32),
+          p(i + 0.94, 0.32),
+          p(i + 0.94, 0.81),
+          p(i, 0.81),
+          glass,
+          surface.tinted,
+        );
+      }
+    }
+  }
+  const w = B * (foil ? 0.83 : 0.914);
+  if (design === "enetai") {
+    cabin(back * L, -0.056 * L, D, top - D, w, 6, 0);
+    cabin(0.09 * L, nose * L, D, top - D, w, 8, 0.48);
+    plate(0, (D + top) / 2, 0.017 * L, B * 1.12, top - D, 0.15 * L, metal);
+    plate(0, top, 0.017 * L, w * 2 + 0.28, 0.19, 0.16 * L, white);
+  } else
+    cabin(
+      back * L,
+      nose * L,
+      D,
+      top - D,
+      w,
+      foil ? 10 : 18,
+      foil ? 0.69 : 1.14,
+    );
+  if (tall)
+    cabin(
+      (back + 0.058) * L,
+      0.16 * L,
+      top,
+      2.23,
+      w - 0.27,
+      finest ? 11 : 12,
+      0.05,
+    );
+  if (tall) {
+    // The pilothouse rests on the sloping upper saloon bulkhead.
+    loft(
+      [
+        [0.135 * L, w - 0.26, top + 0.02, top + 2.23],
+        [0.37 * L, w - 0.38, top + 0.02, top + 2.23],
+        [0.47 * L, w - 0.54, top + 0.02, top + 1.85],
+        [0.62 * L, w - 0.65, top - 0.1, top + 0.07],
+      ],
+      white,
+    );
+  }
+  const base = top + (tall ? 2.23 : 0.1),
+    pilot = foil ? 0.09 * L : finest ? 0.305 * L : tall ? 0.28 * L : 0.25 * L;
+  const half = foil ? 1.69 : finest ? 2.52 : 3.15,
+    span = B * (foil ? 0.45 : finest ? 0.77 : 0.71),
+    ink = rp ? white : orange;
+  // Faceted wheelhouse, sloping windscreen and overhanging sun visor.
+  const ring = (y: number, w: number, a: number, b: number): V[] => [
+    [-w, y, a],
+    [w, y, a],
+    [w, y, b - 0.96],
+    [w * 0.61, y, b],
+    [-w * 0.61, y, b],
+    [-w, y, b - 0.96],
+  ];
+  const tiers = [
+    ring(base, span, pilot - half, pilot + half + 0.82),
+    ring(base + 0.91, span * 0.99, pilot - half, pilot + half + 0.18),
+    ring(
+      base + 1.89,
+      span * 0.95,
+      pilot - half + 0.12,
+      pilot + half + (design === "enetai" ? 0.48 : -0.39),
+    ),
+    ring(base + 2.1, span * 0.94, pilot - half + 0.12, pilot + half - 0.22),
+  ];
+  for (let j = 0; j < 3; j++)
+    for (let i = 0; i < 6; i++) {
+      const a = tiers[j]!,
+        b = tiers[j + 1]!,
+        k = (i + 1) % 6;
+      quad(
+        a[i]!,
+        a[k]!,
+        b[k]!,
+        b[i]!,
+        j === 1 ? glass : ink,
+        j === 1
+          ? surface.tinted
+          : j === 0 && i === 3
+            ? surface.operator
+            : surface.enamel,
+      );
+      if (j === 1) {
+        const count = i === 3 ? 4 : i === 2 || i === 4 ? 1 : 3;
+        for (let m = 0; m < count; m++) {
+          const at = (r: V[], f: number): V =>
+            r[i]!.map((v, d) => v + (r[k]![d]! - v) * f) as V;
+          rod(
+            at(a, m / count),
+            at(b, m / count),
+            m ? 0.044 : 0.076,
+            m ? metal : ink,
+          );
+          if (i === 3) {
+            const start = at(a, (m + 0.24) / count),
+              tip = at(b, (m + 0.69) / count);
+            start[2] += 0.067;
+            tip[2] += 0.067;
+            rod(start, tip, 0.018, black);
+          }
+        }
+      }
+    }
+  plate(0, base + 2.16, pilot, span * 2 + 0.4, 0.15, half * 2 + 0.48, ink);
+  for (const s of [-1, 1]) {
+    // Swept cheek plates line the forward stair and outer foredeck.
+    const side = (t: number, v: number): V => [
+      s * (w + 0.072),
+      D + v * (top - D),
+      t * L,
+    ];
+    const edge = (u: number, topEdge: boolean) => {
+      const t = nose - 0.078 + (0.849 - nose + 0.078) * u;
+      const y = 1 - Math.pow(u, foil ? 1.94 : 1.34);
+      return side(
+        t,
+        topEdge ? y : Math.max(0.001, y - 0.105 - 0.085 * (1 - u)),
+      );
+    };
+    for (let i = 0; i < 15; i++) {
+      const a = i / 15,
+        b = (i + 1) / 15;
+      quad(edge(a, false), edge(b, false), edge(b, true), edge(a, true), white);
+      rod(edge(a, true), edge(b, true), 0.032, white);
+    }
+    // Deep eaves, drains and handrails give the side its shadow lines.
+    rod(
+      [s * (w + 0.14), top + 0.11, back * L],
+      [s * (w + 0.14), top + 0.11, nose * L - 0.75],
+      0.055,
+      metal,
+    );
+    rails(yard, [s * (B * 0.955), D, back * L], [s * (B * 0.955), D, nose * L]);
+    const start = foil ? -0.97 : -0.98;
+    rails(yard, [s * B * 0.925, D, start * L], [s * B * 0.925, D, back * L]);
+    rails(yard, [s * w, D, nose * L], [s * B * 0.8, D, (end - 0.05) * L]);
+    if (!foil)
+      rails(
+        yard,
+        [s * (w - 0.24), top + 0.1, (back + 0.08) * L],
+        [s * (w - 0.24), top + 0.1, 0.08 * L],
+      );
+  }
+  rails(yard, [-B * 0.9, D, -0.98 * L], [B * 0.9, D, -0.98 * L]);
+  for (const s of [-1, 1])
+    rails(
+      yard,
+      [s * B * 0.8, D, (end - 0.05) * L],
+      [s * (design === "enetai" ? 1.3 : 0.03), D, (end - 0.05) * L],
+    );
+  deckGear(yard, L, B, D, base + 2.24, pilot, half, foil, back, top);
+  return new Float32Array(yard.vertices);
+}

@@ -4,7 +4,7 @@ type Add = ReturnType<typeof boxes>["add"];
 
 // The mapped outer rectangle includes water. Keep the -22 m face of
 // the landing fixed to the gangway, with a much narrower walk inland.
-export function passengerFloat(add: Add) {
+export function passengerFloat(add: Add, empty = false) {
   const a = -2.159,
     c = Math.cos(a),
     s = Math.sin(a);
@@ -32,7 +32,7 @@ export function passengerFloat(add: Add) {
       taper,
     );
   }
-  fastFerry(add);
+  if (!empty) fastFerry(add);
   const ivory = 0xdad8c9,
     beam = 0x41535a;
   place(-16, -13, 2.43, 57, 18, 1.14, 0x857e72);

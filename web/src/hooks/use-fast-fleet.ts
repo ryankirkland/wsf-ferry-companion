@@ -7,9 +7,10 @@ import type { VesselFix } from "@/lib/data/types";
 
 // Independent of the WSF poller. A fresh HTTP response can still contain
 // an old fix. Age the retained document on every attempt, even on failure.
-export function useFastFleet() {
+export function useFastFleet(enabled=true) {
   const [boats, setBoats] = useState<VesselFix[]>([]);
   useEffect(() => {
+    if (!enabled) return;
     if (process.env.NODE_ENV === "development" && DATA_MODE === "fixture") return;
     let last: unknown;
     let request: AbortController | undefined;
@@ -47,6 +48,6 @@ export function useFastFleet() {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, []);
+  }, [enabled]);
   return boats;
 }

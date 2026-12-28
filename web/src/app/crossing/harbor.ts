@@ -13,6 +13,7 @@ export function harbor(
   w: number,
   d: number,
   a: number,
+  empty = false,
 ) {
   const c = Math.cos(a),
     s = Math.sin(a);
@@ -40,7 +41,7 @@ export function harbor(
       taper,
     );
   }
-  if (x === 145 && z === 37) return passengerFloat(add);
+  if (x === 145 && z === 37) return passengerFloat(add, empty);
   // The four outer rows and split D dock are assembled together
   // from their endpoints in marinaRows. Ignore the coarse rectangles.
   if (

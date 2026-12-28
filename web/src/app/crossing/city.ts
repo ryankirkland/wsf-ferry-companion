@@ -838,6 +838,8 @@ export function city(
   plantings: number[] = [],
   harborScene?: typeof import("./eagleHarbor").eagleHarbor,
   ports?: (district: ReturnType<typeof boxes>) => void,
+  western?: (district: ReturnType<typeof boxes>) => void,
+  passenger=false,
 ) {
   const island = !!harborScene;
   const walls: number[] = [];
@@ -854,7 +856,7 @@ export function city(
   function buildCentralSound() {
   for (const [id, [x, z, w, d, h, pier, angle]] of blocks.entries()) {
     if (pier && x < 300 && z < 120 && x > 0) {
-      harbor(add, x, z, w, d, angle);
+      harbor(add, x, z, w, d, angle,passenger);
       continue;
     }
     if (!w || !d || w > 380 || d > 380) continue;
@@ -1180,6 +1182,7 @@ export function city(
       0x514239,
     );
   }
+  western?.(district);
   harborScene?.(district, plantings);
   edgewater(district, walls);
   alaskanWay(district);

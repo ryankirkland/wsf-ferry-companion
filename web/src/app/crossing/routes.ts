@@ -1,4 +1,5 @@
-import { kitsapModel, modelFor, type Model } from "@/lib/data/ferry-models";
+import type { Model, Port } from "./passengerRoutes";
+import { kitsapModel, modelFor } from "@/lib/data/ferry-models";
 import type { RegionalLeg } from "@/lib/data/scenic";
 import { duration } from "./course";
 export type Region = RegionalLeg & {
@@ -18,6 +19,7 @@ export type CrossingRoute = {
   simulation: Model;
   path: string;
   region?: Region;
+  fast?: Port;
 };
 export const bremerton: CrossingRoute = {
   terminal: 4,

@@ -29,7 +29,11 @@ ${lighting}
 const vec3 mist=vec3(.744,.805,.835);
 float n(vec2 p){return textureLod(noiseMap,p/256.,0.).r;}
 float shore(vec2 p){
+ #ifdef NORTH_SOUND
+ vec2 uv=(p+vec2(4000,29000))/vec2(32000,30000);
+ #else
  vec2 uv=(p+vec2(4000,14000))/vec2(32000,24000);
+ #endif
 #ifdef TILED_COAST
  vec2 pixel=uv*vec2(6400,4800);
  vec2 tile=step(vec2(3200,2400),pixel);
@@ -521,7 +525,7 @@ void main(){
   // travel around the bow, then along the straight sides. The spent
   // current broadens and slows as it runs back between the dolphins.
   #ifndef REGIONAL
-  if(speed>0.&&boat.z>0.&&boat.x>21376.&&station>1.&&station<62.&&beam<23.){
+  if(hullScale.y>.5&&speed>0.&&boat.z>0.&&boat.x>21376.&&station>1.&&station<62.&&beam<23.){
     float across=dot(ab,vec2(-boat.w,boat.z));
     float turn=max(0.,station-43.);
     float tail=max(0.,43.-station);

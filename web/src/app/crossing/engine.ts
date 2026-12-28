@@ -1,5 +1,6 @@
-import { kitsapModel, type Model } from "@/lib/data/ferry-models";
-import { fleet } from "./fleet";
+import type { Model } from "./passengerRoutes";
+import { kitsapModel } from "@/lib/data/ferry-models";
+import { profileFor } from "./passengerProfile";
 import type { Mode } from "@/lib/time/sound-time";
 import { jointFloats, solveGait } from "./gait";
 import { apronFloats, apronPose, bowStep, patrolFloats } from "./patrol";
@@ -27,7 +28,15 @@ export function engine(
   gl: WebGL2RenderingContext,
   watchStart = 0,
 ) {
-  const device = gpu(gl, data.line.terminal === 3, data.ports?.defines);
+  const device = gpu(
+    gl,
+    data.line.terminal === 3,
+    data.ports?.defines ??
+      (data.passenger
+        ? "\n#define PASSENGER" +
+          (data.line.fast === "kingston" ? "\n#define NORTH_SOUND" : "")
+        : ""),
+  );
   try {
     return createScene(canvas, gl, device, data, watchStart);
   } catch (error) {
@@ -46,7 +55,8 @@ function createScene(
     data.points,
     data.line.seconds,
     data.line.westbound,
-    data.ports ? data.land : undefined,
+    data.ports || data.passenger ? data.land : undefined,
+    data.line.fast === "kingston",
   );
   const joints = new Float32Array(jointFloats);
   let previousTime = 0;
@@ -85,7 +95,7 @@ function createScene(
   const overflow = data.blocks.find(
     ([x, z, , , , pier]) => pier && x === 21606 && z === -4239,
   );
-  const selectShip = ferry(gl, device, overflow?.[6]),
+  const selectShip = ferry(gl, device, overflow?.[6], data.passenger),
     foam = wake(gl, device, track);
   const plantings: number[] = [];
   const towns = city(
@@ -96,6 +106,8 @@ function createScene(
     plantings,
     data.harborScene,
     data.ports?.build,
+    data.western,
+    !!data.passenger,
   );
   const terrain = forest(
     gl,
@@ -104,6 +116,7 @@ function createScene(
     plantings,
     data.land,
     !!data.ports,
+    data.line.fast === "kingston",
   );
   const mirror = device.texture(2, 800, 450, null);
   // Four reductions cover a 16-pixel footprint in the reflection pass.
@@ -163,7 +176,7 @@ function createScene(
       lastLight = light;
     }
     const ship = selectShip(model);
-    const profile = fleet[model.slug];
+    const profile = profileFor(model);
     track.orient(motion, profile.longitudinal);
     const w = Math.round(canvas.clientWidth * scale),
       h = Math.round(canvas.clientHeight * scale);
@@ -192,6 +205,7 @@ function createScene(
       w / h,
       profile,
       data.line.region,
+      data.line.fast === "kingston",
     );
     const clip = nearPlane(view, rotation.yaw, pitch, fov, w / h);
     const ax = Math.cos(yaw),
@@ -274,8 +288,8 @@ function createScene(
         gl.uniform1i(waterUniforms.roofDepth!, 8);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         foam(apply, seconds, profile.longitudinal);
-        if (speed > 0.025 && speed < 4.2) braking(apply);
-        if (speed > 0.7) bowWave(apply, speed, distance);
+        if (!data.passenger && speed > 0.025 && speed < 4.2) braking(apply);
+        if (!data.passenger && speed > 0.7) bowWave(apply, speed, distance);
         const hullSpray = speed > 1 && scale >= 0.75;
         const parkSpray = x < 1100;
         if (hullSpray || parkSpray)

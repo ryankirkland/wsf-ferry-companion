@@ -29,6 +29,7 @@ test("Fast Ferries are selectable and independent of WSF filters", async ({ page
   await page.getByLabel("View ferry Commander", {exact:true}).click();
   const card = page.getByTestId("vessel-card");
   await expect(card).toContainText("No route reported");
+  await expect(card.getByRole("link",{name:"Follow in 3D"})).toHaveCount(0);
   await expect(card).toContainText("128 ft long");
   await page.getByLabel("Close vessel details").click();
   await page.getByLabel("View ferry Lady Swift", {exact:true}).click();
@@ -38,7 +39,7 @@ test("Fast Ferries are selectable and independent of WSF filters", async ({ page
   await expect(moving).toHaveClass(/flip/);
   await moving.click();
   await expect(card).toContainText("Seattle → Southworth");
-  await expect(card.getByRole("link")).toHaveAttribute("href","/trip/seattle-southworth/?mode=walk");
+  await expect(card.getByRole("link",{name:"View sailing schedule"})).toHaveAttribute("href","/trip/seattle-southworth/?mode=walk");
   await page.getByLabel("Close vessel details").click();
   await page.getByRole("button", {name:"Routes", exact:true}).click();
   await page.getByLabel("Kitsap Fast Ferries").uncheck();
@@ -69,3 +70,27 @@ test("a mixed route keeps passenger mode through Swap until an explicit choice",
   await page.reload();
   await expect(walk).toHaveAttribute("aria-pressed", "false");
 });
+
+test("assigned Fast Ferry opens the matching Pier 50 service without WSF or WebGL",async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await page.goto("/?vessel=-405")
+ const link=page.getByRole("link",{name:"Follow in 3D"})
+ await expect(link).toHaveAttribute("href","/crossing/fast-southworth-seattle/?vessel=-405&v=3&live=1")
+ await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
+ let wsf=0
+ await page.route("**/data/fleet.json",r=>{wsf++; return r.abort()})
+ await page.route("**/data/kitsap/fleet.json",r=>{
+ const at=Math.floor(Date.now()/1000)
+ return r.fulfill({json:{v:1,asOf:at,positions:[{boat:"enetai",lat:47.5959,lon:-122.41233,at,speed_kn:34,route:"405"}]}})
+ })
+ await page.goto((await link.getAttribute("href"))!)
+ await page.getByLabel("Open crossing controls").click()
+ await expect(page.getByLabel("Follow ferry")).toHaveValue("-405")
+ await expect(page.getByText("Seattle Pier 50 → Southworth",{exact:true})).toBeVisible()
+ await expect(page.locator('[data-waiting]')).toContainText("Route estimate")
+ await page.getByRole("button",{name:"Simulation"}).click()
+ await expect(page.getByLabel("Ferry model").locator("option")).toHaveCount(7)
+ await page.getByLabel("Ferry model").selectOption("-407")
+ await expect(page.locator('#vessel')).toHaveAttribute("data-class","solano")
+ expect(wsf).toBe(0)
+})

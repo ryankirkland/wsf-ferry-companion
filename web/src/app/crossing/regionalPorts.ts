@@ -13,7 +13,7 @@ const steel = 0x415958,
   rail = 0xbac4c1,
   timber = 0x604e43,
   concrete = 0x948f84;
-function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
+export function berth([x, z]: Point, [a, b]: Point, reach: number, id: number) {
   const angle = Math.atan2(b - z, a - x),
     c = Math.cos(angle),
     s = Math.sin(angle);
@@ -258,53 +258,62 @@ export function ports(
       })
       .join("");
   function build(district: District) {
-    for (const port of ends) landing(district, port);
-    const rand = random(838);
-    for (const [x, z, w, d, h, , angle] of blocks) {
-      if (ends.some((p) => p.inside(x, z, Math.hypot(w, d) / 2))) continue;
-      const add = district.anchored(x, z);
-      const color = [0xd4cebb, 0xb1aca2, 0x956b53, 0xece9d8, 0x8e9fa1][
-        Math.floor(rand() * 5)
-      ]!;
-      if (w * d < 450 && h < 10) {
-        shoreHome(
-          add,
-          x,
-          z,
-          w,
-          d,
-          1.4 + (h || 3.6 + rand() * 4.1),
-          color,
-          angle,
-          !h,
-        );
-      } else {
-        const rise = h || 6 + rand() * 7;
-        add(x, rise / 2 - 4, z, w, 8 + rise, d, color, angle, 10);
-        add(x, rise + 0.27, z, w + 0.35, 0.54, d + 0.35, 0x606363, angle);
-        add(x, rise + 0.93, z, 3.4, 1.13, 2.45, 0x9a9a94, angle);
-      }
-    }
-    for (const [x, z, a, b] of floats) {
-      const l = Math.hypot(a - x, b - z);
-      if (ends.some((p) => p.inside((x + a) / 2, (z + b) / 2, l / 2))) continue;
-      const pier = frame(
-        district.anchored((x + a) / 2, (z + b) / 2),
+    waterfront(district, ends, blocks, floats);
+  }
+  return { defines, build };
+}
+export function waterfront(
+  district: District,
+  ends: Berth[],
+  blocks: Block[],
+  floats: [number, number, number, number][],
+  clear?: Berth,
+) {
+  for (const port of ends) landing(district, port);
+  if (clear) ends = [...ends, clear];
+  const rand = random(838);
+  for (const [x, z, w, d, h, , angle] of blocks) {
+    if (ends.some((p) => p.inside(x, z, Math.hypot(w, d) / 2))) continue;
+    const add = district.anchored(x, z);
+    const color = [0xd4cebb, 0xb1aca2, 0x956b53, 0xece9d8, 0x8e9fa1][
+      Math.floor(rand() * 5)
+    ]!;
+    if (w * d < 450 && h < 10) {
+      shoreHome(
+        add,
         x,
         z,
-        Math.atan2(b - z, a - x),
+        w,
+        d,
+        1.4 + (h || 3.6 + rand() * 4.1),
+        color,
+        angle,
+        !h,
       );
-      pier(l / 2, 0.67, 0, l, 0.63, 2.15, 0xa19a8a);
-      for (let i = 1; i < l; i += 9) {
-        pier(i, 1.07, 1, 0.44, 4.8, 0.44, timber);
-        if (i > 8 && l > 26 && rand() < 0.76) {
-          const side = rand() < 0.5 ? -1 : 1;
-          mooring(pier, i, side * 6.2, 1.57, Math.floor(x + i), 0.9);
-          if (rand() < 0.32)
-            pier(i, 6.1, side * 6.2, 0.098, 11.42, 0.098, rail);
-        }
+    } else {
+      const rise = h || 6 + rand() * 7;
+      add(x, rise / 2 - 4, z, w, 8 + rise, d, color, angle, 10);
+      add(x, rise + 0.27, z, w + 0.35, 0.54, d + 0.35, 0x606363, angle);
+      add(x, rise + 0.93, z, 3.4, 1.13, 2.45, 0x9a9a94, angle);
+    }
+  }
+  for (const [x, z, a, b] of floats) {
+    const l = Math.hypot(a - x, b - z);
+    if (ends.some((p) => p.inside((x + a) / 2, (z + b) / 2, l / 2))) continue;
+    const pier = frame(
+      district.anchored((x + a) / 2, (z + b) / 2),
+      x,
+      z,
+      Math.atan2(b - z, a - x),
+    );
+    pier(l / 2, 0.67, 0, l, 0.63, 2.15, 0xa19a8a);
+    for (let i = 1; i < l; i += 9) {
+      pier(i, 1.07, 1, 0.44, 4.8, 0.44, timber);
+      if (i > 8 && l > 26 && rand() < 0.76) {
+        const side = rand() < 0.5 ? -1 : 1;
+        mooring(pier, i, side * 6.2, 1.57, Math.floor(x + i), 0.9);
+        if (rand() < 0.32) pier(i, 6.1, side * 6.2, 0.098, 11.42, 0.098, rail);
       }
     }
   }
-  return { defines, build };
 }

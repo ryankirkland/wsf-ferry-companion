@@ -595,10 +595,10 @@ export function forest(
   device: Gpu,
   blocks: number[][],
   plantings: number[],
-  coastField: Uint8Array,regional=false,
+  coastField: Uint8Array,regional=false,north=false,
 ) {
   clearings(device, blocks,regional);
-  const rocks = stones(gl, device, coastField, relief);
+  const rocks = stones(gl, device, coastField, relief,north);
   canopy(gl, device);
   const land = device.program(bank, ground),
     trees = device.program(conifer, needles),

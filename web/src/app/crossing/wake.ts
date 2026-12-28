@@ -287,7 +287,13 @@ void main(){
  float spread=1.37+.17*age+1.12*max(0.,-turn);
  float prop=exp(-arm/spread)*(.72+.56*tuft)*max(.08,1.07-bias);
  prop*=mix(1.,.11+.79*smoothstep(.28,.68,transport+roll.x*.42),old);
+ #ifdef PASSENGER
+ // Twin jet cores spread and mix downstream, independently of the bow.
+ float jetSpacing=8.45*(1.-smoothstep(0.,36.,travel));
+ float jet=exp(-pow(abs(crossWake-jetSpacing)/max(1.,width*.81),2.));
+ #else
  float jet=exp(-pow(crossWake/width,2.));
+ #endif
  float thrust=.57*exp(-travel*.29);
  float wash=stern*((.23+thrust)*jet+1.19*prop)*exp(-travel*.047);
  float margin=10.5+age*.45+(transport-.5)*min(age*1.3,6.)+1.7*roll.y;
@@ -540,7 +546,7 @@ export function wakeTrail(track: ReturnType<typeof course>) {
           p.x + ahead * longitudinal * p.dx,
           p.z + ahead * longitudinal * p.dz,
           b.s - p.s + 48 - ahead,
-          p.speed / 7.5,
+          p.speed / (longitudinal < 0.5 ? 15 : 7.5),
         ],
         i * 4,
       );

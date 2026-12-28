@@ -14,6 +14,7 @@ export function course(
   duration = defaultDuration,
   westbound = false,
   land?: Uint8Array,
+  north = false,
 ) {
   const distances = [0];
   for (let i = 1; i < points.length; i++) {
@@ -106,7 +107,10 @@ export function course(
       let step = 0;
       while (step < span) {
         const i = Math.floor((4000 + x + (east * step) / span) / 5);
-        const j = Math.floor((14000 + z + (south * step) / span) / 5);
+        const j = Math.floor(
+          ((north ? 29000 : 14000) + z + (south * step) / span) /
+            (north ? 6.25 : 5),
+        );
         const clearance = (64 - (land[j * 6400 + i] ?? 255)) * 5;
         if (clearance <= 100) break;
         step += clearance - 100;
