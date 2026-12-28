@@ -13,7 +13,7 @@ import { ConstructionNotice } from "./ConstructionNotice";
 
 const stops = [
   ["schedule", "Your next sailing", "Tap Driving if you’re bringing a car. Otherwise, tap Walking on.", "More sailings"],
-  ["dates", "Plan another crossing", "Tap the date to see sailings on another day.", "Live map"],
+  ["dates", "Plan another crossing", "Tap the date to compare sailings.", "Live map"],
   ["map", "Where are the boats?", "Tap a boat’s name to see where it is and when it sails.", "Show routes"],
   ["routes", "Choose map routes", "Tap the two boats to choose which routes appear.", "Try 3D"],
   ["scene", "Explore in 3D", "Open crossing controls, then tap Play to sail from Bremerton to Seattle.", "All alerts"],
@@ -22,8 +22,8 @@ const stops = [
 ] as const;
 
 type Step = typeof stops[number][0];
-type Visit = { index: number; slug: string; fromTab: boolean };
-type Tour = { step: Step; slug: string; go: (step: Step, fromTab?: boolean) => void };
+type Visit = { index: number; slug: string; fromTab: boolean; result?: string };
+type Tour = { result?: string; step: Step; slug: string; showResult: (result?: string) => void; go: (step: Step, fromTab?: boolean) => void };
 const CurrentTour = createContext<Tour | null>(null);
 export const useRouteTour = () => useContext(CurrentTour);
 
@@ -137,7 +137,8 @@ export function RouteTour({ children }: { children: ReactNode }) {
   }
 
   const tour = visit && stop ? {
-    step: stop[0], slug: visit.slug,
+    step: stop[0], slug: visit.slug, result: visit.result,
+    showResult: (result?: string) => setVisit({ ...visit, result }),
     go: (step: Step, fromTab = false) => move(stops.findIndex(([name]) => name === step), visit.slug, fromTab),
   } : null;
   const pair = visit && PAIRS[visit.slug];
@@ -151,7 +152,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
   return (
     <CurrentTour.Provider value={tour}>
       {visit && stop && pair && !welcome && (
-        <TourHint key={stop[0]} panel={coach} step={stop[0]} title={stop[1]}
+        <TourHint key={stop[0]} panel={coach} result={visit.result} step={stop[0]} title={stop[1]}
           tip={tip || `Enter your email for ${pair.depName} → ${pair.arrName}.`}
           progress={`${visit.index + 1} / ${stops.length}`} next={stop[3]} pending={pending}
           back={() => move(visit.index - backBy, visit.slug)}

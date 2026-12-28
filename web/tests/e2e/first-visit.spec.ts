@@ -65,10 +65,14 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await expect(tour).toContainText("Choose a day");
   await checkHint("tomorrow");
   await page.getByRole("tab", { name: "Tomorrow" }).click();
-  await expect(tour).toHaveAttribute("data-tour", "map");
-  await step("Back");
+  await expect(tour).toHaveAttribute("data-tour", "dates");
+  await expect(tour.getByRole("status")).toContainText("Schedule for");
   await expect(page).toHaveURL(/date=/);
   const tomorrow = page.url();
+  await step("Live map");
+  await expect(tour).toHaveAttribute("data-tour", "map");
+  await step("Back");
+  await expect(page).toHaveURL(tomorrow);
   await step("Live map");
   await expect(page.getByTestId("map-container")).toBeVisible();
   await step("Show routes");
@@ -76,6 +80,11 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await page.getByRole("button", { name: "Routes", exact: true }).click();
   await checkHint("only");
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
+  await expect(tour).toHaveAttribute("data-tour", "routes");
+  await expect(tour.getByRole("status")).toHaveText("Showing Seattle - Bremerton");
+  await expect(page.getByTestId("route-count")).toHaveText("1");
+  await expect(page.getByTestId("map-container")).toBeVisible();
+  await step("Try 3D");
   await expect(tour).toHaveAttribute("data-tour", "scene");
   await checkHint("scene");
   await page.getByRole("button", { name: "Open crossing controls" }).click();

@@ -3,11 +3,11 @@ import { useTourAnchor } from "./use-tour-anchor";
 import styles from "./hint.module.css";
 
 const prompts: Record<string, string> = {
-  tomorrow: "Choose a day to save it and open the live map.",
+  tomorrow: "Choose a day to see its sailings.",
   closeBoat: "Close boat details to choose routes.",
   service: "Tap Alerts when you’re ready.",
-  mine: "Read the results below. Tap Your alerts to set up email alerts.",
-  only: "Tap Show only to save your route and try 3D. Or tick individual routes.",
+  mine: "Tap Your alerts for email updates.",
+  only: "Tap Show only to see your route on the map.",
   mapRetry: "The map didn’t load. Tap Try again or continue the tour.",
   retry: "Alerts didn’t load. Tap Try again or continue the tour.",
   empty: "There are no active notices right now. You can still set up email alerts.",
@@ -19,15 +19,15 @@ const waiting: Record<string, string> = {
   routes: "Routes appear when the map is ready. You can still continue.",
 };
 
-export function TourHint({ step, panel, progress, title, tip, next, pending, advance, back, end, skipScene }: {
-  step: string; panel: RefObject<HTMLElement | null>; progress: string;
+export function TourHint({ step, result, panel, progress, title, tip, next, pending, advance, back, end, skipScene }: {
+  step: string; result?: string; panel: RefObject<HTMLElement | null>; progress: string;
   title: string; tip: string; next: string; pending: boolean;
   advance: () => void; back: () => void; end: () => void; skipScene: () => void;
 }) {
   const ring = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [nextTarget, setNextTarget] = useState("");
-  const target = useTourAnchor(nextTarget || step, panel, ring, compact);
+  const target = useTourAnchor(nextTarget || step, panel, ring, compact || !!result);
   const followUp = target === "closeBoat" || target === "service";
   // Keep results on screen. Email entry is optional and must never navigate away.
   useEffect(() => {
@@ -56,21 +56,20 @@ export function TourHint({ step, panel, progress, title, tip, next, pending, adv
   return (
     <>
       <div className={styles.ring} ref={ring} data-guide-ring="" hidden aria-hidden="true" />
-      <section className={styles.hint} ref={panel} data-tour={step} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
+      <section className={result ? styles.result : styles.hint} ref={panel} data-tour={step} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
         <div className={styles.top}>
-          <span>{progress}</span>
-          <strong>{title}</strong>
+          {result ? <strong role="status">{result}</strong> : <><span>{progress}</span><strong>{title}</strong></>}
           <button aria-label="End tour" onClick={end}>×</button>
         </div>
-        {!compact && (
+        {!compact && !result && (
           <p aria-live="polite">{(target ? prompts[target] : waiting[step]) ?? tip}</p>
         )}
         <div className={styles.actions}>
-          {compact && <button aria-label="End tour" onClick={end}>×</button>}
+          {!result && <button className={styles.exit} aria-label="End tour" onClick={end}>×</button>}
           {!compact && <button onClick={back} disabled={pending}>Back</button>}
           {followUp && !compact ? <button onClick={end}>End tour</button>
             : step === "routes" && !compact ? <button onClick={skipScene} disabled={pending}>Skip 3D</button>
-            : <button onClick={() => setCompact(!compact)}>{compact ? "Show tip" : "Hide tip"}</button>}
+            : !result && <button onClick={() => setCompact(!compact)}>{compact ? "Show tip" : "Hide tip"}</button>}
           <button className={styles.next} onClick={advance} disabled={pending}>
             {pending ? "Opening…" : next} →
           </button>

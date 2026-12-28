@@ -68,3 +68,27 @@ body:has([data-tour="scene"]) [data-guide="play"] {
   outline-offset: 3px;
 }
 body:has([id="crossing-controls"]:popover-open) :is(.hint, .ring) { visibility: hidden; }
+
+.result {
+  position: fixed;
+  z-index: 56;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(var(--dock-height, 0px) + .65rem);
+  width: min(22rem, calc(100vw - 20px));
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 4px 22px #05242e38, 0 0 0 1px var(--card-line);
+  border-radius: 1rem;
+  padding: 0 .85rem .6rem;
+  outline: none;
+}
+.result[data-tour="routes"] { top: max(.65rem, env(safe-area-inset-top)); bottom: auto; }
+.result button { min-height: 44px; min-width: 44px; }
+.hint:not([data-compact="true"]):not([data-side="dock"]) .exit { display: none; }
+.hint[data-side="dock"] .exit { min-width: 44px; font-size: 1.3rem; }
+.hint[data-side="dock"] .actions { gap: .25rem; }
+.hint[data-side="dock"] { padding-block: .6rem; }
+.hint[data-side="dock"] .top { display: none; }
+.hint[data-side="dock"] p { margin-bottom: .3rem; }
+body:has(.hint[data-side="dock"]) .ring { box-shadow: 0 0 0 2px var(--card); }

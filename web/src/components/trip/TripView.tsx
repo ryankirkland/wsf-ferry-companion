@@ -199,8 +199,13 @@ export function TripView({ slug }: { slug: string }) {
     if (day !== date) googleEvent("change_date", { day_type: day === today ? "today" : "future" });
     const href = hrefForDay(day);
     remember(href);
-    if (tour?.step === "dates") tour.go("map");
-    else window.history.replaceState(null, "", href);
+    window.history.replaceState(null, "", href);
+    if (tour?.step === "dates") {
+      const label = new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
+        weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
+      });
+      tour.showResult("Schedule for " + label);
+    }
   };
 
   const openFares = (event: React.MouseEvent<HTMLButtonElement>) => {

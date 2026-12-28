@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { useRouteTour } from "./chrome/RouteTour";
+import { routeForPair } from "@/lib/map/routes";
+import { PAIRS } from "@/lib/trip/pairs";
 import { RoutePanel } from "@/components/RoutePanel";
 import { StalenessBanner } from "@/components/chrome/StalenessBanner";
 import { useMapController } from "@/hooks/use-map-controller";
@@ -44,6 +46,11 @@ export function MapView({
   useEffect(() => {
     if (state.ready) controllerRef.current?.applyFastFerries(fast);
   }, [fast, state.ready, controllerRef]);
+
+  const preview = tour?.step === "routes" && tour.result ? routeForPair(PAIRS[tour.slug]!) : undefined;
+  useEffect(() => {
+    if (state.ready) controllerRef.current?.previewRoute(preview);
+  }, [controllerRef, preview, state.ready]);
 
   // The live page owns a persistent loader. Ambient mounts this view directly.
   useEffect(() => {

@@ -102,7 +102,7 @@ export default function Home() {
         <TourBoats slug={tour.slug} fleet={fleet} select={onVesselClick} />
       ) : tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
       <BoatFab vessels={boats} selectVessel={onVesselClick} />
-      {selected && tour?.step !== "routes" && (
+      {selected && (tour?.step !== "routes" || tour.result) && (
         <VesselCard fix={selected} fleet={fleet} onClose={() => {
           setSelectedId(null);
           if (tour?.step === "map") tour.go("routes");

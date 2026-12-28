@@ -119,7 +119,10 @@ export function RoutePanel({
         aria-label="Routes"
         data-guide="routes"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (tour?.step === "routes" && !open) tour.showResult();
+          setOpen(!open);
+        }}
       >
         <RouteGlyph />
         {hiddenCount > 0 && (
@@ -136,7 +139,7 @@ export function RoutePanel({
               onClick={() => {
                 apply(new Set(["kitsap", ...ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
                 setOpen(false);
-                if (tour?.step === "routes") tour.go("scene");
+                if (tour?.step === "routes") tour.showResult("Showing " + preferred.label);
               }}>
               Show only {preferred.label}
             </button>

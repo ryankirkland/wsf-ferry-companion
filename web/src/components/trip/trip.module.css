@@ -571,3 +571,5 @@
 }
 .fastNotices p { margin: .3rem 0; white-space: pre-line; }
 .fastNotices summary { cursor: pointer; font-weight: 650; }
+
+body:has([data-tour="dates"]) .page { padding-bottom: calc(8rem + var(--dock-height, 0px)); }

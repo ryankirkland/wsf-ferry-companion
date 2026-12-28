@@ -46,7 +46,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
-      const dock = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
+      const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
+      const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
         step !== "service" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const { width: w, height: h } = box.getBoundingClientRect();
@@ -78,6 +79,12 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
           box.style.setProperty("--tip-y", Math.max(18, Math.min(h - 18, rect.top + rect.height / 2 - y)) + "px");
         } else {
           y = above > below ? top : bottom - h;
+        }
+        // Leave the rider switch and alert filters visible while pointing
+        // to the next control. Keep the ring without covering the result.
+        if ((target?.dataset.guide === "dates" || step === "mine") && below >= h + gap) {
+          side = "dock";
+          y = bottom - h;
         }
         Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
           width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
