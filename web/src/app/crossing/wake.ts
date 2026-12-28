@@ -100,7 +100,7 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
    float trim=smoothstep(3.8,17.2,run);
    ridge*=.19+.38*trim;
    if(hullScale.x<.35){
-     float entry=smoothstep(.76,2.8,run)*(1.-smoothstep(4.,8.,run));
+     float entry=smoothstep(1.92,3.64,run)*(1.-smoothstep(4.,8.,run));
      float face=(axis-flank-.39-.31*(chopAtBow-.5))/.43;
      ridge+=entry*exp(-face*face)*(.055+.125*chopAtBow);
    }
@@ -447,6 +447,11 @@ void main(){
      float push=smoothstep(1.19,2.77,run)*(1.-smoothstep(4.41,8.7,run));
      float knuckle=abs(chine-.353-.22*curl.y)/(.23+.22*broken);
      flank+=push*exp(-knuckle*knuckle)*(.21+.48*broken+.38*thread+.31*lace);
+     float opening=smoothstep(1.79,3.32,run+.56*curl.x);
+     float aeration=smoothstep(.22,.69,.55*cells+.45*rolling+.26*(pulse-.5));
+     flank*=mix(opening*(.21+.53*aeration),1.,smoothstep(4.,9.,run));
+     flank+=smoothstep(2.72,5.7,run)*(1.-smoothstep(8.,12.,run))*
+       exp(-abs(chine-.19)/.29)*(.19+.36*lace+.25*thread);
      float pocket=smoothstep(.25,.73,cloud+.36*(pulse-.5)+.16*curl.x);
      flank*=.49+.55*pocket+.17*thread;
      float fan=smoothstep(3.,23.,run+2.8*curl.x);
@@ -471,6 +476,16 @@ void main(){
      float drift=offHull/(.45+.46*fan+.23*eddy);
      float cling=exp(-.87*drift*drift);
      flank*=mix(1.,.21+.64*cling+.17*thread,build);
+     // Small torn curls follow the transverse pressure gradient
+     // beyond the main sheet. Keep water visible through the tips.
+     // Density falls continuously from the contact sheet. A second
+     // peak outboard made a detached stripe at low viewing angles.
+     float reach=.63+fan*(1.36+.71*curl.y+.53*rolling);
+     float fade=exp(-offHull*offHull/(reach*reach));
+     float trailingLine=froth(vec2(2.13*offHull-.57*run,.4*released.x)+curl);
+     float fingers=smoothstep(.41,.72,trailingLine+.42*(cells-.5));
+     float wisps=(.26+.44*thread+.43*lace)*(.26+.82*fingers);
+     flank+=shed*fade*wisps*(.32+.53*broken);
      flank+=shed*(sheet*(.29*lace+.41*eddy)*(.29+.53*broken)+
                    cling*(.21+.38*thread+.29*broken));
    }

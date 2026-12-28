@@ -159,6 +159,19 @@ export const finish = `
        reflectance+=vec3(.18,.23,.254)*(.51+.62*strip+.44*ripple);
        gloss=.61;
      }
+     if(hullScale.y<.26&&hullScale.x<.35&&p.y>5.1){
+       // Project the helm and monitor hoods behind the angled bridge
+       // windows. Keep a view through the side lights above the console.
+       float forward=abs(dot(normal.xz,boat.zw));
+       float farShore=smoothstep(-.16,.093,horizon-ridge+.17*(strip-.5));
+       float gear=mix(room.y-1.88,room.x,forward);
+       float hood=1.-smoothstep(.22,.26,abs(abs(gear)-.43));
+       float helm=1.-smoothstep(5.22,5.29,level-.18*hood);
+       inside=mix(inside,vec3(.031,.047,.057),.84*helm);
+       reflectance*=.67+.21*pane+.27*farShore;
+       gloss=mix(.37+.16*pane,.82,edge*edge);
+       reflectance+=vec3(.106,.147,.163)*farShore;
+     }
      if(hullScale.y<.26&&hullScale.x>=.35&&p.y>5.1){
        // Through the rear side light the opposite glazing is visible
        // only above the console and between its two vertical posts.

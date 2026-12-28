@@ -20,7 +20,7 @@ export const livery = `
        edge=min(edge,shoulder-h);
        // Reserve a dark field under the white name on either flank.
        edge=max(edge,min(.105-abs(t-.677),.098-abs(h-.779)));
-       c=mix(vec3(.014,.257,.421),vec3(.013,.481,.57),smoothstep(.2,1.14,h-.21*t));
+       c=mix(vec3(.012,.299,.416),vec3(.012,.555,.584),smoothstep(.2,1.14,h-.21*t));
        c=mix(c,vec3(.937,.94,.924),1.-smoothstep(-paintWidth,paintWidth,edge));
        c=mix(vec3(.028,.042,.052),c,smoothstep(.24,.258,h-.163*smoothstep(.22,.96,t)));
        float ticks=abs(fract(h*14.)-.5);
@@ -98,7 +98,10 @@ export const livery = `
      }
      if(foilPair&&material==7&&side>.84&&pigment.r>.8&&h>=1.&&h<1.39){
        float rise=1.34-2.69*pow(abs(t+.464),2.);
-       c=mix(c,vec3(.016,.484,.586),1.-smoothstep(rise-width,rise+width,h));
+       float pin=abs(h-rise+.052)-.012;
+       vec3 teal=mix(vec3(.014,.507,.571),whitePaint,
+         (1.-smoothstep(-width,width,pin))*smoothstep(.04,.25,t+.77));
+       c=mix(c,teal,1.-smoothstep(rise-width,rise+width,h));
      }
      if(commuter&&material==7&&side>.86&&pigment.r>.8&&h>=1.&&h<1.29){
        float cap=max(1.253-5.11*pow(abs(t-.407),2.),1.25-3.77*pow(abs(t+.81),2.));

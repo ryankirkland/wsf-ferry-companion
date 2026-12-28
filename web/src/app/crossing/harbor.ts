@@ -157,10 +157,57 @@ export function harbor(
     place(-w * 0.14, 5.5, 0, w * 0.64, 4.9, 6, 0x425869, 0, 5);
     place(-w * 0.14, 7.92, 0, w * 0.66, 0.47, 7.7, 0xcac6b9);
     place(-w * 0.14, 8.57, 0, w * 0.66, 1.1, 7.7, 0x335765, 0.18);
+    // Keep the folds on the flat crown inside the tapered hips.
+    const crown = w * 0.66 * 0.82;
+    const panels = Math.round(crown / 2.36);
+    for (let i = 1; i < panels; i++)
+      place(
+        -w * 0.14 + crown * (i / panels - 0.5),
+        9.14,
+        0,
+        0.093,
+        0.061,
+        6.29,
+        0x577583,
+      );
+    for (const side of [-1, 1]) {
+      place(-w * 0.14, 8.067, side * 3.84, w * 0.66, 0.128, 0.114, 0x84969d);
+      place(-w * 0.14, 7.642, side * 3.046, w * 0.64, 0.108, 0.123, 0x263941);
+    }
     for (let i = 0; i < w * 0.64; i += 2.9)
       place(i - w * 0.46, 5.4, 0, 0.16, 5.2, 6.3, 0xadb2ad);
     for (let i = 0; i < 4; i++)
       place(-w * 0.14, 3.4 + 1.23 * i, 0, w * 0.64, 0.11, 6.19, 0xd3d5ce);
+
+    // The route stripe from footGangway terminates at the original
+    // glass line. Return the side lights out beneath the roof overhang
+    // and leave the double exit recessed behind their leading edges.
+    const end = w * 0.18,
+      jamb = end + 0.81,
+      metal = 0xc4cbc4,
+      teal = 0x234150;
+    place(end + 0.68, 3.023, 0, 1.37, 0.055, 3.48, 0x394447);
+    place(end + 0.35, 3.068, 0, 0.32, 0.048, 3.14, 0xefbc58);
+    place(end + 0.49, 5.97, 0, 1.04, 0.29, 3.36, teal);
+    place(jamb + 0.19, 6.09, 0, 0.16, 0.14, 3.46, 0xeabd61);
+    place(end + 0.13, 6.91, 0, 0.19, 1.59, 3.04, 0x587382, 0, 6);
+    place(end + 0.24, 6.91, 0, 0.12, 1.59, 0.1, metal);
+    for (const side of [-1, 1]) {
+      const edge = side * 1.58;
+      place(end + 0.4, 5.36, edge, 0.84, 4.72, 0.21, teal);
+      place(jamb, 5.36, edge, 0.2, 4.72, 0.19, metal);
+      place(jamb, 5.36, side * 2.33, 0.14, 4.72, 1.32, 0x66818d, 0, 6);
+      place(jamb, 4.09, side * 2.33, 0.19, 0.13, 1.4, metal);
+      place(end + 0.36, 5.36, side * 3, 0.82, 4.72, 0.13, 0x597581, 0, 6);
+      place(jamb, 5.36, side * 3, 0.18, 4.72, 0.16, metal);
+      // Painted kick plates, reflective leaves and panic hardware.
+      const leaf = side * 0.74;
+      place(end + 0.12, 4.45, leaf, 0.19, 2.77, 1.47, teal);
+      place(end + 0.22, 4.56, leaf, 0.1, 2.22, 1.26, 0x344f5e, 0, 6);
+      place(end + 0.24, 3.26, leaf, 0.09, 0.31, 1.25, 0x819194);
+      place(end + 0.28, 4.44, side * 0.061, 0.12, 2.73, 0.11, metal);
+      place(end + 0.33, 4.12, leaf, 0.19, 0.13, 1.21, 0xe1e1cd);
+    }
   }
 }
 

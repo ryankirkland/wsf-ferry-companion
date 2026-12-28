@@ -131,6 +131,8 @@ void main(){
    bool skirt=hullScale.y<.26&&gl_VertexID%4<2;
    float drift=fract(u+.618034*i);
    float run=hullScale.y<.26?(skirt?13.2+7.1*drift:4.9+12.4*u):.23+4.27*drift*drift;
+   bool bowFan=hullScale.x<.35&&hullScale.y<.26&&!skirt&&gl_VertexID%8<4;
+   if(bowFan)run=1.84+3.6*drift+.53*gust;
    float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
    float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
    float launch=(.84+3.03*v*v)*force*(.51+.69*burst);
@@ -147,6 +149,14 @@ void main(){
      }
      across=axis+knuckle+age*(1.4+seed*3.7)*force;
      if(skirt)across=axis+knuckle+.074+age*(.51+seed*1.38)*force;
+     // The fine cap rolls over behind the stem. Reuse droplets from
+     // the midship sheet, preserving the particle count on mobile.
+     if(bowFan){
+       float toss=(1.14+1.31*v+.72*burst)*force;
+       rise=.089+age*(toss-4.905*age);
+       station=stem-run-age*speed*.62;
+       across=axis+knuckle+.124+age*(.68+seed*1.94)*force;
+     }
    }else across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
  }
  #else

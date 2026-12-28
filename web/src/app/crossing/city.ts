@@ -17,6 +17,7 @@ import { aquarium } from "./aquarium";
 import { edgewater } from "./edgewater";
 import { boardingFloat } from "./pier50";
 import { berthRails } from "./landings";
+import { bremertonQueue } from "./bremertonQueue";
 import { pier50Queue } from "./pier50Queue";
 import { waitingRoom } from "./waiting";
 import { boardingSign } from "./footFerries";
@@ -765,8 +766,9 @@ void main(){
      float flow=surfaceNoise(vec2(q.x*8.,v*.54),vec2(facePixel.x*8.,.1));
      float rim=smoothstep(eave-1.4,eave,v);
      float seam=exp(-abs(fract(u)-.5)*17.);
-     c*=.878+.23*panel+.076*flow-.076*seam-rim*(.31*seam+.19*flow);
-     c+=vec3(.057,.086,.103)*panel*panel*(1.-.7*rim);
+     float bank=surfaceNoise(vec2(.127*q.x,.083*q.y),vec2(.1));
+     c*=.931+.059*panel+.074*flow-.078*seam-rim*(.29*seam+.17*flow);
+     c+=vec3(.024,.043,.054)*bank*(1.-.72*rim);
    }
  }
  // Streaks under the rail sockets and chipped paint near the fenders.
@@ -789,6 +791,25 @@ void main(){
    vec2 q=local*(world.xz-vec2(145.,37.));
    mat2 finger=mat2(-.7451744,.6668696,.6668696,.7451744);
    vec2 toe=finger*(q+vec2(43.,9.));
+   // Keep the shoe contact on the grip strip as well as the apron.
+   // The depth pass handles the rest of each rider's shadow.
+   if(boat.x<1000.&&world.y<=3.05&&q.y< -15.7&&q.y> -21.55&&q.x> -16.7&&q.x<6.1){
+     const vec4 boots[${bremertonQueue.length}]=vec4[${bremertonQueue.length}](
+       ${bremertonQueue.map(([u,v,a])=>`vec4(${u},${v},${Math.cos(a).toFixed(5)},${Math.sin(a).toFixed(5)})`).join(",")});
+     vec2 light=local*sun.xz/max(.49,sun.y);
+     float contact=0.;
+     for(int i=0;i<${bremertonQueue.length};i++){
+       vec2 delta=q-boots[i].xy;
+       if(abs(delta.x)>1.3)continue;
+       float h=clamp(-dot(delta,light)/max(.01,dot(light,light)),0.,.37);
+       vec2 foot=delta+h*light;
+       vec2 offset=boots[i].zw*.124;
+       float soles=min(length(foot-offset),length(foot+offset));
+       float shade=1.-smoothstep(.031,.193+.33*h,soles);
+       contact=max(contact,shade*(.427-.849*h));
+     }
+     c*=1.-contact;
+   }
    if(pavement==5&&!night){
      vec2 light=local*sun.xz/max(.41,sun.y);
      float aa=clamp(.54*length(pixel.xz),.025,.36);
@@ -950,7 +971,10 @@ void main(){
                 world.x<21542.?vec3(21534.,8.,9.21):vec3(21542.,53.,9.55);
    float edge=abs(world.z+4384.);
    float sheet=section.z+.170712+.126*(10.-edge);
-   if(abs(world.y-sheet)<.006){
+   float protrusion=world.y-sheet;
+   // A separate standing seam rises 9 cm above the sheet. Pick
+   // up the same sky on its crown instead of leaving a dark bar.
+   if(abs(protrusion)<.006||(protrusion>.006&&protrusion<.103&&edge<9.95)){
      float width=section.y/round(section.y/2.5);
      float u=(world.x-section.x)/width;
      float side=sign(world.z+4384.);
@@ -971,9 +995,11 @@ void main(){
      float cloud=surfaceNoise(ray.xz*4.1+vec2(time*.002,0.),vec2(1.));
      sky*=.72+.42*cloud;
      float diffuse=clamp(dot(normal,sun)-sun.y,-.15,.15);
-     c*=.91+.065*panel+.14*streak-.16*runoff-.15*smoothstep(8.92,10.1,edge+.31*streak);
+     float patina=surfaceNoise(world.xz*vec2(.089,.156),pixel.xz*vec2(.089,.156));
+     if(protrusion>.006)c=vec3(.334,.376,.406);
+     c*=.903+.017*panel+.036*streak+.142*patina-.039*runoff-.15*smoothstep(8.92,10.1,edge+.31*streak);
      c*=1.+1.5*diffuse;
-     c+=sky*(.074+.43*fresnel)*(.91+.12*panel-.49*runoff);
+     c+=sky*(.074+.43*fresnel)*(.848+.031*panel+.167*patina-.094*runoff);
      c+=vec3(.241,.219,.176)*pow(max(0.,dot(ray,sun)),23.)*(.53+.47*sunlight);
      // The recessed connector receives sky light even in the shadow
      // of the adjoining sheet. Use the same runoff at both returns.
