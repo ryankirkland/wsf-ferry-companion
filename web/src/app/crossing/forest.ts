@@ -74,6 +74,13 @@ bool inTown(vec2 p){
 vec2 overflowPier(vec2 p){
  return abs(mat2(.999532,-.030588,.030588,.999532)*(p-vec2(21606.,-4239.)));
 }
+// Grade the industrial shoreline separately from the West Seattle bluff.
+float portEdge(vec2 p){
+ vec2 yards=abs(p-vec2(20680.,-1740.))-vec2(1190.,1460.);
+ vec2 wharf=abs(p-vec2(21521.,-3630.))-vec2(331.,500.);
+ vec2 west=abs(p-vec2(19420.,-1630.))-vec2(510.,920.);
+ return min(max(west.x,west.y),min(max(yards.x,yards.y),max(wharf.x,wharf.y)));
+}
 bool pier57(vec2 p){return p.x>=21240.&&p.x<=21405.&&p.y>=-4940.&&p.y<=-4878.;}
 `;
 export const relief =
@@ -152,6 +159,8 @@ float elevation(vec2 p,float d){
    float across=smoothstep(57.,127.,curb.x);
    height=mix(min(height,3.51),height,max(across,along));
  }
+ float margin=portEdge(p);
+ if(margin<180.)height=mix(min(height,2.76),height,smoothstep(0.,180.,margin));
  return height;
 }
 #ifdef EAGLE_HARBOR
@@ -175,6 +184,9 @@ float bankLevel(vec2 p,float d){
    detailHeight*=1.-smoothstep(.16,.82,plot);
  }
  float h=elevation(p,d)+(inTown(p)?0.:detailHeight);
+ #ifndef REGIONAL
+ if(portEdge(p)<0.)h=min(h,2.8);
+ #endif
  #ifdef EAGLE_HARBOR
  h=mix(min(2.83,h),h,terminalGrade(p));
  #endif
@@ -394,6 +406,7 @@ void main(){
      c*=mix(vec3(.49,.57,.67),vec3(1.),sunlit);
    }
  }
+ if(portEdge(p)<0.&&d>0.)c=vec3(.305,.305,.293)*(.82+.37*rocky);
  #endif
  #ifdef SOUTHWORTH
  vec2 q=southworthPlaza(p);
@@ -557,7 +570,7 @@ void main(){
  #ifdef REGIONAL
  if(parcel>.91||d<5.+seed*10.||dist>(distant?7500.:4400.)||density<.105||
  #else
- if((p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.&&p.y<1200.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
+ if(portEdge(p)<0.||(p.x>21000.&&p.x<21750.&&p.y> -5600.&&p.y< -3500.&&seed<.52)||(p.x< -190.&&p.x> -1500.&&p.y> -140.&&p.y<1200.)||pier57(p)||(p.x>21430.&&p.x<21595.&&p.y> -4585.&&p.y< -4400.)||parcel>.91||d<(bankGrowth?3.+seed*3.:shrubs?5.+seed*7.:13.+seed*12.)||dist>(distant?7500.:4400.)||seed<city*.49||(!bankGrowth&&density<.13)||
  #endif
  (distant&&dist<3550.)||(stepSize>10.*qualityStep&&dist<1420.)||(stepSize<10.*qualityStep&&dist>1500.)){
  gl_Position=vec4(2,2,2,1);return;

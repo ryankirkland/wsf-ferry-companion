@@ -1,3 +1,5 @@
+import { ballpark } from "./ballpark";
+import { workingPort } from "./workingPort";
 import { pier56, southRail } from "./pier56";
 import { fireStation } from "./fireStation";
 import { dockFrontage } from "./dockFrontage";
@@ -252,46 +254,8 @@ export function seattle(district: District) {
     }
   }
   lumenField(district);
-  for (const side of [-1, 1])
-    for (let i = -2; i <= 2; i++) {
-      const h = 69 - 2.2 * i * i;
-      add(22035 + side * 88, h / 2, -3267 + i * 36, 5, h, 5, steel);
-    }
-  for (let i = -5; i <= 5; i++)
-    add(
-      22035,
-      69 - i * i * 0.55,
-      -3267 + i * 18,
-      184,
-      6,
-      19,
-      0x555f64,
-      -i * 0.061,
-      -1,
-    );
-  // Terminal gantry cranes, with booms and cable stays.
-  for (const z of [-2967, -2802, -2743, -2248, -2199]) {
-    const x = 20954;
-    for (const side of [-1, 1]) {
-      add(x, 28, z + side * 10, 32, 53, 3, 0x974832, 0, 0, 0.44);
-      add(x, 76, z + side * 9, 3, 55, 3, 0xb94022);
-      for (const reach of [-62, 54])
-        add(
-          x + reach / 2,
-          76.5,
-          z + side * 9,
-          Math.hypot(reach, 47),
-          0.81,
-          0.81,
-          0x5d5956,
-          Math.atan2(-47, reach),
-          -3,
-        );
-    }
-    add(x, 53, z, 132, 5, 19, 0xbe5430);
-    add(x, 100, z, 4, 3, 23, 0xcc6032);
-    add(x + 45, 59, z, 18, 8, 17, 0xece6da);
-  }
+  ballpark(district);
+  workingPort(add);
 }
 
 // Street-level foreground viewed over the Colman Dock vehicle spans.
