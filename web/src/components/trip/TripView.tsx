@@ -12,6 +12,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CAPACITY_STALE_MS, TRIP_HORIZON_DAYS } from "@/config";
+import { useFastFerry } from "@/hooks/use-fast-ferry";
+import { FastNotices } from "./FastNotices";
 import { useFleet } from "@/hooks/use-fleet";
 import { useNow } from "@/hooks/use-now";
 import { usePairStats } from "@/hooks/use-pair-stats";
@@ -19,7 +21,7 @@ import { useMode } from "@/hooks/use-mode";
 import { useTripData } from "@/hooks/use-trip-data";
 import { makeTripFetchers } from "@/lib/data/trip-data";
 import { buildDayView, type GhostCancel } from "@/lib/trip/day";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES as PAIRS } from "@/lib/trip/routes";
 import { computeSignal } from "@/lib/trip/signal";
 import { alertForSlot } from "@/lib/trip/slot-alert";
 import type { AlertItem, Sailing } from "@/lib/trip/types";
@@ -71,11 +73,11 @@ export function TripView({ slug }: { slug: string }) {
     remember(selectedHref);
   }, [remember, selectedHref]);
 
-  const trip = useTripData(entry, date);
+  const trip = useTripData(entry, date, !entry.fastOnly);
   const ticketData = useTicketData();
   const rider = useRiderMode();
-  const fleet = useFleet();
-  const stats = usePairStats(entry.dep, entry.arr);
+  const fleet = useFleet(!entry.fastOnly);
+  const stats = usePairStats(entry.dep, entry.arr, !entry.fastOnly);
 
   // Remember this as "your run" for the picker.
   useEffect(() => {
@@ -92,7 +94,7 @@ export function TripView({ slug }: { slug: string }) {
     return null;
   }, [trip.day, trip.prevDay]);
 
-  const items: DepartureItem[] = useMemo(() => {
+  const wsfItems: DepartureItem[] = useMemo(() => {
     if (!dayView) return [];
     return dayView.sailings.map((sailing) => {
       const fix = fleet.snapshot?.vessels.find((v) => v.id === sailing.vessel_id) ?? null;
@@ -127,14 +129,18 @@ export function TripView({ slug }: { slug: string }) {
   );
 
   const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
-  const driving = rider.mode === "drive";
+  const driving = !entry.fastOnly && rider.mode === "drive";
+  const fast = useFastFerry(entry, date, now, driving);
+  const items = fast && !fast.loading
+    ? [...wsfItems, ...fast.items].sort((a, b) => a.sailing.depart_ms - b.sailing.depart_ms)
+    : wsfItems;
 
   // How many cards will actually print a number. The note says "none of the
   // sailings above are showing space" instead of stamping a reading time over
   // a page with no numbers on it - see DriveUp.tsx.
   const driveUpRows = useMemo(
     () =>
-      items.filter(
+      wsfItems.filter(
         (i) =>
           i.cancelledReason === null &&
           i.signal.state !== "departed" &&
@@ -142,7 +148,7 @@ export function TripView({ slug }: { slug: string }) {
           i.sailing.loading_rule !== 1 &&
           hasDriveUpCount(capacityBySailing.get(i.sailing.depart_ms)),
       ),
-    [items, capacityBySailing],
+    [wsfItems, capacityBySailing],
   );
 
   const nextIndex = items.findIndex(
@@ -154,9 +160,10 @@ export function TripView({ slug }: { slug: string }) {
   // Which departure "your sailing" means: the next one today, or the first operating boat
   // of the day when browsing ahead. Slot identity is Sound-local HH:MM,
   // exactly how the stats contract keys it.
-  const focusMs = next?.sailing.depart_ms;
+  const focusMs = next?.sailing.fast ? undefined : next?.sailing.depart_ms;
   const yourSlot = focusMs !== undefined ? slotKeyFor(focusMs) : null;
-  const complete = !!trip.day && !trip.failed && !trip.overnightFailed;
+  const complete = (entry.fastOnly || (!!trip.day && !trip.failed && !trip.overnightFailed)) &&
+    (!fast || (fast.known && !fast.loading));
   const exhausted = complete && (items.length === 0 || (isToday && nextIndex === -1));
 
   const crossingMin = trip.day?.crossing_min ?? indexPair?.crossing_min ?? null;
@@ -193,7 +200,7 @@ export function TripView({ slug }: { slug: string }) {
     setFaresOpen(true);
     googleEvent("view_fares", { rider_mode: driving ? "drive" : "walk" });
   };
-  const showTicketFares = !!trip.fares && !!next &&
+  const showTicketFares = !!trip.fares && !!next && !next.sailing.fast &&
     (driving ? next.sailing.loading_rule !== 1 && !indexPair?.passenger_only : next.sailing.loading_rule !== 2) &&
     !(isToday && capacityBySailing.get(next.sailing.depart_ms)?.cancelled);
   const scene = (
@@ -213,18 +220,19 @@ export function TripView({ slug }: { slug: string }) {
           </Link>
         )}
         <TravelDate today={today} selected={date} onSelect={setDate} />
-        <RiderSwitch {...rider} />
+        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch {...rider} />}
+        <FastNotices day={fast} />
         {!isToday && matchedAlerts.length > 0 && (
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
         )}
-        <AlertBanner alerts={matchedAlerts} />
-        <ScheduleWarning trip={trip} />
+        <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
+        {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
         {!next && isToday && scene}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}
 
-        {!trip.daySettled && !dayView && <p className={styles.rangeNote}>Loading sailings…</p>}
+        {!entry.fastOnly && !trip.daySettled && !dayView && <p className={styles.rangeNote}>Loading sailings…</p>}
 
-        {exhausted ? (
+        {exhausted && !fast ? (
           <EmptyDay
             entry={entry}
             date={date}
@@ -239,11 +247,11 @@ export function TripView({ slug }: { slug: string }) {
         ) : (
           (items.length > 0 || !!dayView?.ghosts.length) && (
             <DepartureList
-              key={date}
+              key={date + rider.mode}
               items={items}
-              nextIndex={isToday ? Math.max(nextIndex, 0) : 0}
+              nextIndex={isToday ? (nextIndex < 0 ? items.length : nextIndex) : 0}
               board={{
-                featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
+                fromSeattle: entry.depName === "Seattle", mixed: !!fast && !entry.fastOnly, featured: next?.sailing, scene, mode: driving ? "drive" : "walk",
                 incomplete: !complete, stamp, stale: capacityView.stale, today: isToday,
                 hasCounts: isToday && driving && !indexPair?.passenger_only && driveUpRows.length > 0,
                 firstCount: driveUpRows[0]?.sailing.depart_ms,
@@ -260,9 +268,14 @@ export function TripView({ slug }: { slug: string }) {
           )
         )}
 
+        {fast && !entry.fastOnly && complete && items.length === 0 && <p>No sailings scheduled this day.</p>}
+        {fast && isToday && complete && nextIndex < 0 && (
+          <button className={styles.allFares} onClick={() => setDate(shiftDate(today, 1))}>See tomorrow’s schedule</button>
+        )}
         <div className={styles.routeActions}>
+          {fast && <a className={styles.swap} href="https://www.kitsaptransit.com/rider-resources/fares">Fast Ferry fares ↗</a>}
           {trip.fares && !showTicketFares && (
-            <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>Fares</button>
+            <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>{fast ? "WSF fares" : "Fares"}</button>
           )}
           {driving && !indexPair?.passenger_only && indexPair?.reservable && (
             <a
@@ -275,9 +288,9 @@ export function TripView({ slug }: { slug: string }) {
             </a>
           )}
           {indexPair?.route_id != null && (
-            <Link aria-label="Get alerts for this run" href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
-              <span className={styles.reverseLabel}>Get alerts for this run</span>
-              <span className={styles.mobileChange}>Get alerts</span>
+            <Link aria-label={fast ? "Get WSF alerts" : "Get alerts for this run"} href={`/alerts?dep=${entry.dep}&arr=${entry.arr}`} className={styles.swap}>
+              <span className={styles.reverseLabel}>{fast ? "Get WSF alerts" : "Get alerts for this run"}</span>
+              <span className={styles.mobileChange}>{fast ? "WSF alerts" : "Get alerts"}</span>
             </Link>
           )}
         </div>
@@ -293,7 +306,7 @@ export function TripView({ slug }: { slug: string }) {
           />
         )}
 
-        <Reliability stats={stats.stats} yourSlot={yourSlot} settled={stats.settled} />
+        {!entry.fastOnly && <Reliability operator={fast ? "WSF" : undefined} stats={stats.stats} yourSlot={yourSlot} settled={stats.settled} />}
 
         {trip.fares && faresOpen && (
           <FaresPanel fares={trip.fares} viewDate={date}

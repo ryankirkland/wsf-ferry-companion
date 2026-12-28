@@ -1,5 +1,5 @@
 import { origin } from "@/lib/site-metadata";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES as PAIRS } from "@/lib/trip/routes";
 
 export const dynamic = "force-static";
 
@@ -9,7 +9,7 @@ export function GET() {
   );
   return new Response(`# Sound Ferries
 
-> Independent rider guide to Washington State Ferries (WSF) on Puget Sound and in the San Juan Islands. Data comes from WSDOT. Times are local to Washington (America/Los_Angeles).
+> Independent rider guide to Washington State Ferries (WSF) on Puget Sound and in the San Juan Islands. Schedules also include Kitsap Fast Ferries. Data comes from WSDOT and Kitsap Transit. Times are local to Washington (America/Los_Angeles).
 
 ## Rider tools
 

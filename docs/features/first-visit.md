@@ -114,3 +114,12 @@ manifest digest and key file before sending one batch. HTTP 200 or 202 records
 receipt only. Retry a failed notification by rerunning just the failed job
 before the next deployment. A later deploy compares against the live HTML
 manifest, not the last acknowledged submission.
+
+The directory, sitemap and guide include 42 directional pages. The four
+Fast Ferry-only directions use client snapshots and an official timetable
+link without JavaScript. Only WSF routes have dated HTML timetables and
+sitemap modification dates. The guided tour still uses the WSF picker
+because it walks through WSF map and subscription screens.
+The export marks the four passenger-only Kitsap pages with
+`data-fast-ferry-only` so timetable-changes.mjs excludes those pages
+from the WSF manifest while still checking every WSF timetable.

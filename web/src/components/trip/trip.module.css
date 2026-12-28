@@ -560,3 +560,14 @@
 @media (min-width: 1120px) {
   .column > .pairTitle:first-child, .sailingBoard > .swapRoute { padding-top: 1.5rem; }
 }
+
+.fastNotices:not(:empty) {
+  margin: .75rem 0;
+  padding: .75rem 1rem;
+  background: var(--card);
+  border-inline-start: 3px solid var(--accent);
+  font-size: .94rem;
+  line-height: 1.5;
+}
+.fastNotices p { margin: .3rem 0; white-space: pre-line; }
+.fastNotices summary { cursor: pointer; font-weight: 650; }

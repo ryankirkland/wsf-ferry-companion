@@ -12,13 +12,13 @@ import styles from "./trip.module.css";
 export const ROUTE_ALERTS_ID = "route-alerts";
 export const ALERT_ITEM_ID = (id: number) => `alert-${id}`;
 
-export function AlertBanner({ alerts }: { alerts: AlertItem[] }) {
+export function AlertBanner({ alerts, mixed }: { alerts: AlertItem[]; mixed?: boolean }) {
   if (alerts.length === 0) return null;
   const [first] = alerts;
   return (
     <details className={styles.alertBanner} id={ROUTE_ALERTS_ID} data-testid="alert-banner">
       <summary className={styles.alertSummary}>
-        <span>{first!.title}</span>
+        <span>{mixed && "WSF · "}{first!.title}</span>
         <span className={styles.alertCount}>
           {first!.published && <time dateTime={first!.published}>{soundStamp(first!.published)}</time>}
           {alerts.length > 1 && ` · +${alerts.length - 1} more`}

@@ -10,6 +10,8 @@ import styles from "./trip.module.css";
 
 export interface BoardOptions {
   featured?: Sailing;
+  mixed?: boolean;
+  fromSeattle?: boolean;
   scene: ReactNode;
   mode: RiderMode;
   incomplete: boolean;
@@ -45,7 +47,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
     </span>
   );
   return (
-    <li className={ticket ? board.ticket : board.later} data-state={status}
+    <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status}
       data-testid={ticket ? "answer-line" : "board-row"}>
       {ticket && options.scene}
       <div className={board.body}>
@@ -53,13 +55,17 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
           <div>
             <span className={board.label}>{ticket ? label : "Departs"}</span>
             <strong>{soundTimeShort(sailing.depart_ms)}</strong>
+            {options.mixed && options.fromSeattle && !sailing.fast && <div className={board.caption}>Colman Dock</div>}
+            {sailing.fast ? <span className={board.caption}>{sailing.fast.from}</span> :
             <Link className={board.vessel} href={`/?vessel=${sailing.vessel_id}`}>
-              {live && <span className={styles.liveDot} aria-hidden />}{sailing.vessel || "Unassigned"}
-            </Link>
+              {live && <span className={styles.liveDot} aria-hidden />}{options.mixed && "WSF · "}{sailing.vessel || "Unassigned"}
+            </Link>}
           </div>
           <div>
-            <span className={board.label}>Est. arrival</span>
+            <span className={board.label}>{sailing.fast ? "Arrives" : "Est. arrival"}</span>
             <strong>{arrival === null ? "Unknown" : soundTimeShort(arrival)}</strong>
+            {sailing.fast && <span className={board.caption}>{sailing.fast.to}</span>}
+            {options.mixed && !options.fromSeattle && !sailing.fast && <span className={board.caption}>Seattle · Colman Dock</span>}
             {tomorrow && <span className={board.caption}>Next day</span>}
           </div>
           {!ticket && (space || options.hasCounts) && (
@@ -70,11 +76,15 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
             </div>
           )}
         </div>
+        {sailing.fast && <div className={board.fast}>
+          <strong>Kitsap Fast Ferry</strong>
+          {sailing.fast.fare && <span>{sailing.fast.fare} full fare</span>}
+        </div>}
         {notes.length > 0 && <div className={board.notes}>{notes}</div>}
         {ticket && space && <div className={board.foot}>{space}{stamp}</div>}
         {showFares && (
           <button className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
-            <span>{walking ? "Passenger fares" : "Fares"}</span>
+            <span>{options.mixed ? "WSF fares" : walking ? "Passenger fares" : "Fares"}</span>
             <span className={board.caption}>{options.fareHint && `${options.fareHint} one-way`}</span>
             <span aria-hidden>›</span>
           </button>

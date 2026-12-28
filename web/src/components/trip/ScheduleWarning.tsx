@@ -2,12 +2,13 @@ import type { PairDayData } from "@/hooks/use-pair-day";
 import { SOUND_TZ } from "@/config";
 import styles from "./trip.module.css";
 
-export function ScheduleWarning({ trip }: { trip: PairDayData }) {
+export function ScheduleWarning({ trip, mixed }: { trip: PairDayData; mixed?: boolean }) {
   if (!trip.failed && !trip.overnightFailed) return null;
   const stamp = Date.parse((trip.failed ? trip.day : trip.prevDay)?.generated_at ?? "");
   return (
     <div className={styles.rangeNote} role="status" data-testid="schedule-warning">
       <p>
+        {mixed && "WSF · "}
         {trip.failed &&
           (trip.day
             ? "Schedule refresh failed. Showing saved departures."

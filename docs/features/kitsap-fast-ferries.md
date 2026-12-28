@@ -46,3 +46,18 @@ Do not feed this document into WSF email deduplication.
 kttracker.com/gtfsrt/vehicles and /trips are sampled for operational
 validation only. Match by service, trip ID and service date before using a
 fix. No extrapolation from timetable or parked vessels.
+
+## Sailing board
+
+The schedule directory overlays six directional services on the generated
+WSF pairs. Only Bremerton shares destinations in both networks. Walking
+merges departures after computing WSF signals and cancellations. Equal
+timestamps stay distinct. Do not pass Fast Ferry rows through WSF vessel
+matching, drive-up counts, fares or historical statistics. The generic
+catamaran is illustrative, with no assigned vessel claim. Fast Ferry-only
+pages use existing destination weather and skip WSF trip and fleet polling.
+
+Reject dates missing from the snapshot and schedules unchecked for a day.
+Warnings distinguish unavailable alerts from an empty fresh feed. Alerts
+age out at ten minutes, using the upstream timestamp. No ticket implies
+live tracking or available passenger space.

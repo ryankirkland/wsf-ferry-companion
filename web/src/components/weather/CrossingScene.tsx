@@ -31,12 +31,13 @@ function Profile({ vessel }: { vessel: VesselDim }) {
   );
 }
 
-// The landscape is illustrative. Only the assigned class supplies a hull.
+// The landscape is illustrative. Fast Ferries use a generic passenger catamaran.
 // The sailing's Pacific hour is independent of the map's theme override.
-export function CrossingScene({ atMs, token, vessel }: {
+export function CrossingScene({ atMs, token, vessel, fast }: {
   atMs: number;
   token?: string;
   vessel?: VesselDim;
+  fast?: boolean;
 }) {
   const id = useId();
   const mode = autoMode(soundHour(new Date(atMs)));
@@ -76,7 +77,7 @@ export function CrossingScene({ atMs, token, vessel }: {
         <path fill={sea} d="M0 80h320v24H0z"/>
         <path stroke="#a5d9df" opacity=".55" d="M0 85h61m-42 6h67m168-4h66M75 97h38m100-2h43m-105 5h48m70-3h46M4 100h56M98 89h127"/>
       </svg>
-      {vessel && <Profile key={vessel.id} vessel={vessel} />}
+      {fast ? <Image className={styles.profile} src="/kitsap/fast-ferry.svg" alt="" fill unoptimized /> : vessel && <Profile key={vessel.id} vessel={vessel} />}
     </div>
   );
 }
