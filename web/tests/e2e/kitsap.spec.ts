@@ -1,0 +1,64 @@
+import { expect, test } from "@playwright/test";
+
+const date = "2027-01-05";
+const now = Date.parse(date + "T05:00:00-08:00");
+const departure = now + 25 * 60000;
+const run = { trip: "a", depart: departure, arrive: departure + 30 * 60000 };
+const schedule = {
+  v: 1, checked: now, expires: date, fares: { 400: "2.00", 401: "2.00", 405: "13.00" },
+  days: { [date]: { 400: [run], 401: [run], 405: [{ ...run, arrive: departure + 21 * 60000 }] } },
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date(now));
+  await page.addInitScript(() => localStorage.setItem("fs.tour-seen:v1", "1"));
+  await page.route("**/data/**", r => r.fulfill({ status: 503 }));
+  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: schedule }));
+  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ json: {
+    v: 1, asOf: now, items: [{ routes: ["401"], periods: [[now, null]],
+      suspended: true, title: "Kingston dock closed", body: "Ramp repairs" }],
+  } }));
+});
+
+test("walk-on departures stay separate from WSF even at the same minute", async ({ page }) => {
+  await page.route("**/data/pairs/4-7/*.json", r => r.fulfill({ json: {
+    v: 1, pair: { dep: 4, arr: 7 }, service_date: date, adjustments: [], crossing_min: 60,
+    sailings: [{ depart_ms: departure, depart: new Date(departure).toISOString(),
+      vessel_id: 5, vessel: "Chimacum", notes: [], loading_rule: 3 }],
+  } }));
+  await page.goto("/trip/bremerton-seattle/");
+  await expect(page.getByTestId("answer-line")).toContainText("Chimacum");
+  await page.getByRole("button", { name: "Walking on" }).click();
+  await expect(page.getByTestId("board-row")).toContainText("Kitsap Fast Ferry");
+  await expect(page.getByTestId("board-row")).toContainText("$2 full fare");
+  await page.getByRole("button", { name: "Driving" }).click();
+  await expect(page.getByTestId("board-row")).toHaveCount(0);
+});
+
+test("suspension blocks the ticket, with details still accessible", async ({ page }) => {
+  await page.goto("/trip/kingston-seattle/");
+  await page.getByText("Kingston dock closed").click();
+  await expect(page.getByText("Ramp repairs")).toBeVisible();
+  await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("answer-line")).toHaveCount(0);
+});
+
+test("Fast Ferry-only trip uses the published arrival and the Seattle dock", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/trip/seattle-southworth/");
+  const ticket = page.getByTestId("answer-line");
+  for (const text of ["Pier 50", "5:46", "$13 full fare"]) await expect(ticket).toContainText(text);
+  await expect(page.getByRole("button", { name: "Driving" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test("missing alert coverage is visible and an expired timetable is never offered", async ({ page }) => {
+  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ status: 503 }));
+  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+    ...schedule, expires: "2027-01-04",
+  } }));
+  await page.goto("/trip/seattle-southworth/");
+  await expect(page.getByText(/Fast Ferry alerts unavailable/)).toBeVisible();
+  await expect(page.getByText(/Fast Ferry schedule unavailable/)).toBeVisible();
+  await expect(page.getByTestId("answer-line")).toHaveCount(0);
+});

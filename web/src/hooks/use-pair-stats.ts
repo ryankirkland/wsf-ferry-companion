@@ -16,7 +16,7 @@ export interface PairStatsData {
   settled: boolean;
 }
 
-export function usePairStats(dep: number, arr: number): PairStatsData {
+export function usePairStats(dep: number, arr: number, enabled = true): PairStatsData {
   const fetchers = useMemo(() => makeStatsFetchers(), []);
   const [stats, setStats] = useState<PairStats | null>(null);
   const [capacity, setCapacity] = useState<CapacityDoc | null>(null);
@@ -24,6 +24,7 @@ export function usePairStats(dep: number, arr: number): PairStatsData {
   const key = `${dep}-${arr}`;
 
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     const load = () =>
       void fetchers.pair(dep, arr).then((doc) => {
@@ -39,9 +40,10 @@ export function usePairStats(dep: number, arr: number): PairStatsData {
       window.clearTimeout(kickoff);
       window.clearInterval(timer);
     };
-  }, [fetchers, dep, arr]);
+  }, [enabled, fetchers, dep, arr]);
 
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     const tick = () => void fetchers.capacity().then((doc) => alive && doc && setCapacity(doc));
     const kickoff = window.setTimeout(tick, 0);
@@ -56,7 +58,7 @@ export function usePairStats(dep: number, arr: number): PairStatsData {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [fetchers]);
+  }, [enabled, fetchers]);
 
   return { stats, capacity, settled: settledFor === key };
 }

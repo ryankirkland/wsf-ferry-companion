@@ -92,3 +92,15 @@ body:has([data-tour="dates"]) .date summary {
   outline-offset: 2px;
   border-radius: .85rem;
 }
+
+.fast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  justify-content: space-between;
+  color: var(--accent);
+  font-size: .86rem;
+  line-height: 1.5;
+  margin-top: .3rem;
+}
+.ticket .fast { border-top: 1px dashed var(--card-line); padding: .7rem 0; }

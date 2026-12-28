@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 72">
+  <title>Passenger catamaran, illustrative profile</title>
+  <g fill="none" stroke="#ddebe9" stroke-width="1.6">
+    <path d="M210 23V4m-8 8h19m-11 1-14 11m14-10 13 11M69 37V22m4 15V25M10 51V36h53m-39 0v14m15-14v14m15-14v14m199 0 48-7 4 6m-20-4 2 8"/>
+    <path d="M210 4h4m-2 0V0m-20 17h10" stroke-width="3"/>
+  </g>
+  <path fill="#f7f5e8" d="m7 50 37-1 12-14h117l9-12h53l-2 12 27 15 47-2-14 19H11z"/>
+  <path fill="#102f4a" d="M177 34l7-9h17v9zm27 0v-9h16v9zm19 0v-9h11l-3 9zM53 48l6-10h173l18 10z"/>
+  <path stroke="#d3e6ec" stroke-width="10" stroke-dasharray="1.7 13" d="M71 43h163"/>
+  <path fill="#1e74a6" d="M6 51h247l60-4-19 19H9z"/>
+  <path fill="#74d8de" d="M7 54h227l65-4-78 10H8z"/>
+  <path fill="#123951" d="M8 59h227l70-5-16 14H10z"/>
+  <path stroke="#f6f6e8" stroke-width="2.5" d="M169 22h72M21 33h165"/>
+  <path stroke="#b9e8ed" opacity=".85" stroke-linecap="round" stroke-width="2" d="M2 68h97m27 2h128m6-2h36l10-3"/>
+</svg>

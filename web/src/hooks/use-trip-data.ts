@@ -19,26 +19,28 @@ export interface TripData extends PairDayData {
   alerts: AlertsDoc | null;
 }
 
-export function useTripData(pair: PairEntry, date: string): TripData {
+export function useTripData(pair: PairEntry, date: string, enabled = true): TripData {
   const fetchers = useMemo(() => makeTripFetchers(), []);
   const [index, setIndex] = useState<PairsIndex | null>(null);
   const [fares, setFares] = useState<PairFares | null>(null);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
-  const schedule = usePairDay(pair, date, fetchers);
+  const schedule = usePairDay(pair, date, fetchers, enabled);
 
   // Index + fares: once per pair.
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     void fetchers.index().then((doc) => alive && doc && setIndex(doc));
     void fetchers.fares(pair.dep, pair.arr).then((doc) => alive && doc && setFares(doc));
     return () => {
       alive = false;
     };
-  }, [fetchers, pair.dep, pair.arr]);
+  }, [enabled, fetchers, pair.dep, pair.arr]);
 
   // Alerts: every minute, plus a resync on visibility regain (the day file's
   // own resync lives inside usePairDay).
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     const tick = () => void fetchers.alerts().then((doc) => alive && doc && setAlerts(doc));
     tick();
@@ -52,7 +54,7 @@ export function useTripData(pair: PairEntry, date: string): TripData {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [fetchers]);
+  }, [enabled, fetchers]);
 
   return { index, fares, alerts, ...schedule };
 }

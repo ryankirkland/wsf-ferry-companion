@@ -20,18 +20,19 @@ const SEASON_ORDER = ["winter", "spring", "summer", "fall"];
 export function Reliability({
   stats,
   yourSlot,
-  settled,
+  settled, operator,
 }: {
   stats: PairStats | null;
   /** "HH:MM" of the sailing the rider is looking at, when there is one. */
   yourSlot: string | null;
   settled: boolean;
+  operator?: string;
 }) {
   if (!settled && !stats) return null;
   if (!stats || !hasAnyStats(stats)) {
     return (
       <p className={styles.absent} data-testid="reliability-empty">
-        No departure history available for this route.
+        No departure history available for this {operator && `${operator} `}route.
       </p>
     );
   }
@@ -45,6 +46,7 @@ export function Reliability({
   return (
     <details className={styles.reliability} data-testid="reliability">
       <summary className={styles.summary}>
+        {operator && <strong>{operator}</strong>}
         <OnTimeSummary
           totals={stats.overall}
           label={stats.window.label}

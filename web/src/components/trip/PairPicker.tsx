@@ -10,7 +10,8 @@ import { useRouter } from "next/navigation";
 import { useTripMemory } from "@/components/nav/TripMemory";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES } from "@/lib/trip/routes";
+import { PAIRS as WSF } from "@/lib/trip/pairs";
 import styles from "./trip.module.css";
 
 // localStorage as an external store: hydration-safe (server snapshot is
@@ -25,15 +26,16 @@ function readYourRun(): string | null {
 }
 
 export function PairPicker() {
+
   const router = useRouter();
   const [, remember] = useTripMemory();
   useEffect(() => remember("/trip"), [remember]);
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
   const yourRun =
-    yourRunSlug && PAIRS[yourRunSlug] ? { slug: yourRunSlug, entry: PAIRS[yourRunSlug] } : null;
+    yourRunSlug && ROUTES[yourRunSlug] ? { slug: yourRunSlug, entry: ROUTES[yourRunSlug] } : null;
 
   const go = (to: string) => {
-    if (Object.hasOwn(PAIRS, to)) {
+    if (Object.hasOwn(ROUTES, to)) {
       googleEvent("search", { search_term: to });
       router.push(`/trip/${to}`);
     }
@@ -47,14 +49,15 @@ export function PairPicker() {
           <strong>View sailings ›</strong>
         </Link>
       )}
-      <CrossingPicker onChoose={go} />
+      <CrossingPicker routes={ROUTES} onChoose={go} />
     </div>
   );
 }
 
-export function CrossingPicker({ onChoose, initialSlug = "" }: {
+export function CrossingPicker({ onChoose, initialSlug = "", routes: PAIRS = WSF }: {
   onChoose: (slug: string) => void;
   initialSlug?: string;
+  routes?: typeof WSF;
 }) {
   const [from, setFrom] = useState(initialSlug ? String(PAIRS[initialSlug]!.dep) : "");
   const [to, setTo] = useState(initialSlug);
@@ -62,7 +65,7 @@ export function CrossingPicker({ onChoose, initialSlug = "" }: {
     const names = new Map<number, string>();
     for (const entry of Object.values(PAIRS)) names.set(entry.dep, entry.depName);
     return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, []);
+  }, [PAIRS]);
 
   const arrivals = useMemo(() => {
     if (from === "") return [];
@@ -71,7 +74,7 @@ export function CrossingPicker({ onChoose, initialSlug = "" }: {
       .filter(([, e]) => e.dep === dep)
       .map(([slug, e]) => ({ slug, name: e.arrName }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [from]);
+  }, [from, PAIRS]);
 
   return (
       <div className={styles.picker} data-testid="pair-picker">

@@ -7,7 +7,7 @@ const calendar = new Intl.DateTimeFormat("en-US", {
   weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
 });
 
-export async function PublishedSchedule({ route }: { route: PairEntry }) {
+export async function PublishedSchedule({ route, mixed }: { route: PairEntry; mixed?: boolean }) {
   const start = process.env.TIMETABLE_DATE;
   const end = process.env.TIMETABLE_END;
   if (!start || !end) return null;
@@ -17,7 +17,7 @@ export async function PublishedSchedule({ route }: { route: PairEntry }) {
   const days = await Promise.all(dates.map(date => loadPublishedDay(route, date, passengerOnly)));
   return (
     <details className={styles.schedule} data-timetable={start}>
-      <summary>Published departure times</summary>
+      <summary>{mixed && "WSF · "}Published departure times</summary>
       <h2>{route.depName} to {route.arrName}</h2>
       <p>Pacific time by service date. These scheduled times can change.
         Check <a href="https://wsdot.com/ferries/schedule/">Washington State Ferries</a> for updates.</p>

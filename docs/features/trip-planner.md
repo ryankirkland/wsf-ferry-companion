@@ -290,3 +290,10 @@ in place. Check web deploy logs, the pairs index horizon and affected JSON,
 then rerun web deploy from main. This reuses the verified schedule feed and
 existing static deployment boundary without another live API or per-request
 rendering service. The daily rebuild costs CI time and can lag same-day changes.
+
+## Additional walk-on services
+
+[Fast Ferries](kitsap-fast-ferries.md) extend the route directory in
+lib/trip/routes.ts. Keep the generated WSF pairs and their 38-pair
+contract intact. DepartureList gets a merged view only for walk-on
+Bremerton-Seattle travel. The Fast Ferry schedule supplies arrival times.

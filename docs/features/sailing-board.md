@@ -24,7 +24,9 @@ counts with a shortcut to the published fare table when available.
 It hides vehicle reservations and retains terminal cancellation warnings
 with the feed timestamp or a missing-time warning. If the terminal reports
 a cancellation, fares remain available below the board.
-The switch changes presentation only. It never removes sailings.
+WSF sailings remain visible in either mode. On Bremerton-Seattle, walking also
+includes Kitsap Fast Ferries. Passenger-only pages preserve the saved preference.
+See [Kitsap Fast Ferries](kitsap-fast-ferries.md) for the dock and fare rules.
 Both modes open [fares](trip-planner.md#fare-lookup-and-estimates) over
 the schedule. Drivers see vehicle prices first. Walk-ons see passenger
 prices first. A single collapsed route summary offers the full reliability

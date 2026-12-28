@@ -50,7 +50,7 @@ export function TerminalWeather({ data, dep, arr, sailing, nowMs }: {
     return wx && row ? [{ wx, row, id, aqi: currentAqi(wx, nowMs) }] : [];
   });
   const token = ends.find((e) => e.id === dep)?.row[2];
-  const art = sailing && <CrossingScene atMs={at} token={token} vessel={vessel} />;
+  const art = sailing && <CrossingScene atMs={at} token={token} vessel={vessel} fast={!!sailing.fast} />;
   if (!ends.length) return art;
   const stalest = Math.min(...ends.map(({ wx }) => Date.parse(wx.as_of ?? "")).filter(Number.isFinite));
   const night = autoMode(soundHour(new Date(at))) === "night";

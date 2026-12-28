@@ -41,7 +41,7 @@ export function DepartureRow({
 }: DepartureRowProps) {
   const cancelled = cancelledReason !== null;
   const past = signal.state === "departed" || signal.state === "gone";
-  const arriveMs = crossingMin !== null ? sailing.depart_ms + crossingMin * MIN : null;
+  const arriveMs = sailing.fast ? sailing.fast.arrival : crossingMin !== null ? sailing.depart_ms + crossingMin * MIN : null;
 
   const onBoard = board && !cancelled && !past;
   const meta: ReactNode[] = [];
@@ -64,7 +64,7 @@ export function DepartureRow({
           ? signal.detail
           : `${signal.headline}${signal.detail ? ` · ${signal.detail}` : ""}`;
     if (onBoard && signal.state === "no-signal") meta.push(<span key="status">No live signal</span>);
-    else if (status) meta.push(<span key="status">{status}</span>);
+    else if (status && !sailing.fast) meta.push(<span key="status">{status}</span>);
     if (!board && arriveMs !== null && !past) {
       meta.push(<span key="arr">~ arrives {soundTimeShort(arriveMs)}</span>);
     }
@@ -84,7 +84,7 @@ export function DepartureRow({
     );
   }
   const loading = loadingNote(sailing, routePassengerOnly);
-  if (loading) meta.push(<span key="loading">{loading}</span>);
+  if (loading && !sailing.fast) meta.push(<span key="loading">{loading}</span>);
   if (sailing.added) meta.push(<span key="added">Added sailing</span>);
   if (sailing.after_midnight) meta.push(<span key="am">Late night</span>);
   for (const [i, note] of sailing.notes.entries()) meta.push(<span key={`n${i}`}>{note}</span>);
@@ -109,10 +109,10 @@ export function DepartureRow({
     <li className={rowClass} data-state={cancelled ? "cancelled" : signal.state}>
       <span className={styles.time}>{soundTimeShort(sailing.depart_ms)}</span>
       <span className={styles.vesselCell}>
-        <Link className={styles.vessel} href={`/?vessel=${sailing.vessel_id}`}>
+        {sailing.fast ? "Fast Ferry" : <Link className={styles.vessel} href={`/?vessel=${sailing.vessel_id}`}>
           {signal.live && <span className={styles.liveDot} aria-hidden />}
           {sailing.vessel}
-        </Link>
+        </Link>}
       </span>
       {cancelled ? (
         <span className={`${styles.pill} ${styles.pillMuted}`}>Cancelled</span>
