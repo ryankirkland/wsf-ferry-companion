@@ -50,11 +50,14 @@ body:has([data-crossing]) .stack > div {
     --crossing-notice-space: min(42dvh, 8.5rem);
   }
 }
-@media (max-width: 400px) and (min-height: 30rem) {
+@media (max-width: 400px) {
+  body:has([data-crossing]):has(.stack:not(:empty)) {
+    --crossing-notice-space: calc(4rem + min(32dvh, 7.5rem));
+  }
   body:has([data-crossing]) .stack {
     left: .75rem;
     top: calc(max(.75rem, env(safe-area-inset-top)) + 4rem);
-    max-height: calc(51dvh - var(--dock-height) - 5.5rem);
+    max-height: min(32dvh, 7.5rem);
   }
 }
 

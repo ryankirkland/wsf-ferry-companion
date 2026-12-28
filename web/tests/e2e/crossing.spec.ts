@@ -425,3 +425,21 @@ test("crossing keeps Map and Schedule reachable after controls fade", async ({ p
   await map.click();
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("short phones fit privacy choices between the logo and controls", async ({ page }) => {
+  test.skip(!process.env.NEXT_PUBLIC_GA_ID, "Requires the consent banner");
+  await page.route("**/sound.gz", (route) => route.abort());
+  await page.setViewportSize({ width: 320, height: 440 });
+  await page.goto("/crossing/?pause=1");
+  const banner = page.getByTestId("consent-banner");
+  await expect(banner).toBeVisible();
+  const logo = page.getByRole("link", { name: "Sound Ferries", exact: true });
+  const controls = page.getByLabel("Crossing controls");
+  const mark = (await logo.boundingBox())!;
+  const notice = (await banner.boundingBox())!;
+  expect(mark.y + mark.height).toBeLessThan(notice.y);
+  expect(notice.y + notice.height).toBeLessThan((await controls.boundingBox())!.y);
+  for (const button of await banner.getByRole("button").all()) {
+    await expect(button).toBeInViewport({ ratio: 1 });
+  }
+});
