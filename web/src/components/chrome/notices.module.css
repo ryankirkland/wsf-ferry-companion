@@ -12,25 +12,19 @@ body:has([data-crossing]) .stack, body:has([data-ambient]) .stack {
   right: 0;
   z-index: 50;
 }
-/* Keep privacy choices accessible above the simulator controls. */
+/* Leave the logo and the crossing controls button accessible. */
 body:has([data-crossing]) .stack {
   top: max(.75rem, env(safe-area-inset-top));
   left: calc(max(.75rem, env(safe-area-inset-left)) + 6rem);
-  right: max(.75rem, env(safe-area-inset-right));
+  right: calc(max(.75rem, env(safe-area-inset-right)) + 56px);
   max-width: 42rem;
   border-radius: .85rem;
   bottom: auto;
   max-height: 42dvh;
   overflow-y: auto;
   pointer-events: auto;
-  transition: opacity 0.45s;
 }
-body:has([data-crossing][data-idle="true"]) .stack:not(:focus-within) {
-  opacity: 0;
-  pointer-events: none;
-  visibility: hidden;
-}
-body:has([data-crossing] canvas[data-dragging]) .stack {
+body:has([data-crossing] :popover-open) .stack {
   visibility: hidden;
 }
 
@@ -43,36 +37,12 @@ body:has([data-crossing]) .stack > div {
     left: calc(max(.75rem, env(safe-area-inset-left)) + 5rem);
   }
 }
-/* A short viewport may need to scroll the crossing controls while the
-   privacy choices are present. Leave room for both buttons. */
-@media (width < 40rem) and (max-height: 26rem) {
-  body:has([data-crossing]):has(.stack:not(:empty)) {
-    --crossing-notice-space: min(42dvh, 8.5rem);
-  }
-}
-@media (max-width: 400px) {
-  body:has([data-crossing]):has(.stack:not(:empty)) {
-    --crossing-notice-space: calc(4rem + min(32dvh, 7.5rem));
-  }
+@media (max-width: 460px) {
   body:has([data-crossing]) .stack {
     left: .75rem;
-    top: calc(max(.75rem, env(safe-area-inset-top)) + 4rem);
-    max-height: min(32dvh, 7.5rem);
-  }
-}
-
-/* In landscape the crossing controls occupy the right side. */
-@media (min-width: 40rem) and (max-width: 1119px) and (max-height: 34rem) {
-  body:has([data-crossing]) .stack {
-    right: calc(44% + max(.75rem, env(safe-area-inset-right)));
-    max-height: calc(100dvh - var(--dock-height) - 1.5rem);
-  }
-}
-@media (min-width: 40rem) and (max-width: 50rem) and (max-height: 34rem) {
-  body:has([data-crossing]) .stack {
-    top: calc(max(.75rem, env(safe-area-inset-top)) + 4rem);
-    left: max(.75rem, env(safe-area-inset-left));
-    max-height: calc(100dvh - var(--dock-height) - 5.5rem);
+    right: .75rem;
+    top: calc(max(.75rem, env(safe-area-inset-top)) + 56px);
+    max-height: calc(100dvh - var(--dock-height) - 5rem);
   }
 }
 

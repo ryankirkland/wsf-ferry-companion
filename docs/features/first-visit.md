@@ -43,7 +43,8 @@ The tour can still advance during a feed outage.
 3. Tap a boat on the live map or use the shortcuts for the selected route.
 4. Open Routes and choose which boats to show. Only an explicit action saves filters.
 5. Try the Seattle to Bainbridge simulation for that route or the Bremerton
-   to Seattle example elsewhere. Skip 3D avoids the download.
+   to Seattle example elsewhere. The tour highlights the top-right controls
+   button. Open it and press Play to start. Skip 3D avoids the download.
 6. Browse all alerts, search and filter them.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.
