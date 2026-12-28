@@ -31,6 +31,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     };
     const resize = new ResizeObserver(schedule);
     resize.observe(box);
+    // MapLibre positions markers with transforms, which do not trigger resize.
+    const motionObserver = new MutationObserver(schedule);
     // Notices and the crossing illustration can move the rider switch
     // without changing the dimensions of the switch itself.
     if (step === "schedule") resize.observe(document.body);
@@ -44,7 +46,11 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const changed = match !== target;
       if (changed) {
         if (target) resize.unobserve(target);
+        motionObserver.disconnect();
         target = match;
+        if (target?.dataset.guide === "map") {
+          motionObserver.observe(target, { attributes: true, attributeFilter: ["style", "class"] });
+        }
         if (target) resize.observe(target);
         setName(target?.dataset.guide ?? "");
       }
@@ -64,13 +70,17 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       if (changed && dateTip) box.dataset.side = "dock";
       const { width: w, height: h } = box.getBoundingClientRect();
       const gap = 16;
-      let rect = target?.getBoundingClientRect();
+      const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
+      let rect = (boat || target)?.getBoundingClientRect();
+      if (boat && rect && rect.height < 44) {
+        rect = new DOMRect(rect.left, rect.top + rect.height / 2 - 22, rect.width, 44);
+      }
       // Compare document coordinates so a reader scrolling away never
       // triggers a scroll back to the switch.
       const offset = step === "schedule" && rect ? rect.top + window.scrollY : undefined;
       const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && !focus.hidden;
       scheduleTop = offset;
-      if ((changed || moved) && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
+      if ((changed || moved) && !boat && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
         target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
@@ -86,7 +96,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const above = rect.top - top;
         const below = bottom - rect.bottom;
         if (below >= h + gap || above >= h + gap) {
-          side = above >= h + gap && (above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
+          side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
         } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
@@ -105,7 +115,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         }
         Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
           width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
-      } else if (!rect && step === "map") {
+      } else if (step === "map") {
         y = bottom - h - 60;
       }
       if (changed) {
@@ -131,7 +141,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
     // Next mounts page content and live controls after the tour changes.
     const changes = new MutationObserver(schedule);
-    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
+    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "data-guide"] });
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
     document.addEventListener("animationend", schedule);
@@ -140,6 +150,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     place();
     return () => {
       changes.disconnect();
+      motionObserver.disconnect();
       resize.disconnect();
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);

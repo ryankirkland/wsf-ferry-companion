@@ -47,7 +47,7 @@ rider switch if late service notices move it after the first layout.
 
 1. Tap Driving or Walking on to move straight to the date picker.
 2. Choose a date and review that day’s schedule. Live map opens the next step.
-3. Tap a boat on the live map or use the shortcuts for the selected route. Close the details to highlight Routes.
+3. Pinch or scroll to zoom and tap a ferry on the live map. The tour highlights a reporting boat on the selected route when available. Close the details to highlight Routes.
 4. Open Routes and choose which boats to show. Show only saves the filter and frames that group’s terminals. Riders can inspect the boats before choosing Try 3D or Skip 3D. Individual checkboxes allow multiple edits.
 5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
 6. All routes opens the route dialog. Choosing a filter keeps the results visible and highlights Your alerts for signup.

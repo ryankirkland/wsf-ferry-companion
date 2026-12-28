@@ -4,7 +4,7 @@
 import maplibregl, { type Map as MLMap, type Marker } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
-import { DECLUTTER_ZOOM, FIT_PADDING, SOUND_BOUNDS } from "@/config";
+import { DECLUTTER_ZOOM, FIT_PADDING, SOUND_BOUNDS, STALE_S } from "@/config";
 import type { VesselFix } from "@/lib/data/types";
 import type { Mode } from "@/lib/time/sound-time";
 import { setupLayers } from "./layers";
@@ -43,6 +43,7 @@ export class PaperSoundMap {
   private recolorDirty = false;
   private resizeObserver: ResizeObserver;
   private resizeTimer: number | undefined;
+  private guided?: { marker: HTMLElement; fix: VesselFix };
   private focusedTerminals?: number[];
   private terminalMarkers: Marker[] = [];
   // Stored preference read once at construction; the panel updates it
@@ -235,6 +236,31 @@ export class PaperSoundMap {
     this.arrangeFerries();
   }
 
+  // Use a real, visible marker. Keep the same boat across polls and
+  // leave the camera alone while the rider pans or zooms.
+  guideBoat(route?: RouteDef, fleet?: VesselFix[]): void {
+    if (!route && !this.guided) return;
+    const boats = route && fleet?.filter(v => v.insvc && v.routes.includes(route.abbrev)
+      && v.age_s <= STALE_S && (v.state === "underway" || v.state === "docked"));
+    const current = boats?.find(v => v.id === this.guided?.fix.id);
+    if (current && this.guided && this.guided.marker.getClientRects().length) {
+      this.guided.fix = current;
+      return;
+    }
+    if (this.guided) {
+      delete this.guided.marker.dataset.guide;
+      this.guided = undefined;
+      if (!route) this.fitSound();
+    }
+    const fix = boats?.find(v => v.state === "underway") ?? boats?.[0];
+    if (!fix) return;
+    const marker = this.map.getContainer().querySelector<HTMLElement>(`[data-vessel="${fix.id}"]`);
+    if (!marker?.getClientRects().length) return;
+    this.guided = { marker, fix };
+    marker.dataset.guide = "map";
+    this.map.easeTo({ center: [fix.lon, fix.lat], zoom: 11, duration: 550 });
+  }
+
   // The walkthrough temporarily isolates assigned boats. It must never
   // change the rider's independent out-of-service preference.
   previewRoute(route?: RouteDef): void {
@@ -278,6 +304,11 @@ export class PaperSoundMap {
   }
 
   fitSound(): void {
+    if (this.guided) {
+      const { lon, lat } = this.guided.fix;
+      this.map.jumpTo({ center: [lon, lat], zoom: 11 });
+      return;
+    }
     // Use the same terminal positions as the markers, including after
     // rotation or a late terminal response. Leave room for the tour and dock.
     const ids = this.focusedTerminals;

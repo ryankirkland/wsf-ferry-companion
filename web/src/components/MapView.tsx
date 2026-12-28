@@ -52,6 +52,12 @@ export function MapView({
     if (state.ready) controllerRef.current?.previewRoute(preview);
   }, [controllerRef, preview, state.ready]);
 
+  const guideRoute = tour?.step === "map" ? routeForPair(PAIRS[tour.slug]!) : undefined;
+  useEffect(() => {
+    if (!state.ready) return;
+    controllerRef.current?.guideBoat(guideRoute, fleet.feedState === "live" ? fleet.snapshot?.vessels : undefined);
+  }, [controllerRef, state.ready, guideRoute, fleet.feedState, fleet.snapshot]);
+
   // The live page owns a persistent loader. Ambient mounts this view directly.
   useEffect(() => {
     onLoadingChange?.(!state.ready && !state.failed);

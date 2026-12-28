@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { useRouteTour } from "@/components/chrome/RouteTour";
-import { TourBoats } from "@/components/chrome/TourBoats";
 import { TopBar } from "@/components/chrome/TopBar";
 import { BoatFab } from "@/components/nav/BoatFab";
 import { getTerminalDims, getVesselDims } from "@/lib/data/dims";
@@ -101,9 +100,7 @@ export default function Home() {
       {/* Keep the prerendered drawing alive across hydration and map startup. */}
       <LoadingVeil gone={!mapLoading} />
       <MapView fast={fast} mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
-      {tour?.step === "map" ? (
-        <TourBoats slug={tour.slug} fleet={fleet} select={onVesselClick} />
-      ) : tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
+      {tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
       <BoatFab vessels={boats} selectVessel={onVesselClick} />
       {selected && (
         <VesselCard fix={selected} fleet={fleet} onClose={() => {

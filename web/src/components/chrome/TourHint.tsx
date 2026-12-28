@@ -15,7 +15,7 @@ const prompts: Record<string, string> = {
 };
 
 const waiting: Record<string, string> = {
-  map: "When boats are reporting, tap a name to see its status.",
+  map: "Pinch or scroll to zoom. Tap any ferry that appears to see its trip.",
   routes: "Routes appear when the map is ready. You can still continue.",
 };
 
