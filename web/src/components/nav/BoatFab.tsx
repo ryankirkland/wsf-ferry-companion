@@ -130,7 +130,7 @@ export function BoatFab({
                   }}
                 >
                   {boat.name}
-                  {boat.insvc ? "" : " (out of service)"}
+                  {boat.fast ? " · Fast Ferry" : boat.insvc ? "" : " (out of service)"}
                 </button>
               ))}
           </details>

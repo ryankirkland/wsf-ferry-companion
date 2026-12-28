@@ -104,6 +104,7 @@ export function RoutePanel({
   // The accent fill says "this map is filtered" - either way; the badge
   // counts routes only (an 8-route badge for a boats-only filter would
   // mislead).
+  const hiddenCount = hidden.size - Number(hidden.has("kitsap"));
   const filtering = hidden.size > 0 || hideOos;
 
   return (
@@ -121,9 +122,9 @@ export function RoutePanel({
         onClick={() => setOpen((o) => !o)}
       >
         <RouteGlyph />
-        {hidden.size > 0 && (
+        {hiddenCount > 0 && (
           <span className={styles.badge} data-testid="route-count" aria-hidden="true">
-            {ROUTES.length - hidden.size}
+            {ROUTES.length - hiddenCount}
           </span>
         )}
       </button>
@@ -133,7 +134,7 @@ export function RoutePanel({
           {preferred && (
             <button data-guide="only" type="button" className={`${styles.all} ${styles.only}`}
               onClick={() => {
-                apply(new Set(ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)));
+                apply(new Set(["kitsap", ...ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
                 setOpen(false);
                 if (tour?.step === "routes") tour.go("scene");
               }}>
@@ -150,6 +151,10 @@ export function RoutePanel({
               {r.label}
             </label>
           ))}
+          <label className={styles.row}>
+            <input type="checkbox" checked={!hidden.has("kitsap")} onChange={() => toggle("kitsap")} />
+            Kitsap Fast Ferries
+          </label>
           <label className={`${styles.row} ${styles.oosRow}`}>
             <input type="checkbox" checked={!hideOos} onChange={toggleOos} />
             Out-of-service boats

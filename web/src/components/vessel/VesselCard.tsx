@@ -1,5 +1,7 @@
 "use client";
 
+import { FastFerryDetails } from "./FastFerryDetails";
+import { fastFerryById } from "@/lib/data/fast-ferries";
 import { regionalLeg } from "@/lib/data/scenic";
 import { modelFor, onScenicRoute } from "@/lib/data/ferry-models";
 import { vesselProfile } from "@/lib/data/vessel-profile";
@@ -103,6 +105,7 @@ export function VesselCard({
     void import("./VesselSchedule");
   }, []);
 
+  const fast = fix.fast && fastFerryById.get(fix.id);
   const status = statusLine(fix);
   const island = onScenicRoute(fix, 3);
   const leg = regionalLeg(fix);
@@ -133,6 +136,7 @@ export function VesselCard({
       </button>
       <h2 className={`display ${styles.name}`}>{fix.name}</h2>
       </div>
+      {fast ? <FastFerryDetails boat={fast} fix={fix} /> : <>
       {dim && <p className={styles.klass}>{dim.class} class
         {modelFor(fix.id)?.name === fix.name && <> · <a href={`${path}?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
           {liveCrossing ? "Follow in 3D" : "Preview in 3D"}
@@ -186,6 +190,7 @@ export function VesselCard({
         const [, pair] = entry;
         return <ScheduleDisclosure key={fix.id} pair={pair} fleet={fleet} />;
       })()}
+      </>}
     </aside>
   );
 }

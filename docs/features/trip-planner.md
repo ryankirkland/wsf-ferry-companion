@@ -297,3 +297,7 @@ rendering service. The daily rebuild costs CI time and can lag same-day changes.
 lib/trip/routes.ts. Keep the generated WSF pairs and their 38-pair
 contract intact. DepartureList gets a merged view only for walk-on
 Bremerton-Seattle travel. The Fast Ferry schedule supplies arrival times.
+
+Fast Ferry map links open routes that support Kitsap with `?mode=walk`.
+This initializes the board for passengers, including mixed Bremerton
+departures. Only an explicit rider choice writes the saved preference.

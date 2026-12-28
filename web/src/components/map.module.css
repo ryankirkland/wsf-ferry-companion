@@ -377,3 +377,26 @@ html[data-mode="night"] .vm :global(svg) {
 @media (max-width: 1119px) {
   [data-live-map] .wrap { bottom: var(--dock-height); }
 }
+
+.vm[data-operator="kitsap"]:global(.offset)::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--leader-length);
+  height: 1px;
+  background: #195679;
+  box-shadow: 0 0 1px white;
+  transform-origin: left;
+  transform: rotate(var(--leader-angle));
+}
+.vm[data-operator="kitsap"]:global(.offset) :global(.boat) {
+  background: #eaf5f7;
+  border-radius: 4px;
+  padding: 1px 2px 3px;
+  box-shadow: 0 0 0 1px #195679, 0 2px 4px #12365440;
+}
+.vm[data-operator="kitsap"] :global(.boat img) {
+  filter: drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px #12365480);
+}

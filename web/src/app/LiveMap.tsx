@@ -9,6 +9,7 @@ import { TourBoats } from "@/components/chrome/TourBoats";
 import { TopBar } from "@/components/chrome/TopBar";
 import { BoatFab } from "@/components/nav/BoatFab";
 import { getTerminalDims, getVesselDims } from "@/lib/data/dims";
+import { useFastFleet } from "@/hooks/use-fast-fleet";
 import { useFleet } from "@/hooks/use-fleet";
 import { useMode } from "@/hooks/use-mode";
 import styles from "./page.module.css";
@@ -47,6 +48,8 @@ export default function Home() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const tour = useRouteTour();
   const fleet = useFleet();
+  const fast = useFastFleet();
+  const boats = useMemo(() => [...(fleet.snapshot?.vessels ?? []), ...fast], [fleet.snapshot, fast]);
   const [mapLoading, setMapLoading] = useState(true);
 
   // Deep link: trip pages link vessel chips to /?vessel=<id>. Honor it
@@ -54,14 +57,13 @@ export default function Home() {
   // page free of a Suspense boundary just for one param).
   const deepLinked = useRef(false);
   useEffect(() => {
-    if (deepLinked.current || !fleet.snapshot) return;
-    deepLinked.current = true;
+    if (deepLinked.current || selectedId !== null) return;
     const id = Number(new URLSearchParams(window.location.search).get("vessel"));
-    if (id && fleet.snapshot.vessels.some((v) => v.id === id)) {
-      const t = window.setTimeout(() => setSelectedId(id), 0);
+    if (id && boats.some((v) => v.id === id)) {
+      const t = window.setTimeout(() => { deepLinked.current = true; setSelectedId(id); }, 0);
       return () => window.clearTimeout(t);
     }
-  }, [fleet.snapshot]);
+  }, [boats, selectedId]);
 
   // Warm the vessel-card chunk once the page is idle: the click that needs
   // it must never wait on the network. Optional-chained because older
@@ -82,23 +84,24 @@ export default function Home() {
   }, []);
 
   const onVesselClick = useCallback((id: number) => {
+    deepLinked.current = true;
     setSelectedId(id);
     googleEvent("select_content", { content_type: "vessel", content_id: String(id) });
   }, []);
   const selected = useMemo(
-    () => fleet.snapshot?.vessels.find((v) => v.id === selectedId) ?? null,
-    [fleet.snapshot, selectedId],
+    () => boats.find((v) => v.id === selectedId) ?? null,
+    [boats, selectedId],
   );
 
   return (
     <main className={styles.stage} data-live-map="">
       {/* Keep the prerendered drawing alive across hydration and map startup. */}
       <LoadingVeil gone={!mapLoading} />
-      <MapView mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
+      <MapView fast={fast} mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
       {tour?.step === "map" ? (
         <TourBoats slug={tour.slug} fleet={fleet} select={onVesselClick} />
       ) : tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
-      <BoatFab vessels={fleet.snapshot?.vessels} selectVessel={onVesselClick} />
+      <BoatFab vessels={boats} selectVessel={onVesselClick} />
       {selected && tour?.step !== "routes" && (
         <VesselCard fix={selected} fleet={fleet} onClose={() => {
           setSelectedId(null);

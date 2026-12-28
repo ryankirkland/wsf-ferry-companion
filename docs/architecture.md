@@ -11,6 +11,8 @@ Living document - updated every time deployed infrastructure changes
 flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
     KTR[Kitsap GTFS realtime] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
+    KTBOATS[Fast Ferry catalog and profiles] --> WEB
+    KTBOATS --> KTMESH[Shipyard catamaran meshes] --> KTGLB[Offline GLB export]
     WSF[WSDOT Ferries API]
     U([Rider's browser])
     U --> TOUR[Local tour dismissal flag]
@@ -296,6 +298,7 @@ the storage map follows the diagram).
 
 ```mermaid
 erDiagram
+    KITSAP_DESIGN ||--o{ KITSAP_VESSEL : describes
     KITSAP_VESSEL ||--o| KITSAP_POSITION : reports
     KITSAP_SERVICE |o--o{ KITSAP_POSITION : assigned
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules

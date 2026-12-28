@@ -6,18 +6,21 @@ import { useRouteTour } from "./chrome/RouteTour";
 import { RoutePanel } from "@/components/RoutePanel";
 import { StalenessBanner } from "@/components/chrome/StalenessBanner";
 import { useMapController } from "@/hooks/use-map-controller";
+import type { VesselFix } from "@/lib/data/types";
 import type { FleetUpdate } from "@/lib/data/fleet-poller";
 import type { Mode } from "@/lib/time/sound-time";
 import styles from "./map.module.css";
 
 export function MapView({
   mode,
+  fast,
   fleet,
   ambient = false,
   onVesselClick,
   onLoadingChange,
 }: {
   mode: Mode;
+  fast: VesselFix[];
   fleet: FleetUpdate;
   ambient?: boolean;
   onLoadingChange?: (loading: boolean) => void;
@@ -37,6 +40,10 @@ export function MapView({
   useEffect(() => {
     if (fleet.snapshot) controllerRef.current?.applySnapshot(fleet.snapshot.vessels);
   }, [fleet.snapshot, state.ready, controllerRef]);
+
+  useEffect(() => {
+    if (state.ready) controllerRef.current?.applyFastFerries(fast);
+  }, [fast, state.ready, controllerRef]);
 
   // The live page owns a persistent loader. Ambient mounts this view directly.
   useEffect(() => {

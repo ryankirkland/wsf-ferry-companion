@@ -69,3 +69,18 @@ Reject dates missing from the snapshot and schedules unchecked for a day.
 Warnings distinguish unavailable alerts from an empty fresh feed. Alerts
 age out at ten minutes, using the upstream timestamp. No ticket implies
 live tracking or available passenger space.
+
+## Live map and vessel artwork
+
+The shared catalog in web/src/lib/data/fast-ferries.ts joins GPS slugs to
+stable negative map IDs, five original SVG designs and seven vessels.
+[Operator specifications](https://www.kitsaptransit.com/our-ferry-fleet)
+supply overall length and beam in feet. Convert once at 0.3048 metres per
+foot for rendering. The card reports speed and GPS time even without a
+service assignment. A stationary fix does not establish a berth, route,
+sailing or passenger availability. Deep links such as /?vessel=-406
+require a current position. A separate marker pool reuses map controls
+without feeding Kitsap fixes into WSF sailing predictions.
+
+For 3D rendering use the [shipyard and GLB export](scenic-crossing.md#fast-ferry-rendering-assets).
+The separate exporter works offline, including for vessels without GPS.

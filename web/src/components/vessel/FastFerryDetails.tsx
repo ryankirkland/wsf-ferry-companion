@@ -1,0 +1,34 @@
+import Link from "next/link";
+import Image from "next/image";
+import type { FastFerry } from "@/lib/data/fast-ferries";
+import type { VesselFix } from "@/lib/data/types";
+import { soundClock } from "@/lib/time/sound-time";
+import styles from "./vessel-card.module.css";
+
+export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFix }) {
+  const { service, at, speed, heading } = fix.fast!;
+  const stale = fix.state === "stale";
+  return <>
+    <p className={styles.klass}>Kitsap Fast Ferry · Passenger catamaran</p>
+    <p className={styles.run}>
+      {service ? `${service.depName} → ${service.arrName}` : "No route reported"}
+    </p>
+    <p className={styles.status}>
+      {stale ? "Last known position" : speed === null ? "Speed unavailable" :
+        speed < 1 ? "Stationary" : `${speed} kn${heading === null ? "" : " · " + Math.round(heading) + "°"}`}
+      {" · GPS "}{soundClock(new Date(at * 1000))}
+    </p>
+    <figure className={styles.drawing} data-testid="class-drawing">
+      <Image src={boat.profile} width={360} height={116} unoptimized
+        alt={`Illustrated side profile of ${boat.name}`} />
+    </figure>
+    <p className={styles.facts}>
+      {boat.lengthFt} ft long · {boat.beamFt} ft beam · Built {boat.built}<br />
+      {boat.passengers} passengers · {boat.bikes} bicycles · {boat.cruiseKn} kn cruise
+    </p>
+    <p className={styles.klass}>
+      {service ? <Link href={`/trip/${service.slug}/?mode=walk`}>View sailing schedule</Link> :
+        <a href="https://www.kitsaptransit.com/service/fast-ferry">Fast Ferry schedules ↗</a>}
+    </p>
+  </>;
+}
