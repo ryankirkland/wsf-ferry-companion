@@ -467,6 +467,23 @@ export function catamaran(boat: FastFerry) {
       [s * B * 0.8, D, (end - 0.05) * L],
       [s * (design === "enetai" ? 1.3 : 0.03), D, (end - 0.05) * L],
     );
+  if (design === "enetai") {
+    // Enetai and Commander board through the bow at Southworth.
+    // Carry the aisle from the cabin door to the break in the bow rail.
+    const from = nose * L + 0.14,
+      to = 0.95 * L,
+      mid = (from + to) / 2;
+    plate(0, D + 0.047, mid, 2.49, 0.032, to - from, 0x687274);
+    plate(0, D + 0.071, to, 2.48, 0.022, 0.15, 0xe6b84a);
+    for (const s of [-1, 1]) {
+      const x = s * 1.25;
+      plate(x, D + 0.1, mid, 0.12, 0.13, to - from, black);
+      rails(yard, [x, D + 0.071, from], [x, D + 0.071, to]);
+      rod([x, D + 1.15, from], [x, D + 1.15, to], 0.045, black);
+      for (const z of [from, to])
+        plate(x, D + 0.28, z, 0.16, 0.39, 0.16, 0xe6b84a);
+    }
+  }
   deckGear(yard, L, B, D, base + 2.24, pilot, half, foil, back, top);
   return new Float32Array(yard.vertices);
 }

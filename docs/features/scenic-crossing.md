@@ -14,6 +14,14 @@ Run `uv run tools/crossing/regions.py` from the project root with the same local
 
 Regional loading lanes, towers, passenger buildings and floats are procedural interpretations fitted to the mapped shore. Pier lengths and orientation depend on the selected approach. They do not establish exact slip assignments or represent live vehicle queues. Offshore, reported lateral offsets ease out near the terminals and are limited by available water in narrow passages. The route tests check both directions, terrain clearance, masks and scheduled pair coverage.
 
+### Terminal detail checks
+
+Southworth uses the same vehicle slip on both regional legs and the Fast Ferry crossing. Look back from Enetai for the white-roofed waiting room on piles beside the tower, the separate walk-on curb, two queued lanes and an unobstructed unloading path. The seven upland lanes and two lanes on the dock follow the [WSF terminal inventory](https://wsdot.wa.gov/publications/manuals/fulltext/M3082/AppendixP.pdf#page=41). The geometry approximates the [existing terminal](https://content.govdelivery.com/accounts/WADOT/bulletins/40f38f1), including the position of the room. The simulator does not recreate reverse maneuvers or boarding.
+
+Regional and Bainbridge slips use pile-supported guides with wingwalls, bracing and wet bands. The shared guide has two wearing faces. Colman Dock keeps its own mapped structures. Friday Harbor reuses the Bremerton storefront builder within 360 metres of the slip, with the shipyard rule disabled. Storefronts interpret mapped footprints, not specific tenants.
+
+Check painted steel in low-angle light and Fast Ferry windows from the quarter. At speed the two demi-hulls should each shed broken foam, fading as the boat slows. The material and wake changes run in the existing shader passes without new textures.
+
 ## Kitsap Fast Ferries
 
 Under **Choose crossing**, select Bremerton, Kingston or Southworth in the Kitsap Fast Ferries group. Each page defaults to reported positions. For a departure without active service use `/crossing/fast-bremerton-seattle/?live=0&v=3&t=35`. Substitute kingston or southworth in the slug. In simulation all seven vessels are selectable, regardless of their normal assignments. The default examples are Reliance, Commander and Enetai respectively. Simulated times are nominal.

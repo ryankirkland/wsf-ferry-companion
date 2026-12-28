@@ -17,7 +17,9 @@ export const finish = `
      inside+=.067*n(floor(p.zx*.88));
      if(night||dusk)inside+=vec3(.48,.33,.16)*(.33+.61*shade)*(.78+.22*sin(p.z*3.3));
      vec3 reflectance=mix(sky,vec3(.59,.719,.792),.31*smoothstep(-.42,.13,ray.y+.05*sin(3.2*p.z)));
-     c=mix(inside,reflectance,.34+.54*pow(edge,3.))+vec3(.91,.8,.66)*specular;
+     float pane=n(floor(vec2((p.z+p.x)*.87,p.y*.44)));
+     inside*=.68+.48*pane;
+     c=mix(inside,reflectance,.22+.19*pane+.55*pow(edge,3.))+vec3(.91,.8,.66)*specular;
    }else{
      float side=abs(dot(normal.xz,vec2(-boat.w,boat.z)));
      float t=p.z/(50.*hullScale.y);
@@ -55,6 +57,16 @@ export const finish = `
      if(side>.85&&abs(t+.2)<.25&&abs(p.y-top+.22)<.24&&pigment.r>.8){
        c=mix(c,t<-.2?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2(-(t+.2)*sign(p.x)/.48,(p.y-top+.22)/.45),2.));
      }
+     // Salt haze on exposed aluminum, runoff below the window bands
+     // and uneven wet contact on the two demi-hulls.
+     vec2 sheet=vec2(p.z+p.x,p.y);
+     float salt=n(sheet*vec2(1.72,.59));
+     float drain=n(sheet*vec2(5.3,.31));
+     float wet=1.-smoothstep(.05,.67,p.y-.26*salt);
+     c*=.88+.15*salt+.065*drain;
+     c*=1.-.24*exp(-abs(p.y-top)*2.7)*side;
+     c-=vec3(.052,.048,.041)*smoothstep(.57,.89,drain)*exp(-abs(p.y-deck-.43));
+     c=mix(c,sky,.21*wet);
      c*=.36+.29*ambient+.54*facing*light;
      c*=.68+.32*smoothstep(-.08,.61,p.y);
      c=mix(c,sky,.031+.13*edge*edge)+specular*.28;

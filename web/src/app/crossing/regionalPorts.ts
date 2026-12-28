@@ -4,6 +4,8 @@ import { random } from "./gpu";
 import { mooring } from "./marina";
 import type { Region } from "./routes";
 import { shoreHome } from "./shoreHomes";
+import { portBlock } from "./waterfront";
+import { southworth } from "./southworth";
 import { frame, slip } from "./slip";
 
 type District = ReturnType<typeof boxes>;
@@ -138,12 +140,13 @@ function landing(district: District, port: Berth) {
   const big = [1, 5, 8, 12, 14].includes(id);
   const dual = [1, 5, 12, 22].includes(id);
   const width = big || dual ? 31 : 21;
-  slip(add, x, z, 1, angle);
+  slip(add, x, z, 1, angle, dual);
   const length = Math.max(14, reach - 39);
   const center = -40 - length / 2;
   place(center, 2.52, 0, length + 0.35, 1.91, width, concrete);
   place(center, 3.51, 0, length, 0.078, width - 0.6, 0x5c5c59);
   for (const side of [-1, 1]) {
+    if (id === 20 && side === 1) continue;
     const edge = side * (width / 2 - 0.46);
     place(center, 3.86, edge, length, 0.6, 0.5, concrete);
     place(center, 4.76, edge, length, 0.095, 0.11, rail);
@@ -199,9 +202,10 @@ function landing(district: District, port: Berth) {
   const inland = Math.max(54, reach);
   queue(
     frame(add, x - c * (inland + 44), z - s * (inland + 44), angle),
-    big ? 9 : dual ? 7 : 4,
+    big ? 9 : dual || id === 20 ? 7 : 4,
     id,
   );
+  if (id === 20) return southworth(place);
   const offset = -width / 2 - 6;
   const u = -inland + (big ? 12 : 0);
   waitingHall(
@@ -292,6 +296,25 @@ export function waterfront(
       );
     } else {
       const rise = h || 6 + rand() * 7;
+      // Keep the detailed shop fronts local to Friday Harbor's waterfront.
+      // Other chart origins do not share Bremerton's shipyard coordinates.
+      if (
+        Math.min(w, d) > 7 &&
+        rise >= 5 &&
+        ends.some((p) => p.id === 10 && Math.hypot(x - p.x, z - p.z) < 360)
+      ) {
+        portBlock(
+          district,
+          x,
+          z,
+          Math.max(w, d),
+          Math.min(w, d),
+          rise,
+          w < d ? angle + Math.PI / 2 : angle,
+          false,
+        );
+        continue;
+      }
       add(x, rise / 2 - 4, z, w, 8 + rise, d, color, angle, 10);
       add(x, rise + 0.27, z, w + 0.35, 0.54, d + 0.35, 0x606363, angle);
       add(x, rise + 0.93, z, 3.4, 1.13, 2.45, 0x9a9a94, angle);
