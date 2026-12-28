@@ -1,3 +1,4 @@
+import { narrows } from "./narrows";
 import { promenadePoint } from "./bremertonQueue";
 import { frame } from "./slip";
 import { transferTower } from "./transferTower";
@@ -12,26 +13,7 @@ const steel = 0x929da1,
 export function bremerton({ anchored }: Yard) {
   marinaFrontage(anchored);
   const add = anchored(340, 270);
-  // Manette Bridge, from the mapped abutments. Deepen each girder
-  // over its support with short stepped haunches.
-  const a = Math.atan2(-152, 433),
-    span = Math.hypot(433, 152) / 6;
-  for (let i = 0; i <= 6; i++) {
-    const x = 147 + (i * 433) / 6,
-      z = -808 - (i * 152) / 6;
-    add(x, 14, z, 4.7, 31, 11, concrete, a);
-    add(x, 27, z, 9, 3, 16, concrete, a);
-    for (const sign of [-1, 1]) {
-      add(x, 29, z + sign * 5, 26, 3.7, 2.2, concrete, a);
-      add(x, 33, z + sign * 7, 0.25, 6, 0.24, dark);
-    }
-    if (i === 6) break;
-    const mid = x + 433 / 12,
-      at = z - 152 / 12;
-    add(mid, 31, at, span + 0.2, 3, 16, concrete, a);
-    for (const side of [-1, 1])
-      add(mid, 33, at + side * 7.5, span, 1, 0.32, concrete, a);
-  }
+  narrows(add);
   // Shipyard dry dock walls, a grey hull and the Hammer Head crane.
   for (const x of [-888, -568, -294]) {
     for (const s of [-1, 1]) {

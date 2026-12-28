@@ -1,3 +1,4 @@
+import { olympics } from "./olympics";
 import { basinShelter } from "./basin";
 import { roofProjection, canyonLight } from "./skyline";
 import { sunProjection, lighting } from "./sunlight";
@@ -225,6 +226,7 @@ float cloud(vec2 p){
  }
  return v;
 }
+${olympics}
 vec3 sky(vec3 r){
  float l=max(0.,dot(r,sun));
  float h=max(.001,r.y);
@@ -249,7 +251,16 @@ vec3 sky(vec3 r){
    float moon=.115*pow(l,26.)+.23*pow(l,800.)+.8*smoothstep(.99994,.99998,l);
    c=blue*(1.-cover)+bank.rgb*vec3(.18,.226,.31)+vec3(.78,.88,1.)*moon*(1.-cover);
  }
- if(h<.13)for(int i=0;i<3;i++){
+ float west=0.;
+ #ifdef BREMERTON_RIDGES
+ vec3 clearSky=c;
+ if(h<.13&&r.x<0.){
+   float az=atan(-r.z,-r.x);
+   west=(1.-smoothstep(4000.,11000.,length(eye.xz)))*
+     smoothstep(-.74,-.51,az)*(1.-smoothstep(1.04,1.18,az));
+ }
+ #endif
+ if(h<.13&&west<1.)for(int i=0;i<3;i++){
  float j=float(i);
  float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
  vec3 peak=dusk?mix(vec3(.608,.342,.339)+gold*.26*glow,vec3(.148,.168,.27),.13+j*.132):
@@ -275,6 +286,9 @@ vec3 sky(vec3 r){
  if(night)peak*=vec3(.155,.205,.32);
  c=mix(c,peak,1.-smoothstep(ridge-.001,ridge+.001,h));
  }
+ #ifdef BREMERTON_RIDGES
+ if(west>0.)c=mix(c,olympicSky(clearSky,r,glow),west);
+ #endif
  if(night)return c;
  float horizon=exp(-h*6.);
  if(dusk){c=mix(c,vec3(1.,.54,.2),horizon*(.08+glow*.39));}else{c=mix(c,vec3(.94,.867,.76),horizon*(.09+glow*.38));}
