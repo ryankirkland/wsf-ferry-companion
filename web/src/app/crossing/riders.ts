@@ -343,9 +343,13 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     // The passenger's grip is .351 m forward and 1.096 m above
     // their boots. Place both hands on the top rail at y=4.08.
     [-27.91, -21.364, Math.PI, 0.985, 0x3d6064, "commuter"],
+    // Two arrivals beside the yellow stripe on the lower apron.
+    [77.8, -20.16, 1.43, 1.04, 0x28526a, "ready"],
+    [78.64, -18.82, 1.79, 0.96, 0xb74b2a, "hip"],
   ] as const;
   for (const [i, [u, v, heading, size, coat, stance]] of visitors.entries()) {
-    const deck = 3 + 2.64 * Math.max(0, Math.min(1, (u - 12) / 33));
+    const deck =
+      u > 61 ? 3 : 3 + 2.64 * Math.max(0, Math.min(1, (u - 12) / 33));
     figure(
       yard,
       [145 + u * c - v * s, deck, 37 + u * s + v * c],
@@ -353,7 +357,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       size,
       coat,
       i === 1 ? 0x865430 : navy,
-      tones[i]!,
+      tones[i % tones.length]!,
       false,
       false,
       stance,

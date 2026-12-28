@@ -13,6 +13,8 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
  vec2 entry=vec2(dot(pos.xz,tangent),y+.5*height);
  bool east=pos.x>20000.;
  bool floatHall=!east&&height<4.2;
+ vec2 pierAxis=vec2(cos(.809),sin(.809));
+ bool corridor=!east&&!floatHall&&abs(height-4.9)<.01&&abs(dot(wall,pierAxis))<.01&&distance(pos.xz,vec2(68.,-38.))<49.;
  float span=east?5.77:5.8;
  vec2 rear=entry+slope*(east?14.:5.9);
  vec2 footprint=fwidth(rear);
@@ -74,10 +76,10 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float d=min(length(vec2(x+lean,person.y-head))-.124,
      length(vec2(x*.76,max(0.,abs(person.y-head+.56)-.26)))-.18);
    float figure=(1.-smoothstep(-.025,.047,d))*step(i==0?.48:.73,seed)*step(.16,fract(id*.071));
-   if(floatHall){
+   if(floatHall||corridor){
      // A seated row behind the bench and a few standing travelers
      // between the bench and glass. Split legs below the coat hem.
-     float h=(i==0?1.04:1.49)+.24*pose;
+     float h=(i==0&&!corridor?1.04:1.49)+.24*pose;
      // A turned shoulder, a narrower far arm and a staggered stance
      // keep neighboring silhouettes distinct through the tinted glass.
      float facing=clamp(lean*32.,-1.,1.);
@@ -92,6 +94,7 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
      float sleeve=length(vec2(abs(x-.17*lean)-.168+.036*turn-.063*pose+.12*(dy-.46),max(0.,abs(dy-.48)-.16)))-.061;
      float outline=min(min(face,coat),min(leg,sleeve));
      float alpha=(1.-smoothstep(-.017,.034,outline))*step(i==0?.57:.84,seed);
+     if(corridor)alpha=(1.-smoothstep(-.032,.07,outline))*step(i==0?.65:.52,seed);
      vec3 jacket=mix(vec3(.081,.12,.14),vec3(.48,.31,.2),smoothstep(.73,.93,pose));
      float key=smoothstep(-.19,.21,x+.073*facing+.031*sin(dy*37.));
      float cloth=smoothstep(-.04,.015,coat);
@@ -117,6 +120,32 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    reflected+=vec3(.081,.096,.103)*glint;
    vec3 through=mix(room*(1.08+.26*shade),reflected,fresnel);
    return through*(.76+.24*cover);
+ }
+ if(corridor){
+   // Match the 96 m shore pier and the fenders in harbor.ts. The
+   // reflected line crosses the rail and then the outer pile faces.
+   float u=dot(pos.xz-vec2(68.,-38.),pierAxis);
+   vec2 gradient=vec2(dot(sight.xz,pierAxis),sight.y)/cosine;
+   vec2 edge=vec2(u,pos.y)+7.18*gradient;
+   float blur=clamp(.53*max(footprint.x,footprint.y),.05,.28);
+   float pile=1.-smoothstep(.47-blur,.47+blur,abs(mod(edge.x+49.5,7.)-3.5));
+   float limit=dot(wall,vec2(-pierAxis.y,pierAxis.x))<0.?39.:48.;
+   pile*=smoothstep(0.,.19,edge.y)*(1.-smoothstep(4.16,4.38,edge.y));
+   pile*=smoothstep(-48.,-47.8,edge.x)*(1.-smoothstep(limit-.2,limit,edge.x));
+   vec2 guard=vec2(u,pos.y)+6.65*gradient;
+   float rail=1.-smoothstep(.013,.11+blur,abs(mod(guard.y-3.38,.4)-.2));
+   rail*=smoothstep(2.99,3.17,guard.y)*(1.-smoothstep(4.,4.2,guard.y));
+   rail*=smoothstep(-48.,-47.8,guard.x)*(1.-smoothstep(limit-.2,limit,guard.x));
+   float ripples=n(edge*vec2(.62,3.1));
+   float bay=n(vec2(floor((u+44.16)/2.9)+.5,52.5));
+   vec3 reflection=mix(vec3(.071,.162,.211)+.17*ripples,sky+.09,smoothstep(-.19,.09,sight.y));
+   reflection=mix(reflection,vec3(.074,.066,.061),pile);
+   reflection=mix(reflection,vec3(.68,.73,.71),rail*.62);
+   vec2 inside=vec2(u,entry.y)+1.24*gradient;
+   float column=1.-smoothstep(.095,.23+blur,abs(mod(inside.x+47.06,5.8)-2.9));
+   room=mix(room,vec3(.108,.15,.176),column*.77);
+   float cover=smoothstep(.03,1.21,height-entry.y);
+   return mix(room*(.56+.38*bay+.16*shade),reflection,.26+.19*bay+.3*pow(1.-cosine,2.))*(.62+.38*cover);
  }
  if(!east)room+=vec3(.14,.113,.07)*(.46+.54*daylight);
  float fresnel=.15+.68*pow(1.-cosine,3.);

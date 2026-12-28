@@ -143,16 +143,18 @@ export function footGangway(place: Place) {
   place(62.4, -16.9, 4.62, 0.17, 0.17, 3.25, navy);
   place(62.4, -16.9, 5.68, 0.19, 2.63, 1.27, navy);
   place(62.4, -16.9, 5.09, 0.26, 2.64, 0.114, gold);
-  place(62.52, -17.12, 5.73, 0.076, 1.34, 0.164, 0xf4efe2);
-  for (let j = 0; j < 4; j++)
+  // Both faces point along +v toward the stair. Carry one raised
+  // arrow through the panel so it reads from the water as well.
+  place(62.4, -17.21, 5.73, 0.286, 1.46, 0.245, 0xfffbe6);
+  for (let j = 0; j < 7; j++)
     place(
-      62.53,
-      -16.51 + j * 0.149,
+      62.4,
+      -16.42 + j * 0.094,
       5.73,
-      0.09,
-      0.154,
-      0.91 - j * 0.219,
-      0xf4efe2,
+      0.295,
+      0.094,
+      0.97 - j * 0.139,
+      0xfffbe6,
     );
   // A stair and glazed lift join the upper landing to the boardwalk.
   // The boardwalk in harbor.ts meets the stair side at an angle.

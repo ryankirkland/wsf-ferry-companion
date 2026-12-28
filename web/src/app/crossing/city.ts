@@ -1489,9 +1489,11 @@ void main(){
        // Close queue rails are visible from above even when the sight
        // line to the outer guard ends on the apron.
        vec2 queue=entry+3.06*slope;
-       float rope=(1.-smoothstep(.036,.09+blur,abs(queue.y-3.86)))*step(-16.98,queue.x);
+       float rope=(1.-smoothstep(.036,.09+blur,abs(queue.y-3.86)))*step(-16.98,queue.x)*step(queue.x,7.);
        vec3 reflected=mix(vec3(.154,.216,.246),vec3(.117,.336,.438)+.25*glint,water);
-       reflected=mix(reflected,vec3(.065,.127,.186),rope);
+       // The queue rail is dark blue with a pale sky-facing crown.
+       float crown=1.-smoothstep(.018,.07+blur,abs(queue.y-3.905));
+       reflected=mix(reflected,vec3(.065,.127,.186)+vec3(.39,.45,.47)*crown,rope);
        reflected=mix(reflected,vec3(.91,.895,.84),.89*rail);
        float fresnel=.18+.16*bay+.36*pow(1.-cosine,2.);
        glass=mix(glass,reflected,fresnel+.16*rail);
@@ -1577,6 +1579,34 @@ void main(){
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.214,.151,.081)*facade.z*sunlight*(1.-(downtown?.68:.0)*pane);
  c*=.73+.41*facade.z+.17*glare;
+ }
+ // Bremerton. Resolve the narrow gate roof on the bench backs,
+ // glazing and apron together, after the window material pass.
+ if(world.x>115.&&world.x<175.&&world.z>25.&&world.z<91.&&world.y>=2.97&&world.y<6.5){
+   mat2 axes=mat2(-.5548675,.8319387,-.8319387,-.5548675);
+   vec2 q=axes*(world.xz-vec2(145.,37.));
+   if(q.x> -44.5&&q.x<12.5&&q.y>=-22.1&&q.y< -13.27){
+     vec2 base=q+vec2(15.35,17.895);
+     vec2 halfRoof=vec2(2.325,3.355);
+     float rim=length(max(abs(base)-halfRoof,0.));
+     float shelter=1.-smoothstep(.04,3.23,rim);
+     float distanceToHall=abs(q.y+13.34);
+     float eave=exp(-distanceToHall*.72)*smoothstep(-31.,-30.,q.x)*(1.-smoothstep(-2.,-1.,q.x));
+     vec2 light=axes*sun.xz;
+     float pitch=.32/6.71;
+     float travel=(6.69+base.y*pitch-world.y)/max(.14,sun.y-pitch*light.y);
+     vec2 hit=abs(base+light*travel)-halfRoof;
+     float directShade=(1.-smoothstep(-.14,.28,max(hit.x,hit.y)))*smoothstep(.04,.24,sun.y);
+     // The glass reflects the open slip even under the canopy.
+     // Let the apron return soft light onto low posts and jambs.
+     float glazing=kind==5.?1.:0.;
+     float indirect=1.-.29*shelter-.21*eave;
+     bounce*=mix(indirect,.89,glazing)*(1.-.32*directShade*sunlight*(1.-glazing));
+     float fill=shelter*(1.-smoothstep(3.18,5.42,world.y));
+     c+=vec3(.077,.093,.098)*fill*(.29+.71*smoothstep(3.05,3.23,world.y));
+     float exposure=smoothstep(17.2,22.,-q.y)*(1.-smoothstep(3.86,4.34,world.y));
+     c+=vec3(.031,.073,.099)*exposure*(1.-.48*shelter);
+   }
  }
  // Pier 50 plaza. Resolve low seating islands below the roof
  // atlas resolution and the return into the recessed shop doorway.
