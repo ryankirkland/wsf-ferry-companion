@@ -56,7 +56,7 @@ or new storage key. About still opens the project statement and data credits.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
-The More drawer links to the Seattle scenic pages. The Routes menu and sitemap list all 19 WSF crossings.
+The More drawer links to the Seattle scenic pages. The **Choose crossing** menu and sitemap list all 19 WSF crossings.
 Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
