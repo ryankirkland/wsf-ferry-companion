@@ -77,6 +77,7 @@ test("a rider can try real controls and set up email for the chosen crossing", a
         (a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left);
     }, target)).toBe(true);
   };
+  await checkHint("schedule");
   // Reproduce the vertical space taken by the illustration and service
   // notices even when the feeds in this tour test are unavailable.
   await page.locator('[data-guide="schedule"]').evaluate(control => {
