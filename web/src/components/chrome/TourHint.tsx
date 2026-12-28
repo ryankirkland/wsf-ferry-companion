@@ -59,7 +59,7 @@ export function TourHint({ step, result, ring, panel, progress, title, tip, next
         <button aria-label="End tour" onClick={end}>×</button>
       </div>
       {!compact && !result && (
-        <p key={target} aria-live="polite">{(target ? prompts[target] : waiting[step]) ?? tip}</p>
+        <p aria-live="polite"><span key={target}>{(target ? prompts[target] : waiting[step]) ?? tip}</span></p>
       )}
       <div className={styles.actions}>
         {!result && <button className={styles.exit} aria-label="End tour" onClick={end}>×</button>}

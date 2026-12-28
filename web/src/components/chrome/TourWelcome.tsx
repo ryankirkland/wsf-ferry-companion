@@ -41,6 +41,9 @@ export function TourWelcome({ initialSlug, skip, start }: {
     } else {
       const trigger = returnTo && panel.querySelector<HTMLElement>(`[data-field="${returnTo}"]`);
       (trigger || title.current)?.focus({ preventScroll: true });
+      if (trigger && panel.scrollHeight > panel.clientHeight) {
+        trigger.scrollIntoView({ block: "center" });
+      }
     }
   }, [field, returnTo]);
 
@@ -76,7 +79,7 @@ export function TourWelcome({ initialSlug, skip, start }: {
 
   return (
     <dialog className={styles.welcome} data-choosing={!!field} data-pending={pending} ref={dialog} aria-labelledby="welcome-title"
-      onCancel={(event) => { event.preventDefault(); if (pending) return; if (field) setField(null); else dismiss(); }}>
+      onCancel={(event) => { event.preventDefault(); if (field) setField(null); else dismiss(); }}>
       <WelcomeSound />
       <div className={styles.content} key={field ?? "route"}>
         {field ? (
@@ -105,12 +108,15 @@ export function TourWelcome({ initialSlug, skip, start }: {
             <div className={styles.fields} data-testid="pair-picker">
               {trigger("From", origin, "Choose a terminal")}
               {trigger("To", destination, "Choose a destination")}
-              <button className={styles.start} disabled={!to || pending} onClick={() => transition(() => start(to))}>{pending ? "Opening schedule…" : "Next sailings"}</button>
+              <button className={styles.start} disabled={!to} aria-disabled={pending || !to}
+                onClick={() => { if (!pending) transition(() => start(to)); }}>
+                {pending ? "Opening schedule…" : "Next sailings"}
+              </button>
             </div>
           </>
         )}
       </div>
-      {!field && <button className={styles.skip} disabled={pending} onClick={dismiss}>Skip tour</button>}
+      {!field && <button className={styles.skip} onClick={dismiss}>Skip tour</button>}
     </dialog>
   );
 }

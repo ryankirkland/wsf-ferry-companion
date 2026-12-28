@@ -36,13 +36,18 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
 
 test("the welcome and guide respect reduced motion", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const dialog = page.getByRole("dialog", { name: "Welcome to Sound Ferries" });
+  const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading")).toBeVisible();
   expect(await dialog.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   await dialog.getByRole("button", { name: /^From / }).click();
   await dialog.getByRole("button", { name: "Bremerton", exact: true }).click();
   await dialog.getByRole("button", { name: /^To / }).click();
   await dialog.getByRole("button", { name: "Seattle", exact: true }).click();
+  const destination = dialog.getByRole("button", { name: /^To / });
+  await expect(destination).toBeFocused();
+  await expect(destination).toBeInViewport({ ratio: 1 });
+  await page.addStyleTag({ content: "html { font-size: 100% !important; }" });
   await dialog.getByRole("button", { name: "Next sailings" }).click();
   await page.getByRole("button", { name: "Walking on" }).click();
   await expect(page.locator('[data-tour="dates"]')).toBeVisible();

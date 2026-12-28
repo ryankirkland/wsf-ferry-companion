@@ -120,7 +120,7 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
 @media (prefers-reduced-motion: no-preference) {
   .progress { transition: transform .45s cubic-bezier(.2,.75,.2,1); }
   .hint[data-side], .result { animation: arrive .34s ease-out backwards; }
-  .hint p { animation: read .32s ease-out backwards; }
+  .hint p span { animation: read .32s ease-out backwards; }
   @keyframes arrive { from { opacity: 0; translate: 0 7px; } }
   @keyframes read { from { opacity: .25; } }
 }
