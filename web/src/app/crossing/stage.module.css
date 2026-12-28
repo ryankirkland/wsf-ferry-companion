@@ -18,12 +18,17 @@
   position: absolute;
   top: max(.75rem, env(safe-area-inset-top));
   left: max(.75rem, env(safe-area-inset-left));
-  padding: .4rem .65rem;
-  border-radius: .85rem;
-  background: color-mix(in srgb, var(--card) 90%, transparent);
-  box-shadow: 0 2px 12px #08182224;
-  backdrop-filter: blur(10px);
+  display: grid;
+  align-items: center;
+  min-height: 44px;
   text-decoration: none;
+}
+
+/* Scale the artwork independently of the touch target. */
+.logo > span {
+  zoom: .5;
+  text-shadow: 0 0 2px var(--halo);
+  filter: drop-shadow(0 0 2px var(--halo));
 }
 
 .bar {
