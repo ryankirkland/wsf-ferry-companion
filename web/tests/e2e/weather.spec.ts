@@ -105,6 +105,7 @@ test("map terminals carry icon + temperature chips", async ({ page }) => {
   );
   await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
 
   // Seattle: an always-on chip. DOM-order .first() is Anacortes, whose
   // chip is chip-late (dense northern cluster) and correctly hidden

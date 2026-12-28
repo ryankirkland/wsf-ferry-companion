@@ -8,33 +8,68 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("tour is optional, keyboard accessible, remembered and replayable", async ({ page }) => {
-  const offer = page.getByRole("button", { name: /New here/ });
-  await offer.click();
-  const tour = page.getByRole("dialog");
-  await expect(tour.getByRole("button", { name: "Skip tour" })).toBeFocused();
-  await expect(tour).toContainText("Find your next ferry");
-  await tour.getByText("Next", { exact: true }).click();
-  await expect(tour).toContainText("Follow a boat");
-  await tour.getByText("Back", { exact: true }).click();
-  await tour.getByText("Next", { exact: true }).click();
-  await tour.getByText("Next", { exact: true }).click();
-  await tour.getByText("Done").click();
-  await expect(tour).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
-  await page.reload();
-  if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
-  await expect(offer).not.toBeVisible();
-  await page.getByRole("button", { name: "Quick tour" }).click();
+  const welcome = page.getByRole("dialog", { name: "Welcome to Sound Ferries" });
+  await expect(welcome).toBeVisible();
+  await expect(welcome.getByLabel("From")).toBeFocused();
+  await expect(welcome.getByLabel("To", { exact: true })).toBeDisabled();
   await page.keyboard.press("Escape");
-  await expect(tour).not.toBeVisible();
-  await expect(page.getByRole("button", { name: "Quick tour" })).toBeFocused();
-  if (process.env.NEXT_PUBLIC_GA_ID) {
-    await page.getByText("Opt out").click();
-    expect(await page.evaluate(() => localStorage.getItem("wsf_analytics_optout"))).toBe("1");
-  }
+  await expect(welcome).toBeHidden();
+  const replay = page.getByRole("button", { name: "Quick tour" });
+  await expect(replay).toBeFocused();
+  await page.reload();
+  await expect(replay).toBeVisible();
+  await replay.click();
+  await expect(welcome).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(replay).toBeFocused();
+});
+
+test("a rider can try real controls and set up email for the chosen crossing", async ({ page }) => {
+  await page.route("**/sound.gz", (r) => r.abort());
+  const tour = page.getByRole("region", { name: "Guided tour" });
+  const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
+  await page.getByLabel("From", { exact: true }).selectOption("4");
+  await page.getByLabel("To", { exact: true }).selectOption("bremerton-seattle");
+  await page.getByRole("button", { name: "Next sailings" }).click();
+  await expect(page).toHaveURL(/trip\/bremerton-seattle/);
+  await page.getByRole("button", { name: "Walking on" }).click();
+  await step("More sailings");
+  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await expect(page).toHaveURL(/date=/);
+  const tomorrow = page.url();
+  await step("Live map");
+  await expect(page.getByTestId("map-container")).toBeVisible();
+  await step("Show routes");
+  await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
+  await expect(page.getByTestId("route-count")).toHaveText("1");
+  await step("Try 3D");
+  await expect(page.getByRole("region", { name: "Crossing controls" })).toBeVisible();
+  await step("All alerts");
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").click();
+  await expect.soft(tour).toContainText("Optional email alerts");
+  const mine = page.getByTestId("tab-mine-alerts");
+  const all = page.getByTestId("tab-all-alerts");
+  await mine.press("ArrowRight");
+  await expect.soft(all).toBeFocused();
+  await all.press("ArrowLeft");
+  await expect.soft(mine).toBeFocused();
+  await all.click();
+  await step("Email alerts");
+  await expect(tour).toContainText("Bremerton → Seattle");
+  await expect(page).toHaveURL(/dep=4&arr=7/);
+  await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(page.getByTestId("account-form").getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await step("My schedule");
+  await expect(page).toHaveURL(tomorrow);
+  await expect(tour).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Walking on" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("drawer contains focus and returns it, schedule is one tap away", async ({ page }) => {
+  await page.getByRole("button", { name: "Skip tour" }).click();
   const fab = page.getByTestId("boat-fab");
   await fab.click();
   const drawer = page.getByTestId("nav-drawer");
@@ -52,7 +87,7 @@ test("skipping does not change analytics choices or block replay", async ({ page
   await page.getByRole("button", { name: "Skip tour" }).click();
   if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await page.getByRole("button", { name: "Quick tour" }).click();
-  await page.getByRole("link", { name: /Choose a crossing/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByTestId("pair-picker")).toBeVisible();
 });
 
@@ -88,6 +123,7 @@ test("all crossings are discoverable in the static export", async ({ request }) 
 });
 
 test("page views and navigation no longer send first-party analytics", async ({ page }) => {
+  await page.getByRole("button", { name: "Skip tour" }).click();
   const requests: string[] = [];
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/v1/events") requests.push(request.url());

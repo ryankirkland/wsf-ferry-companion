@@ -1,8 +1,8 @@
 "use client";
 
 // Sign up / confirm / sign in / reset - one small state machine, Paper
-// Sound styling, SRP under the hood. On success: back to ?next= (the
-// alerts manager is the only caller today).
+// Sound styling, SRP under the hood. The tour refreshes its inline
+// alerts manager on success. Standalone sign-in returns to ?next=.
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -27,10 +27,10 @@ const TITLES: Record<Mode, string> = {
   reset: "Choose a new password",
 };
 
-export function AccountView() {
+export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void }) {
   const router = useRouter();
   const next = useSearchParams().get("next") ?? "/account";
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(onAuthenticated ? "signup" : "signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -47,13 +47,18 @@ export function AccountView() {
     setMode(m);
   };
 
+  const complete = () => {
+    if (onAuthenticated) onAuthenticated();
+    else router.push(next);
+  };
+
   const submit = async () => {
     setBusy(true);
     setError(null);
     try {
       if (mode === "signin") {
         await signIn(email, password);
-        router.push(next);
+        complete();
       } else if (mode === "signup") {
         await signUp(email, password);
         setNotice(`We emailed a confirmation code to ${email.trim().toLowerCase()}.`);
@@ -61,7 +66,7 @@ export function AccountView() {
       } else if (mode === "confirm") {
         await confirmSignUp(email, code);
         await signIn(email, password);
-        router.push(next);
+        complete();
       } else if (mode === "forgot") {
         await forgotPassword(email);
         setNotice("If that address has an account, a reset code is on its way.");
@@ -69,7 +74,7 @@ export function AccountView() {
       } else {
         await confirmForgotPassword(email, code, password);
         await signIn(email, password);
-        router.push(next);
+        complete();
       }
     } catch (e) {
       const err = e as Error & { code?: string };
@@ -96,7 +101,8 @@ export function AccountView() {
   // flow ("Sign in" / "Create your account" / ...), which is client state.
   return (
     <>
-      <h1 className={`display ${tripStyles.pairTitle}`}>{TITLES[mode]}</h1>
+      {onAuthenticated ? <h2 className={tripStyles.pairTitle}>{TITLES[mode]}</h2>
+        : <h1 className={`display ${tripStyles.pairTitle}`}>{TITLES[mode]}</h1>}
 
       <form
           className={styles.card}

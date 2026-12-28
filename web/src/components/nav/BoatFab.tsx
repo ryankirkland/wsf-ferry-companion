@@ -13,6 +13,7 @@ import { Suspense, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { PAIRS } from "@/lib/trip/pairs";
+import { useTourAlertsNavigation } from "../chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import styles from "./nav.module.css";
 
@@ -60,6 +61,7 @@ export function BoatFab({
 
   const dialog = useRef<HTMLDialogElement>(null);
   const path = usePathname();
+  const tourAlerts = useTourAlertsNavigation();
   const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
 
@@ -152,7 +154,7 @@ export function BoatFab({
             On-time record
             <span>24 years of departures, by route and boat</span>
           </Link>
-          <Link href="/alerts" onClick={close}>
+          <Link href="/alerts" onClick={close} onNavigate={tourAlerts}>
             Ferry Alerts
             <span>Your crossing, your window, one email</span>
           </Link>
@@ -200,13 +202,14 @@ export function BoatFab({
 }
 
 function AlertsLink({ current, query = "" }: { current?: boolean; query?: string }) {
+  const tourAlerts = useTourAlertsNavigation();
   const href = query ? `/alerts/?${query}` : "/alerts/";
   return (
-    <Link href={href} onNavigate={current ? (event) => {
+    <Link href={href} onNavigate={tourAlerts ?? (current ? (event) => {
       event.preventDefault();
       window.history.replaceState(null, "", href);
       window.scrollTo(0, 0);
-    } : undefined} aria-current={current ? "page" : undefined}>
+    } : undefined)} aria-current={current ? "page" : undefined}>
       <NavIcon name="alerts" />Alerts
     </Link>
   );

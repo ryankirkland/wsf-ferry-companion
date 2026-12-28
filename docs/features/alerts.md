@@ -188,7 +188,10 @@ account. The account return URL retains the original terminal pair.
 ## Reading service notices
 
 Normal navigation opens Your alerts. The tour links directly to the public
-list at `/alerts/?view=active`. Switching tabs preserves crossing parameters.
+list with `view=active` and the preferred terminal IDs. Its optional final
+step uses the existing account form inline, then refreshes the session
+to show the same subscription manager with that crossing prefilled.
+Signing in or verifying an address alone never creates a subscription. Switching tabs preserves crossing parameters.
 The route picker includes systemwide notices on each crossing and offers
 a systemwide-only option. Keyword search matches all entered words across
 the headline, bulletin text and terminal names, including individual islands.

@@ -1,15 +1,21 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
+import { useRouteTour } from "../chrome/RouteTour";
 import { AlertsManager } from "./AlertsManager";
 import { AllActiveAlerts } from "./AllActiveAlerts";
 import styles from "./alerts.module.css";
 
 export function AlertsTabs() {
+  const tour = useRouteTour();
   const params = useSearchParams();
   const active = params.get("view") === "active" ? "all" : "mine";
 
   function select(next: "mine" | "all") {
+    if (tour) {
+      tour.go(next === "all" ? "alerts" : "email", true);
+      return;
+    }
     const query = new URLSearchParams(params);
     if (next === "all") query.set("view", "active");
     else query.delete("view");

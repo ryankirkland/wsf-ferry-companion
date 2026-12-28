@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
+import { useRouteTour } from "./chrome/RouteTour";
 import { RoutePanel } from "@/components/RoutePanel";
 import { StalenessBanner } from "@/components/chrome/StalenessBanner";
 import { useMapController } from "@/hooks/use-map-controller";
@@ -22,6 +23,7 @@ export function MapView({
   onLoadingChange?: (loading: boolean) => void;
   onVesselClick?: (id: number) => void;
 }) {
+  const tour = useRouteTour();
   const containerRef = useRef<HTMLDivElement>(null);
   const { controllerRef, state, retry } = useMapController(
     containerRef,
@@ -50,6 +52,8 @@ export function MapView({
       {state.ready && <StalenessBanner feedState={fleet.feedState} lastGoodAt={fleet.lastGoodAt} />}
       {state.ready && !ambient && (
         <RoutePanel
+          key={tour?.step === "routes" ? "tour" : "normal"}
+          tourSlug={tour?.step === "routes" ? tour.slug : undefined}
           onChange={(hidden) => controllerRef.current?.setHiddenRoutes(hidden)}
           onOosChange={(hide) => controllerRef.current?.setHideOutOfService(hide)}
         />

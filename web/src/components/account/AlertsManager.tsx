@@ -9,6 +9,8 @@ import { googleEvent } from "@/lib/analytics/google";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouteTour } from "../chrome/RouteTour";
+import { AccountView } from "./AccountView";
 import { useAuth } from "@/hooks/use-auth";
 import {
   ApiError,
@@ -31,7 +33,8 @@ const PRESETS: [string, string, string][] = [
 ];
 
 export function AlertsManager({ browse }: { browse: () => void }) {
-  const { state, signOut } = useAuth();
+  const { state, signOut, refresh } = useAuth();
+  const signup = useRouteTour()?.step === "email";
   const params = useSearchParams();
   const pathname = usePathname();
   const crossing = Object.values(PAIRS).find(
@@ -50,7 +53,13 @@ export function AlertsManager({ browse }: { browse: () => void }) {
     <>
       {state.status === "loading" && <p className={tripStyles.rangeNote}>Checking session…</p>}
 
-      {state.status === "out" && (
+      {state.status === "out" && signup && (
+        <>
+          <p>Verify your email, then choose when to receive delay and cancellation alerts. You can add more routes later.</p>
+          <AccountView onAuthenticated={refresh} />
+        </>
+      )}
+      {state.status === "out" && !signup && (
         <div className={notices.welcome} data-testid="signed-out">
           <span className={notices.bell}><NavIcon name="alerts" /></span>
           <h2>{crossing ? `${crossing.depName} → ${crossing.arrName}` : "Get alerts for your crossing"}</h2>

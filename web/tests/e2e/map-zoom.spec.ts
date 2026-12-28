@@ -35,6 +35,7 @@ async function openMap(page: Page, centeredVesselId?: number) {
     r.fulfill({ body: fixture("terminals.json"), contentType: "application/json" }),
   );
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForSelector("[data-vessel] .boat img");
 }
 
@@ -70,6 +71,7 @@ test("a missing drawing falls back to the traced icon, never an empty marker", a
   );
   await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await expect(page.locator("[data-vessel-class] .boat svg").first()).toBeVisible({ timeout: 15_000 });
 });
 
