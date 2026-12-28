@@ -1,3 +1,4 @@
+import type { FastFerry } from "@/lib/data/fast-ferries";
 import type { shipyard } from "./shipyard";
 type Yard = ReturnType<typeof shipyard>;
 type V = [number, number, number];
@@ -27,6 +28,7 @@ export function deckGear(
   foil: boolean,
   back: number,
   top: number,
+  design: FastFerry["design"],
 ) {
   const mast = pilot - half + 0.5;
   rod([0, roof, mast], [0, roof + 3.17, mast], 0.067, white);
@@ -43,20 +45,40 @@ export function deckGear(
       0.016,
       dark,
     );
+    // Aft and forward shrouds give the mast depth from abeam.
+    rod(
+      [s * 0.19, roof + 0.09, mast - 0.48],
+      [0, roof + 2.11, mast],
+      0.031,
+      silver,
+    );
+    rod(
+      [s * 0.32, roof + 0.08, mast + 0.88],
+      [0, roof + 1.46, mast],
+      0.032,
+      silver,
+    );
     const x = s * B * 0.36;
-    plate(x, roof + 0.11, pilot, 0.25, 0.22, 0.34, dark);
+    plate(x, roof + 0.11, pilot, 0.19, 0.17, 0.26, dark);
     plate(
       x,
-      roof + 0.27,
+      roof + 0.23,
       pilot,
-      0.16,
-      0.1,
-      0.16,
+      0.13,
+      0.095,
+      0.13,
       s > 0 ? 0x26e594 : 0xff481a,
       19,
     );
     // Liferaft canisters, cradle bands and deck bollards.
-    for (const z of foil ? [L * 0.64] : [-L * 0.73, -L * 0.83]) {
+    const rafts = foil
+      ? [L * 0.64]
+      : design === "finest"
+        ? [L * 0.83]
+        : design === "solano"
+          ? [-L * 0.86]
+          : [-L * 0.73, -L * 0.83];
+    for (const z of rafts) {
       const a = s * B * 0.56;
       plate(a, D + 0.18, z, 1.31, 0.32, 0.54, silver);
       rod([a - 0.64, D + 0.56, z], [a + 0.64, D + 0.56, z], 0.346, white, 16);
@@ -69,9 +91,51 @@ export function deckGear(
       for (const u of [-0.21, 0.21])
         rod([a, D + 0.11, z + u], [a, D + 0.49, z + u], 0.099, dark);
     }
-    const vent = back * L + 1.27;
+    const vent =
+      (design === "finest" ? -0.72 : design === "solano" ? -0.55 : back) * L +
+      1.27;
     const y = foil || back > -0.6 ? top + 0.14 : top + 2.36;
-    plate(s * B * 0.56, y + 0.29, vent, 1.23, 0.65, 1.56, white);
+    if (design === "finest" || design === "solano") {
+      plate(s * B * 0.56, y + 0.018, vent, 1.37, 0.102, 1.7, dark);
+      for (let j = 0; j < 4; j++)
+        plate(
+          s * (B * 0.56 + 0.618),
+          y + 0.18 + j * 0.09,
+          vent,
+          0.036,
+          0.049,
+          1.21,
+          0x65747a,
+        );
+    }
+    const trunk = s * B * 0.56;
+    if (foil) {
+      plate(trunk, y + 0.066, vent, 1.36, 0.15, 1.68, 0x505b5c);
+      plate(
+        trunk,
+        y + 0.33,
+        vent,
+        1.29,
+        0.58,
+        1.63,
+        white,
+        0,
+        1.15,
+        1.36,
+        -0.086,
+      );
+      plate(trunk, y + 0.604, vent - 0.086, 1.19, 0.058, 1.42, silver);
+      for (let i = 0; i < 5; i++)
+        plate(
+          trunk + s * (0.63 - 0.009 * i),
+          y + 0.21 + i * 0.064,
+          vent - 0.088,
+          0.04,
+          0.039,
+          0.79,
+          0x3b494b,
+        );
+    } else plate(trunk, y + 0.29, vent, 1.23, 0.65, 1.56, white);
     for (let j = 0; j < 8; j++)
       plate(
         s * B * 0.56,
@@ -82,14 +146,19 @@ export function deckGear(
         0.087,
         dark,
       );
-    if (foil)
-      rod(
-        [s * B * 0.53, y + 0.5, vent],
-        [s * B * 0.53, y + 1.39, vent - 0.49],
-        0.11,
-        0x877966,
-        10,
-      );
+    if (foil) {
+      for (const gap of [-0.19, 0.19]) {
+        const px = s * B * 0.53 + gap;
+        const tube = (t: number): V => [
+          px,
+          y + 0.46 + t * 0.89,
+          vent - 0.49 * t,
+        ];
+        rod(tube(0), tube(1), 0.109, 0x616764, 10);
+        rod(tube(0.88), tube(1.02), 0.122, silver, 10);
+        rod(tube(1.02), tube(1.03), 0.094, 0x191f21, 10);
+      }
+    }
     // Segmented life rings on the aft bulkhead.
     const ring = (i: number): V => [
       s * B * 0.62 + 0.32 * Math.cos((i * Math.PI) / 12),
