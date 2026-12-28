@@ -8,6 +8,8 @@ The map's inline vessel schedule keeps its smaller format.
 
 ## Reading the board
 
+The crossing illustration comes first, followed by service notices,
+the rider switch and the route. Departure and arrival times follow the date.
 Tap the route heading to change crossings. Swap beside the heading reverses
 the crossing and keeps the selected date. Tap the Pacific date below the
 route to browse the published window. The first operating departure on
@@ -34,11 +36,11 @@ record, including breakdowns by sailing and season.
 
 ## Illustration
 
-The ticket uses the [weather forecast](weather.md) at the scheduled
+The illustration above the controls uses the [weather forecast](weather.md) at the scheduled
 Pacific departure hour and the existing day, dusk and night palette
 boundaries. A missing forecast leaves a neutral landscape for that hour.
 Both terminal labels open weather details. The scheduled vessel ID and
-name must agree with the cached roster before the ticket uses the same
+name must agree with the cached roster before the illustration uses the same
 transparent [SVG profile](realtime-map.md#reusable-fleet-profiles) as the map. Missing artwork leaves the
 water empty. The illustration represents the class and does not report
 a live location. The [capacity](stats.md) timestamp and stale warning

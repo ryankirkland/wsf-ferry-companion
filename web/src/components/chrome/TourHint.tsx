@@ -36,8 +36,8 @@ export function TourHint({ step, result, ring, panel, progress, title, tip, next
       const action = event.target.closest<HTMLElement>("[data-guide]")?.dataset.guide;
       if (step === "alerts") {
         if (action === "clearFilters") setNextTarget("");
-        if (action === "alerts" && event.type === "change" && event.target instanceof HTMLSelectElement) {
-          setNextTarget(event.target.value ? "mine" : "");
+        if (action === "alertRoute") {
+          setNextTarget(event.target.closest("button")?.value ? "mine" : "");
         }
       }
       if (step === "scene" && action === "play") setNextTarget("service");

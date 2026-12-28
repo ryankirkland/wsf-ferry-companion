@@ -397,8 +397,10 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   await page.getByTestId("travel-date").click();
   await page.getByRole("tab", { name: "Tomorrow" }).click();
   const swap = page.getByRole("link", { name: /⇄ Bainbridge/ });
-  const heading = await page.getByRole("heading", { level: 1 }).boundingBox();
-  const link = await swap.boundingBox();
+  // Measure both in the same frame as tomorrow's forecast loads above them.
+  const [heading, link] = await swap.evaluate(el =>
+    [document.querySelector("h1")!, el].map(node => node.getBoundingClientRect().toJSON())
+  );
   expect(link!.x).toBeGreaterThanOrEqual(heading!.x + heading!.width);
   expect(Math.abs(link!.y + link!.height / 2 - heading!.y - heading!.height / 2)).toBeLessThan(2);
   await swap.click();

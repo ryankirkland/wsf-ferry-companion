@@ -36,6 +36,14 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
   const { pair } = await params;
   const entry = PAIRS[pair];
   if (!entry) notFound();
+  const heading = (
+    <h1 className={`display ${styles.pairTitle}`}>
+      <Link href="/trip" title="Change route">
+        <span>{entry.depName} <span className={styles.pairArrow}>→</span> {entry.arrName}</span>
+        <span aria-hidden>⌄</span>
+      </Link>
+    </h1>
+  );
   return (
     <main className={styles.page} data-fast-ferry-only={entry.fastOnly || undefined}>
       <StructuredData data={{
@@ -47,25 +55,14 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         ].map((item, index) => ({ "@type": "ListItem", position: index + 1, ...item })),
       }} />
       <div className={`${styles.column} ${styles.sailingBoard}`}>
-        <h1 className={`display ${styles.pairTitle}`}>
-          <Link href="/trip" title="Change route">
-            <span>{entry.depName} <span className={styles.pairArrow}>→</span> {entry.arrName}</span>
-            <span aria-hidden>⌄</span>
-          </Link>
-        </h1>
-
         <noscript>
           Check the ferry schedule from {entry.depName} to {entry.arrName}.
           Live departures require JavaScript. {!entry.fastOnly && <a href="https://wsdot.com/ferries/schedule/">Open WSF schedules</a>}
           {entry.fast && <a href="https://www.kitsaptransit.com/service/fast-ferry"> Kitsap schedules</a>}
         </noscript>
-        {/* TripView reads useSearchParams (?date=), which in a static export
-            client-renders everything up to the nearest Suspense boundary. The
-            boundary sits HERE - below the h1 - so every pair
-            page ships a real document body instead of the empty <body> the
-            whole-page boundary produced (use-search-params.md). */}
-        <Suspense fallback={null}>
-          <TripView slug={pair} />
+        {/* Keep the heading in the static export and in reading order once the trip hydrates. */}
+        <Suspense fallback={heading}>
+          <TripView slug={pair} heading={heading} />
         </Suspense>
         {!entry.fastOnly && <PublishedSchedule route={entry} mixed={!!entry.fast} />}
         <p className={styles.footNote}>

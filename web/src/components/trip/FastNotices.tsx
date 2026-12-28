@@ -4,10 +4,10 @@ import styles from "./trip.module.css";
 export function FastNotices({ day }: { day: ReturnType<typeof useFastFerry> }) {
   if (!day) return null;
   if (day.loading) return <p className={styles.rangeNote}>Checking Fast Ferry service…</p>;
+  if (day.known && day.fresh && !day.notices.length) return null;
   return (
     <div className={styles.fastNotices}>
-      {!day.known ? <p>Fast Ferry schedule unavailable for this date.</p>
-        : !day.items.length && <p>No Fast Ferry sailings scheduled this day.</p>}
+      {!day.known && <p>Fast Ferry schedule unavailable for this date.</p>}
       {!day.fresh && <p>Fast Ferry alerts unavailable. Confirm service before leaving.</p>}
       {day.notices.map((n, i) => (
         <details key={i}><summary>{n.title}</summary>{n.body && <p>{n.body}</p>}

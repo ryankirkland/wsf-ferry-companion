@@ -49,7 +49,7 @@ The tour can still advance during a feed outage.
 3. Tap a boat on the live map or use the shortcuts for the selected route. Close the details to highlight Routes.
 4. Open Routes and choose which boats to show. Show only saves the filter and frames that group’s terminals. Riders can inspect the boats before choosing Try 3D or Skip 3D. Individual checkboxes allow multiple edits.
 5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
-6. Filtering keeps the results visible and highlights Your alerts for signup.
+6. All routes opens the route dialog. Choosing a filter keeps the results visible and highlights Your alerts for signup.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.
    My schedule returns to the chosen day and route.
