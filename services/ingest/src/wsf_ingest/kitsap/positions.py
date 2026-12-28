@@ -1,5 +1,9 @@
 """Identify Fast Ferries independently of whether a trip is currently assigned."""
 
+import json
+
+from wsf_ingest.metrics import emit
+
 from .schedule import STOPS
 
 # Case and spacing aside, only accept full vessel names and known tracker codes.
@@ -8,6 +12,7 @@ CODES = {
     "richpassage1": "rich-passage-1",
     "rp1": "rich-passage-1",
     "reliance": "reliance",
+    "relnce": "reliance",
     "ladyswift": "lady-swift",
     "ldyswft": "lady-swift",
     "finest": "finest",
@@ -18,21 +23,46 @@ CODES = {
 }
 
 
+def identify(value):
+    return CODES.get("".join(value.casefold().split()))
+
+
 def positions(feed, now):
+    unresolved = recovered = 0
     by_boat = {}
     for entity in feed.entity:
         v = entity.vehicle
         route = v.trip.route_id
         if route and route not in STOPS:
             continue
-        names = {
-            code
-            for value in (v.vehicle.id, v.vehicle.label)
-            if (code := CODES.get("".join(value.casefold().split())))
-        }
-        if len(names) != 1 or not -15 <= now - v.timestamp <= 300:
+        if not -15 <= now - v.timestamp <= 300:
             continue
-        boat = names.pop()
+        by_id = identify(v.vehicle.id)
+        by_label = identify(v.vehicle.label)
+        conflict = by_id and by_label and by_id != by_label
+        boat = None if conflict else by_id or by_label
+        # Without a Fast Ferry route, an unfamiliar ID could just be a bus.
+        if route and (not by_id or conflict):
+            if boat:
+                recovered += 1
+            else:
+                unresolved += 1
+            print(
+                "KitsapIdentity",
+                json.dumps(
+                    {
+                        "id": v.vehicle.id,
+                        "label": v.vehicle.label,
+                        "route": route,
+                        "trip": v.trip.trip_id,
+                        "at": v.timestamp,
+                        "result": "label" if boat else "conflict" if conflict else "unknown",
+                        "boat": boat,
+                    }
+                ),
+            )
+        if not boat:
+            continue
         p = v.position
         if not (47.3 < p.latitude < 48 and -123 < p.longitude < -122.2):
             continue
@@ -49,4 +79,5 @@ def positions(feed, now):
             "bearing": bearing,
             "route": route or None,
         }
+    emit(KitsapUnresolvedIdentity=unresolved, KitsapLabelRecovery=recovered)
     return {"v": 1, "asOf": feed.header.timestamp, "positions": list(by_boat.values())}

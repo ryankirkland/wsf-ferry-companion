@@ -98,3 +98,57 @@ def test_independent_publications(monkeypatch, failure):
     with pytest.raises(ExceptionGroup):
         realtime.lambda_handler(None, None)
     assert published == (["alerts"] if failure == "vehicles" else ["fleet"])
+
+
+def vehicle(data, code, route="400", label="", at=990):
+    v = data.entity.add(id=str(len(data.entity))).vehicle
+    v.vehicle.id, v.vehicle.label = code, label
+    v.trip.route_id = route
+    v.position.latitude, v.position.longitude = 47.56, -122.62
+    v.timestamp = at
+    return v
+
+
+@pytest.mark.parametrize("route", ["400", "403", ""])
+def test_reliance_publication(monkeypatch, route):
+    data = feed()
+    v = vehicle(data, "Relnce", route)
+    v.trip.trip_id = "1402020"
+    v.position.speed = 15.6
+    published = {}
+    monkeypatch.setattr(realtime.time, "time", lambda: 1000)
+    monkeypatch.setattr(realtime, "read", lambda url: data if url.endswith("/vehicles") else feed())
+    monkeypatch.setattr(realtime, "publish", lambda name, doc, ttl: published.update({name: doc}))
+    realtime.lambda_handler(None, None)
+    [boat] = published["fleet"]["positions"]
+    assert boat["boat"] == "reliance"
+    assert boat["route"] == (route or None)
+    assert boat["speed_kn"] == 30.3
+
+
+def test_identity_monitoring(monkeypatch, capsys):
+    data = feed()
+    vehicle(data, "Relnce", "403", "Reliance")
+    vehicle(data, "newAlias", "401", "Lady Swift")
+    vehicle(data, "unknown", "405")
+    vehicle(data, "Comandr", "402", "Finest")
+    vehicle(data, "unknownBus", "")
+    vehicle(data, "AdmPete", "500")
+    vehicle(data, "old", "400", at=600)
+    vehicle(data, "other", "", "Enetai")
+    counts = {}
+    monkeypatch.setattr("wsf_ingest.kitsap.positions.emit", lambda **kw: counts.update(kw))
+    fixes = realtime.positions(data, 1000)["positions"]
+    assert [(p["boat"], p["route"]) for p in fixes] == [
+        ("reliance", "403"),
+        ("lady-swift", "401"),
+        ("enetai", None),
+    ]
+    assert counts == {"KitsapUnresolvedIdentity": 2, "KitsapLabelRecovery": 1}
+    logs = capsys.readouterr().out.splitlines()
+    assert len(logs) == 3
+    assert "newAlias" in logs[0] and "Lady Swift" in logs[0]
+    assert "unknown" in logs[1] and "405" in logs[1]
+    assert "conflict" in logs[2] and "Comandr" in logs[2]
+    realtime.positions(feed(), 1000)
+    assert counts == {"KitsapUnresolvedIdentity": 0, "KitsapLabelRecovery": 0}

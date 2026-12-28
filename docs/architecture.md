@@ -21,6 +21,7 @@ flowchart LR
 ```mermaid
 flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
+    KTA --> KID[Unresolved Fast Ferry identities] --> KAL[CloudWatch alarm and SNS]
     KTR[Kitsap GTFS realtime] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
     WSF[WSDOT Ferries API]
@@ -128,7 +129,9 @@ path). Deploys via `web-deploy.yml` two-pass sync + invalidation. Tiles
 come from the OpenFreeMap public instance; the PMTiles fallback behind
 `/tiles/*` is the tested escape hatch (ADR-0003 as amended).
 
-Alarms (21, all to the `wsf-prod-alarms` SNS topic). Ingest (8):
+Kitsap alarms cover schedule, alert and fleet publication gaps, short
+schedule horizon and unresolved vehicle identities. They use the same
+`wsf-prod-alarms` SNS topic as the other services. Core ingest (8):
 poller-gap (the SLO alarm), auth-failure (400+Message canary),
 empty-fleet, four Lambda-error alarms, and pairs-stale. Notify (4):
 notifier-errors, delivery-errors, delivery-stale, and delivery-DLQ.
