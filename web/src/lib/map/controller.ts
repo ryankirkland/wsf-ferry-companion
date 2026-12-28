@@ -115,6 +115,7 @@ export class PaperSoundMap {
             );
             dedupePlaceLabels(this.map, suppressedTownNames(terminals));
             this.applyTerminalRouteFilter();
+            this.arrangeFerries();
             if (this.focusedTerminals) this.fitSound();
             this.syncLabelZoom();
             // Weather chips ride the terminal markers; refreshed on the
@@ -132,7 +133,6 @@ export class PaperSoundMap {
         this.vesselPool = new VesselMarkerPool(this.map, markerOptions);
         this.fastPool = new VesselMarkerPool(this.map, markerOptions);
         this.fastPool.setHiddenRoutes(this.hiddenRoutes);
-        this.fastPool.setHideOutOfService(this.hideOutOfService);
         this.vesselPool.setHiddenRoutes(this.hiddenRoutes);
         this.vesselPool.setHideOutOfService(this.hideOutOfService);
         if (this.pendingFleet) {
@@ -206,7 +206,7 @@ export class PaperSoundMap {
   };
 
   private arrangeFerries(): void {
-    if (this.vesselPool) this.fastPool?.separateFrom(this.vesselPool);
+    if (this.vesselPool) this.fastPool?.separateFrom(this.vesselPool, this.terminalMarkers);
   }
 
   // Separate clocks keep Kitsap refreshes from restarting WSF glides
@@ -231,8 +231,8 @@ export class PaperSoundMap {
     this.hiddenRoutes = hidden;
     this.fastPool?.setHiddenRoutes(hidden);
     this.vesselPool?.setHiddenRoutes(hidden);
-    this.arrangeFerries();
     this.applyTerminalRouteFilter();
+    this.arrangeFerries();
   }
 
   // The walkthrough temporarily isolates assigned boats. It must never
@@ -246,7 +246,7 @@ export class PaperSoundMap {
 
   setHideOutOfService(hide: boolean): void {
     this.hideOutOfService = hide;
-    this.fastPool?.setHideOutOfService(hide);
+    // Only WSF publishes service status. A missing GTFS assignment is inconclusive.
     this.vesselPool?.setHideOutOfService(hide);
     this.arrangeFerries();
   }

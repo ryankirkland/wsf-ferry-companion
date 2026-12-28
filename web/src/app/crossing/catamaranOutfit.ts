@@ -84,12 +84,12 @@ export function outfit(
       12,
     );
     plate(
-      side * (span + 0.105),
+      side * (span + 0.067),
       roof - 0.154,
-      pilot,
+      pilot - 0.46,
       0.09,
       0.097,
-      half * 2 + 0.46,
+      half * 2 - 1.31,
       graphite,
     );
     // Toe rail and cleats beside the open afterdeck.
@@ -103,15 +103,6 @@ export function outfit(
       run,
       zinc,
     );
-    for (const z of [-L * 0.939, L * 0.72]) {
-      const x = side * B * 0.7;
-      rod(
-        [x, deck + 0.45, z - 0.22],
-        [x, deck + 0.45, z + 0.22],
-        0.063,
-        graphite,
-      );
-    }
     // Lifesaving stations on rail, with retroreflective tape and throw line.
     const hub: P = [side * B * 0.92, deck + 0.72, -L * 0.918];
     for (let i = 0; i < 24; i++) {

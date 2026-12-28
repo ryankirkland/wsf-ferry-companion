@@ -195,19 +195,19 @@ point (companions sit under another hull).
 Bremerton and Southworth routes are - the others become noise"). A
 circle above the boat FAB - two boats joined by a dotted S-curve, the
 route as the map draws routes - opens a checkbox card keyed on the
-fleet feed's eight OpRouteAbbrev strings (first placement was a pill
+eight WSF OpRouteAbbrev strings and three Kitsap crossings (first placement was a pill
 under the mode switcher; it sat on the masthead clock - owner's catch,
 2026-08-21). While filtering, the circle fills accent and carries a
-visible-route count badge, and the privacy notice has a separate row. Below a divider, an "Out-of-service
+visible-route count badge, and the privacy notice has a separate row. Within the WSF group, an "Out-of-service
 boats" toggle (owner's follow-up: tied-up boats are dock clutter)
-hides insvc-false vessels - these report no routes, so the route
+hides WSF insvc-false vessels - these report no routes, so the route
 checkboxes can never reach them; the badge counts routes only, but
 either filter lights the accent fill. Stored at `fs.hide-oos:v1`,
 default shown (`lib/map/routes.ts` -
 curated taxonomy, unit-tested against the fixture so a new WSF route
 fails a test instead of sailing unfilterable). Unchecking hides a
-route's boats and its EXCLUSIVE terminals (Seattle stays while either
-of its routes is visible); a boat reporting no routes (yard moves,
+route's boats and its EXCLUSIVE terminals (Seattle stays while any
+of its routes is visible); a WSF boat reporting no routes (yard moves,
 repositioning) is never hidden - filtering trims noise, it must not
 make real boats vanish unaccountably. Hiding is the route-off class
 (display:none), so pool bookkeeping, glide state, and DOM reuse stay
@@ -412,7 +412,14 @@ The guided map step shows in-service boats for the chosen route group from the e
 
 ## Kitsap Fast Ferries
 
-The map and ambient display share a Kitsap visibility setting. The client
+The map and ambient display share one filter per Fast Ferry crossing.
+Both directions of each Seattle route share a checkbox. The panel lists
+reporting boats by name. A separate "No route reported" checkbox covers
+unassigned fixes, independent of WSF service status. The former hidden
+kitsap preference expands to all four keys. Show all routes clears them.
+The badge counts only the eleven crossings. Shared terminal markers stay
+visible while any serving route is enabled. Nearby Fast Ferry icons avoid
+terminal dots and other boats while leaders preserve GPS locations. The client
 polls /data/kitsap/fleet.json every 30 seconds and on resume. Separate
 marker pools keep the minute-scale updates independent of WSF interpolation.
 A fix over 150 seconds old dims and drops after 300 seconds at the next poll.

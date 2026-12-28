@@ -5,6 +5,17 @@ Living document - updated every time deployed infrastructure changes
 (serverless lakehouse), [ADR-0003](adr/0003-tile-hosting.md) (tiles),
 [ADR-0004](adr/0004-state-backend-and-ci.md) (state + CI).
 
+## Local development
+
+The [local MCP prototype](features/local-mcp.md) runs on the developer's
+machine. It adds no deployed service or stored entities.
+
+```mermaid
+flowchart LR
+    Host[Inspector or desktop host] <-->|stdio| Local[Local Python MCP server]
+    Local -->|HTTPS GET| Public[Public CloudFront pairs, schedules and alerts]
+```
+
 ## Deployed today (M0 skeleton + M1 map + M2 trip planner + M3 alerts + M4 analytics + site analytics)
 
 ```mermaid

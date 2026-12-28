@@ -24,6 +24,8 @@ Check painted steel in low-angle light and Fast Ferry windows from the quarter. 
 
 ## Kitsap Fast Ferries
 
+For a lettering check, open the simulated Bremerton Fast Ferry with Reliance selected, pause, zoom in on the wheelhouse and orbit through both broadside views. RELIANCE and Kitsap Fast Ferries should read left to right on either flank, with the operator name also upright across the forward brow. Check the visor seams, bridge door, mast stays, exhausts and window reflections at phone zoom. These are procedural fittings and the glazing approximates the cabin behind the panes.
+
 Under **Choose crossing**, select Bremerton, Kingston or Southworth in the Kitsap Fast Ferries group. Each page defaults to reported positions. For a departure without active service use `/crossing/fast-bremerton-seattle/?live=0&v=3&t=35`. Substitute kingston or southworth in the slug. In simulation all seven vessels are selectable, regardless of their normal assignments. The default examples are Reliance, Commander and Enetai respectively. Simulated times are nominal.
 
 The active model is lofted in metres with the same shipyard, indexed buffers, lighting, reflections and sky occlusion as WSF ships. Five plans use the [operator's photos and principal dimensions](https://www.kitsaptransit.com/our-ferry-fleet). Cabin stations, hardware, livery, wake, docking paths and terminal architecture are visual approximations. No external mesh or photo texture is required. The WSF vehicle gallery masks do not apply to the catamarans. The camera and twin jet wake scale with the selected vessel. The illustrated view includes a passenger silhouette for devices without WebGL.

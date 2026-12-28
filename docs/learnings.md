@@ -243,6 +243,12 @@ API telling you something, and retrying them during a real outage
 15-second vessel poller keeps zero retries - a failed poll is its data
 point, and the alarm is the signal.
 
+**Missing trip assignment and service status are independent (Dec 27).**
+Turning off WSF out-of-service boats hid both Kitsap fixes at Bremerton
+because a null GTFS trip had been treated like an explicit WSF service
+flag. Apply source-specific filters only to the source that supplies the
+signal. Verify with both feeds present and the saved filter switched on.
+
 ## 5. Static export and CDN traps
 
 - A `useSearchParams` Suspense boundary placed too high leaves the

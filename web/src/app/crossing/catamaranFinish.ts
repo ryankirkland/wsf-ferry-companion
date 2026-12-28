@@ -48,7 +48,7 @@ export const finish = `
      sky+=vec3(.11,.15,.17)*n(glint*vec2(.47,1.14))*smoothstep(-.37,-.08,horizon);
      if(night||dusk)inside+=vec3(.48,.33,.16)*(.33+.61*shade)*(.78+.22*sin(p.z*3.3));
      vec3 reflectance=mix(sky,vec3(.59,.719,.792),.31*smoothstep(-.42,.13,ray.y+.05*sin(3.2*p.z)));
-     float pane=n(floor(vec2((p.z+p.x)*.87,p.y*.44)));
+     float pane=n(vec2(floor((p.z+p.x)*.87)+.5,floor(p.y*.44)+.5));
      inside*=.68+.48*pane;
      // Trace the reflected ray to sea level. Nearby foam and the
      // horizon move at different rates as the camera orbits.
@@ -71,7 +71,9 @@ export const finish = `
      float deck=small?1.67:(finest?3.22:2.66);
      float h=p.y/deck;
      if(h<.99&&side>.7&&pigment.b>pigment.r+.18){
+       // Keep the painted wave below the name on the foil boats.
        float sweep=.57+.24*sin(t*5.2-.46)+.081*cos(t*8.);
+       if(small)sweep-=.245*(1.-smoothstep(.06,.31,abs(t-.32)));
        float ribbon=abs(h-sweep)-.05-.036*sin(t*6.);
        float aa=max(.002,fwidth(ribbon));
        c=mix(c,vec3(.035,.59,.67),smoothstep(-.3,.46,h-sweep+.14));
@@ -91,18 +93,22 @@ export const finish = `
         c=mix(c,vec3(.928,.927,.884),1.-smoothstep(-aa,aa,stripe));
        }
      }
+     // The vessel basis reverses handedness. Increasing local Z
+     // reads left to right on the positive X flank, and reverses on
+     // the opposite side. The forward face reads toward negative X.
      float line=small?.744:.8;
      if(side>.84&&abs(t-.32)<.124&&abs(h-line)<.106){
        vec2 uv=vec2(.5+(t-.32)*sign(p.x)/.243,.125-(h-line)*.99);
        vec3 baseColor=small && pigment.r>.8?vec3(.93):vec3(.023,.195,.29);
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
-       float margin=smoothstep(.065,.105,abs(h-line));
-       c=mix(mix(baseColor,ink,1.-texture(lettering,uv).r),c,margin);
+       float margin=max(smoothstep(.063,.105,abs(h-line)),smoothstep(.105,.124,abs(t-.32)));
+       float glyph=1.-texture(lettering,uv).r;
+       c=mix(mix(mix(c,baseColor,.92),ink,glyph),c,margin);
      }
      float top=deck+(small?2.38:2.72);
      if(material==6){
        float base=top+((finest||solano)?1.58:.1);
-       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?2.46:4.74),(p.y-base-(finest||solano?.53:.45))/.54),0.));
+       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?4.88:7.95),(p.y-base-(finest||solano?.53:.45))/.44),0.));
      }
      if(side>.85&&abs(t+.2)<.25&&abs(p.y-top+.22)<.24&&pigment.r>.8&&material==7){
        c=mix(c,(t+.2)*sign(p.x)>.024?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2((t+.2)*sign(p.x)/.48,(p.y-top+.22)/.45),2.));

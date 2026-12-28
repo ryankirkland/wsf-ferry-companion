@@ -106,3 +106,21 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
   }
   .result .actions { flex-shrink: 0; }
 }
+
+.progress {
+  position: fixed;
+  z-index: 55;
+  inset: 0 0 auto;
+  height: 3px;
+  pointer-events: none;
+  transform-origin: left;
+  background: var(--accent);
+}
+.ring { transform-origin: top left; }
+@media (prefers-reduced-motion: no-preference) {
+  .progress { transition: transform .45s cubic-bezier(.2,.75,.2,1); }
+  .hint[data-side], .result { animation: arrive .34s ease-out backwards; }
+  .hint p span { animation: read .32s ease-out backwards; }
+  @keyframes arrive { from { opacity: 0; translate: 0 7px; } }
+  @keyframes read { from { opacity: .25; } }
+}

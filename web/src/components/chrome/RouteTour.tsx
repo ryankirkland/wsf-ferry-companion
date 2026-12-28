@@ -7,6 +7,7 @@ import { PAIRS } from "@/lib/trip/pairs";
 import { readStorage, TOUR_SEEN_KEY, writeStorage } from "@/lib/storage";
 import { useTripMemory } from "../nav/TripMemory";
 import { TourWelcome } from "./TourWelcome";
+import styles from "./hint.module.css";
 import { TourHint } from "./TourHint";
 import { ConstructionNotice } from "./ConstructionNotice";
 
@@ -74,6 +75,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
   const [welcome, setWelcome] = useState(false);
   const [pending, transition] = useTransition();
   const replay = useRef<HTMLButtonElement>(null);
+  const ring = useRef<HTMLDivElement>(null);
   const coach = useRef<HTMLElement>(null);
 
   // Only a fresh landing on the map. Shared vessel and schedule links go straight through.
@@ -152,13 +154,17 @@ export function RouteTour({ children }: { children: ReactNode }) {
   return (
     <CurrentTour.Provider value={tour}>
       {visit && stop && pair && !welcome && (
-        <TourHint key={stop[0]} panel={coach} result={visit.result} step={stop[0]} title={stop[1]}
-          tip={tip || `Enter your email for ${pair.depName} → ${pair.arrName}.`}
-          progress={`${visit.index + 1} / ${stops.length}`} next={stop[3]} pending={pending}
-          back={() => move(visit.index - backBy, visit.slug)}
-          end={() => setVisit(null)}
-          skipScene={() => { setSkippedScene(true); tour?.go("alerts"); }}
-          advance={() => move(visit.index + 1, visit.slug)} />
+        <>
+          <div className={styles.progress} aria-hidden="true" style={{ transform: `scaleX(${(visit.index + 1) / stops.length})` }} />
+          <div className={styles.ring} ref={ring} data-guide-ring="" hidden aria-hidden="true" />
+          <TourHint key={stop[0]} ring={ring} panel={coach} result={visit.result} step={stop[0]} title={stop[1]}
+            tip={tip || `Enter your email for ${pair.depName} → ${pair.arrName}.`}
+            progress={`${visit.index + 1} / ${stops.length}`} next={stop[3]} pending={pending}
+            back={() => move(visit.index - backBy, visit.slug)}
+            end={() => setVisit(null)}
+            skipScene={() => { setSkippedScene(true); tour?.go("alerts"); }}
+            advance={() => move(visit.index + 1, visit.slug)} />
+        </>
       )}
       {children}
       {!visit && <ConstructionNotice replay={replay} onReplay={() => setWelcome(true)} />}

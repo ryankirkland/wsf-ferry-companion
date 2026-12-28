@@ -12,6 +12,8 @@
 
 import { HIDDEN_ROUTES_KEY, HIDE_OOS_KEY, readStorage, writeStorage } from "@/lib/storage";
 
+import { ROUTES as services } from "@/lib/trip/routes";
+
 export interface RouteDef {
   abbrev: string;
   label: string;
@@ -30,6 +32,18 @@ export const ROUTES: RouteDef[] = [
   { abbrev: "ana-sj", label: "Anacortes - San Juans", terminals: [1, 10, 13, 15, 18] },
 ];
 
+// Each pair of directional GTFS services gets one map checkbox.
+export const FAST_ROUTES: RouteDef[] = Object.entries(services)
+  .filter(([, service]) => service.fast && service.dep === 7)
+  .map(([slug, service]) => ({
+    abbrev: "kt-" + slug,
+    label: service.depName + " - " + service.arrName,
+    terminals: [service.dep, service.arr],
+  }));
+
+export const ALL_ROUTES = [...ROUTES, ...FAST_ROUTES];
+export const FAST_UNASSIGNED = "kt-unassigned";
+
 export function routeForPair({ dep, arr }: { dep: number; arr: number }) {
   return ROUTES.find((route) => route.terminals.includes(dep) && route.terminals.includes(arr));
 }
@@ -47,7 +61,7 @@ export function vesselHidden(routes: string[], hidden: ReadonlySet<string>): boo
  *  route serving it is hidden. Unknown terminals (the yard) never hide. */
 export function terminalHidden(terminalId: number, hidden: ReadonlySet<string>): boolean {
   if (hidden.size === 0) return false;
-  const serving = ROUTES.filter((r) => r.terminals.includes(terminalId));
+  const serving = ALL_ROUTES.filter((r) => r.terminals.includes(terminalId));
   if (serving.length === 0) return false;
   return serving.every((r) => hidden.has(r.abbrev));
 }
@@ -61,9 +75,14 @@ export function readHiddenRoutes(): Set<string> {
     if (!raw) return new Set();
     const arr: unknown = JSON.parse(raw);
     if (!Array.isArray(arr)) return new Set();
-    const known = new Set(ROUTES.map((r) => r.abbrev));
-    known.add("kitsap");
-    return new Set(arr.filter((a): a is string => typeof a === "string" && known.has(a)));
+    const known = new Set([...ALL_ROUTES.map(r => r.abbrev), FAST_UNASSIGNED]);
+    const hidden = new Set(arr.filter((a): a is string => typeof a === "string" && known.has(a)));
+    // Preserve the former opt-out until the rider changes a checkbox.
+    if (arr.includes("kitsap")) {
+      for (const route of FAST_ROUTES) hidden.add(route.abbrev);
+      hidden.add(FAST_UNASSIGNED);
+    }
+    return hidden;
   } catch {
     return new Set();
   }

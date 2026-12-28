@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
 test("tour is optional, keyboard accessible, remembered and replayable", async ({ page }) => {
   const welcome = page.getByRole("dialog", { name: "Welcome to Sound Ferries" });
   await expect(welcome).toBeVisible();
+  await expect(welcome).toHaveCSS("width", "320px");
+  await expect(welcome).toHaveCSS("height", "568px");
   await expect(welcome.getByRole("heading")).toBeFocused();
   await expect(welcome.locator("select")).toHaveCount(0);
   await expect(welcome.getByRole("button", { name: /^To / })).toBeDisabled();
@@ -30,6 +32,26 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   await expect(from).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(replay).toBeFocused();
+});
+
+test("the welcome and guide respect reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading")).toBeVisible();
+  expect(await dialog.evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  await dialog.getByRole("button", { name: /^From / }).click();
+  await dialog.getByRole("button", { name: "Bremerton", exact: true }).click();
+  await dialog.getByRole("button", { name: /^To / }).click();
+  await dialog.getByRole("button", { name: "Seattle", exact: true }).click();
+  const destination = dialog.getByRole("button", { name: /^To / });
+  await expect(destination).toBeFocused();
+  await expect(destination).toBeInViewport({ ratio: 1 });
+  await page.addStyleTag({ content: "html { font-size: 100% !important; }" });
+  await dialog.getByRole("button", { name: "Next sailings" }).click();
+  await page.getByRole("button", { name: "Walking on" }).click();
+  await expect(page.locator('[data-tour="dates"]')).toBeVisible();
+  expect(await page.locator("[data-guide-ring]").evaluate(el => el.getAnimations().length)).toBe(0);
 });
 
 test("a rider can try real controls and set up email for the chosen crossing", async ({ page }) => {
