@@ -1,21 +1,89 @@
 .welcome {
-  margin: auto;
-  width: min(24rem, calc(100vw - 1.5rem));
-  max-height: 94dvh;
+  --sky: #8ec6d7;
+  --horizon: #ffdfac;
+  --ridge: #849cac;
+  --far: #537e8b;
+  --near: #235563;
+  --sea: #77b5ba;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: clamp(1rem, 5vw, 1.65rem);
-  padding-bottom: .6rem;
-  border: 1px solid var(--card-line);
-  border-radius: 1.5rem;
-  background: var(--card);
+  border: 0;
+  background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 20px 80px #001f2960;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
-.welcome::backdrop { background: #062a36ad; backdrop-filter: blur(5px); }
-.welcome h2 { font-size: 1.5rem; line-height: 1.16; margin: 1.1rem 0 .5rem; letter-spacing: -.025em; }
-.welcome p { font-size: .97rem; line-height: 1.4; color: var(--ink-soft); }
-.welcome h2 { text-wrap: balance; outline: none; }
+.welcome[open] { display: flex; flex-direction: column; }
+.welcome::backdrop { background: var(--paper); }
+:global([data-mode="night"]) .welcome {
+  --sky: #102739;
+  --horizon: #ab918a;
+  --ridge: #515b77;
+  --far: #314961;
+  --near: #192f40;
+  --sea: #497582;
+}
+.sound {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  flex: 1 0 clamp(8rem, 29dvh, 19rem);
+  max-height: 50dvh;
+  background: linear-gradient(var(--sky), var(--sea));
+}
+.landscape {
+  position: absolute;
+  width: max(100%, 375cqh);
+  height: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.sound::after {
+  content: "";
+  position: absolute;
+  inset: 80% 0 0;
+  background: linear-gradient(transparent, var(--paper));
+}
+.ferry {
+  position: absolute;
+  width: min(65vw, 37dvh, 23rem);
+  left: 50%;
+  bottom: 22%;
+  translate: -50%;
+  --ink: #183442;
+}
+.ferry svg { display: block; width: 100%; }
+.ferry::after {
+  content: "";
+  display: block;
+  position: absolute;
+  inset: 100% -6% auto;
+  height: 3px;
+  border-radius: 50%;
+  background: #f3f5e1;
+  box-shadow: 0 5px 0 -1px #e4f2e8a8, 2rem 11px 0 -1px #e4f2e86b;
+}
+.content {
+  width: min(100% - 2.5rem, 26rem);
+  margin: auto;
+  padding: .65rem 0 1rem;
+}
+.welcome h2 { line-height: 1.1; letter-spacing: -.035em; text-wrap: balance; outline: none; }
+.title {
+  text-align: center;
+  font: 600 clamp(2rem, min(10vw, 6.3dvh), 3.75rem)/1.06 "Fraunces Brand", Georgia, serif;
+  color: var(--ink);
+}
+.title > span { white-space: nowrap; }
+.title > span:nth-last-child(-n+2) { color: var(--accent); }
+.welcome p { margin-top: .85rem; text-align: center; line-height: 1.4; color: var(--ink-soft); text-wrap: balance; }
+.welcome[data-choosing="true"] .sound { flex: 0 0 23dvh; }
+.welcome[data-choosing="true"] .content { margin-block: 0; }
+.welcome[data-choosing="true"] .ferry { width: min(55vw, 29dvh); }
 .welcome button { min-height: 46px; font-weight: 650; }
 .fields { display: grid; gap: .85rem; margin-top: 1.1rem; }
 .field {
@@ -26,7 +94,7 @@
   border: 1px solid var(--card-line);
   border-radius: .9rem;
   padding: .52rem .85rem;
-  background: var(--paper);
+  background: var(--card);
   color: var(--ink);
   line-height: 1.45;
 }
@@ -38,11 +106,11 @@
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .start { background: var(--accent); color: var(--card); border-radius: .8rem; }
-.welcome button:disabled { color: var(--ink-soft); background: var(--paper); cursor: default; }
-.skip { margin-top: .4rem; width: 100%; color: var(--ink-soft); }
+.welcome button:disabled { color: var(--ink-soft); background: var(--card); cursor: default; }
+.skip { position: absolute; right: max(1rem, env(safe-area-inset-right)); top: max(.7rem, env(safe-area-inset-top)); padding: 0 1rem; background: var(--card); color: var(--ink); border-radius: 2rem; font-size: .9rem; }
 .back { color: var(--accent); }
 .back + h2 { margin: .25rem 0 1rem; font-size: 1.25rem; }
-.options { overflow-y: auto; max-height: min(26rem, 94dvh - 10rem); overscroll-behavior: contain; }
+.options { overflow-y: auto; max-height: max(7rem, 77dvh - 10rem); overscroll-behavior: contain; }
 .options button {
   display: flex;
   align-items: center;
@@ -54,11 +122,44 @@
   text-align: left;
 }
 .options span { color: var(--accent); font-size: 1.3rem; }
-.options button:is(:hover,[aria-pressed="true"]) {
+.options button[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 12%, var(--card));
   border-radius: .65rem;
 }
 .welcome button:disabled svg { opacity: .4; }
-@media (hover: none) {
-  .options button:hover:not([aria-pressed="true"]) { background: transparent; }
+@media (hover: hover) {
+  .options button:hover { background: color-mix(in srgb, var(--accent) 10%, var(--paper)); }
+}
+@media (max-height: 660px) {
+  .content { padding-block: .25rem; }
+  .fields { margin-top: .6rem; gap: .55rem; }
+  .welcome p { margin-top: .5rem; }
+  .field { padding-block: .3rem; }
+}
+@media (min-width: 760px) and (min-height: 660px) {
+  .title br { display: none; }
+  .title { margin-inline: -10rem; font-size: clamp(2.25rem, 4vw, 3.2rem); }
+}
+@media (max-height: 470px) and (min-width: 560px) {
+  .welcome[open] { flex-direction: row; padding: 0; }
+  .welcome .sound, .welcome[data-choosing="true"] .sound { flex: 1; max-height: none; }
+  .welcome .content { width: min(57%, 26rem); padding: .6rem 1.2rem; }
+  .welcome .skip { left: 1rem; right: auto; }
+  .welcome .ferry { width: 79%; }
+  .title { font-size: 1.8rem; }
+  .options { max-height: calc(100dvh - 8rem); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sound { transition: flex-grow .38s ease, flex-basis .38s ease; }
+  .ferry { transition: width .38s ease; }
+  .welcome[data-pending="true"] .content { opacity: .65; transition: opacity .35s; }
+  .welcome[open] { animation: open .4s ease-out; }
+  .title[data-type="true"] span span { animation: letter .17s ease-out backwards; }
+  .content { animation: settle .38s ease-out both; }
+  .ferry { animation: glide 4s ease-in-out both; }
+  .field, .start { transition: background-color .25s, border-color .25s, box-shadow .25s; }
+  @keyframes letter { from { opacity: 0; filter: blur(2px); } }
+  @keyframes open { from { opacity: 0; } }
+  @keyframes settle { from { opacity: .3; transform: translateY(6px); } }
+  @keyframes glide { from { transform: translateX(-9%); } to { transform: translateX(2%); } }
 }

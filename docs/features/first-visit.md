@@ -21,7 +21,11 @@ palette so the car and deck remain distinct in night mode.
 
 ## Quick tour
 
-A fresh visit to the map opens a welcome dialog focused on the title.
+A fresh visit to the map opens a full-screen welcome focused on the title.
+The illustrated shoreline stays in place as the terminal list opens.
+The type-on greeting plays once on entry, with the full heading available
+to screen readers immediately. Controls work during the animation.
+Reduced motion skips the typing, ferry motion and animated handoffs.
 Both fields start closed. The next field has a colored outline. Tapping
 From or To opens an in-dialog list of terminals using the same valid
 pairs as the schedule. Back or Escape returns to the field. Changing
@@ -33,7 +37,8 @@ reappear on a later visit.
 
 The root layout keeps the current step and crossing in memory. The guide
 opens real pages so riders can act on live information as they learn.
-A short popup points to the current control and highlights it. It follows
+A continuous progress line tracks the seven steps. A shared highlight
+moves to the next control as the short prompt changes. It follows
 the control on scroll and resize, including when a panel opens. Actions that change the view
 leave their results on screen until the rider chooses another destination. Opening a picker leaves it open
 until a choice is made. Manual navigation remains available to skip a task.

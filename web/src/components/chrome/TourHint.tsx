@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { useTourAnchor } from "./use-tour-anchor";
 import styles from "./hint.module.css";
 
@@ -19,12 +19,11 @@ const waiting: Record<string, string> = {
   routes: "Routes appear when the map is ready. You can still continue.",
 };
 
-export function TourHint({ step, result, panel, progress, title, tip, next, pending, advance, back, end, skipScene }: {
-  step: string; result?: string; panel: RefObject<HTMLElement | null>; progress: string;
+export function TourHint({ step, result, ring, panel, progress, title, tip, next, pending, advance, back, end, skipScene }: {
+  ring: RefObject<HTMLDivElement | null>; step: string; result?: string; panel: RefObject<HTMLElement | null>; progress: string;
   title: string; tip: string; next: string; pending: boolean;
   advance: () => void; back: () => void; end: () => void; skipScene: () => void;
 }) {
-  const ring = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [nextTarget, setNextTarget] = useState("");
   const target = useTourAnchor(nextTarget || step, panel, ring, compact || !!result);
@@ -54,27 +53,24 @@ export function TourHint({ step, result, panel, progress, title, tip, next, pend
     };
   }, [step]);
   return (
-    <>
-      <div className={styles.ring} ref={ring} data-guide-ring="" hidden aria-hidden="true" />
-      <section className={result ? styles.result : styles.hint} ref={panel} data-tour={step} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
-        <div className={styles.top}>
-          {result ? <strong role="status">{result}</strong> : <><span>{progress}</span><strong>{title}</strong></>}
-          <button aria-label="End tour" onClick={end}>×</button>
-        </div>
-        {!compact && !result && (
-          <p aria-live="polite">{(target ? prompts[target] : waiting[step]) ?? tip}</p>
-        )}
-        <div className={styles.actions}>
-          {!result && <button className={styles.exit} aria-label="End tour" onClick={end}>×</button>}
-          {!compact && <button onClick={back} disabled={pending}>Back</button>}
-          {followUp && !compact ? <button onClick={end}>End tour</button>
-            : step === "routes" && !compact ? <button onClick={skipScene} disabled={pending}>Skip 3D</button>
-            : !result && <button onClick={() => setCompact(!compact)}>{compact ? "Show tip" : "Hide tip"}</button>}
-          <button className={styles.next} onClick={advance} disabled={pending}>
-            {pending ? "Opening…" : next} →
-          </button>
-        </div>
-      </section>
-    </>
+    <section className={result ? styles.result : styles.hint} ref={panel} data-tour={step} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
+      <div className={styles.top}>
+        {result ? <strong role="status">{result}</strong> : <><span>{progress}</span><strong>{title}</strong></>}
+        <button aria-label="End tour" onClick={end}>×</button>
+      </div>
+      {!compact && !result && (
+        <p key={target} aria-live="polite">{(target ? prompts[target] : waiting[step]) ?? tip}</p>
+      )}
+      <div className={styles.actions}>
+        {!result && <button className={styles.exit} aria-label="End tour" onClick={end}>×</button>}
+        {!compact && <button onClick={back} disabled={pending}>Back</button>}
+        {followUp && !compact ? <button onClick={end}>End tour</button>
+          : step === "routes" && !compact ? <button onClick={skipScene} disabled={pending}>Skip 3D</button>
+          : !result && <button onClick={() => setCompact(!compact)}>{compact ? "Show tip" : "Hide tip"}</button>}
+        <button className={styles.next} onClick={advance} disabled={pending}>
+          {pending ? "Opening…" : next} →
+        </button>
+      </div>
+    </section>
   );
 }

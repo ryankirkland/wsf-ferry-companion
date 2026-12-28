@@ -14,6 +14,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
   useLayoutEffect(() => {
     const box = panel.current!;
     const focus = ring.current!;
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const viewport = window.visualViewport;
     if (compact) {
       focus.setAttribute("hidden", "");
@@ -44,6 +45,9 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         setName(target?.dataset.guide ?? "");
       }
 
+      // Animate only deliberate handoffs. Scroll and resize tracking must
+      // stay exact, including when the rider taps again mid-transition.
+      const previous = changed && !focus.hidden && motion.matches ? focus.getBoundingClientRect() : null;
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
@@ -91,6 +95,21 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       } else if (!rect && step === "map") {
         y = bottom - h - 60;
       }
+      if (changed) {
+        focus.getAnimations().forEach(animation => animation.cancel());
+        if (side && previous && rect) {
+          const dx = previous.left - rect.left + 4;
+          const dy = previous.top - rect.top + 4;
+          const sx = previous.width / (rect.width + 8);
+          const sy = previous.height / (rect.height + 8);
+          focus.animate([
+            { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: .55 },
+            { transform: "none", opacity: 1 },
+          ], { duration: 360, easing: "cubic-bezier(.2,.75,.2,1)" });
+        } else if (side && motion.matches) {
+          focus.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280 });
+        }
+      }
       if (focus.hidden !== !side) focus.hidden = !side;
       box.dataset.side = side;
       box.style.left = x + "px";
@@ -105,7 +124,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     document.addEventListener("animationend", schedule);
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", schedule);
-    schedule();
+    place();
     return () => {
       changes.disconnect();
       resize.disconnect();
