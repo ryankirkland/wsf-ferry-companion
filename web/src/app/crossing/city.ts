@@ -211,6 +211,7 @@ void main(){
  // return is the third section of the mapped block at (48,-187).
  if(detail.z==2.&&foundation.x==24.&&foundation.y== -146.)detail.z=16.;
  if(detail.z==11.&&abs(center.x-71.814)<.02&&abs(center.z+175.76)<.02)detail.z=17.;
+ if((detail.z==10.||detail.z==11.)&&abs(foundation.x-49.)<147.&&abs(foundation.y+215.)<136.)detail.z=18.;
  pigment=paint*(face>=2&&face<4?.86:.6+.42*light);
 
  gl_Position=overhead?vec4(overheadUV(world.xz)*2.-1.,1.-world.y/200.,1.):project(world);
@@ -804,8 +805,8 @@ void main(){
    float aisle=max(abs(q.x+17.)-29.,abs(q.y)-3.66);
    float cover=1.-smoothstep(-1.83,1.29,aisle);
    float sheltered=1.-smoothstep(-1.14,1.42,drip);
-   float edgeShade=exp(-1.92*abs(drip+.39));
-   c*=1.-.29*max(cover,sheltered)-.16*edgeShade;
+   float edgeShade=exp(-6.4*abs(drip+.39));
+   c*=1.-max(.29*cover,.14*sheltered)-.082*edgeShade;
  }
  // The two pitched roofs and the rising gangway use different panel
  // spacing. Keep runoff tied to their actual standing seams.
@@ -1304,7 +1305,7 @@ void main(){
  float glassTower=step(45.,facade.y)*step(.26,facade.x);
  bool ribbon=facade.x<.27&&facade.y>18.;
  bool historic=kind==7.;
- bool portBlock=kind==10.||kind==11.||kind==17.;
+ bool portBlock=kind==10.||kind==11.||kind==17.||kind==18.;
  bool masonry=portBlock||historic||kind==4.||length(world.xz-vec2(22068.,-4450.))<24.;
  if(masonry){ribbon=false;glassTower=0.;}
  if(kind==3.)glassTower=1.;
@@ -1451,6 +1452,8 @@ void main(){
    // The visible thickness of the jamb grows at an oblique angle.
    vec3 view=normalize(eye-world);
    float depth=(.065+.05*facade.x)/max(.28,dot(view.xz,wall));
+   bool marinaBlock=kind==17.||kind==18.;
+   if(marinaBlock)depth*=1.44+.35*facade.x;
    if(kind==17.)depth*=1.+.84*step(1.5,mod(floor(grid.x*.5),3.));
    vec2 shift=vec2(tangentSign*dot(view.xz,vec2(wall.y,-wall.x)),view.y)*depth;
    vec2 back=smoothstep(frame-aa,frame+aa,.5-abs(cell-.5-shift));
@@ -1476,6 +1479,20 @@ void main(){
        glass=mix(glass,vec3(.69,.615,.498),.79*shade);
        c*=.91+.16*suite;
      }
+     if(marinaBlock){
+       // The head and jambs shade the room but not the outward
+       // reflection. A return facing the inlet picks up cooler
+       // light than a street-facing return across a brick alley.
+       float facing=smoothstep(-.34,.36,dot(ray.xz,vec2(.56,.83)));
+       float high=smoothstep(-.14,.075,ray.y+.049*(suite-.5));
+       vec3 bank=mix(vec3(.251,.159,.133),vec3(.182,.364,.445),facing);
+       vec3 horizon=mix(bank,skyTint+.11,high);
+       float spec=.29+.37*pow(1.-clamp(dot(view.xz,wall),0.,1.),2.);
+       glass=mix(glass,horizon*(.66+.51*room+.31*transom),spec);
+       float curtain=smoothstep(.63,.78,room)*smoothstep(.09,.27,suite-inset.x*.68);
+       glass=mix(glass,vec3(.71,.687,.595),.82*curtain);
+       bounce=mix(bounce,1.,.64*pane*back.x*back.y);
+     }
      if(kind==17.){
        // The paired sashes share a setback. Linen shades drop to
        // different heights behind the glass, fixed to individual rooms.
@@ -1494,7 +1511,8 @@ void main(){
      glass=mix(glass,vec3(.105,.095,.084)+.28*floorLight,
                sash*.77*(1.-smoothstep(.07,.21,max(aa.x,aa.y))));
    }
-   glass=mix(c*.39,glass*(.93-.41*head),back.x*back.y);
+   float revealLight=marinaBlock?.18+.36*smoothstep(-.1,.31,shift.x*(cell.x-.5)*-3.):.39;
+   glass=mix(c*revealLight,glass*(.93-.41*head),back.x*back.y);
  }
  if(cottage){
    float glint=.22+.28*variation+.26*smoothstep(-.3,.21,ray.y);
@@ -1719,6 +1737,8 @@ void main(){
      float angle=1.-clamp(abs(dot(ray.xz,wall)),0.,1.);
      float gallery=.22+.47*variation+.22*opening;
      glass=mix(glass*gallery,image*(.66+.58*variation),.58+.29*angle);
+     float reach=smoothstep(-.49,.31,ray.x+.46*ray.z);
+     glass+=vec3(.126,.204,.238)*reach*(.69+.48*cloud)*opening;
      glass*=.81+.19*lintel;
      glass+=vec3(.17,.138,.079)*smoothstep(.66,.83,variation)*opening;
      bounce=mix(bounce,1.,pane*.71);
@@ -1793,6 +1813,36 @@ void main(){
      c+=vec3(.077,.093,.098)*fill*(.29+.71*smoothstep(3.05,3.23,world.y));
      float exposure=smoothstep(17.2,22.,-q.y)*(1.-smoothstep(3.86,4.34,world.y));
      c+=vec3(.031,.073,.099)*exposure*(1.-.48*shelter);
+   }
+ }
+ // Indirect light on the float comes through the two open ends
+ // and the exposed side of the forecourt. The low pitched roof cuts
+ // off sky in the covered aisle and the shelter shades its doorstep.
+ if(world.x>112.&&world.x<186.&&world.z>21.&&world.z<93.&&world.y>=2.98&&world.y<6.35){
+   vec2 q=mat2(-.5548675,.8319387,-.8319387,-.5548675)*(world.xz-vec2(145.,37.));
+   if(q.x>=-46.&&q.x<=12.5&&q.y>=-22.&&q.y<4.){
+     float height=world.y-3.;
+     float aisle=1.-smoothstep(1.56,5.34,abs(q.y));
+     float gap=length(max(abs(q+vec2(17.,10.))-vec2(15.13,4.56),0.));
+     float contact=exp(-7.4*gap)*(1.-smoothstep(.12,1.74,height));
+     float under=1.-smoothstep(.1,4.16,gap);
+     float opening=smoothstep(1.7,7.,abs(q.y))*smoothstep(.44,6.7,gap);
+     float sky=1.-.34*aisle-.105*under-.17*contact+.17*opening;
+     float apronLight=smoothstep(2.3,4.22,abs(q.x+15.35))*
+       smoothstep(-30.,-28.7,q.x)*(1.-smoothstep(-2.6,-1.5,q.x))*
+       smoothstep(-16.28,-14.57,q.y)*(1.-smoothstep(-13.35,-13.21,q.y));
+     c+=vec3(.128,.119,.107)*apronLight*smoothstep(.02,.32,height)*(1.-smoothstep(1.24,2.45,height));
+     if(pavement==5&&abs(q.y+13.85)<.73&&q.x> -28.&&q.x< -6.&&q.y< -13.34&&height<.08){
+       float center=mod(q.x+17.,5.77)-2.885;
+       float toe=min(abs(center),abs(abs(center)-1.62));
+       float shoe=length(max(abs(vec2(toe,q.y+13.85))-vec2(.06,.28),0.));
+       sky*=1.-.53*exp(-6.9*shoe)*step(2.7,abs(q.x+14.115));
+     }
+     float glaze=kind==5.||kind==6.?.28:1.;
+     float ends=smoothstep(-46.,-40.,q.x)*(1.-smoothstep(8.,12.5,q.x));
+     float mask=ends*smoothstep(-22.,-21.3,q.y)*(1.-smoothstep(3.4,4.,q.y))*(1.-smoothstep(4.65,6.35,world.y));
+     bounce*=mix(1.,sky,glaze*mask);
+     c+=vec3(.016,.044,.069)*opening*smoothstep(2.98,3.27,world.y)*mask;
    }
  }
  // Pier 50 plaza. Resolve low seating islands below the roof
