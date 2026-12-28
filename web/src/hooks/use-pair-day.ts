@@ -27,7 +27,7 @@ export interface PairDayData {
   reloadDay: () => void;
 }
 
-export function usePairDay(pair: PairEntry, date: string, sharedFetchers?: TripFetchers): PairDayData {
+export function usePairDay(pair: PairEntry, date: string, sharedFetchers?: TripFetchers, enabled = true): PairDayData {
   const fetchers = useRef(sharedFetchers ?? makeTripFetchers()).current;
   const key = [pair.dep, pair.arr, date].join("/");
   const [result, setResult] = useState<{
@@ -61,22 +61,24 @@ export function usePairDay(pair: PairEntry, date: string, sharedFetchers?: TripF
   // 0 ms timer so no setState runs synchronously inside the effect body
   // (react-hooks/set-state-in-effect).
   useEffect(() => {
+    if (!enabled) return;
     const kickoff = window.setTimeout(() => void loadDay(), 0);
     const timer = window.setInterval(() => void loadDay(), PAIR_REFRESH_MS);
     return () => {
       window.clearTimeout(kickoff);
       window.clearInterval(timer);
     };
-  }, [loadDay]);
+  }, [enabled, loadDay]);
 
   // Visibility regain: resync (browsers throttle hidden tabs).
   useEffect(() => {
+    if (!enabled) return;
     const onVisible = () => {
       if (!document.hidden) void loadDay();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [loadDay]);
+  }, [enabled, loadDay]);
 
   return {
     day: current?.day ?? null,

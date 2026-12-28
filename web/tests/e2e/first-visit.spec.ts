@@ -116,7 +116,7 @@ test("drawer contains focus and returns it, schedule is one tap away", async ({ 
   expect(await drawer.evaluate((d) => d.contains(document.activeElement))).toBe(false);
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Schedule").click();
   await expect(page.getByTestId("pair-picker")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: /Browse/ }).locator("a")).toHaveCount(38);
+  await expect(page.getByRole("navigation", { name: /Browse/ }).locator("a")).toHaveCount(42);
 });
 
 test("skipping does not change analytics choices or block replay", async ({ page }) => {
@@ -140,7 +140,7 @@ test("all crossings are discoverable in the static export", async ({ request }) 
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const trip = await (await request.get("/trip/")).text();
   const links = new Set(Array.from(trip.matchAll(/href="(\/trip\/[^"/]+\/)"/g), (match) => match[1]!));
-  expect(links.size).toBe(38);
+  expect(links.size).toBe(42);
   for (const path of links) {
     const canonical = "https://soundferries.com" + path;
     expect(guide).toContain("(" + canonical + ")");
@@ -149,7 +149,9 @@ test("all crossings are discoverable in the static export", async ({ request }) 
     expect(html).toContain('rel="canonical" href="' + canonical + '"');
     expect(html).toContain('"@type":"BreadcrumbList"');
     expect(html).toContain("Pacific time");
-    if (process.env.TIMETABLE_DATE) {
+    const fastOnly = /kingston-seattle|southworth-seattle|seattle-kingston|seattle-southworth/.test(path);
+    expect(html.includes('data-fast-ferry-only="true"')).toBe(fastOnly);
+    if (process.env.TIMETABLE_DATE && !fastOnly) {
       expect(sitemap).toContain(`<loc>${canonical}</loc>\n<lastmod>${process.env.TIMETABLE_DATE}</lastmod>`);
       expect(html).toContain(`data-timetable="${process.env.TIMETABLE_DATE}"`);
       expect(html).toContain(`<time dateTime="${process.env.TIMETABLE_DATE}"`);

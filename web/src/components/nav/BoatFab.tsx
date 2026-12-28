@@ -12,7 +12,7 @@ import Link from "next/link";
 import { Suspense, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES as PAIRS } from "@/lib/trip/routes";
 import { useTourAlertsNavigation } from "../chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import styles from "./nav.module.css";

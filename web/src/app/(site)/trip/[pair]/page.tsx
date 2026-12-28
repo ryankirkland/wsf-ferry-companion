@@ -6,10 +6,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PublishedSchedule } from "@/components/trip/PublishedSchedule";
 import { TripView } from "@/components/trip/TripView";
-import { PAIRS } from "@/lib/trip/pairs";
+import { ROUTES as PAIRS } from "@/lib/trip/routes";
 import styles from "@/components/trip/trip.module.css";
 
-// All 38 pairs pre-rendered at build; anything else is a real 404 via the
+// All 42 pairs pre-rendered at build; anything else is a real 404 via the
 // static export's not-found page (dynamicParams=false).
 export const dynamicParams = false;
 
@@ -28,7 +28,7 @@ export async function generateMetadata({
   return publicPage(
     `/trip/${pair}/`,
     `${entry.depName} to ${entry.arrName} ferry schedule and fares | Sound Ferries`,
-    `Check Washington State Ferries departures from ${entry.depName} to ${entry.arrName}, current service alerts, vehicle space and fares.`,
+    entry.fast ? `Compare departures, fares and service notices for ${entry.depName} to ${entry.arrName} including Kitsap Fast Ferries.` : `Check Washington State Ferries departures from ${entry.depName} to ${entry.arrName}, current service alerts, vehicle space and fares.`,
   );
 }
 
@@ -37,7 +37,7 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
   const entry = PAIRS[pair];
   if (!entry) notFound();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-fast-ferry-only={entry.fastOnly || undefined}>
       <StructuredData data={{
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -55,8 +55,9 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         </h1>
 
         <noscript>
-          Check the Washington State Ferries schedule from {entry.depName} to {entry.arrName}.
-          Live departures require JavaScript. <a href="https://wsdot.com/ferries/schedule/">Open WSF schedules</a>
+          Check the ferry schedule from {entry.depName} to {entry.arrName}.
+          Live departures require JavaScript. {!entry.fastOnly && <a href="https://wsdot.com/ferries/schedule/">Open WSF schedules</a>}
+          {entry.fast && <a href="https://www.kitsaptransit.com/service/fast-ferry"> Kitsap schedules</a>}
         </noscript>
         {/* TripView reads useSearchParams (?date=), which in a static export
             client-renders everything up to the nearest Suspense boundary. The
@@ -66,10 +67,12 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         <Suspense fallback={null}>
           <TripView slug={pair} />
         </Suspense>
-        <PublishedSchedule route={entry} />
+        {!entry.fastOnly && <PublishedSchedule route={entry} mixed={!!entry.fast} />}
         <p className={styles.footNote}>
+          {entry.fast ? <>All times are Pacific time. Fast Ferries use Seattle’s Pier 50.
+            Check <a href="https://www.kitsaptransit.com/service/fast-ferry">Kitsap Transit</a> for changes.</> : <>
           Washington State Ferries departures from {entry.depName} to {entry.arrName} use
-          Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.
+          Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.</>}
           {entry.mate && (
             <> Returning? <Link href={`/trip/${entry.mate}/`} prefetch={false}>
               See the {entry.arrName} to {entry.depName} schedule

@@ -100,7 +100,7 @@ export function DepartureList({
               cancelledReason={row.item.cancelledReason}
               cancelNote={row.item.cancelNote ?? null}
               crossingMin={crossingMin}
-              capacity={capacity?.get(row.item.sailing.depart_ms) ?? null}
+              capacity={row.item.sailing.fast ? null : capacity?.get(row.item.sailing.depart_ms) ?? null}
               routePassengerOnly={routePassengerOnly}
             />
           ) : (

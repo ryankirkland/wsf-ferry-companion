@@ -289,3 +289,6 @@ The [sailing board](sailing-board.md) shows drive-up counts only in
 Driving mode, on eligible departures for today. Compact rows retain
 the publication time and fullness wording. Walking on keeps terminal
 cancellation warnings, and the map card remains independent.
+
+On mixed-operator boards the reliability section is labeled WSF. Fast
+Ferry-only crossings do not request WSF stats or drive-up capacity.

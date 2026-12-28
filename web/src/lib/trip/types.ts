@@ -27,6 +27,7 @@ export interface PairInfo {
 }
 
 export interface Sailing {
+  fast?: { arrival: number; from: string; to: string; fare: string | null };
   depart: string;
   depart_ms: number;
   vessel_id: number;

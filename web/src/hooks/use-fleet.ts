@@ -9,7 +9,7 @@ import { FixturePoller } from "@/lib/data/fixture-poller";
 // poll lands, so consumers (MapView, VesselCard) stay memoizable. The old
 // shape spread it with a fresh pollNow closure every render, which made
 // every prop new on every render - and nothing ever called pollNow.
-export function useFleet(): FleetUpdate {
+export function useFleet(enabled = true): FleetUpdate {
   const [update, setUpdate] = useState<FleetUpdate>({
     snapshot: null,
     feedState: "down",
@@ -17,6 +17,7 @@ export function useFleet(): FleetUpdate {
   });
 
   useEffect(() => {
+    if (!enabled) return;
     const poller: PollerLike = process.env.NODE_ENV === "development" && DATA_MODE === "fixture" ? new FixturePoller() : new FleetPoller();
     const off = poller.subscribe(setUpdate);
     poller.start();
@@ -31,7 +32,7 @@ export function useFleet(): FleetUpdate {
       off();
       poller.stop();
     };
-  }, []);
+  }, [enabled]);
 
   return update;
 }
