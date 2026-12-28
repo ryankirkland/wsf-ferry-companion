@@ -82,6 +82,19 @@ export function deckGear(
       (design === "finest" ? -0.72 : design === "solano" ? -0.55 : back) * L +
       1.27;
     const y = foil || back > -0.6 ? top + 0.14 : top + 2.36;
+    if (design === "finest" || design === "solano") {
+      plate(s * B * 0.56, y + 0.018, vent, 1.37, 0.102, 1.7, dark);
+      for (let j = 0; j < 4; j++)
+        plate(
+          s * (B * 0.56 + 0.618),
+          y + 0.18 + j * 0.09,
+          vent,
+          0.036,
+          0.049,
+          1.21,
+          0x65747a,
+        );
+    }
     plate(s * B * 0.56, y + 0.29, vent, 1.23, 0.65, 1.56, white);
     for (let j = 0; j < 8; j++)
       plate(

@@ -236,15 +236,31 @@ export function catamaran(boat: FastFerry) {
             y + h * v,
             z + u * (step - gap) - (i === n - 1 && u > 0 ? lean * v : 0),
           ];
-          facing(
-            -s,
+          const corners = [
             pane(-0.5, low),
             pane(0.5, low),
             pane(0.5, high),
             pane(-0.5, high),
-            glass,
-            surface.tinted,
-          );
+          ] as const;
+          // A projecting gasket catches a sliver of light on the lower sill.
+          // Keep its mitres aligned with the raked forward window.
+          const outer = corners.map(([x, y, z], j): V => [
+            x + s * 0.044,
+            y + (j < 2 ? -0.048 : 0.048),
+            z + (j === 0 || j === 3 ? -0.043 : 0.043),
+          ]);
+          for (let j = 0; j < 4; j++) {
+            const k = (j + 1) % 4;
+            facing(
+              -s,
+              outer[j]!,
+              outer[k]!,
+              corners[k]!,
+              corners[j]!,
+              j === 0 ? metal : 0x48545a,
+            );
+          }
+          facing(-s, ...corners, 0x24435a, surface.tinted);
           continue;
         }
         rod(

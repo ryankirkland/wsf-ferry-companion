@@ -41,6 +41,16 @@ export const finish = `
      vec3 reflectance=mix(sky,vec3(.59,.719,.792),.31*smoothstep(-.42,.13,ray.y+.05*sin(3.2*p.z)));
      float pane=n(floor(vec2((p.z+p.x)*.87,p.y*.44)));
      inside*=.68+.48*pane;
+     // The lighter blue cabin tint on the two-deck boats admits more
+     // bounced light. The water image shifts beneath the reflected skyline.
+     if(pigment.b>.31){
+       vec2 waterUV=glint*vec2(.52,2.6)+ray.xz*4.1;
+       float ripple=n(waterUV+vec2(time*.14,0.));
+       vec3 sea=mix(vec3(.07,.175,.22),vec3(.5,.68,.72),ripple*ripple);
+       reflectance=mix(reflectance,sea,smoothstep(.03,.32,-ray.y));
+       inside+=vec3(.08,.115,.134)*shade*(.25+.75*chair);
+       inside*=1.-.49*silhouette;
+     }
      c=mix(inside,reflectance,.22+.19*pane+.55*pow(edge,3.))+vec3(.91,.8,.66)*specular;
    }else{
      float side=abs(dot(normal.xz,vec2(-boat.w,boat.z)));
