@@ -408,15 +408,6 @@ export function catamaran(boat: FastFerry) {
       [w - 0.24, top + 0.1, back * L],
     );
   }
-  if (foil)
-    loft(
-      [
-        [pilot + half - 0.93, span * 0.986, base - 0.03, base + 0.88],
-        [pilot + half + 0.23, span * 0.96, base - 0.02, base + 0.82],
-        [pilot + half + 1.35, span * 0.77, base - 0.02, base + 0.01],
-      ],
-      ink,
-    );
   if (finest)
     for (const s of [-1, 1]) {
       loft(
@@ -462,7 +453,7 @@ export function catamaran(boat: FastFerry) {
     [-w, y, b - 0.96],
   ];
   const tiers = [
-    ring(base, span, pilot - half, pilot + half + 0.82),
+    ring(base, span, pilot - half, pilot + half + (foil ? 1.35 : 0.82)),
     ring(
       base + (tall ? 1.05 : 0.91),
       span * 0.99,

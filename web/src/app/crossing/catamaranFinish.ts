@@ -108,7 +108,7 @@ export const finish = `
      float top=deck+(small?2.38:2.72);
      if(material==6){
        float base=top+((finest||solano)?1.58:.1);
-       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?2.46:4.74),(p.y-base-(finest||solano?.53:.45))/.54),0.));
+       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?4.88:7.95),(p.y-base-(finest||solano?.53:.45))/.44),0.));
      }
      if(side>.85&&abs(t+.2)<.25&&abs(p.y-top+.22)<.24&&pigment.r>.8&&material==7){
        c=mix(c,(t+.2)*sign(p.x)>.024?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2((t+.2)*sign(p.x)/.48,(p.y-top+.22)/.45),2.));

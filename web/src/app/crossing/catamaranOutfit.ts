@@ -103,23 +103,6 @@ export function outfit(
       run,
       zinc,
     );
-    for (const z of [-L * 0.939, L * 0.72]) {
-      const x = side * B * 0.7;
-      plate(x, deck + 0.043, z, 0.29, 0.086, 0.49, zinc);
-      for (const foot of [-0.103, 0.103])
-        rod(
-          [x, deck + 0.07, z + foot],
-          [x, deck + 0.45, z + foot],
-          0.058,
-          graphite,
-        );
-      rod(
-        [x, deck + 0.45, z - 0.22],
-        [x, deck + 0.45, z + 0.22],
-        0.063,
-        graphite,
-      );
-    }
     // Lifesaving stations on rail, with retroreflective tape and throw line.
     const hub: P = [side * B * 0.92, deck + 0.72, -L * 0.918];
     for (let i = 0; i < 24; i++) {
