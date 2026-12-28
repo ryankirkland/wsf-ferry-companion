@@ -428,6 +428,38 @@ function foredeck(
       );
     }
     rod(bow(-0.76, 0.94, 0), bow(0.76, 0.94, 0), 0.051, frame);
+    // The handrails return into the sloped bulkhead on either side
+    // of the door. Stop short of the gate to leave room to turn.
+    const silver = 0xcbd2d1;
+    const end = 0.917 * L;
+    for (const s of [-1, 1]) {
+      const x = s * 0.926;
+      const rail = (z: number, h: number): Point => [x, D + h, z];
+      for (const z of [feet + 0.12, (feet + end) / 2, end]) {
+        const lead = z === end;
+        plate(x, D + 0.046, z, 0.176, 0.092, 0.19, frame);
+        rod(rail(z, 0.09), rail(z, lead ? 0.99 : 1.115), 0.047, silver);
+      }
+      for (const h of [0.315, 0.554, 0.792, 1.115]) {
+        const wall = bulkhead(h / 2.34);
+        const cap = h === 1.115;
+        const mount: Point = [cap ? s * 0.766 : x, D + h, wall];
+        const joint = rail(wall + (cap ? 0.254 : 0.061), h);
+        rod(
+          joint,
+          rail(end - (cap ? 0.125 : 0), h),
+          cap ? 0.051 : 0.029,
+          silver,
+        );
+        rod(mount, joint, cap ? 0.051 : 0.069, frame);
+      }
+      rod(rail(end - 0.125, 1.115), rail(end - 0.035, 1.08), 0.051, silver);
+      rod(rail(end - 0.035, 1.08), rail(end, 0.99), 0.051, silver);
+      const grab = (h: number): Point => [s * 0.598, D + h, back + 0.182];
+      rod(grab(0.746), grab(1.456), 0.03, silver);
+      for (const h of [0.746, 1.456])
+        rod(grab(h), [s * 0.598, D + h, back + 0.062], 0.035, rubber);
+    }
   } else {
     // The centre door stands upright inside the sloping screens.
     const threshold = feet + 0.117;

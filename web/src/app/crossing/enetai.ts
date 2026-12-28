@@ -154,6 +154,9 @@ export function enetai(
     const axis = side * B * 0.72;
     plate(axis, 1.28, stern, B * 0.49, 1.82, 0.063, white);
     plate(axis, 0.74, stern - 0.18, B * 0.494, 0.128, 0.486, white);
+    // Underside of the boarding step remains shaded above the jets.
+    plate(axis, 0.63, stern - 0.186, B * 0.492, 0.104, 0.469, shadow);
+    plate(axis, 0.749, stern - 0.425, B * 0.493, 0.055, 0.022, aluminium);
     for (const dx of [-0.95, 0.95]) {
       rod(
         [axis + dx, 0.8, stern - 0.37],

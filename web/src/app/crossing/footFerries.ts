@@ -309,8 +309,23 @@ function apronFinish(place: Place) {
   for (let u = -40; u <= 10; u += 5) {
     place(u, -9, 3.013, 0.046, 25.94, 0.026, u % 15 ? seal : 0x726859);
   }
-  for (const v of [-4, -8.1, -11.51, -15, -20.47])
-    place(-16, v, 3.017, 56.91, 0.047, 0.034, seal);
+  // Meet the angled finger at its actual toe (-43,-9). Continue the
+  // two paving courses across the change of slab, inside the guard.
+  const bend = 0.73;
+  const farEdge = (v: number) =>
+    -43 - (9 + v) / Math.tan(bend) - 2.61 / Math.sin(bend);
+  for (const v of [-4, -8.1, -11.51, -15, -20.47]) {
+    const end = v >= -8.1 ? farEdge(v) : -44.45;
+    place((end + 12.45) / 2, v, 3.017, 12.45 - end, 0.047, 0.034, seal);
+  }
+  for (const u of [-50, -55, -60, -65, -70]) {
+    const v = -9 - (u + 43) * Math.tan(bend);
+    place(u, v, 2.991, 0.046, 5.22 / Math.cos(bend), 0.032, seal);
+  }
+  // Cap the dark channel only where the finger overlaps it. Leave
+  // the exposed fascia intact on the water side of the guardrail.
+  place(-44.54, -7.55, 2.997, 0.19, 7, 0.032, 0x877d6c);
+  place(-44.54, -7.55, 3.013, 0.046, 7, 0.026, seal);
   place(-17, 0, 3.017, 57.95, 0.048, 0.034, seal);
   for (const v of [-3.21, 3.21])
     for (let i = -4; i <= 1; i++) {

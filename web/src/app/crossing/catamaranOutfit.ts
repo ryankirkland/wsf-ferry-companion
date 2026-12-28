@@ -28,6 +28,14 @@ export function outfit(
   const roof = base + 2.24,
     mast = pilot - half + 0.5;
   const atMast = mastFrame(boat.design, roof, mast);
+  if (boat.slug === "commander") {
+    // Blue open-array scanners on the upper two mast pedestals.
+    for (const h of [2.13, 2.78]) {
+      const [x, y, z] = atMast(0, h + 0.33);
+      plate(x, y + 0.058, z, 2.07, 0.116, 0.151, 0x164981);
+      plate(x, y + 0.121, z, 2.07, 0.025, 0.155, zinc);
+    }
+  }
   // Radar scanner, navigation receivers and whip aerials.
   plate(0, roof + 0.12, mast, 1.13, 0.26, 0.82, zinc);
   for (const side of [-1, 1]) {
@@ -120,6 +128,33 @@ export function outfit(
       ];
       rod(pt(i, 0.296), pt(i + 1, 0.296), 0.068, i % 6 ? 0xff5424 : white);
       if (i % 3 === 0) rod(pt(i, 0.395), pt(i + 3, 0.395), 0.014, zinc, 4);
+    }
+    if (boat.design === "reliance") {
+      // Paired raised grab rails over the forward edge of the saloon.
+      const point = (angle: number, h: number): P => [
+        side * B * 0.77,
+        top + 0.09 + h,
+        L * 0.393 + 0.29 * Math.cos(angle),
+      ];
+      for (const a of [0, Math.PI])
+        rod(point(a, 0), point(a, 0.39), 0.033, white);
+      for (let k = 0; k < 10; k++) {
+        const bow = (j: number) =>
+          point((j * Math.PI) / 10, 0.39 + 0.29 * Math.sin((j * Math.PI) / 10));
+        rod(bow(k), bow(k + 1), 0.033, white);
+      }
+      // Ring mounted on the slanted rail below the arch.
+      const pt = (k: number): P => {
+        const z = 0.767 * L + 0.277 * Math.sin((k * Math.PI) / 12);
+        const x = B * (0.933 - (0.133 * (z / L - 0.49)) / (0.921 - 0.49));
+        return [
+          side * (x + 0.074),
+          deck + 0.733 + 0.277 * Math.cos((k * Math.PI) / 12),
+          z,
+        ];
+      };
+      for (let k = 0; k < 24; k++)
+        rod(pt(k), pt(k + 1), 0.059, k % 6 ? 0xf24a23 : white, 6);
     }
     if (boat.design === "enetai") continue;
     // Companionway fittings and handrails either side of the aft door.

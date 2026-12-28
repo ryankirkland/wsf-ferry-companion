@@ -472,6 +472,9 @@ void main(){
     }
   }
   #endif
+  #if defined(SOUTHWORTH) && defined(PASSENGER)
+  float pileGap=0.;
+  #endif
   #ifdef SOUTHWORTH
   // Short wavelets scatter the existing mirrored piles. Break the
   // crest with the incident chop and fade before it aliases at range.
@@ -479,6 +482,10 @@ void main(){
     vec2 radial=southworthPile(p);
     float radius=length(radial);
     if(radius<2.3){
+      #ifdef PASSENGER
+      pileGap=smoothstep(.32,.91,radius)*(1.-smoothstep(1.39,2.3,radius))*
+        (1.-smoothstep(135.,340.,d));
+      #endif
       float phaseAtPile=dot(p-radial,upwind)*2.7;
       float packet=n(p*1.63+warp-time*.37);
       float amplitude=(1.-smoothstep(.48,2.3,radius))*(1.-smoothstep(115.,340.,d));
@@ -745,7 +752,16 @@ void main(){
         roofCoverage(at-vec2(0.,gap.y),.37,3.4));
     dockLight*=1.-quay*min(.47,occlusion*.66);
     float openSky=1.-coverage;
+    #ifdef PASSENGER
+    // Both maps see the same roof near a berth. Blend visibility
+    // estimates there, retaining the precise ship shadow at the hull.
+    vec2 shadowUV=abs(lightPosition(receiver).xy);
+    float outside=smoothstep(.76,.98,max(shadowUV.x,shadowUV.y));
+    float roofWeight=mix(.46*(1.-nearHull),1.,outside);
+    direct=mix(direct,shade*openSky,quay*roofWeight);
+    #else
     direct*=mix(1.,shade*openSky,quay);
+    #endif
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
     #ifdef PASSENGER
     float facets=smoothstep(.022,.168,dot(crossBand,vec2(.57,.74))+.38*shortBand.y);
@@ -778,7 +794,20 @@ void main(){
   // Narrow, broken patches of reflected sky remain visible where
   // the outer bents meet the shadowed channel.
   c+=vec3(.044,.072,.089)*floatChop*smoothstep(.013,.24,crossBand.x+.56*shortBand.y);
+  #ifdef PASSENGER
+  // Sky reflections survive the cast shadow. Only the direct solar
+  // glint below is completely cut off by the roof or bridge.
+  float skylight=(1.-smoothstep(-48.,0.,boundary))*(1.-nearHull);
+  float reflectedSky=skylight*(.54+.38*rippleGlint);
+  c*=mix(vec3(.78,.838,.892),vec3(1.),mix(direct,1.,reflectedSky));
+  #ifdef SOUTHWORTH
+  // Resolve the gaps below the coarse overhead map on wave faces
+  // exposed to open sky between individual guide piles.
+  c+=vec3(.086,.127,.154)*pileGap*rippleGlint*(1.-direct);
+  #endif
+  #else
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
+  #endif
  if(dusk){c+=vec3(1.,.61,.23)*(.24*pow(glint,58.)+.62*pow(glint,420.)+7.*pow(glint,3600.))*direct;}else{c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;}
   float surf=coastDistance+n(p*.3)*3.+sin(time*1.4+p.x*.45);
   float wash=beach;

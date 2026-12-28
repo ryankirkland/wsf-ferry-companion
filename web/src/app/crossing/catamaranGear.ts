@@ -1,6 +1,6 @@
 import { stairRun } from "./jetStation";
 import type { FastFerry } from "@/lib/data/fast-ferries";
-import type { shipyard } from "./shipyard";
+import { surface, type shipyard } from "./shipyard";
 type Yard = ReturnType<typeof shipyard>;
 type V = [number, number, number];
 const silver = 0xbac4c6,
@@ -26,16 +26,43 @@ export function rails({ rod }: Yard, a: V, b: V, closeSpaced = false) {
 }
 
 function relianceStern(
-  { plate, rod }: Pick<Yard, "plate" | "rod">,
+  { plate, rod, quad }: Pick<Yard, "plate" | "rod" | "quad">,
   L: number,
   D: number,
 ) {
   // The white transom spans the tunnel. Leave the centre open below
   // the bridge deck and keep the nozzle pairs clear beneath the stairs.
-  plate(0, D + 0.054, -L + 0.09, 5.68, 1.16, 0.31, white);
+  plate(0, D + 0.054, -L + 0.09, 5.68, 1.16, 0.31, white, surface.name);
   plate(0, D + 0.64, -L + 0.09, 5.69, 0.048, 0.33, silver);
   for (const side of [-1, 1]) {
-    plate(side * 2.12, 0.88, -L + 0.11, 1.44, 0.59, 0.32, white);
+    // Radiused corners on the tunnel head, with a shaded return
+    // into the arch. Share the bottom edge of the transom plate.
+    const head = D - 0.526;
+    const corner = (k: number, dz = 0): V => {
+      const a = (k * Math.PI) / 16;
+      return [
+        side * (0.97 + 0.43 * Math.cos(a)),
+        head - 0.43 * (1 - Math.sin(a)),
+        -L - 0.065 + dz,
+      ];
+    };
+    for (let i = 0; i < 8; i++) {
+      const j = side > 0 ? i : i + 1,
+        k = side > 0 ? i + 1 : i;
+      const a = corner(j),
+        b = corner(k);
+      quad(a, b, [side * 1.4, head, b[2]], [side * 1.4, head, a[2]], white);
+      quad(b, a, corner(j, 0.32), corner(k, 0.32), silver);
+    }
+    plate(
+      side * 2.12,
+      (head + 0.585) / 2,
+      -L + 0.095,
+      1.44,
+      head - 0.585,
+      0.32,
+      white,
+    );
     plate(side * 3.26, 1.125, -L + 0.035, 0.86, 1.08, 0.14, white);
     plate(side * 2.46, D + 0.31, -L + 0.56, 0.11, 0.64, 0.79, white);
     // Project the steps aft, away from the pontoon gate on either side.
@@ -77,7 +104,7 @@ export function mastFrame(
 }
 
 export function deckGear(
-  { plate, rod }: Yard,
+  { plate, rod, quad }: Yard,
   L: number,
   B: number,
   D: number,
@@ -89,7 +116,8 @@ export function deckGear(
   top: number,
   design: FastFerry["design"],
 ) {
-  if (design === "reliance") relianceStern({ plate, rod }, L - stairRun, D);
+  if (design === "reliance")
+    relianceStern({ plate, rod, quad }, L - stairRun, D);
   const mast = pilot - half + 0.5;
   const atMast = mastFrame(design, roof, mast);
   rod(atMast(0, 0), atMast(0, 3.17), 0.067, white);

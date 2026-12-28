@@ -288,17 +288,18 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     // ahead, while companions turn inward across the queue.
     const queue = [
       [21524.65, -4365.66, -1.18],
-      [21523.06, -4366.22, -1.68],
-      [21521.55, -4365.15, -2.17],
-      [21520.74, -4366.09, -0.77],
-      [21518.21, -4365.88, -1.32],
-      [21516.74, -4365.23, -1.82],
-      [21515.18, -4366.33, -0.33],
-      [21514.48, -4365.29, -2.57],
-      [21511.34, -4365.42, -1.57],
-      [21510.29, -4366.48, -1.21],
-      [21507.92, -4365.69, -1.6],
-      [21505.65, -4365.34, -0.9],
+      [21523.06, -4366.66, -1.68],
+      [21521.55, -4364.63, 2.68],
+      [21521.08, -4365.45, -0.61],
+      [21518.21, -4366.64, -1.32],
+      [21516.98, -4366.18, -1.82],
+      [21514.18, -4365.37, 0.39],
+      [21513.85, -4364.55, -2.77],
+      [21512.42, -4366.56, -1.57],
+      [21511.55, -4366.29, -1.21],
+      // Both palms land on the waterside rail at z=-4363.96.
+      [21506.87, -4364.295, 0],
+      [21505.95, -4366.45, -0.9],
       [21532.69, -4364.72, -2.67],
       [21554.71, -4362.71, 0.24],
       [21581.93, -4367.74, 1.39],
@@ -308,13 +309,19 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         yard,
         [x, 3.295, z],
         heading,
-        0.96 + 0.092 * Math.sin(i * 4.2),
+        i === 10 ? 0.954 : 0.96 + 0.092 * Math.sin(i * 4.2),
         coats[(i * 5) % 7]!,
         i % 3 ? 0x281b14 : 0x856240,
         tones[i % 4]!,
         false,
         false,
-        i === 2 || i === 7 ? "hip" : i % 3 ? "rest" : "ready",
+        i === 10
+          ? "commuter"
+          : i === 2 || i === 7
+            ? "hip"
+            : i % 3
+              ? "rest"
+              : "ready",
       );
     }
     return;
@@ -367,32 +374,88 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     [-15.35, -20.21, Math.PI],
     [-15.31, -19.02, 2.81],
     [-14.72, -17.88, 2.31],
-    [-13.27, -18.55, 1.22],
-    [-11.83, -18.11, 1.76],
-    [-10.7, -17.48, 2.41],
-    [-9.26, -18.66, 1.24],
+    [-13.27, -18.93, 1.22],
+    [-11.83, -17.61, 1.76],
+    [-11.11, -17.13, 2.41],
+    [-9.26, -19.02, 1.24],
     [-7.41, -18.16, 1.69],
-    [-5.55, -17.54, 2.85],
-    [-5.04, -18.71, 0.58],
-    [-2.12, -18.23, 1.39],
-    [-0.94, -18.51, 1.74],
-    [1.67, -17.34, 2.16],
-    [3.4, -18.1, 1.36],
-    [5.31, -18.43, 1.69],
+    [-5.35, -17.04, -2.55],
+    [-4.87, -17.81, 0.52],
+    [-2.39, -18.97, 1.39],
+    [-1.62, -18.32, 1.74],
+    [1.67, -19.36, -0.12],
+    [4.13, -17.14, -2.52],
+    [4.75, -17.79, 0.72],
   ] as const;
   for (const [i, [u, v, heading]] of line.entries()) {
+    const first = yard.vertices.length;
+    const base: [number, number, number] = [
+      145 + u * c - v * s,
+      3.042,
+      37 + u * s + v * c,
+    ];
+    // Only the central grip strip is raised above the apron.
+    if (v < -19.12 || v > -17.04) base[1] = 3;
+    const size = 0.96 + 0.092 * Math.sin(i * 4.2);
     figure(
       yard,
-      [145 + u * c - v * s, 3, 37 + u * s + v * c],
+      base,
       a + heading,
-      0.96 + 0.092 * Math.sin(i * 4.2),
+      size,
       coats[(i * 5) % 7]!,
       i % 3 ? 0x281b14 : 0x856240,
       tones[i % 4]!,
       false,
       false,
-      i === 8 || i === 3 ? "hip" : i % 3 ? "ready" : "rest",
+      i === 8 || i === 3 || i === 12 ? "hip" : i % 3 ? "ready" : "rest",
     );
+    if (i !== 12) continue;
+    // Shoulder satchel shares the torso's animation tag. Let the
+    // rider settle back onto the waist rail while keeping both feet set.
+    const tag = yard.vertices[first + 9]!;
+    const strap = 0x413326;
+    const point = (
+      x: number,
+      y: number,
+      z: number,
+    ): [number, number, number] => [
+      base[0] + size * (Math.cos(a + heading) * x - Math.sin(a + heading) * z),
+      base[1] + size * y,
+      base[2] + size * (Math.sin(a + heading) * x + Math.cos(a + heading) * z),
+    ];
+    const bag = yard.vertices.length;
+    for (const side of [-1, 1]) {
+      yard.rod(
+        point(0.16, 1.46, 0.04),
+        point(0.33, 0.95, side * 0.16),
+        0.023,
+        strap,
+      );
+    }
+    yard.rod(
+      point(0.326, 0.79, -0.125),
+      point(0.326, 0.79, 0.155),
+      0.147,
+      0x97512e,
+      8,
+    );
+    yard.rod(
+      point(0.35, 0.887, -0.143),
+      point(0.35, 0.887, 0.161),
+      0.082,
+      0x603d28,
+      8,
+    );
+    for (let j = first; j < yard.vertices.length; j += 10) {
+      const load = Math.min(
+        1,
+        Math.max(0, (yard.vertices[j + 1]! - base[1] - 0.1) / 0.76),
+      );
+      yard.vertices[j] = yard.vertices[j]! + load * (0.16 * s + 0.075 * c);
+      yard.vertices[j + 2] =
+        yard.vertices[j + 2]! + load * (-0.16 * c + 0.075 * s);
+      if (j >= bag) yard.vertices[j + 9] = tag;
+    }
   }
 }
 

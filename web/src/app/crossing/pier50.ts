@@ -111,18 +111,7 @@ export function passengerPier(add: Add) {
       const count = Math.round(length / 2.5);
       for (let j = 1; j < count; j++) {
         const seam = x - length / 2 + (j * length) / count;
-        add(
-          seam,
-          y + 0.126,
-          z,
-          0.088,
-          0.108,
-          span,
-          0x778489,
-          0,
-          -5,
-          slope,
-        );
+        add(seam, y + 0.126, z, 0.088, 0.108, span, 0x778489, 0, -5, slope);
       }
       add(x, top - 0.47, z, length, 0.045, 9.37, 0x9b6f44);
       // Dark open gutter, turned outer lip and exposed fascia.
@@ -175,17 +164,18 @@ export function passengerPier(add: Add) {
       }
     }
     // West-facing bays catch the light when approached from the water.
-    add(21474, 3.94, z, 0.25, 1.29, 9.6, ivory);
+    add(21474, 3.94, z, 0.25, 1.29, 9.6, 0x888984);
+    add(21473.86, 3.47, z, 0.055, 0.35, 9.56, 0x535f61);
     const westGlass =
       side < 0
-        ? [0xab9775, 0xc7a670, 0xd3b075, 0xb79764, 0x928269, 0xb29870]
+        ? [0x686d69, 0xb49b72, 0x9b865e, 0x657782, 0x706750, 0xa48d69]
         : [0x64808b, 0x516c79, 0x758b93, 0x90a2a8, 0x778e95, 0x537480];
     for (const [j, tint] of westGlass.entries())
       add(21474, 7.58, z + (j - 2.5) * 1.58, 0.2, 1.89, 1.58, tint, 0, 6);
     // The service enclosure backs onto the screened end. Above
     // the open queue the raised sash admits a clear view through.
     if (side < 0) {
-      add(21474, 5.61, z + 2.98, 0.26, 1.97, 3.42, ivory);
+      add(21474, 5.61, z + 2.98, 0.26, 1.97, 3.42, 0x8b8e88);
       add(21473.83, 5.93, z + 2.94, 0.096, 0.45, 1.42, frame);
     } else {
       add(21474, 6.22, z, 0.19, 0.73, 9.52, 0x81929d, 0, 6);
@@ -213,7 +203,7 @@ export function passengerPier(add: Add) {
             // over the entrance. Keep the variation fixed per pane.
             const panes =
               screened && !(side > 0 && i >= 4)
-                ? [0xc39860, 0xb99465, 0xd1ab72, 0x987f62, 0xd7ad6a]
+                ? [0x88745a, 0x657685, 0xb99c6c, 0x5b615f, 0xad8b5a]
                 : [0x718994, 0x59747e, 0x7c939d, 0x4b6876, 0x869a9d];
             for (let j = 0; j < 5; j++)
               add(
@@ -227,6 +217,11 @@ export function passengerPier(add: Add) {
                 0,
                 6,
               );
+            if (screened) {
+              // Dark returns at the inner face of the clerestory.
+              const jamb = x + (i % 2 ? 2 : 8);
+              add(jamb, 7.54, edge, 0.29, 1.84, 0.19, 0x303e44);
+            }
             add(x + 5, 6.62, edge, 9.73, 0.16, 0.26, frame);
             for (let j = 1; j < 5; j++)
               add(x + 2 * j, 7.54, edge, 0.115, 1.86, 0.26, frame);
@@ -252,7 +247,7 @@ export function passengerPier(add: Add) {
           if (side > 0 && i === 4) {
             boardingDoors(add, x + 5, edge);
           } else if (enclosed && !(side > 0 && i === 5)) {
-            add(x + 5, 4.99, edge, 9.68, 3.4, 0.19, ivory);
+            add(x + 5, 4.99, edge, 9.68, 3.4, 0.19, 0x90928b);
             for (let j = 1; j < 10; j++)
               add(x + j, 4.98, out, 0.035, 3.29, 0.052, 0xa5a396);
             add(x + 2.36, 5.77, out + side * 0.05, 2.75, 0.74, 0.13, 0x313b42);
@@ -265,8 +260,19 @@ export function passengerPier(add: Add) {
             for (const u of [2, 5, 8])
               add(x + u, 5.18, edge, 0.1, 2.88, 0.18, frame);
           } else if (i !== 6) {
-            add(x + 5, 3.9, edge, 9.68, 1.21, 0.19, concrete);
-            add(x + 5, 4.53, edge, 9.68, 0.09, 0.31, ivory);
+            // The pale strip is the solid knee wall below the open
+            // sash. Recess it below the sill and shade its plinth.
+            add(
+              x + 5,
+              3.9,
+              edge - side * 0.06,
+              9.68,
+              1.21,
+              0.19,
+              i % 3 === 1 ? 0x838682 : 0x91918b,
+            );
+            add(x + 5, 3.49, edge + side * 0.04, 9.68, 0.39, 0.055, 0x515b5c);
+            add(x + 5, 4.53, edge, 9.68, 0.09, 0.31, 0x9b9c94);
           }
           if (i === 2 || i === 8) {
             add(x + 5, 4.29, edge - side * 1.62, 0.93, 2.01, 0.57, 0x464f52);

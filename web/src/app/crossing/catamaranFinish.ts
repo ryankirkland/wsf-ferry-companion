@@ -77,7 +77,7 @@ export const finish = `
      // decks so the reflected highlights do not line up vertically.
      float upright=abs(fract(seatAxis*.31+floorY*.83)-.5);
      inside+=vec3(.154,.172,.171)*(1.-smoothstep(.008,.033,upright))*
-       (1.-max(seatBack,silhouette))*(.34+.66*chair);
+       (1.-max(seatBack,silhouette))*(.34+.66*chair)*(hullScale.y>=.26&&hullScale.x<.44?.17:1.);
      inside*=.64+.64*pane;
      // Trace the reflected ray to sea level. Nearby foam and the
      // horizon move at different rates as the camera orbits.
@@ -119,7 +119,11 @@ export const finish = `
      }
      if(hullScale.y>=.26&&hullScale.x<.44){
        float skyLight=smoothstep(-.65,.12,horizon+.23*(pane-.5));
-       reflectance*=.72+.83*pane;
+       // Separate the deep head liner from the seats visible in
+       // Finest's taller panes. Keep broad reflected sky at the sill.
+       float sill=1.-smoothstep(.74,1.96,p.y-floorY);
+       inside+=vec3(.061,.091,.098)*seatBack*(1.-silhouette);
+       reflectance=reflectance*(.71+.85*pane)+vec3(.079,.122,.139)*sill*(.42+.58*strip);
        gloss=mix(gloss,.66+.23*pane,skyLight*.65);
      }
      c=mix(inside,reflectance,gloss)+vec3(.91,.8,.66)*specular;

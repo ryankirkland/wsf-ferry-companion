@@ -104,7 +104,8 @@ void main(){
    float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst)+2.25*mistKick)*force*(.73+.52*burst);
    rise=.16+.22*burst+age*(launch-4.905*age);
    // Entrained air breaks out along the inboard lip. Reuse a
-   // quarter of the drops, balanced across all four outlets.
+   // quarter of the drops, or three eighths on the four-outlet
+   // foil boats. Use full groups of four to balance both sides.
    if(pair==0.&&gl_VertexID%16>=12){
      // A short fraction of the flow climbs a collapsing crest. The
      // pulse is shared by one fan and sampled at release, not each frame.
@@ -114,10 +115,10 @@ void main(){
      station=-50.*hullScale.y-.19-speed*(.062+.57*age+.121*gust);
      rise=.21+age*(impulse-4.905*age);
    }
-   if(gl_VertexID%16<4){
+   if(gl_VertexID%16<4||(pair>0.&&gl_VertexID%32<8)){
      cloud=1.;
      float pulse=n(vec2((time-age)*5.1,side*21.));
-     float lift=pair>0.?2.91:3.14+1.36*gust;
+     float lift=pair>0.?2.97:3.14+1.36*gust;
      across=axis+offset-(pair>0.?.2:1.05)+kick*1.15-age*.75;
      station=-50.*hullScale.y+jetInset()-.1-age*speed*(.74+.65*seed);
      if(pair==0.)station-=speed*(.22+.134*gust);
@@ -171,7 +172,7 @@ void main(){
  float mist=1.-smoothstep(.37,.94,rise);
  size*=stern?(hullScale.y<.26?1.09+1.88*mist:1.91+2.08*mist):(hullScale.y<.26?1.53:1.78);
  if(stern&&hullScale.y>=.26&&gl_VertexID%16>=12)size*=1.66;
- if(cloud>.5)size=(.145+.184*u)*projectionScale/max(1.,gl_Position.w);
+ if(cloud>.5)size=((hullScale.y<.26?.215:.145)+.184*u)*projectionScale/max(1.,gl_Position.w);
  #endif
  gl_PointSize=clamp(size,1.,8.+cloud*14.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
@@ -179,7 +180,7 @@ void main(){
  #ifdef PASSENGER
  opacity*=stern?1.06+.42*mist:1.28;
  if(cloud>.5)opacity*=(hullScale.y<.26?.51:.34)*smoothstep(.06,.24,age);
- if(stern&&hullScale.y>=.26)opacity*=smoothstep(.26,1.41,-station-50.*hullScale.y);
+ if(stern&&hullScale.y>=.26)opacity*=smoothstep(.64,2.26,-station-50.*hullScale.y);
  #endif
 }`;
 const fragment = `#version 300 es

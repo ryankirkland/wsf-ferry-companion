@@ -137,7 +137,8 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
    lift*=smoothstep(.013,1.34+.89*pulse,d);
    lift+=.26*core*smoothstep(.02,.39,d)*exp(-.81*d)*(.69+.74*chop);
  }
- return load*(ridge+max(0.,lift)*(hullScale.y<.26?.63:1.));
+ float exposure=hullScale.y<.26?.63:mix(.57,1.,smoothstep(.4,3.7,d));
+ return load*(ridge+max(0.,lift)*exposure);
  #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
  // Outside the jet, retain the bow term without evaluating six
@@ -435,6 +436,13 @@ void main(){
    float spill=smoothstep(.24,.69,.45*cloud+.24*grain+.31*pulse+.37*curl.x);
    float feather=smoothstep(.05,.99,chine);
    flank*=mix(.34+.61*spill+.31*thread,.063+1.15*spill*spill+.31*thread,feather);
+   // Draw out fine lines from the crest along the wetted side.
+   // At midships, lose the solid edge as air leaves the sheet.
+   float ribbon=exp(-abs(chine-.35-.17*curl.x)/(.23+.29*broken));
+   float fadeLine=smoothstep(9.,18.,run);
+   flank*=1.-.58*fadeLine*(1.-spill);
+   flank+=ribbon*(.39+.56*fiber+.44*thread)*smoothstep(1.,4.,run)*
+     (1.-smoothstep(10.,21.,run))*(1.-smoothstep(-3.,0.,aft));
    flank*=1.-smoothstep(-1.21,.23,aft)*(1.-exit);
  }
  float r=j.x+.34*curl.x+.34*(grain-.5);

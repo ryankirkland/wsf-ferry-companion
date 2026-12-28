@@ -123,12 +123,15 @@ export const livery = `
        float base=top+(finest?.67:solano?1.03:small?.1:1.11);
        c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?7.32:7.95),(p.y-base-(small?.556:finest||solano?.53:.45))/(small?.53:.44)),0.));
      }
-     if(commuter&&material==5&&p.z<0.&&abs(p.x)<1.21){
-       vec2 uv=vec2(.5+p.x/2.74,.125-(p.y-deck+.242)*.55);
+     // The inner face of the stair transom is exposed above deck.
+     if((commuter||foilPair)&&material==5&&p.z<0.&&abs(p.x)<1.21&&dot(normal.xz,boat.zw)<-.9){
+       float labelY=p.y-deck-(foilPair?.432:0.);
+       float width=foilPair?1.06:2.74;
+       vec2 uv=vec2(.5+p.x/width,.125-(labelY+.242)*(foilPair?.87:.55));
        float letteringMask=1.-texture(lettering,uv).r;
-       float title=letteringMask*(1.-smoothstep(.135,.199,abs(p.y-deck+.242)));
-       float home=(1.-texture(lettering,vec2(.5+p.x/2.07,537./768.-(p.y-deck+.524)*.499)).r)*
-                  (1.-smoothstep(.066,.093,abs(p.y-deck+.524)));
+       float title=letteringMask*(1.-smoothstep(.46,.5,abs(p.x)/width))*(1.-smoothstep(.073,.117,abs(uv.y-.125)));
+       float home=(1.-texture(lettering,vec2(.5+p.x/(foilPair?2.43:2.07),537./768.-(labelY+.524)*.499)).r)*
+                  (1.-smoothstep(.066,.093,abs(labelY+.524)));
        c=mix(c,vec3(.033,.07,.093),max(title,home));
      }
      float slogan=t+(solano?.369:.374);
