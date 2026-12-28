@@ -99,6 +99,11 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  if(hullScale.y<.26){
    float trim=smoothstep(3.8,17.2,run);
    ridge*=.19+.38*trim;
+   if(hullScale.x<.35){
+     float entry=smoothstep(.76,2.8,run)*(1.-smoothstep(4.,8.,run));
+     float face=(axis-flank-.39-.31*(chopAtBow-.5))/.43;
+     ridge+=entry*exp(-face*face)*(.055+.125*chopAtBow);
+   }
    ridge+=.173*trim*exp(-abs(axis-flank-.35)*1.61)*(1.-smoothstep(.1,1.7,d));
  }
  if(d<-.4||age>=18.||abs(axis)>4.+.62*d)return load*ridge;
@@ -438,6 +443,10 @@ void main(){
    flank+=skim*exp(-abs(chine-.31)/.245)*(.4+.73*broken+.51*lace+.31*thread);
    flank+=build*trailing*(.44+.66*lace+.73*broken+.48*thread)*(1.-smoothstep(-.7,4.7,aft));
    if(hullScale.x<.35){
+     // A short aerated pressure ridge behind each foil bow.
+     float push=smoothstep(1.19,2.77,run)*(1.-smoothstep(4.41,8.7,run));
+     float knuckle=abs(chine-.353-.22*curl.y)/(.23+.22*broken);
+     flank+=push*exp(-knuckle*knuckle)*(.21+.48*broken+.38*thread+.31*lace);
      float pocket=smoothstep(.25,.73,cloud+.36*(pulse-.5)+.16*curl.x);
      flank*=.49+.55*pocket+.17*thread;
      float fan=smoothstep(3.,23.,run+2.8*curl.x);

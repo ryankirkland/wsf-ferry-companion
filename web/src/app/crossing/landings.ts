@@ -3,6 +3,19 @@ import type { boxes } from "./boxes";
 import { fastFerry } from "./marina";
 type Add = ReturnType<typeof boxes>["add"];
 
+// End the rails at the shoes of each projecting pile. These stations
+// also locate the shadows and runoff on the outer face of the float.
+export const berthRails = [
+  [-42.25, -21.71, 3.5],
+  [-35, -21.71, 9],
+  [-25, -21.71, 9],
+  [-18.75, -21.71, 1.5],
+  [-11.75, -21.71, 2.5],
+  [-5, -21.71, 9],
+  [5, -21.71, 9],
+  [11.25, -21.71, 1.5],
+] as const;
+
 // The mapped outer rectangle includes water. Keep the -22 m face of
 // the landing fixed to the gangway, with a much narrower walk inland.
 export function passengerFloat(add: Add, empty = false) {
@@ -129,18 +142,7 @@ export function passengerFloat(add: Add, empty = false) {
   for (const u of [8, 16, 24, 32, 38.5])
     finger(u, 0, 1.45, 0.56, 6.02, 0.43, 0x686357);
   finger(48.64, 0, 3.54, 0.1, 0.1, 1.15, ivory);
-  for (const [u, v, w] of [
-    // End the rails at the shoes of each projecting pile.
-    [-42.25, -21.71, 3.5],
-    [-35, -21.71, 9],
-    [-25, -21.71, 9],
-    [-18.75, -21.71, 1.5],
-    [-11.75, -21.71, 2.5],
-    [-5, -21.71, 9],
-    [5, -21.71, 9],
-    [11.25, -21.71, 1.5],
-    [-17, 3.76, 58],
-  ] as const) {
+  for (const [u, v, w] of [...berthRails, [-17, 3.76, 58]] as const) {
     for (const y of [3.37, 3.71, 4.08]) place(u, v, y, w, 0.069, 0.063, ivory);
     const bays = Math.ceil(w / 2.6);
     for (let k = 0; k <= bays; k++)

@@ -196,13 +196,19 @@ export const finish = `
      vec2 aa=max(fwidth(sheet),vec2(.003));
      vec2 gap=abs(fract(sheet/vec2(2.35,1.36)+.5)-.5)*vec2(2.35,1.36);
      vec2 bead=(1.-smoothstep(vec2(.002),aa+.014,gap))*.023/(.023+aa);
-     c*=1.-.087*max(bead.x,bead.y);
+     float weld=small&&!foilPair&&h<1.?.019:.087;
+     c*=1.-weld*max(bead.x,bead.y);
      float grit=n(sheet*vec2(12.,27.));
      c*=.983+.034*grit;
      c*=1.-.25*exp(-abs(p.y-deck-.09)*5.2)*side;
      c*=1.-.16*exp(-abs(p.y-top+.16)*4.2)*side;
      float salt=n(sheet*vec2(1.72,.59));
      float drain=n(sheet*vec2(5.3,.31));
+     if(solano&&material==7&&t>.952&&p.y<deck&&abs(normal.y)<.51&&pigment.r>.8){
+       float brushed=.57*grit+.43*drain;
+       c=vec3(.496,.536,.549)*(.72+.41*brushed);
+       c*=.49+.51*smoothstep(deck-.432,deck-.34,p.y);
+     }
      float wet=1.-smoothstep(.05,.67,p.y-.26*salt);
      if(commuter&&side>.56&&p.y<.61){
        // Traces of antifouling beneath a wet boot stripe. The reflected
@@ -251,6 +257,21 @@ export const finish = `
        float gap=min(length(max(cradle,0.)),length(max(bitt,0.)));
        occlusion*=1.-.64*exp(-3.4*gap)-.28*exp(-abs(t-.49)*32.);
      }
+     if(small){
+       float mast=4.5*hullScale.y-(foilPair?1.09:1.19);
+       vec2 q=vec2(axisX,p.z-mast);
+       float feet=min(length(q),length(q-vec2(.83,-.2)));
+       occlusion*=1.-.68*exp(-3.86*feet-8.*abs(p.y-top-2.315));
+       float collar=abs(p.y-top-.11);
+       if(foilPair){
+         float skirt=length(max(abs(vec2(axisX,p.z-mast-1.02))-vec2(1.84,1.61),0.));
+         occlusion*=1.-.46*exp(-2.65*skirt-6.*collar);
+         occlusion*=1.-.31*exp(-abs(p.y-top-2.071)*5.3)*side;
+       }else{
+         vec2 exhaust=vec2(abs(axisX-7.56*hullScale.x)-.15,p.z+33.5*hullScale.y-1.44);
+         occlusion*=1.-.79*exp(-2.76*length(exhaust)-6.83*collar);
+       }
+     }
      float ventShadow=exp(-length(ventGap)*3.1-abs(p.y-roofY)*6.);
      occlusion*=1.-.42*ventShadow;
      if(commuter){
@@ -278,6 +299,7 @@ export const finish = `
        occlusion*=1.-.48*exp(-2.21*footing-6.43*abs(p.y-top-1.11));
      }
      float waveLight=n(vec2(p.z*.71+time*.18,p.y*3.1-time*.48));
+     if(small&&!foilPair&&h<1.)waveLight+=.46*(n(vec2(p.z*.46+time*.24,p.y*2.6))-.5);
      c+=vec3(.035,.069,.082)*waveLight*side*(1.-smoothstep(.14,deck,p.y));
      // The return on Rich Passage 1 meets the roof tangentially.
      // Within the last few centimetres it receives the same skylight.

@@ -509,9 +509,20 @@ function apron(add: Add) {
         add(seat + end * 1.42, 3.55, z, 0.16, 0.52, 0.73, frame);
         add(seat + end * 1.42, 4, z + 0.33, 0.13, 0.66, 0.12, frame);
       }
-      add(seat, 3.78, z, 3.8, 0.12, 0.77, 0x89654c);
+      // Daylight between timber planks separates the seat from the
+      // galvanized feet in the same depth pass as the adjacent lamps.
+      for (const slat of [-1, 0, 1])
+        add(
+          seat,
+          3.78,
+          z + slat * 0.28,
+          3.8,
+          0.12,
+          0.207,
+          slat === 1 ? 0x80604a : 0x89654c,
+        );
       for (let i = 0; i < 3; i++)
-        add(seat, 3.97 + i * 0.14, z + 0.33, 3.8, 0.11, 0.083, 0xaf875e);
+        add(seat, 3.97 + i * 0.14, z + 0.33, 3.8, 0.085, 0.083, 0xaf875e);
     }
   }
   // A contrasting guidance strip leads from the street past the

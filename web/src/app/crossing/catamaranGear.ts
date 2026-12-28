@@ -120,6 +120,12 @@ export function deckGear(
     relianceStern({ plate, rod, quad }, L - stairRun, D);
   const mast = pilot - half + 0.5;
   const atMast = mastFrame(design, roof, mast);
+  if (foil) {
+    // Seat the tripod and its outboard stays on welded feet.
+    plate(0, roof - 0.008, mast, 0.4, 0.093, 0.42, dark);
+    for (const side of [-1, 1])
+      plate(side * 0.83, roof - 0.009, mast - 0.2, 0.23, 0.085, 0.25, silver);
+  }
   rod(atMast(0, 0), atMast(0, 3.17), 0.067, white);
   for (const y of [1.15, 2.13, 2.78]) {
     plate(...atMast(0, y), 3.32 - y * 0.8, 0.083, 0.19, white);
@@ -187,7 +193,8 @@ export function deckGear(
             y + t * 1.41,
             aft + 1.44 - t * 0.72,
           ];
-          rod(pipe(-0.05), pipe(0.08), 0.142, silver, 10);
+          rod(pipe(-0.016), pipe(0.056), 0.185, dark, 12);
+          rod(pipe(0.04), pipe(0.08), 0.142, silver, 10);
           rod(pipe(0.07), pipe(1), 0.098, 0x908a80, 10);
           rod(pipe(0.94), pipe(1.01), 0.104, silver, 10);
           rod(pipe(1.01), pipe(1.016), 0.081, 0x191f21, 10);

@@ -5,8 +5,10 @@ export const livery = `
      if(foilPair&&h<1.&&(side>.66||t>.85)&&pigment.b>pigment.r+.18){
        // Independent bow and transom sweeps leave blue amidships.
        float u=clamp((t-.395)/.62,0.,1.);
-       float wave=.31+.86*u*(1.-u);
-       float arc=max(abs(h-wave)-.056*(1.-u),.395-t);
+       float wave=.294+1.04*u*(1.-u);
+       float arc=max(abs(h-wave)-(.083+.051*sin(3.14159*u))*(1.-u),.395-t);
+       float accent=abs(h-wave+.033*(1.-u))-.023*sin(3.14159*u);
+       arc=max(arc,-accent);
        float a=clamp((t+.906)/.888,0.,1.);
        float curl=max(abs(h-.287-1.65*a*(1.-a))-.108*sin(3.14*a),t+.018);
        float inner=max(abs(h-.258-.95*a*(1.-a))-.074*sin(3.14*a),t+.018);

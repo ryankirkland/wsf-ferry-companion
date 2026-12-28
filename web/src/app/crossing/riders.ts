@@ -1,3 +1,4 @@
+import { pier50Queue } from "./pier50Queue";
 import { kingstonQueue } from "./kingstonQueue";
 import { avenuePoint } from "./alaskan";
 import { deckEdge } from "./ends";
@@ -284,27 +285,7 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     seatedRider(yard, 21503.36, -0.37, 0.18, 0x913e33, tones[2]!);
     seatedRider(yard, 21534.62, 0.08, 0.24, 0x37394a, tones[1]!);
     seatedRider(yard, 21572.81, -0.11, 0.1, 0xbb9154, tones[3]!);
-    // Keep an open cross aisle by the reader. Single riders look
-    // ahead, while companions turn inward across the queue.
-    const queue = [
-      [21524.65, -4365.66, -1.18],
-      [21523.06, -4366.66, -1.68],
-      [21521.55, -4364.63, 2.68],
-      [21521.08, -4365.45, -0.61],
-      [21518.21, -4366.64, -1.32],
-      [21516.98, -4366.18, -1.82],
-      [21514.18, -4365.37, 0.39],
-      [21513.85, -4364.55, -2.77],
-      [21512.42, -4366.56, -1.57],
-      [21511.55, -4366.29, -1.21],
-      // Both palms land on the waterside rail at z=-4363.96.
-      [21506.87, -4364.295, 0],
-      [21505.95, -4366.45, -0.9],
-      [21532.69, -4364.72, -2.67],
-      [21554.71, -4362.71, 0.24],
-      [21581.93, -4367.74, 1.39],
-    ] as const;
-    for (const [i, [x, z, heading]] of queue.entries()) {
+    for (const [i, [x, z, heading]] of pier50Queue.entries()) {
       figure(
         yard,
         [x, 3.295, z],

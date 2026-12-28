@@ -216,9 +216,11 @@ export function catamaran(boat: FastFerry) {
   const bow: [number, number, number, number][] = tall
     ? [
         [0.942 * L, B * 0.813, D - 0.36, D],
-        [0.974 * L, B * 0.726, D - 0.31, D],
-        [0.995 * L, B * 0.49, D - 0.28, D],
-        [L, B * 0.25, D - 0.28, D],
+        [0.961 * L, B * 0.779, D - 0.35, D],
+        [0.974 * L, B * 0.726, D - 0.33, D],
+        [0.987 * L, B * 0.621, D - (solano ? 0.39 : 0.3), D],
+        [0.995 * L, B * 0.49, D - (solano ? 0.43 : 0.28), D],
+        [L, B * 0.25, D - (solano ? 0.45 : 0.28), D],
       ]
     : foil
       ? [[L * end, B * (rp ? 0.764 : 0.807), D - 0.28, D]]
@@ -262,6 +264,7 @@ export function catamaran(boat: FastFerry) {
     0,
     0,
     surface.enamel,
+    solano ? surface.enamel : 0,
   );
   plate(0, D + 0.015, 0, B * 1.8, 0.03, L * 1.61, 0xa5a8a5);
   // Continuous dark spandrels with individual inset panes and an open boarding recess.
@@ -339,7 +342,7 @@ export function catamaran(boat: FastFerry) {
       }
       // The foil boats have an uninterrupted side screen with a long
       // radiused front light. The outer skin encloses the saloon.
-      const step = (run - 1) / (foil ? n + 1 : n);
+      const step = (run - (sisters ? 1.49 : 1)) / (foil ? n + 1 : n);
       for (let i = 0; i < n; i++) {
         const z = a + 0.42 + (i + 0.5) * step;
         const gap = foil ? 0.019 : 0.065;
@@ -351,14 +354,20 @@ export function catamaran(boat: FastFerry) {
               ? b -
                 0.21 -
                 (foil
-                  ? 0.045 + (sisters ? 2.13 : 1.92) * (1 - Math.sqrt(1 - u * u))
+                  ? 0.045 +
+                    (sisters
+                      ? 2.48 * (1 - Math.sqrt(1 - u ** 1.29))
+                      : 1.92 * (1 - Math.sqrt(1 - u * u)))
                   : lean * u + 0.36 * u ** 3)
               : z - step / 2 + (foil ? 0.007 : 0.03),
           ];
           if (foil) {
-            rod(pane(0, false), pane(1, false), 0.017, black);
-            for (const u of [0, 1])
-              rod(pane(u, false), pane(u, true), 0.039, black);
+            rod(pane(0, false), pane(1, false), 0.019, black);
+            // Continue the neighbouring frame over the gasket joint.
+            for (const u of [0, 1]) {
+              const [x, level, start] = pane(u, false);
+              rod([x, level, start - 0.045], pane(u, true), 0.052, black);
+            }
           }
           // Equal angles keep the edge smooth where it meets the top gasket.
           const rows = foil ? 16 : 8;
@@ -376,7 +385,7 @@ export function catamaran(boat: FastFerry) {
               glass,
               surface.tinted,
             );
-            if (foil) rod(pane(low, true), pane(high, true), 0.038, black);
+            if (foil) rod(pane(low, true), pane(high, true), 0.05, black);
           }
           continue;
         }
