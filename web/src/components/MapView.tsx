@@ -66,6 +66,7 @@ export function MapView({
       {state.ready && <StalenessBanner feedState={fleet.feedState} lastGoodAt={fleet.lastGoodAt} />}
       {state.ready && !ambient && (
         <RoutePanel
+          fast={fast}
           key={tour?.step === "routes" ? "tour" : "normal"}
           tourSlug={tour?.step === "routes" ? tour.slug : undefined}
           onChange={(hidden) => controllerRef.current?.setHiddenRoutes(hidden)}

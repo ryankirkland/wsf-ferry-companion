@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { ROUTES, terminalHidden, vesselHidden } from "@/lib/map/routes";
+import { ALL_ROUTES, ROUTES, terminalHidden, vesselHidden } from "@/lib/map/routes";
 
 describe("route taxonomy", () => {
   it("covers every route abbrev the fleet fixture uses", () => {
@@ -48,9 +48,10 @@ describe("terminalHidden", () => {
   it("hides a terminal only when every serving route is hidden", () => {
     // Seattle serves sea-bi and sea-br: hiding one keeps the terminal.
     expect(terminalHidden(7, new Set(["sea-bi"]))).toBe(false);
-    expect(terminalHidden(7, new Set(["sea-bi", "sea-br"]))).toBe(true);
-    // Bremerton is sea-br only.
-    expect(terminalHidden(4, new Set(["sea-br"]))).toBe(true);
+    expect(terminalHidden(7, new Set(["sea-bi", "sea-br"]))).toBe(false);
+    expect(terminalHidden(7, new Set(ALL_ROUTES.map(r => r.abbrev)))).toBe(true);
+    expect(terminalHidden(4, new Set(["sea-br"]))).toBe(false);
+    expect(terminalHidden(4, new Set(["sea-br", "kt-seattle-bremerton"]))).toBe(true);
   });
 
   it("never hides a terminal outside the taxonomy (the yard)", () => {

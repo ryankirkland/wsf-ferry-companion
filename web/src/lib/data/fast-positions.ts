@@ -1,4 +1,5 @@
 import { STALE_S } from "@/config";
+import { FAST_ROUTES, FAST_UNASSIGNED } from "@/lib/map/routes";
 import { ROUTES } from "@/lib/trip/routes";
 import { fastFerries } from "./fast-ferries";
 import type { VesselFix } from "./types";
@@ -29,6 +30,8 @@ export function fastPositions(value: unknown, now: number): VesselFix[] | null {
     const age = Math.floor(now / 1000) - p.at;
     if (age < -15 || age > STALE_S || (fixes.get(boat.id)?.fast?.at ?? 0) >= p.at) continue;
     const service = p.route ? services.get(p.route) : undefined;
+    const route = service && FAST_ROUTES.find(r =>
+      r.terminals.includes(service.dep) && r.terminals.includes(service.arr));
     const speed = typeof p.speed_kn === "number" && p.speed_kn >= 0 && p.speed_kn <= 49
       ? p.speed_kn : null;
     const heading = typeof p.bearing === "number" && p.bearing >= 0 && p.bearing <= 360
@@ -37,7 +40,7 @@ export function fastPositions(value: unknown, now: number): VesselFix[] | null {
       id: boat.id, name: boat.name, lat: p.lat, lon: p.lon,
       age_s: Math.max(0, age), speed: speed ?? 0, heading: heading ?? 0,
       state: age > 150 ? "stale" : speed !== null && speed >= 1 ? "underway" : "docked",
-      dep: service?.dep ?? 0, arr: service?.arr ?? null, routes: ["kitsap"],
+      dep: service?.dep ?? 0, arr: service?.arr ?? null, routes: [route?.abbrev ?? FAST_UNASSIGNED],
       insvc: !!service, sched: null, eta: null, eta_basis: null, left: null, pos: null,
       fast: { at: p.at, speed, heading, service },
     });

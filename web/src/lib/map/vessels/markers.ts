@@ -153,7 +153,7 @@ export class VesselMarkerPool {
   // Adjacent berths can project to the same pixel at Sound scale. Keep
   // the reported coordinate at the end of a short leader, with each boat
   // tappable. Release the offset as soon as there is room at higher zoom.
-  separateFrom(wsf: VesselMarkerPool): void {
+  separateFrom(wsf: VesselMarkerPool, terminals: readonly Marker[]): void {
     if (!this.handles.size) return;
     const scale = vesselScaleForZoom(this.map.getZoom());
     const occupied: { x: number; y: number; halfWidth: number }[] = [];
@@ -179,6 +179,12 @@ export class VesselMarkerPool {
       }
       occupied.push({ x: x + dx, y: y + dy, halfWidth });
     };
+    // A terminal dot can otherwise cover a stationary boat at its berth.
+    for (const terminal of terminals) {
+      if (terminal.getElement().classList.contains("route-off")) continue;
+      const { x, y } = this.map.project(terminal.getLngLat());
+      occupied.push({ x, y, halfWidth: 6 });
+    }
     wsf.handles.forEach(h => place(h, false));
     for (const h of [...this.handles.values()].sort((a, b) => b.fix.id - a.fix.id)) place(h, true);
   }

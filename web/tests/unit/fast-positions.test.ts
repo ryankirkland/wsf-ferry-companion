@@ -36,3 +36,16 @@ test("keep newest valid fix and never infer an unknown route or speed", () => {
   ]);
   expect(fastPositions(doc, at * 1000)?.[0]?.fast?.service?.slug).toBe("seattle-southworth");
 });
+
+test("directional service IDs map to the same crossing without guessing a berth", () => {
+  const crossing = (route: string | null) =>
+    fastPositions({ ...doc, positions: [{ ...fix, route }] }, at * 1000)?.[0]?.routes;
+  expect(crossing("400")).toEqual(["kt-seattle-bremerton"]);
+  expect(crossing("403")).toEqual(crossing("400"));
+  expect(crossing("401")).toEqual(["kt-seattle-kingston"]);
+  expect(crossing("404")).toEqual(crossing("401"));
+  expect(crossing("402")).toEqual(["kt-seattle-southworth"]);
+  expect(crossing("405")).toEqual(crossing("402"));
+  expect(crossing(null)).toEqual(["kt-unassigned"]);
+  expect(crossing("999")).toEqual(crossing(null));
+});
