@@ -77,11 +77,12 @@ test("a rider can try real controls and set up email for the chosen crossing", a
   await checkHint("only");
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
   await expect(tour).toHaveAttribute("data-tour", "scene");
-  await expect(page.getByRole("region", { name: "Crossing controls" })).toBeVisible();
   await checkHint("scene");
+  await page.getByRole("button", { name: "Open crossing controls" }).click();
+  await expect(tour).toBeHidden();
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await checkHint("pause");
-  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await checkHint("service");
+  await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").click();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
   await checkHint("retry");

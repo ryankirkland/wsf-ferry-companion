@@ -4,7 +4,6 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 const alternatives: Record<string, string[]> = {
   dates: ["tomorrow", "dates"],
   map: ["closeBoat", "mapRetry", "map"],
-  scene: ["scene", "pause"],
   routes: ["mapRetry", "only", "routes"],
   alerts: ["alerts", "retry", "empty"],
   email: ["crossing", "email"],
@@ -42,15 +41,14 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         if (target) resize.unobserve(target);
         target = match;
         if (target) resize.observe(target);
+        setName(target?.dataset.guide ?? "");
       }
-      // Play and Pause share one button.
-      setName(target?.dataset.guide ?? "");
 
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
       const dock = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
-        dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+        step !== "service" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const { width: w, height: h } = box.getBoundingClientRect();
       let rect = target?.getBoundingClientRect();
       if (changed && target && rect && (rect.top < top || rect.bottom > bottom || rect.left < 0 || rect.right > width)) {
@@ -94,7 +92,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
     // Next mounts page content and live controls after the tour changes.
     const changes = new MutationObserver(schedule);
-    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "data-guide"] });
+    changes.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
     document.addEventListener("animationend", schedule);

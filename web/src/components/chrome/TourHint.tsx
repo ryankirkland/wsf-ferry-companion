@@ -5,7 +5,7 @@ import styles from "./hint.module.css";
 const prompts: Record<string, string> = {
   tomorrow: "Choose a day to save it and open the live map.",
   closeBoat: "Close boat details to choose routes.",
-  pause: "Tap Pause when ready for alerts.",
+  service: "Tap Alerts when you’re ready.",
   mine: "Read the results below. Tap Your alerts to set up email alerts.",
   only: "Tap Show only to save your route and try 3D. Or tick individual routes.",
   mapRetry: "The map didn’t load. Tap Try again or continue the tour.",
@@ -26,16 +26,22 @@ export function TourHint({ step, panel, progress, title, tip, next, pending, adv
 }) {
   const ring = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
-  const [filtered, setFiltered] = useState(false);
-  const target = useTourAnchor(filtered ? "mine" : step, panel, ring, compact);
-  const followUp = target === "closeBoat" || target === "pause" || target === "mine";
+  const [nextTarget, setNextTarget] = useState("");
+  const target = useTourAnchor(nextTarget || step, panel, ring, compact);
+  const followUp = target === "closeBoat" || target === "service";
   // Keep results on screen. Email entry is optional and must never navigate away.
   useEffect(() => {
-    if (step !== "alerts" && step !== "email") return;
+    if (step !== "alerts" && step !== "email" && step !== "scene") return;
     function tried(event: Event) {
       if (!(event.target instanceof Element)) return;
       const action = event.target.closest<HTMLElement>("[data-guide]")?.dataset.guide;
-      if (step === "alerts" && action === "alerts" && event.type === "change") setFiltered(true);
+      if (step === "alerts") {
+        if (action === "clearFilters") setNextTarget("");
+        if (action === "alerts" && event.type === "change" && event.target instanceof HTMLSelectElement) {
+          setNextTarget(event.target.value ? "mine" : "");
+        }
+      }
+      if (step === "scene" && action === "play") setNextTarget("service");
       if (step === "email" && (action === "email" || (action === "crossing" && event.type === "change"))) {
         setCompact(true);
       }

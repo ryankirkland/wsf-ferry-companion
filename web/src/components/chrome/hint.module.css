@@ -57,7 +57,14 @@
 .hint[data-follow-up="true"] .top { display: none; }
 .hint[data-follow-up="true"]:not([data-compact="true"]) { padding-block: .65rem .4rem; }
 .hint[data-follow-up="true"] p { margin-bottom: .35rem; }
-.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"], [data-tour="scene"]) {
+.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"]) {
   bottom: auto;
   top: max(.6rem, env(safe-area-inset-top));
 }
+
+/* Native popovers live above the guide. Highlight Play inside the drawer. */
+body:has([data-tour="scene"]) [data-guide="play"] {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+body:has([id="crossing-controls"]:popover-open) :is(.hint, .ring) { visibility: hidden; }

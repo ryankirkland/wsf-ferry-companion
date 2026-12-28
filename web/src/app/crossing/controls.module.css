@@ -1,0 +1,117 @@
+.trigger,
+.drawer header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.trigger {
+  position: absolute;
+  top: max(.75rem, env(safe-area-inset-top));
+  right: max(.75rem, env(safe-area-inset-right));
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  box-shadow: 0 2px 12px #071a2c35;
+}
+
+.drawer {
+  --gutter: 1.15rem;
+  position: fixed;
+  inset: 0 0 var(--dock-height, 0px) auto;
+  margin: 0;
+  width: min(22rem, 92vw);
+  height: auto;
+  max-height: none;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  color-scheme: light;
+  background: var(--paper);
+  border: 0;
+  border-left: 1px solid var(--card-line);
+  box-shadow: -6px 0 30px #071a2c33;
+  padding: 0 max(var(--gutter), env(safe-area-inset-right)) max(var(--gutter), env(safe-area-inset-bottom)) var(--gutter);
+  font-size: .92rem;
+  line-height: 1.35;
+}
+:global([data-mode="night"]) .drawer { color-scheme: dark; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawer:popover-open { animation: enter .2s ease-out; }
+}
+@keyframes enter {
+  from { transform: translateX(100%); }
+}
+
+.drawer header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+  padding-block: max(.75rem, env(safe-area-inset-top)) .65rem;
+  border-bottom: 1px solid var(--card-line);
+}
+.drawer h2 { font-size: 1.22rem; letter-spacing: -.025em; }
+.drawer header button { margin-right: -.35rem; }
+.drawer > :not(header) { margin-top: .95rem; }
+.drawer small { display: block; }
+.actions { display: flex; gap: .6rem; }
+.actions button { flex: 1; }
+.route > span:first-child {
+  display: block;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: .75rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: .2rem;
+}
+.drawer strong { display: block; font-size: 1.08rem; }
+.drawer label {
+  display: grid;
+  gap: .35rem;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.drawer strong + label { margin-top: .85rem; }
+.drawer input { width: 100%; height: 1.55rem; accent-color: var(--accent); }
+.drawer select,
+.drawer :is(div, p) button {
+  min-height: 44px;
+  min-width: 0;
+  background-color: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: .7rem;
+  color: var(--ink);
+  font: 500 1rem/1.25 var(--font-sans), sans-serif;
+  cursor: pointer;
+  padding: .55rem .7rem;
+}
+.drawer select { width: 100%; padding-right: 2rem; }
+.drawer :is(div, p) button { font-size: .9rem; font-weight: 650; }
+.drawer p button { margin-left: .5rem; }
+.drawer input:enabled { cursor: pointer; }
+.drawer a { font-weight: 600; text-underline-offset: 3px; }
+.route > a, .route [data-waiting] { display: block; margin-top: .55rem; font-size: .85rem; }
+.drawer footer, .drawer small, .drawer [data-waiting] { color: var(--ink-soft); }
+.drawer footer { font-size: .84rem; }
+.drawer small { border-top: 1px solid var(--card-line); padding-top: .9rem; }
+.trigger:hover, .drawer button:hover { color: var(--accent); }
+.drawer .actions .primary {
+  background: var(--accent);
+  color: var(--card);
+  border-color: transparent;
+}
+.drawer button:hover { filter: brightness(.94); }
+.trigger:focus-visible, .drawer :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (max-height: 34rem) {
+  .drawer header { padding-block: max(.25rem, env(safe-area-inset-top)) .25rem; }
+  .drawer > :not(header), .drawer strong + label { margin-top: .55rem; }
+}
