@@ -342,7 +342,7 @@ export function enetai(
         4,
       );
     }
-    const raftX = side * (w - 0.45);
+    const raftX = side * (w - (slug === "commander" ? 0.23 : 0.45));
     const raftZ = -0.255 * L;
     plate(raftX, base - 0.062, raftZ, 0.85, 0.157, 1.52, aluminium);
     rod(
@@ -359,7 +359,15 @@ export function enetai(
       white,
       16,
     );
-    for (const a of [-0.43, 0.43])
+    for (const a of [-0.43, 0.43]) {
+      plate(raftX, base + 0.044, raftZ + a, 0.79, 0.102, 0.086, shadow);
+      for (const end of [-1, 1])
+        rod(
+          [raftX + end * 0.37, base + 0.04, raftZ + a],
+          [raftX + end * 0.31, base + 0.206, raftZ + a],
+          0.047,
+          rubber,
+        );
       rod(
         [raftX, base + 0.316, raftZ + a],
         [raftX, base + 0.316, raftZ + a + 0.046],
@@ -367,7 +375,14 @@ export function enetai(
         rubber,
         16,
       );
+    }
   }
+  // Aft door lintel, wire conduit and hooded deck light.
+  plate(0, D + 2.22, wall - 0.144, 2.19, 0.075, 0.168, aluminium);
+  rod([0, D + 2.25, wall - 0.09], [0, roof, wall - 0.09], 0.026, aluminium);
+  plate(0, D + 2.39, wall - 0.132, 0.434, 0.204, 0.14, rubber);
+  plate(0, D + 2.394, wall - 0.21, 0.293, 0.117, 0.068, 0xede9cb);
+  plate(0, D + 2.51, wall - 0.199, 0.496, 0.054, 0.276, aluminium);
   plate(0, D + 0.06, wall - 0.247, 2.21, 0.089, 0.408, aluminium);
 }
 

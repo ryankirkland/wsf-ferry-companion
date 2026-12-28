@@ -151,6 +151,7 @@ void main(){
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
+ if(face==2&&abs(center.x-21655.)<22.&&abs(center.z+4384.)<19.)pavement=4;
  #ifdef NORTH_SOUND
  // Use the Kingston pontoon's local station and offset on its top face.
  if(face==2&&size.x==40.1&&size.z==9.2&&center.z< -25700.){
@@ -705,6 +706,13 @@ void main(){
    c=mix(c,pigment,.72);
    c*=.98+.061*(1.-smoothstep(-.8,.01,drip))-.17*wet*(.43+.83*trace)
       -.13*dirt+.24*(grit-.5);
+   // Sky obstruction beneath the long covered gangway and at the
+   // shelter wall. Leave cast shadows to the directional light pass.
+   float aisle=max(abs(q.x+17.)-29.,abs(q.y)-3.66);
+   float cover=1.-smoothstep(-1.83,1.29,aisle);
+   float sheltered=1.-smoothstep(-1.14,1.42,drip);
+   float edgeShade=exp(-1.92*abs(drip+.39));
+   c*=1.-.29*max(cover,sheltered)-.16*edgeShade;
  }
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
@@ -1335,6 +1343,16 @@ void main(){
  c*=.7+.3*smoothstep(2.,32.,world.y);
  c+=vec3(.214,.151,.081)*facade.z*sunlight*(1.-(downtown?.68:.0)*pane);
  c*=.73+.41*facade.z+.17*glare;
+ }
+ // Pier 50 plaza. Resolve low seating islands below the roof
+ // atlas resolution and the return into the recessed shop doorway.
+ if(pavement==4&&abs(world.y-3.735)<.28&&abs(world.x-21655.)<22.&&abs(world.z+4384.)<19.){
+   float row=clamp(round((world.z+4393.)/12.),0.,2.);
+   vec2 island=abs(world.xz-vec2(21645.,-4393.+row*12.))-vec2(5.,1.65);
+   float rim=length(max(island,0.));
+   float recess=1.-smoothstep(2.7,3.3,abs(world.z+4384.25));
+   float sill=(1.-smoothstep(-.3,2.5,21674.5-world.x))*(1.-smoothstep(-4373.4,-4372.8,world.z));
+   c*=1.-.46*exp(-rim*2.4)-.16*exp(-rim*.67)-sill*(.39+.28*recess);
  }
  // A distant tower may reflect off a wave near the ferry. Its
  // contrast depends on the distance from that wave to the tower,

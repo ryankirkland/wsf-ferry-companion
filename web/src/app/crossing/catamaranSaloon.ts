@@ -32,6 +32,11 @@ export function saloon(
   const header = D + 2.34;
   const bulkhead = (v: number) => feet + (head - feet) * v;
   const sill = top + 0.14;
+  const cheek = finest ? 0.477 : 0.509;
+  const fall = (cheek * L - lip) / (head - lip);
+  const cheekTop = finest
+    ? D + 3.369
+    : base + 0.037 + (header + 0.09 - base - 0.037) * fall;
   // A single shell from transom to companionway, with a constant deck
   // edge until the bridge wings and a continuous fall from there.
   loft(
@@ -78,17 +83,19 @@ export function saloon(
 
   // The upper saloon narrows at the bridge. Each cheek returns to the
   // lower deck before the raked windows, concealing the bridge skirt.
-  loft(
-    [
-      [upper, inset, top + 0.07, top + 2.23],
-      [bridge - 0.42, inset, top + 0.07, top + 2.23],
-      [bridge + 0.25, inset, top + 0.07, top + 2.21],
-      [lip - 1.08, w - 0.09, top + 0.094, base + 0.125],
-      [lip, w - 0.065, top + 0.096, base + 0.037],
-      [head, w - 0.018, header - 0.042, header + 0.09],
-    ],
-    white,
-  );
+  const shell: Parameters<typeof loft>[0] = [
+    [upper, inset, top + 0.07, top + 2.23],
+    [bridge - 0.42, inset, top + 0.07, top + 2.23],
+    [bridge + 0.25, inset, top + 0.07, top + 2.21],
+    [lip - 1.08, w - 0.09, top + 0.094, base + 0.125],
+    [lip, finest ? w - 0.065 : w + 0.081, top + 0.096, base + 0.037],
+  ];
+  // Solano's upper shell and bulwark share an outer edge. Keep
+  // both faces flush until the bulwark covers the narrowing shell.
+  if (!finest)
+    shell.push([cheek * L, w + 0.081, top + 0.096, cheekTop]);
+  shell.push([head, w - 0.018, header - 0.042, header + 0.09]);
+  loft(shell, white);
   const roofEnd = bridge + 0.15;
   plate(
     0,
@@ -122,6 +129,8 @@ export function saloon(
     upper,
     sill,
     inset,
+    cheek,
+    cheekTop,
   );
   foredeck(yard, finest, L, B, D, w, base, lip, header, head, feet, bulkhead);
   equipment(yard, finest, L, B, D, top, upper, bridge);
@@ -140,6 +149,8 @@ function windowsAndRails(
   upper: number,
   sill: number,
   inset: number,
+  start: number,
+  cheekTop: number,
 ) {
   const { plate, quad, rod } = yard;
   // Gaskets bevel back from the reveal. The front and rear corners
@@ -261,13 +272,12 @@ function windowsAndRails(
       );
 
     // Sweep the solid bulwark into the narrower foredeck.
-    const start = finest ? 0.477 : 0.509;
     const finish = finest ? 0.89 : 0.881;
+    const shoulder = cheekTop - D;
+    const drop = shoulder - (finest ? 0.759 : 0.32);
     const point = (u: number, upper: boolean): Point => {
       const t = start + (finish - start) * u;
-      const height =
-        (finest ? 3.369 : 3.637) -
-        (finest ? 2.61 : 3.317) * (u * 0.79 + u * u * 0.21);
+      const height = shoulder - drop * (u * 0.79 + u * u * 0.21);
       const taper = finest
         ? B * Math.max(0, t - 0.704) * 0.549
         : B * Math.max(0, t - 0.734) * 0.661;

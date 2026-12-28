@@ -520,7 +520,14 @@ void main(){
   // the contact line readable under the shorter, steeper wavelets.
   float contactBand=1.-smoothstep(-.21,.74,keel);
   scatter*=1.-.49*nearHull-.27*contactBand;
-  scatter+=nearHull*(1.-.72*contactBand)*(vec2(.009,.049)*crossBand+vec2(.004,.038)*shortBand);
+  // A reflected ray from high on the cabin travels farther across
+  // the surface than one from the waterline. Broaden that footprint
+  // along the wave slope, including beyond the beam at low angles.
+  float reachHull=1.-smoothstep(6.,24.,keel);
+  float spread=reachHull*smoothstep(.05,6.,keel);
+  vec2 facetSlope=.48*crossBand+.71*shortBand+.47*oblique+.34*longBand;
+  scatter+=(vec2(.012,.071)*nearHull*(1.-.72*contactBand)+
+             vec2(.056,.294)*spread)*facetSlope;
   #endif
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
@@ -614,7 +621,7 @@ void main(){
   float aerial=smoothstep(.19,.54,-r.y)*smoothstep(1.,12.,clearance);
   float lod=mix(.48+1.44*rough+.64*reach-.92*waterfront,.25,pier)+aerial*pier*1.64;
   #ifdef PASSENGER
-  lod=mix(lod,.37,nearHull*(1.-.6*pier));
+  lod=mix(lod,.37,nearHull*(1.-.6*pier))+spread*.91*(1.-pier);
   #endif
   lod=mix(lod,min(lod,.73),.84*berthImage);
   vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
@@ -675,9 +682,14 @@ void main(){
       ((waterfront*.21+pier*.32+harbor*.32)*(1.-.82*aerial)+bay*.23)*land.a));
   #ifdef PASSENGER
   c*=.943+.114*catspaw;
-  float rippleGlint=smoothstep(.049,.185,dot(crossBand,vec2(.67,.72))+.38*shortBand.y);
+  float rippleGlint=smoothstep(.066,.26,dot(facetSlope,vec2(.59,.74))+.43*g.y);
+  // The outer tail of the reflected hull is fragmented by waves
+  // even when the mirror image itself has fallen to a coarse mip.
+  float fringe=spread*land.a*(1.-pier);
+  float silver=smoothstep(.06,.24,.58*facetSlope.x+.74*facetSlope.y-.23*chop.x);
   c=mix(c,reflected,.29*nearHull*land.a);
-  c=mix(c,vec3(.48,.596,.641),.41*nearHull*(1.-contactBand)*rippleGlint*land.a);
+  c=mix(c,mix(body,vec3(.49,.614,.677),silver),fringe*(.43+.38*silver));
+  c=mix(c,vec3(.48,.596,.641),.16*nearHull*(1.-contactBand)*rippleGlint*land.a);
   c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
   #endif
   #ifdef NORTH_SOUND
@@ -770,7 +782,7 @@ void main(){
     #ifdef PASSENGER
     float facets=smoothstep(.022,.168,dot(crossBand,vec2(.57,.74))+.38*shortBand.y);
     // Only gaps in the deck admit a clear image of the sky.
-    facets*=smoothstep(.05,.88,openSky);
+    facets=mix(facets,rippleGlint,.89)*smoothstep(.05,.88,openSky);
     c=mix(c,c*dockLight,.83-.4*facets);
     c+=(1.-dockLight)*vec3(.082,.117,.127)*facets;
     #else
@@ -791,7 +803,7 @@ void main(){
   if(berthImage>.01){
     float fleck=smoothstep(.064,.256,dot(crossBand,vec2(.73,.54))+.51*shortBand.y);
     #ifdef PASSENGER
-    fleck*=smoothstep(.29,.81,dockLight.g);
+    fleck=mix(fleck,rippleGlint,.87)*smoothstep(.41,.93,dockLight.g);
     #endif
     c+=berthImage*(.074*land.rgb+vec3(.061,.094,.114)*fleck*(.27+.73*land.a));
   }

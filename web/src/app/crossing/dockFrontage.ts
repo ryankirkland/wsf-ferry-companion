@@ -19,10 +19,42 @@ export function dockFrontage(anchored: ReturnType<typeof boxes>["anchored"]) {
       pitch = (d - 1) / bays;
     const historic = h < 25;
     const cornice = historic ? 0.74 : 0.41;
-    add(x, h * 0.5 - 3, z, w, h + 6, d, paint, 0, historic ? 7 : 1);
+    const plaza = z === -4395;
+    if (plaza) {
+      // Split at the shop lintel so the doors actually sit behind the
+      // brick face. Keep the upper windows registered to the original roof.
+      const lintel = 4.12;
+      const door = z + 1.5 * pitch;
+      const setback = 1.8;
+      add(x, (h + lintel) / 2, z, w, h - lintel, d, paint, 0, 7);
+      add(
+        x + setback / 2,
+        lintel / 2 - 3,
+        z,
+        w - setback,
+        lintel + 6,
+        d,
+        paint,
+      );
+      for (const side of [-1, 1]) {
+        const edge = z + (side * d) / 2;
+        const jamb = door + (side * (pitch - 0.87)) / 2;
+        add(
+          face + setback / 2,
+          lintel / 2 - 3,
+          (edge + jamb) / 2,
+          setback,
+          lintel + 6,
+          Math.abs(edge - jamb),
+          paint,
+        );
+      }
+    } else {
+      add(x, h * 0.5 - 3, z, w, h + 6, d, paint, 0, historic ? 7 : 1);
+    }
     // The southern parcel straddles the coarse tideline. Carry the
     // sidewalk to the curb on a plinth that extends below low water.
-    if (z === -4395) {
+    if (plaza) {
       const curb = 21617.5;
       add(
         (curb + face - 4) / 2,
@@ -112,6 +144,47 @@ export function dockFrontage(anchored: ReturnType<typeof boxes>["anchored"]) {
       const mid = edge + pitch / 2;
       const entrance = (i + bays) % 3 === 1;
       const span = pitch - width;
+      if (plaza && i === 4) {
+        // Recessed double leaves behind splayed display returns.
+        const bronze = 0x443f37;
+        add(face + 1.71, 1.97, mid, 0.18, 4.26, span, 0x272625);
+        add(face + 0.8, 3.93, mid, 1.7, 0.38, span - 0.05, 0x332d28);
+        add(face - 0.32, 4.29, mid, 0.74, 0.4, pitch, trim);
+        add(face - 0.63, 3.89, mid, 2.35, 0.35, span + 0.4, awning);
+        add(face - 1.72, 3.69, mid, 0.19, 0.23, span + 0.42, 0x273830);
+        add(face - 0.36, 3.47, mid, 1.21, 0.24, span, 0x272923);
+        add(face - 0.22, -0.1, mid, 4.04, 0.42, span, 0x8c8373);
+        for (const side of [-1, 1]) {
+          add(face - 0.35, 1.82, mid + side * 2.86, 1.54, 3.54, 0.58, trim);
+          add(face - 0.35, 0.39, mid + side * 2.86, 1.72, 0.61, 0.72, 0x776a59);
+          add(
+            face + 0.65,
+            1.77,
+            mid + side * 1.85,
+            0.14,
+            3.34,
+            2.41,
+            0x425052,
+            side * 0.7,
+            6,
+          );
+          add(face + 1.49, 1.56, mid + side * 0.52, 0.13, 2.9, 1, bronze);
+          add(
+            face + 1.405,
+            1.7,
+            mid + side * 0.52,
+            0.07,
+            2.31,
+            0.83,
+            0x364c53,
+            0,
+            6,
+          );
+          add(face + 1.32, 1.31, mid + side * 0.19, 0.11, 0.7, 0.07, 0xb89a6a);
+        }
+        add(face + 1.48, 3.38, mid, 0.14, 0.74, 2.23, 0x536466, 0, 6);
+        continue;
+      }
       add(
         face - 0.09,
         top * 0.5,

@@ -110,7 +110,7 @@ void main(){
      // A short fraction of the flow climbs a collapsing crest. The
      // pulse is shared by one fan and sampled at release, not each frame.
      float pocket=n(vec2((time-age)*4.3,side*7.));
-     float impulse=(2.91+2.53*pocket+1.23*v)*force;
+     float impulse=(2.76+2.06*pocket+1.57*v)*force;
      across=axis-.34+kick*.94-age*(1.22+.64*pocket);
      station=-50.*hullScale.y-.19-speed*(.062+.57*age+.121*gust);
      rise=.21+age*(impulse-4.905*age);
@@ -172,7 +172,10 @@ void main(){
  float mist=1.-smoothstep(.37,.94,rise);
  size*=stern?(hullScale.y<.26?1.09+1.88*mist:1.91+2.08*mist):(hullScale.y<.26?1.53:1.78);
  if(stern&&hullScale.y>=.26&&gl_VertexID%16>=12)size*=1.66;
- if(cloud>.5)size=((hullScale.y<.26?.215:.145)+.184*u)*projectionScale/max(1.,gl_Position.w);
+ if(stern&&hullScale.y>.38&&hullScale.x<.477&&gl_VertexID%16>=12){
+   cloud=.78;
+   size=max(size,(.067+.18*v)*projectionScale/max(1.,gl_Position.w));
+ }else if(cloud>.5)size=((hullScale.y<.26?.215:.145)+.184*u)*projectionScale/max(1.,gl_Position.w);
  #endif
  gl_PointSize=clamp(size,1.,8.+cloud*14.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));

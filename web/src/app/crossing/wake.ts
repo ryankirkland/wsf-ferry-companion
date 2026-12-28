@@ -310,7 +310,8 @@ void main(){
    // vertex. Spread its excess over the same stencil as the normals.
    float meanRise=.25*(left+right+front+back);
    #ifdef PASSENGER
-   rise=mix(rise,meanRise,.29);
+   float taper=hullScale.y>.38&&hullScale.x<.477?.66:.29;
+   rise=mix(rise,meanRise,taper);
    #else
    rise=mix(rise,meanRise,.61*exp(-x*x*.067)*smoothstep(96.,100.,a.z));
    #endif
@@ -439,6 +440,13 @@ void main(){
      float stream=exp(-abs(chine-.19-.86*build+.53*curl.y)/(.33+.51*build));
      flank+=stream*(.33*lace+.48*thread+.65*broken)*build*
        (1.-smoothstep(-.93,3.6,aft))*(.39+.58*pocket);
+     // Thin out the saturated overlap of the two foam envelopes
+     // on the foil boats. Channels in the film stretch along the flow.
+     float streak=froth(vec2(3.4*chine+.69*rolling,.73*released.x+.39*cells)+.77*curl);
+     float seamAir=smoothstep(.21,.75,streak+.28*(cloud-.5));
+     float density=1.-exp(-flank*(.61+.89*seamAir));
+     flank=mix(flank,density*(.46+.72*seamAir+.38*lace+.19*thread),smoothstep(6.,13.,run));
+     flank+=.51*seamAir*stream*smoothstep(4.,9.,run)*(1.-smoothstep(10.,15.,run));
    }
  }
  // Each stream starts at the nozzle and fractures at its edge.

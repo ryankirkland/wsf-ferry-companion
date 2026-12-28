@@ -1650,10 +1650,19 @@ test("Alaskan Way storefronts leave the roadway clear and rooftop plant stays wi
   for (let i = 0; i < yard.data.length; i += 14) {
     const part = yard.data.slice(i, i + 14);
     expect(part[0]! - part[3]! / 2).toBeGreaterThan(21616);
-    if (part[4]! > 18 && part[3]! > 20) {
+    const plaza = part[0] === 21689 && part[2] === -4395 && part[3] === 29 && part[5] === 44;
+    if (plaza || (part[4]! > 18 && part[3]! > 20)) {
       main = part;
       buildings++;
-      expect(main[1]! - main[4]! / 2).toBeLessThanOrEqual(-6);
+      // The plaza entrance is recessed. Its ground floor now has a
+      // separate foundation supporting the full-width upper storeys.
+      const foundation = plaza ? yard.data.slice(i + 14, i + 28) : main;
+      if (plaza) {
+        expect(foundation[0]! - foundation[3]! / 2).toBeCloseTo(21676.3);
+        expect(foundation[1]! + foundation[4]! / 2).toBeCloseTo(main[1]! - main[4]! / 2);
+        expect(foundation[5]).toBe(main[5]);
+      }
+      expect(foundation[1]! - foundation[4]! / 2).toBeLessThanOrEqual(-6);
       expect(main.slice(12)).toEqual([21610, -4500]);
       continue;
     }

@@ -137,12 +137,12 @@ export const livery = `
                   (1.-smoothstep(.066,.093,abs(labelY+.524)));
        c=mix(c,vec3(.033,.07,.093),max(title,home));
      }
-     float slogan=t+(solano?.369:.414);
-     float caption=p.y-top-(solano?-.39:.46);
+     float slogan=t+(solano?.369:.392);
+     float caption=p.y-top-(solano?-.39:.565);
      if((commuter||solano)&&outside>.86&&material==7&&abs(slogan)<(commuter?.076:.16)&&abs(caption)<(commuter?.29:.226)&&pigment.r>.79){
-       vec2 uv=vec2(.5+slogan*sign(p.x)/(commuter?.535:.309),(291.-caption*(commuter?278.:411.))/768.);
+       vec2 uv=vec2(.5+slogan*sign(p.x)/(commuter?.467:.309),(291.-caption*(commuter?298.:411.))/768.);
        float ink=1.-texture(lettering,uv).r;
-       c=mix(c,vec3(.7,.144,.061),ink*(1.-smoothstep(.145,.16,abs(slogan))));
+       c=mix(c,vec3(.7,.144,.061),ink*(commuter?1.-smoothstep(.061,.075,abs(slogan)):1.-smoothstep(.145,.16,abs(slogan))));
      }
      float brand=t-(solano?.165:finest?-.31:commuter?.146:foilPair?.131:-.2);
      float fascia=p.y-top-(commuter?.49:foilPair?-1.97:-.22);
