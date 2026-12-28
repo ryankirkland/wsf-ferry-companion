@@ -12,25 +12,8 @@ const navy = 0x183952,
 // Local +Z points out of the berth and +X faces the passenger float.
 // Keep the stern gate at u=8.65 in the passengerFloat frame.
 export function richPassage(yard: Yard) {
-  const { vertices } = yard;
+  const { plate, rod, vertices, loft } = yard;
   const first = vertices.length;
-  richPassageHull(yard);
-  const c = Math.cos(-2.159),
-    s = Math.sin(-2.159);
-  for (let i = first; i < vertices.length; i += 10) {
-    const x = vertices[i]! - 28,
-      z = -vertices[i + 2]! - 24,
-      nx = vertices[i + 3]!,
-      nz = -vertices[i + 5]!;
-    vertices[i] = 145 + c * z - s * x;
-    vertices[i + 2] = 37 + s * z + c * x;
-    vertices[i + 3] = c * nz - s * nx;
-    vertices[i + 5] = s * nz + c * nx;
-  }
-}
-
-export function richPassageHull(yard: Yard) {
-  const { plate, rod, loft } = yard;
   for (const side of [-1, 1]) demiHull(yard, side);
   loft(
     [
@@ -191,6 +174,18 @@ export function richPassageHull(yard: Yard) {
   }
   plate(0, 2.5, 9.23, 1.34, 0.33, 0.79, 0x667274);
   rod([-0.62, 2.81, 9.23], [0.62, 2.81, 9.23], 0.21, navy, 12);
+  const c = Math.cos(-2.159),
+    s = Math.sin(-2.159);
+  for (let i = first; i < vertices.length; i += 10) {
+    const x = vertices[i]! - 28,
+      z = -vertices[i + 2]! - 24,
+      nx = vertices[i + 3]!,
+      nz = -vertices[i + 5]!;
+    vertices[i] = 145 + c * z - s * x;
+    vertices[i + 2] = 37 + s * z + c * x;
+    vertices[i + 3] = c * nz - s * nx;
+    vertices[i + 5] = s * nz + c * nx;
+  }
 }
 
 // A fine stem rises ahead of the submerged bow. Paint follows the

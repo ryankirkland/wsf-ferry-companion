@@ -175,31 +175,3 @@ Run the crossing unit test to check coast clearance and camera transforms. The P
 ## Guided first visit
 
 The optional first-visit preview opens a paused simulation of the selected WSF pair with playback and camera controls on portrait phones. Skipping it avoids loading the scene. See [First visit](first-visit.md).
-
-## Fast Ferry rendering assets
-
-For scene authors, `fastFerryMesh(boat)` in web/src/app/crossing/fastFleet.ts
-accepts a catalog entry from web/src/lib/data/fast-ferries.ts. It emits the
-existing shipyard triangle layout, centered on the waterline, +Z forward,
-+Y up, X across the beam in metres. Scale uses the operator's overall
-length and beam. Heights, draft, fittings and paint are artistic estimates.
-Use these meshes for visualization only. They share no WSF VesselID.
-
-The three small boats reuse the local Rich Passage hull before its berth
-transform. The larger vessels use a separate twin-hull builder with a
-single passenger deck on Enetai and Commander and two on Finest and Solano.
-The double-ended car ferry templates assume vehicle decks and different
-bow geometry. The existing simulated berth and WSF playback stay unchanged.
-This supplies models independently of service and does not create live 3D trips.
-
-From web/, export all seven as glTF binaries with linear vertex colors,
-their SVG profiles and fleet.json to a fresh output directory.
-
-```sh
-build=$(mktemp -d)
-pnpm exec tsc scripts/export-fast-ferries.ts --outDir "$build" --target es2022 --module commonjs --skipLibCheck
-node "$build/scripts/export-fast-ferries.js" "$build/assets"
-```
-
-Check `tests/unit/fast-fleet.test.ts` for the envelope and normal checks.
-In Blender, the imported dimensions on X and Y should match beamM and lengthM.
