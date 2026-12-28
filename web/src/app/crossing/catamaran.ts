@@ -56,7 +56,7 @@ export function catamaran(boat: FastFerry) {
     // Follow the stem rake through the boot stripe. Closely spaced
     // points on either side of each chine keep the deck edge crisp
     // while the normal rolls continuously along the topsides.
-    const chine = finest ? 0.87 : 0.38;
+    const chine = finest ? 0.87 : rp ? 0.62 : 0.38;
     for (const [lo, hi, color] of [
       [-1.35, chine, black],
       [chine, D - 0.024, paint],
@@ -99,7 +99,7 @@ export function catamaran(boat: FastFerry) {
         0.073,
         black,
       );
-      if (foil && a >= 0.83) {
+      if (foil && !rp && a >= 0.83) {
         // The individual bows extend beyond the common foredeck.
         // Carry a pale gunwale around the exposed nonskid surface.
         const cap = (t: number, breadth: number, side: number): V => [
@@ -143,7 +143,7 @@ export function catamaran(boat: FastFerry) {
     }
   }
   if (foil) plate(0, -0.48, -L * 0.48, B * 1.56, 0.108, 0.76, metal);
-  const end = foil ? 0.84 : 1;
+  const end = rp ? 0.987 : foil ? 0.84 : 1;
   // A rounded black rubbing strip follows the curved lip of the foredeck.
   const bow: [number, number, number, number][] = tall
     ? [
@@ -153,7 +153,7 @@ export function catamaran(boat: FastFerry) {
         [L, B * 0.25, D - 0.28, D],
       ]
     : foil
-      ? [[L * end, B * 0.86, D - 0.28, D]]
+      ? [[L * end, B * (rp ? 0.764 : 0.86), D - 0.28, D]]
       : [
           [0.875 * L, 0.894 * B, D - 0.41, D],
           [0.918 * L, 0.827 * B, D - 0.35, D],
@@ -557,17 +557,18 @@ export function catamaran(boat: FastFerry) {
   const brow =
     pilot + half + (design === "enetai" ? 0.63 : foil ? 0.205 : -0.42);
   for (const lip of [true, false]) {
-    const h = base + (lip ? 2.046 : 2.096);
+    const h = base + (lip ? (foil ? 1.986 : 2.046) : 2.096);
     const width = span + (lip ? 0.12 : 0.17);
-    const height = lip ? 0.049 : 0.119;
+    const height = lip ? (foil ? 0.112 : 0.052) : 0.119;
+    const crown = (scale: number) => h + height * (lip ? 1 : scale);
     loft(
       [
-        [pilot - half - 0.15, width - 0.18, h, h + height * 0.68],
+        [pilot - half - 0.15, width - 0.18, h, crown(0.68)],
         [pilot - half + 0.06, width, h, h + height],
         [brow - 0.9, width, h, h + height],
-        [brow - 0.65, width - 0.05, h, h + height * 0.97],
-        [brow - 0.1, width * 0.737, h, h + height * 0.83],
-        [brow, width * 0.63, h, h + height * 0.68],
+        [brow - 0.65, width - 0.05, h, crown(0.97)],
+        [brow - 0.1, width * 0.737, h, crown(0.83)],
+        [brow, width * 0.63, h, crown(0.68)],
       ],
       lip ? 0x142028 : ink,
       0.023,
@@ -629,12 +630,12 @@ export function catamaran(boat: FastFerry) {
   for (const s of [-1, 1]) {
     // Swept cheek plates line the forward stair and outer foredeck.
     const side = (t: number, v: number): V => [
-      s * (w + 0.072 - (tall ? B * Math.max(0, t - 0.69) * 0.42 : 0)),
+      s * (w + 0.072 - (tall || rp ? B * Math.max(0, t - 0.69) * 0.42 : 0)),
       D + v * (top - D),
       t * L,
     ];
     const edge = (u: number, topEdge: boolean) => {
-      const t = nose - 0.078 + (0.849 - nose + 0.078) * u;
+      const t = nose - 0.078 + ((rp ? 0.93 : 0.849) - nose + 0.078) * u;
       const y = 1 - Math.pow(u, foil ? 1.94 : 1.34);
       return side(
         t,
@@ -723,13 +724,12 @@ export function catamaran(boat: FastFerry) {
     const from = nose * L + 0.14,
       to = 0.95 * L,
       mid = (from + to) / 2;
-    plate(0, D + 0.047, mid, 2.49, 0.032, to - from, 0x687274);
+    plate(0, D + 0.047, mid, 2.49, 0.032, to - from, 0xb6b8b5);
     plate(0, D + 0.071, to, 2.48, 0.022, 0.15, 0xe6b84a);
     for (const s of [-1, 1]) {
       const x = s * 1.25;
-      plate(x, D + 0.1, mid, 0.12, 0.13, to - from, black);
+      plate(x, D + 0.075, mid, 0.087, 0.081, to - from, metal);
       rails(yard, [x, D + 0.071, from], [x, D + 0.071, to]);
-      rod([x, D + 1.15, from], [x, D + 1.15, to], 0.045, black);
       for (const z of [from, to])
         plate(x, D + 0.28, z, 0.16, 0.39, 0.16, 0xe6b84a);
     }

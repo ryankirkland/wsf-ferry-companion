@@ -62,6 +62,9 @@ export const finish = `
      reflectance+=vec3(.14)*facingWater*(1.-smoothstep(.02,.11,railImage))*
         (1.-smoothstep(1.07,1.65,p.y-floorY));
      c=mix(inside,reflectance,.28+.26*pane+.43*pow(edge,3.))+vec3(.91,.8,.66)*specular;
+     // Smoked wheelhouse panes sit in the shadow of the deep visor.
+     if(hullScale.y<.26&&p.y>5.1)
+       c*=vec3(.73,.78,.81)*(1.-.36*smoothstep(5.71,6.04,p.y));
    }else{
      float side=abs(dot(normal.xz,vec2(-boat.w,boat.z)));
      float t=p.z/(50.*hullScale.y);
@@ -73,7 +76,7 @@ export const finish = `
      if(h<.99&&(side>.7||(small&&t>.86))&&pigment.b>pigment.r+.18){
        // The white shoulder turns up above the blue bow and meets the rub rail.
        float sweep=.57+.24*sin(t*5.2-.46)+.081*cos(t*8.);
-       if(small)sweep=mix(sweep,.765+.092*sin(6.9*(t-.445)),smoothstep(-.15,.52,t));
+       if(small)sweep=mix(sweep,.708+.098*sin(6.9*(t-.41)),smoothstep(-.15,.52,t));
        float ribbon=abs(h-sweep)-.05-.036*sin(t*6.);
        float aa=max(.002,fwidth(ribbon));
        c=mix(c,vec3(.035,.59,.67),smoothstep(-.3,.46,h-sweep+.14));
@@ -101,7 +104,7 @@ export const finish = `
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
-     float line=small?.69:.8;
+     float line=small?.657:.8;
      float station=t-(small?.608:.32);
      if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
        vec2 uv=vec2(.5+station*sign(p.x)/(small?.213:.243),.125-(h-line)*.99);
