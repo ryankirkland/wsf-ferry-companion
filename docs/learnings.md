@@ -409,3 +409,10 @@ grew to 42 directions while only 38 had WSF HTML timetables. Exercise
 scripts/timetable-changes.mjs against a dated build when changing routes.
 Explicitly identify pages without WSF data and test that a missing WSF
 timetable still fails. Skipping every missing document hides real outages.
+
+### First focus in a mobile dialog
+
+A browser can focus the first native select as soon as a dialog opens.
+Check actual focus on the first visit and on replay. Give introductory
+dialogs a heading to focus, make choosing an option an explicit action,
+and keep long lists scrollable inside the available screen height.

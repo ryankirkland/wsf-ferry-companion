@@ -20,7 +20,7 @@ export function LoadingVeil({
       {failed ? (
         <div className={styles.veilInner}>
           <p>The Sound isn&apos;t answering right now.</p>
-          <button className={styles.retry} onClick={onRetry}>
+          <button data-guide={gone ? undefined : "mapRetry"} className={styles.retry} onClick={onRetry}>
             Try again
           </button>
         </div>

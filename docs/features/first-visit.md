@@ -21,8 +21,11 @@ palette so the car and deck remain distinct in night mode.
 
 ## Quick tour
 
-A fresh visit to the map opens a welcome dialog with the schedule's
-From and To picker. A vessel deep link or entry on another page goes
+A fresh visit to the map opens a welcome dialog focused on the title.
+Both fields start closed. The next field has a colored outline. Tapping
+From or To opens an in-dialog list of terminals using the same valid
+pairs as the schedule. Back or Escape returns to the field. Changing
+the departure clears the previous destination. A vessel deep link or entry on another page goes
 straight to the destination. Skip tour, Escape or choosing a crossing
 records the existing flag `fs.tour-seen:v1`. Returning visitors can use
 Quick tour to start again. When storage is unavailable the guide can
@@ -30,11 +33,15 @@ reappear on a later visit.
 
 The root layout keeps the current step and crossing in memory. The guide
 opens real pages so riders can act on live information as they learn.
+A short popup points to the current control and highlights it. It follows
+the control on scroll and resize, including when a panel opens. Using
+the highlighted control reduces the prompt to navigation and Show tip.
+The tour can still advance during a feed outage.
 
 1. Check the selected schedule and try driving or walking on.
-2. Use the open date picker to compare days and scroll for later sailings.
+2. Tap the highlighted date to compare days and scroll for later sailings.
 3. Tap a boat on the live map or use the shortcuts for the selected route.
-4. Change the actual Routes checklist. Only an explicit action saves filters.
+4. Open Routes and choose which boats to show. Only an explicit action saves filters.
 5. Try the Seattle to Bainbridge simulation for that route or the Bremerton
    to Seattle example elsewhere. Skip 3D avoids the download.
 6. Browse all alerts, search and filter them.

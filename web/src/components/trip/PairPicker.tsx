@@ -26,7 +26,6 @@ function readYourRun(): string | null {
 }
 
 export function PairPicker() {
-
   const router = useRouter();
   const [, remember] = useTripMemory();
   useEffect(() => remember("/trip"), [remember]);
@@ -49,33 +48,39 @@ export function PairPicker() {
           <strong>View sailings ›</strong>
         </Link>
       )}
-      <CrossingPicker routes={ROUTES} onChoose={go} />
+      <CrossingPicker onChoose={go} />
     </div>
   );
 }
 
-export function CrossingPicker({ onChoose, initialSlug = "", routes: PAIRS = WSF }: {
-  onChoose: (slug: string) => void;
-  initialSlug?: string;
-  routes?: typeof WSF;
-}) {
-  const [from, setFrom] = useState(initialSlug ? String(PAIRS[initialSlug]!.dep) : "");
+export function useCrossingPicker(initialSlug = "", routes = WSF) {
+  const [from, setFrom] = useState(initialSlug ? String(routes[initialSlug]!.dep) : "");
   const [to, setTo] = useState(initialSlug);
   const departures = useMemo(() => {
     const names = new Map<number, string>();
-    for (const entry of Object.values(PAIRS)) names.set(entry.dep, entry.depName);
+    for (const entry of Object.values(routes)) names.set(entry.dep, entry.depName);
     return [...names.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [PAIRS]);
+  }, [routes]);
 
   const arrivals = useMemo(() => {
     if (from === "") return [];
     const dep = Number(from);
-    return Object.entries(PAIRS)
+    return Object.entries(routes)
       .filter(([, e]) => e.dep === dep)
       .map(([slug, e]) => ({ slug, name: e.arrName }))
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [from, PAIRS]);
+  }, [from, routes]);
 
+  function chooseFrom(id: string) {
+    if (id === from) return;
+    setFrom(id);
+    setTo("");
+  }
+  return { departures, arrivals, from, to, chooseFrom, setTo };
+}
+
+function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
+  const { departures, arrivals, from, to, chooseFrom, setTo } = useCrossingPicker("", ROUTES);
   return (
       <div className={styles.picker} data-testid="pair-picker">
         <label>
@@ -83,10 +88,7 @@ export function CrossingPicker({ onChoose, initialSlug = "", routes: PAIRS = WSF
           <select
             aria-label="From"
             value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setTo("");
-            }}
+            onChange={(e) => chooseFrom(e.target.value)}
           >
             <option value="">Choose a terminal…</option>
             {departures.map(([id, name]) => (

@@ -76,9 +76,6 @@ body:has([data-crossing]) .stack > div {
   }
 }
 
-body:has([data-live-map]):has([data-tour]) {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
 /* Defer the separate consent prompt until the rider leaves the tour.
    Keep its empty grid row so map height and positioning stay stable. */
-body:has([data-tour]) .stack > * { display: none; }
+body:has([data-tour], #welcome-title) .stack > * { display: none; }

@@ -53,7 +53,7 @@ export function RoutePanel({
   onChange: (hidden: ReadonlySet<string>) => void;
   onOosChange: (hide: boolean) => void;
 }) {
-  const [open, setOpen] = useState(!!tourSlug);
+  const [open, setOpen] = useState(false);
   const pair = tourSlug && PAIRS[tourSlug];
   const preferred = pair && routeForPair(pair);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
@@ -114,6 +114,7 @@ export function RoutePanel({
         type="button"
         className={filtering ? `${styles.circle} ${styles.circleActive}` : styles.circle}
         aria-label="Routes"
+        data-guide="routes"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
@@ -128,7 +129,7 @@ export function RoutePanel({
       {open && (
         <div className={styles.card} role="group" aria-label="Show routes">
           {preferred && (
-            <button type="button" className={`${styles.all} ${styles.only}`}
+            <button data-guide="only" type="button" className={`${styles.all} ${styles.only}`}
               onClick={() => {
                 apply(new Set(ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)));
                 setOpen(false);

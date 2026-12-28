@@ -26,7 +26,7 @@ const choices = [
 
 export function RiderSwitch({ mode, choose }: ReturnType<typeof useRiderMode>) {
   return (
-    <div className={board.modes} role="group" aria-label="How are you traveling?">
+    <div data-guide="schedule" className={board.modes} role="group" aria-label="How are you traveling?">
       {choices.map(([value, label, path]) => (
         <button key={value} aria-pressed={mode === value} onClick={() => choose(value)}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor"

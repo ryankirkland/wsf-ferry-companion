@@ -212,13 +212,15 @@ test("replaying the tour can skip 3D and prefill alerts without subscribing", as
   await page.goto("/alerts/");
   await page.getByRole("button", { name: "Quick tour" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("From", { exact: true }).selectOption("7");
-  await dialog.getByLabel("To", { exact: true }).selectOption("seattle-bainbridge-island");
+  await dialog.getByRole("button", { name: /^From / }).click();
+  await dialog.getByRole("button", { name: "Seattle", exact: true }).click();
+  await dialog.getByRole("button", { name: /^To / }).click();
+  await dialog.getByRole("button", { name: "Bainbridge Island", exact: true }).click();
   await dialog.getByRole("button", { name: "Next sailings" }).click();
   const tour = page.getByRole("region", { name: "Guided tour" });
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
   await step("Back");
-  await expect(dialog.getByLabel("To", { exact: true })).toHaveValue("seattle-bainbridge-island");
+  await expect(dialog.getByRole("button", { name: /^To / })).toContainText("Bainbridge Island");
   await dialog.getByRole("button", { name: "Next sailings" }).click();
   await step("More sailings");
   await step("Live map");

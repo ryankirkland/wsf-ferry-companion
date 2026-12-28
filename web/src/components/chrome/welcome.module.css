@@ -1,0 +1,64 @@
+.welcome {
+  margin: auto;
+  width: min(24rem, calc(100vw - 1.5rem));
+  max-height: 94dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(1rem, 5vw, 1.65rem);
+  padding-bottom: .6rem;
+  border: 1px solid var(--card-line);
+  border-radius: 1.5rem;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 20px 80px #001f2960;
+}
+.welcome::backdrop { background: #062a36ad; backdrop-filter: blur(5px); }
+.welcome h2 { font-size: 1.5rem; line-height: 1.16; margin: 1.1rem 0 .5rem; letter-spacing: -.025em; }
+.welcome p { font-size: .97rem; line-height: 1.4; color: var(--ink-soft); }
+.welcome h2 { text-wrap: balance; outline: none; }
+.welcome button { min-height: 46px; font-weight: 650; }
+.fields { display: grid; gap: .85rem; margin-top: 1.1rem; }
+.field {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  align-items: center;
+  border: 1px solid var(--card-line);
+  border-radius: .9rem;
+  padding: .52rem .85rem;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.45;
+}
+.field svg { grid-column: 2; grid-row: 1 / 3; color: var(--accent); }
+.field span { color: var(--ink-soft); font-size: .82rem; }
+.field strong { font-size: 1rem; }
+.field[data-current="true"] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.start { background: var(--accent); color: var(--card); border-radius: .8rem; }
+.welcome button:disabled { color: var(--ink-soft); background: var(--paper); cursor: default; }
+.skip { margin-top: .4rem; width: 100%; color: var(--ink-soft); }
+.back { color: var(--accent); }
+.back + h2 { margin: .25rem 0 1rem; font-size: 1.25rem; }
+.options { overflow-y: auto; max-height: min(26rem, 94dvh - 10rem); overscroll-behavior: contain; }
+.options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: .5rem .75rem;
+  border-bottom: 1px solid var(--card-line);
+  color: var(--ink);
+  text-align: left;
+}
+.options span { color: var(--accent); font-size: 1.3rem; }
+.options button:is(:hover,[aria-pressed="true"]) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+  border-radius: .65rem;
+}
+.welcome button:disabled svg { opacity: .4; }
+@media (hover: none) {
+  .options button:hover:not([aria-pressed="true"]) { background: transparent; }
+}

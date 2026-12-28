@@ -46,4 +46,4 @@ travel with visible readings. No new data contracts are needed.
 
 ## Guided first visit
 
-The guided visit highlights rider mode and then opens the date picker on the chosen schedule. See [First visit](first-visit.md).
+The guided visit highlights rider mode and then points to the date picker on the chosen schedule. See [First visit](first-visit.md).

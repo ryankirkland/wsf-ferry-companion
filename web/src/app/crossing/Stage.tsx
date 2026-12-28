@@ -227,7 +227,7 @@ export function Stage({
           onInput={(e) => controls.current?.seek(e.currentTarget.valueAsNumber)}
         />
         <div>
-          <button
+          <button data-guide="scene"
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
