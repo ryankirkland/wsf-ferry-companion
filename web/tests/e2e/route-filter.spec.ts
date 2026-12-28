@@ -15,7 +15,7 @@ const json = (body: unknown) => ({
 });
 
 const fleetFix = JSON.parse(fixture("fleet-frame-0.json")) as {
-  vessels: { id: number; routes: string[] }[];
+  vessels: { id: number; routes: string[]; state: string }[];
 };
 const sanJuanBoat = fleetFix.vessels.find((v) => v.routes.join() === "ana-sj")!;
 const bremertonBoat = fleetFix.vessels.find((v) => v.routes.includes("sea-br"))!;
@@ -193,10 +193,21 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
   await step("More sailings");
   await step("Live map");
-  await page.locator('[data-guide="map"]').first().click();
+  const marker = page.locator('[data-testid="map-container"] [data-vessel][data-guide="map"]');
+  await expect(marker).toBeInViewport();
+  await expect(marker).toHaveAttribute("data-vessel", String(fleetFix.vessels.find(v =>
+    v.routes.includes("sea-br") && v.state === "underway")!.id));
+  await expect(tour).toContainText("Pinch or scroll");
+  await expect.poll(() => marker.evaluate(el => {
+    const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
+    const boat = el.getBoundingClientRect();
+    return ring && ring.height >= 44 && Math.abs(ring.x + ring.width / 2 - boat.x - boat.width / 2) < 2;
+  })).toBe(true);
+  await marker.click();
   const details = page.getByTestId("vessel-card");
   await expect(details).toBeVisible();
   await step("Show routes");
+  await expect(marker).toHaveCount(0);
   await page.getByRole("button", { name: "Routes", exact: true }).click();
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click();
   const boat = (id: number) => page.locator(`[data-vessel="${id}"]`);

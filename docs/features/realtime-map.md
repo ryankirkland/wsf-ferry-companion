@@ -408,7 +408,12 @@ Assigned Kitsap Fast Ferries offer **Follow in 3D** using their negative vessel 
 
 ## Guided first visit
 
-The guided map step shows in-service boats for the chosen route group from the existing live snapshot. Closing the vessel card highlights the Routes button, waits for a tap and offers a shortcut to show just that group. The preview fits the group’s terminal markers when available and shows only boats assigned to the route. Leaving the preview restores the normal treatment of unassigned boats without changing the separate out-of-service preference. The chosen route filter persists. See [First visit](first-visit.md).
+Quick tour centers on an in-service ferry on the chosen route, preferring an
+underway boat. The tip follows the ordinary marker through zoom and position
+updates. Riders can tap any ferry or continue without one. This step leaves
+saved route filters unchanged.
+
+Closing the vessel card highlights the Routes button, waits for a tap and offers a shortcut to show just that group. The preview fits the group’s terminal markers when available and shows only boats assigned to the route. Leaving the preview restores the normal treatment of unassigned boats without changing the separate out-of-service preference. The chosen route filter persists. See [First visit](first-visit.md).
 
 ## Kitsap Fast Ferries
 
