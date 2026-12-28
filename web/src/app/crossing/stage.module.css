@@ -324,7 +324,10 @@
 .model:focus-within {
   outline: 2px solid #acf5e0;
 }
-.model select {
+/* Constrain the native hit area to its visible label, including on
+   phones where standalone selects have a 48px minimum target. */
+.bar .model select {
+  min-height: 0;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -377,5 +380,19 @@
   .stage[data-idle="false"] canvas:not([data-dragging]) {
     transform: translateY(min(0px, 40dvh - 17rem - var(--dock-height)));
     mask-image: linear-gradient(black 85%, transparent);
+  }
+}
+
+/* The first visit introduces playback and camera choice. Leave room for
+   the boat between the guide and the controls on portrait phones. */
+@media (max-width: 44rem) and (orientation: portrait) {
+  body:has([data-tour="scene"]) .bar {
+    max-height: 37dvh;
+    padding: .6rem;
+  }
+  body:has([data-tour="scene"]) .bar div > :nth-child(n+3),
+  body:has([data-tour="scene"]) .bar footer { display: none; }
+  body:has([data-tour="scene"]) .stage[data-idle="false"] canvas:not([data-dragging]) {
+    transform: translateY(-4dvh);
   }
 }

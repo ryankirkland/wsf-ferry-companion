@@ -63,3 +63,7 @@ Test actual outgoing collect requests, including batched POST bodies and
 client navigation, with a synthetic query. A clean dataLayer alone is
 insufficient. Blockers, short visits and withdrawal may drop events.
 Opting out stops future collection. Clear site data to reset the choice.
+
+## Guided first visit
+
+The consent prompt waits during the guided tour. Starting or completing a tour never grants consent. See [First visit](first-visit.md).

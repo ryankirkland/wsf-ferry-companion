@@ -41,6 +41,7 @@ async function openMap(page: Page) {
     localStorage.setItem("fs.data-notice-seen:v1", "1");
   });
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForSelector("[data-vessel] .boat svg");
   await page.waitForSelector('[data-terminal="1"]', { state: "attached" });
 }
@@ -122,6 +123,7 @@ test("the opened panel wins over first-visit notice cards", async ({ page }) => 
   );
   await page.route("**/fleet-art/*.svg", (r) => r.fulfill({ status: 404, body: "" }));
   await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
   await page.waitForSelector("[data-vessel] .boat svg");
   if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
 

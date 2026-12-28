@@ -12,11 +12,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ROUTES,
+  routeForPair,
   readHiddenRoutes,
   readHideOutOfService,
   writeHiddenRoutes,
   writeHideOutOfService,
 } from "@/lib/map/routes";
+import { PAIRS } from "@/lib/trip/pairs";
 import styles from "./route-panel.module.css";
 
 /** Two boats joined by a dotted S-curve - the route, as the map draws
@@ -45,11 +47,15 @@ function RouteGlyph() {
 export function RoutePanel({
   onChange,
   onOosChange,
+  tourSlug,
 }: {
+  tourSlug?: string;
   onChange: (hidden: ReadonlySet<string>) => void;
   onOosChange: (hide: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!tourSlug);
+  const pair = tourSlug && PAIRS[tourSlug];
+  const preferred = pair && routeForPair(pair);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [hideOos, setHideOos] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -121,6 +127,15 @@ export function RoutePanel({
 
       {open && (
         <div className={styles.card} role="group" aria-label="Show routes">
+          {preferred && (
+            <button type="button" className={`${styles.all} ${styles.only}`}
+              onClick={() => {
+                apply(new Set(ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)));
+                setOpen(false);
+              }}>
+              Show only {preferred.label}
+            </button>
+          )}
           {ROUTES.map((r) => (
             <label key={r.abbrev} className={styles.row}>
               <input
