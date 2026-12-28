@@ -70,15 +70,20 @@ export const finish = `
      bool solano=hullScale.x>.477;
      float deck=small?1.67:(finest?3.22:2.66);
      float h=p.y/deck;
-     if(h<.99&&side>.7&&pigment.b>pigment.r+.18){
-       // Keep the painted wave below the name on the foil boats.
+     if(h<.99&&(side>.7||(small&&t>.86))&&pigment.b>pigment.r+.18){
+       // The white shoulder turns up above the blue bow and meets the rub rail.
        float sweep=.57+.24*sin(t*5.2-.46)+.081*cos(t*8.);
-       if(small)sweep-=.245*(1.-smoothstep(.06,.31,abs(t-.32)));
+       if(small)sweep=mix(sweep,.765+.092*sin(6.9*(t-.445)),smoothstep(-.15,.52,t));
        float ribbon=abs(h-sweep)-.05-.036*sin(t*6.);
        float aa=max(.002,fwidth(ribbon));
        c=mix(c,vec3(.035,.59,.67),smoothstep(-.3,.46,h-sweep+.14));
+       if(small){
+         float forward=smoothstep(.14,.49,t);
+         c=mix(c,vec3(.018,.218,.315)+vec3(.015,.19,.239)*(1.-smoothstep(.25,.79,h)),forward);
+         ribbon=mix(ribbon,sweep-h,forward);
+       }
        c=mix(c,vec3(.915,.92,.895),1.-smoothstep(-aa,aa,ribbon));
-       c=mix(c,vec3(.74,.865,.88),(1.-smoothstep(.009,.009+aa,abs(h-sweep+.141)))*smoothstep(.18,.66,abs(t)));
+       c=mix(c,vec3(.74,.865,.88),(1.-smoothstep(.009,.009+aa,abs(h-sweep+.141)))*smoothstep(.18,.66,abs(t))*(small?1.-smoothstep(.02,.38,t):1.));
      }
      if(solano||finest){
        float curve=.58+.29*sin(t*5.3+.88);
@@ -96,19 +101,20 @@ export const finish = `
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
-     float line=small?.744:.8;
-     if(side>.84&&abs(t-.32)<.124&&abs(h-line)<.106){
-       vec2 uv=vec2(.5+(t-.32)*sign(p.x)/.243,.125-(h-line)*.99);
-       vec3 baseColor=small && pigment.r>.8?vec3(.93):vec3(.023,.195,.29);
+     float line=small?.69:.8;
+     float station=t-(small?.608:.32);
+     if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
+       vec2 uv=vec2(.5+station*sign(p.x)/(small?.213:.243),.125-(h-line)*.99);
+       vec3 baseColor=vec3(.023,.195,.29);
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
-       float margin=max(smoothstep(.063,.105,abs(h-line)),smoothstep(.105,.124,abs(t-.32)));
+       float margin=max(smoothstep(.063,.105,abs(h-line)),smoothstep(.105,.124,abs(station)));
        float glyph=1.-texture(lettering,uv).r;
-       c=mix(mix(mix(c,baseColor,.92),ink,glyph),c,margin);
+       c=mix(mix(small?c:mix(c,baseColor,.92),ink,glyph),c,margin);
      }
      float top=deck+(small?2.38:2.72);
      if(material==6){
        float base=top+((finest||solano)?1.58:.1);
-       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?4.88:7.95),(p.y-base-(finest||solano?.53:.45))/.44),0.));
+       c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?5.84:7.95),(p.y-base-(small?.556:finest||solano?.53:.45))/(small?.53:.44)),0.));
      }
      if(side>.85&&abs(t+.2)<.25&&abs(p.y-top+.22)<.24&&pigment.r>.8&&material==7){
        c=mix(c,(t+.2)*sign(p.x)>.024?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2((t+.2)*sign(p.x)/.48,(p.y-top+.22)/.45),2.));

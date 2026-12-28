@@ -484,7 +484,7 @@ export function catamaran(boat: FastFerry) {
   const tiers = [
     ring(base, span, pilot - half, pilot + half + (foil ? 1.35 : 0.82)),
     ring(
-      base + (tall ? 1.05 : 0.91),
+      base + (foil ? 1.085 : tall ? 1.05 : 0.91),
       span * 0.99,
       pilot - half,
       pilot + half + 0.18,
@@ -555,7 +555,7 @@ export function catamaran(boat: FastFerry) {
   // The deckhead follows the chamfered corners of the glazing. A
   // separate narrow drip edge casts a line of shade above the seals.
   const brow =
-    pilot + half + (design === "enetai" ? 0.63 : foil ? 0.016 : -0.42);
+    pilot + half + (design === "enetai" ? 0.63 : foil ? 0.205 : -0.42);
   for (const lip of [true, false]) {
     const h = base + (lip ? 2.046 : 2.096);
     const width = span + (lip ? 0.12 : 0.17);
@@ -569,8 +569,20 @@ export function catamaran(boat: FastFerry) {
         [brow - 0.1, width * 0.737, h, h + height * 0.83],
         [brow, width * 0.63, h, h + height * 0.68],
       ],
-      lip ? 0x263238 : ink,
+      lip ? 0x142028 : ink,
       0.023,
+    );
+  }
+  if (design === "enetai") {
+    // A pale nonskid cap leaves an orange perimeter around the bridge.
+    const y = base + 2.24;
+    loft(
+      [
+        [pilot - half + 0.16, span - 0.17, y - 0.043, y],
+        [brow - 0.94, span - 0.17, y - 0.043, y],
+        [brow - 0.34, span * 0.688, y - 0.061, y - 0.01],
+      ],
+      white,
     );
   }
   // Door coaming, grab bars and inspection hatches under the side lights.
