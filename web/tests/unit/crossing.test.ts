@@ -555,6 +555,7 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
   const ids = new Set<number>();
   const arms = new Set<number>();
   const headings = new Map<number, number>();
+  const groups = new Set<number>();
   for (let i = 0; i < yard.vertices.length; i += 10) {
     const tag = yard.vertices[i + 9]!;
     if (tag < surface.person) continue;
@@ -567,10 +568,12 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
     if (yard.vertices[i - (i % 30) + 9] !== tag || Math.fround(tag) !== tag)
       throw Error("Unstable pose tag");
     ids.add(id);
-    const code = (tag - Math.floor(tag)) * 1024 - 1;
-    if (code < 0 || code >= 768 || !Number.isInteger(code))
+    const code = (tag - Math.floor(tag)) * 2048 - 1;
+    if (code < 0 || code >= 1536 || !Number.isInteger(code))
       throw Error("Invalid body tag");
-    if (code < 256 || code >= 512) arms.add(id);
+    const group = Math.floor(code / 256);
+    groups.add(group);
+    if (group === 0 || group === 2 || group === 3) arms.add(id);
     const heading = code % 256;
     if (headings.has(id) && headings.get(id) !== heading)
       throw Error("Arm and body axes disagree");
@@ -578,6 +581,7 @@ test("waiting passengers keep their own pivot and arm tags across the crossing",
   }
   expect(ids.size).toBe(yard.people.length / 4);
   expect(arms.size).toBeGreaterThan(5);
+  expect(groups).toEqual(new Set([0, 1, 2, 3, 4, 5]));
 });
 
 test("the whole moving watchkeeper follows the step, including tubular sleeves", () => {

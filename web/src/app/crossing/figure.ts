@@ -19,7 +19,8 @@ export function figure(
   skinTone: number,
   watch = false,
   radio = false,
-  stance: "ready" | "rest" | "hip" | "commuter" | "phone" | "talk" = "ready",
+  stance:
+    "ready" | "rest" | "hip" | "commuter" | "phone" | "talk" | "walk" = "ready",
   patrol = false,
 ) {
   const commuter = stance === "commuter";
@@ -71,7 +72,7 @@ export function figure(
       0,
     );
   }
-  const arms: [number, number, number][] = [];
+  const limbs: [number, number, number][] = [];
   const shift = 0.026 * Math.sin(angle * 7);
   for (const k of [-1, 1]) {
     const legStart = vertices.length;
@@ -122,11 +123,14 @@ export function figure(
         8,
       );
     }
+    if (stance === "walk")
+      limbs.push([legStart, vertices.length, k < 0 ? 3 : 4]);
     if (watch)
       for (let i = legStart + 9; i < vertices.length; i += 10)
         vertices[i] = k < 0 ? surface.leftLeg : surface.rightLeg;
     const hip = stance === "hip" && k === 1;
-    const down = stance === "rest" && (!radio || k === -1);
+    const down =
+      (stance === "rest" || stance === "walk") && (!radio || k === -1);
     const reading = stance === "phone";
     const gesture = stance === "talk" && k === 1;
     const elbow = reading
@@ -300,8 +304,9 @@ export function figure(
         scale * 0.048,
         skinTone,
       );
+    if (gesture) limbs.push([sleeveStart, vertices.length, 2]);
     if (!patrol && !commuter && down)
-      arms.push([sleeveStart, vertices.length, k]);
+      limbs.push([sleeveStart, vertices.length, k]);
     if (down && watch && radio && !speaking) {
       for (let i = sleeveStart + 9; i < vertices.length; i += 10)
         vertices[i] = surface.freeArm;
@@ -482,12 +487,13 @@ export function figure(
     // swing, so a hand holding the radio stays against the cheek.
     const yaw = angle / (Math.PI * 2);
     const heading = Math.round((yaw - Math.floor(yaw)) * 256) % 256;
-    // Middle band identifies the torso and head in the same local frame.
-    const bodyTag = tag + (257 + heading) / 1024;
+    // 256 headings per group. Left arm, body, right arm, gesture,
+    // left leg, right leg. Keep the fraction strictly below one.
+    const bodyTag = tag + (257 + heading) / 2048;
     for (let i = first + 9; i < vertices.length; i += 10) vertices[i] = bodyTag;
-    for (const [start, end, side] of arms) {
-      const pose = (side < 0 ? 1 : 513) + heading;
-      for (let i = start + 9; i < end; i += 10) vertices[i] = tag + pose / 1024;
+    for (const [start, end, side] of limbs) {
+      const pose = 1 + 256 * (side + 1) + heading;
+      for (let i = start + 9; i < end; i += 10) vertices[i] = tag + pose / 2048;
     }
   }
 }

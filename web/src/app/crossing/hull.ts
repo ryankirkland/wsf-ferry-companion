@@ -46,7 +46,7 @@ void main(){
  vec3 p=position;
  vec3 norm=normal;
  if(material>=${surface.person}){
-   settle(p,norm,material-${surface.person},fract(kind));
+   settle(p,norm,material-${surface.person},fract(kind),parked==3);
    #ifdef NORTH_SOUND
    if(parked==3&&position.z< -25755.){
      vec3 base=people[material-${surface.person}].xyz;

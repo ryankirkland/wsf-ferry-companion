@@ -168,6 +168,8 @@ function createScene(
   const water = device.program(plane, ocean);
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
+  let pierOffset = watchStart - 12;
+  let lastSailing = -1;
   function draw(
     seconds: number,
     time: number,
@@ -180,6 +182,11 @@ function createScene(
     motion?: Motion,
     model: Model = kitsapModel,
   ) {
+    // Keep footsteps at real cadence during accelerated playback.
+    // Rebase only on an explicit seek or simulated route restart.
+    if (!motion && (seeking || seconds < lastSailing))
+      pierOffset = seconds - time;
+    lastSailing = seconds;
     if (light !== lastLight) {
       device.setLight(light);
       sky();
@@ -284,6 +291,7 @@ function createScene(
         if (u["joints[0]"]) gl.uniform4fv(u["joints[0]"], joints);
         if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrolUniforms);
         gl.uniform1f(u.speed ?? null, speed);
+        if (u.pierTime) gl.uniform1f(u.pierTime, time + pierOffset);
         if (u.liveQueue)
           gl.uniform1i(u.liveQueue, motion === undefined ? 0 : 1);
         if (u.quayHeave) gl.uniform1f(u.quayHeave, heave);

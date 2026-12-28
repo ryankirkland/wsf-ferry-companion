@@ -342,8 +342,8 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
   // Reuse the local axes of the truss and landing in footFerries.
   // Stagger the pair between uprights on the downward 2.64/33 grade.
   const visitors = [
-    [24.14, -2.76, 1.65, 0.99, 0xc89448, "rest"],
-    [25.72, -2.07, 1.33, 1.049, 0x47617a, "rest"],
+    [24.14, -2.76, 1.65, 0.99, 0xc89448, "walk"],
+    [25.72, -2.07, 1.33, 1.049, 0x47617a, "walk"],
     [51.76, -2.43, 1.58, 0.94, 0x833940, "hip"],
     // The passenger's grip is .351 m forward and 1.096 m above
     // their boots. Place both hands on the top rail at y=4.08.
