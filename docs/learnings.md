@@ -107,6 +107,15 @@ chip. Rules:
   wiring a keyed third-party API, note where its deprecation notices
   live and who is subscribed.
 
+**New heartbeat alarms can page immediately (Dec 27, #304).**
+The new Kitsap schedule, realtime and fleet alarms evaluated empty
+history as breaching before their first successful publication. All three
+went from INSUFFICIENT_DATA to ALARM to OK within two minutes, producing
+both alarm and recovery emails. For new feeds, roll out the producer and
+verify its first real heartbeat before attaching notification actions.
+Keep missing data actionable once the feed is running. An OK to ALARM
+transition on an established feed still calls for investigation.
+
 ## 2. Cost: never trust upstream's word for "changed"
 
 **The invalidation burn (#76, `3fa720a`).** WSDOT flips the terminals

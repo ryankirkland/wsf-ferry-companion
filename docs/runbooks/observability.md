@@ -332,3 +332,8 @@ KitsapFleetOK tracks publication of /data/kitsap/fleet.json. Five missed
 minutes alarm independently of alerts. Check the minute poller's
 KitsapSample vehicles log for new tracker codes before expanding the
 allowlist. Zero matched vessels can be normal outside operating hours.
+
+On first deployment, check the previous CloudWatch state and compare
+the transition time with the first successful S3 write. New gap alarms
+can count periods before creation as misses. Confirm the corresponding
+OK metric and a fresh object before treating a startup email as resolved.
