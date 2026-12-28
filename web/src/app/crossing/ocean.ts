@@ -258,6 +258,9 @@ void main(){
   float basin=smoothstep(21350.,21410.,p.x)*(1.-smoothstep(21445.,21456.,p.x))
     *smoothstep(-4819.,-4810.,p.y)*(1.-smoothstep(-4776.,-4765.,p.y));
   float dockWater=max(basin,max(parkWater,pierWater));
+  #ifdef REGIONAL
+  dockWater=0.;
+  #endif
   float coastDistance=mix(shore(p),-18.,dockWater);
   // Estimate open fetch against the incoming wind. A headland
   // shelters short chop in its lee, while longer swell passes through.
@@ -266,7 +269,9 @@ void main(){
               .31*smoothstep(-28.,14.,shore(p+upwind*216.))+
               .13*smoothstep(-42.,21.,shore(p+upwind*426.));
   float sheltered=fetch*(1.-smoothstep(65.,440.,-coastDistance));
+  #ifndef REGIONAL
   sheltered=mix(sheltered,1.,.86*basinShelter(p));
+  #endif
   float gust=(.42+.91*n(breeze)+.25*n(p*.006))*(1.-.53*sheltered);
   gust*=.81+.34*smoothstep(.28,.69,n(p*vec2(.017,.029)+.034*time));
   vec2 warp=vec2(n(p*.073+time*.077),n(p*.092-time*.056));
@@ -355,8 +360,14 @@ void main(){
   // The shoreline mask ends at dry land. At overwater piers, use
   // the roof atlas to estimate the short path from wave to facade.
   float pier=0.;
-  if((length(p-westOrigin-vec2(80.,-150.))<580.||
-      (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.))&&clearance>0.){
+  #ifdef REGIONAL
+  float portDistance=min(distance(p,PORT_A),distance(p,PORT_B));
+  bool nearPier=portDistance<580.;
+  #else
+  bool nearPier=length(p-westOrigin-vec2(80.,-150.))<580.||
+      (abs(p.x-21090.)<740.&&abs(p.y+4770.)<920.);
+  #endif
+  if(nearPier&&clearance>0.){
     vec2 along=r.xz*inversesqrt(max(.001,dot(r.xz,r.xz)));
     vec2 probe=p+chop*.74+g*1.73;
     vec3 seen=vec3(roofCoverage(district(probe+along*5.),.27,2.1),
@@ -414,8 +425,12 @@ void main(){
   reflected+=(land.rgb-reflected*land.a)*(contact+.87*bay);
   // A vertical quay has no breaking beach. Fade the intertidal tint
   // and white fringe out over the man-made terminal frontage.
+  #ifdef REGIONAL
+  float beach=smoothstep(125.,175.,portDistance);
+  #else
   float beach=smoothstep(142.,214.,length(p-vec2(0.,24.)))*
                smoothstep(135.,209.,length(p-vec2(21501.,-4494.)));
+  #endif
   beach*=1.-dockWater;
   float shallow=smoothstep(-37.,2.,coastDistance)*(.43+.57*beach);
   vec3 body=mix(vec3(.043,.166,.204),vec3(.26,.405,.373),shallow);
@@ -441,6 +456,9 @@ void main(){
   // a texel with the slope of each wave to soften the tidal boundary.
   float boundary=min(length(p-westOrigin-vec2(80.,-150.))-620.,
     max(abs(p.x-21030.)-730.,abs(p.y+4900.)-1100.));
+  #ifdef REGIONAL
+  boundary=min(distance(p,PORT_A),distance(p,PORT_B))-620.;
+  #endif
   vec3 dockLight=vec3(1.);
   if(boundary<0.){
     float quay=1.-smoothstep(-48.,0.,boundary);
@@ -471,6 +489,9 @@ void main(){
     float openSky=1.-coverage;
     direct*=mix(1.,shade*openSky,quay);
     dockLight*=mix(vec3(.51,.59,.65),vec3(1.),mix(1.,openSky*(.67+.33*shade),quay));
+    #ifdef REGIONAL
+    c*=dockLight;
+    #else
     // The roof map has two-metre texels. Resolve the hard edge
     // separately under the exposed timber piles at Miners Landing.
     vec2 inside=vec2(81.,22.5)-abs(p-vec2(21323.,-4902.));
@@ -478,6 +499,7 @@ void main(){
     float cover=smoothstep(-.34,2.38,max(min(inside.x,inside.y),min(shed.x,shed.y)));
     direct*=1.-cover;
     c*=dockLight*(1.-.76*cover);
+    #endif
   }
   c*=mix(vec3(.78,.838,.892),vec3(1.),direct);
  if(dusk){c+=vec3(1.,.61,.23)*(.24*pow(glint,58.)+.62*pow(glint,420.)+7.*pow(glint,3600.))*direct;}else{c+=vec3(1.,.74,.41)*(.19*pow(glint,58.)+.48*pow(glint,420.)+4.*pow(glint,3600.))*direct;}
@@ -498,6 +520,7 @@ void main(){
   // At Colman the braking jet meets the ramp and divides. Measure
   // travel around the bow, then along the straight sides. The spent
   // current broadens and slows as it runs back between the dolphins.
+  #ifndef REGIONAL
   if(speed>0.&&boat.z>0.&&boat.x>21376.&&station>1.&&station<62.&&beam<23.){
     float across=dot(ab,vec2(-boat.w,boat.z));
     float turn=max(0.,station-43.);
@@ -524,6 +547,7 @@ void main(){
     vec3 churn=mix(vec3(.14,.355,.35),vec3(.86,.91,.87),air);
     c=mix(c,churn*dockLight*(.65+.24*direct+.18*spray),backflow*(.31+.65*boil));
   }
+  #endif
   c=fog(c,d*.62);
   // Keep the reflected light from windows warm after atmospheric shading.
   if(night)c+=max(land.rgb-vec3(.071,.105,.154)*land.a,vec3(0.))*(contact+.87*bay)*(.99+.43*fres);

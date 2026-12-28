@@ -1,4 +1,7 @@
-import type { CrossingRoute } from "./routes";
+import { regionalLeg } from "@/lib/data/scenic";
+import { STALE_S } from "@/config";
+import { FEED_STALE_MS } from "@/lib/data/fleet-poller";
+import { direction, type CrossingRoute } from "./routes";
 import type { Model } from "@/lib/data/ferry-models";
 import { useState, useEffect, useMemo } from "react";
 import { DATA_MODE } from "@/config";
@@ -26,7 +29,7 @@ export function LiveSailing({
     () => course(points, route.seconds, route.westbound),
     [points, route],
   );
-  const boats = sailings(track, update, now, route.terminal);
+  const boats = sailings(track, update, now, route);
   const [selected, select] = useState<{ id: number; name: string } | undefined>(
     initial,
   );
@@ -35,6 +38,41 @@ export function LiveSailing({
   useEffect(() => {
     follow(current ?? null);
   }, [current, follow]);
+  // A pinned ferry can continue onto another island leg. Only switch
+  // scenery when a fresh report explicitly names the next terminal.
+  useEffect(() => {
+    if (
+      current ||
+      !selected ||
+      paused ||
+      !route.region ||
+      update.feedState !== "live" ||
+      !update.snapshot
+    )
+      return;
+    const fix = update.snapshot.vessels.find(
+      (v) => v.id === selected.id && v.name === selected.name,
+    );
+    if (!fix?.arr) return;
+    const age = now - Date.parse(update.snapshot.generated_at);
+    if (!(
+      Math.abs(age) <= FEED_STALE_MS &&
+      fix.age_s >= 0 &&
+      age + fix.age_s * 1000 < STALE_S * 1000
+    ))
+      return;
+    const next = regionalLeg(fix);
+    if (
+      next &&
+      next.region === route.region.region &&
+      next.path !== route.path
+    ) {
+      const query = new URLSearchParams(location.search);
+      query.set("vessel", String(selected.id));
+      query.set("live", "1");
+      location.replace(next.path + "?" + query);
+    }
+  }, [current, selected, paused, route, update, now]);
   const age = current
     ? Math.max(0, Math.round((now - current.reported) / 1000))
     : 0;
@@ -46,10 +84,10 @@ export function LiveSailing({
     <>
       <strong>
         {current
-          ? current.reverse
-            ? "Seattle → " + route.name
-            : route.name + " → Seattle"
-          : "Seattle ↔ " + route.name}
+          ? current.awaitingDestination
+            ? "At " + (current.reverse ? route.other : route.name)
+            : direction(route, current.reverse)
+          : route.other + " ↔ " + route.name}
       </strong>
       <label>
         Follow ferry

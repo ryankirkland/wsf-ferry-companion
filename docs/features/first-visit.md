@@ -43,8 +43,7 @@ The tour can still advance during a feed outage.
 2. Choose a date to remember that schedule and open the live map.
 3. Tap a boat on the live map or use the shortcuts for the selected route. Close the details to highlight Routes.
 4. Open Routes and choose which boats to show. Show only saves the filter and opens 3D. Individual checkboxes allow multiple edits.
-5. Try the Seattle to Bainbridge simulation for that route or the Bremerton
-   to Seattle example elsewhere. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
+5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
 6. Filtering keeps the results visible and highlights Your alerts for signup.
 7. Optionally sign up or sign in, verify the email if needed and choose a
    travel window for the prefilled crossing. Only Subscribe creates an alert.
@@ -58,7 +57,7 @@ or new storage key. About still opens the project statement and data credits.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
-The More drawer and sitemap also list both scenic pages at `/crossing/` and `/crossing/bainbridge/`.
+The More drawer links to the Seattle scenic pages. The **Choose crossing** menu and sitemap list all 19 WSF crossings.
 Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
