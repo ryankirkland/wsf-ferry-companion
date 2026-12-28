@@ -8,7 +8,7 @@ import { pier50Queue } from "./pier50Queue";
 import { kingstonQueue } from "./kingstonQueue";
 import { avenuePoint } from "./alaskan";
 import { deckEdge } from "./ends";
-import type { shipyard } from "./shipyard";
+import { surface, type shipyard } from "./shipyard";
 import { figure, navy } from "./figure";
 type Yard = ReturnType<typeof shipyard>;
 export function riders(yard: Yard) {
@@ -398,6 +398,18 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
               ? "ready"
               : "rest",
     );
+    const tag = yard.vertices[first + 9]!;
+    const strap = 0x413326;
+    const point = (
+      x: number,
+      y: number,
+      z: number,
+    ): [number, number, number] => [
+      base[0] + size * (Math.cos(a + heading) * x - Math.sin(a + heading) * z),
+      base[1] + size * y,
+      base[2] + size * (Math.sin(a + heading) * x + Math.cos(a + heading) * z),
+    ];
+    queueLayers(yard, point, i, coats[(i * 5) % 7]!, tag, size);
     // The couple by the end post turn in toward one another. Rotate
     // the shoulders about the spine without moving either planted foot.
     if (i === 13 || i === 14) {
@@ -423,17 +435,6 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
     if (i !== 5 && i !== 8 && i !== 11 && i !== 12) continue;
     // Shoulder satchel shares the torso's animation tag. Let the
     // rider settle back onto the waist rail while keeping both feet set.
-    const tag = yard.vertices[first + 9]!;
-    const strap = 0x413326;
-    const point = (
-      x: number,
-      y: number,
-      z: number,
-    ): [number, number, number] => [
-      base[0] + size * (Math.cos(a + heading) * x - Math.sin(a + heading) * z),
-      base[1] + size * y,
-      base[2] + size * (Math.sin(a + heading) * x + Math.cos(a + heading) * z),
-    ];
     const bag = yard.vertices.length;
     if (i === 5 || i === 8) {
       const canvas = i === 5 ? 0x303f52 : 0xc67832;
@@ -513,7 +514,123 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         yard.vertices[j + 2]! + load * (-0.16 * c + 0.075 * s);
       if (j >= bag) yard.vertices[j + 9] = tag;
     }
+    // Park the case outside the rider's leaning pose. It stays on
+    // the apron while the shoulder bag follows the torso.
+    if (i === 12) {
+      const at = (x: number, y: number, z: number) =>
+        point(-0.52 + x, y, z - 0.09);
+      const shell = [
+        [0.072, 0.04],
+        [0.09, 0.89],
+        [0.126, 1],
+        [0.596, 1],
+        [0.65, 0.86],
+        [0.654, 0.04],
+      ] as const;
+      yard.skin(
+        shell.map(([y, r]) =>
+          Array.from({ length: 8 }, (_, j) => {
+            const theta = (-j * Math.PI) / 4;
+            const edge = (n: number) => Math.sign(n) * Math.sqrt(Math.abs(n));
+            return at(
+              0.204 * r * edge(Math.cos(theta)),
+              y,
+              0.14 * r * edge(Math.sin(theta)),
+            );
+          }),
+        ),
+        0xbb7838,
+        surface.steel,
+      );
+      for (const side of [-1, 1]) {
+        for (const end of [-1, 1])
+          yard.rod(
+            at(side * 0.144, 0, end * 0.09),
+            at(side * 0.144, 0.104, end * 0.09),
+            size * 0.047,
+            navy,
+          );
+        yard.rod(
+          at(side * 0.083, 0.625, -0.081),
+          at(side * 0.083, 1.01, -0.081),
+          0.015,
+          0xabb1ad,
+        );
+      }
+      yard.rod(at(-0.104, 1.01, -0.081), at(0.104, 1.01, -0.081), 0.028, navy);
+    }
   }
+}
+
+// Shape the outer layers around the existing pose before shoulder
+// turns and weight shifts. Each ring follows the rider's local axes.
+function queueLayers(
+  yard: Yard,
+  point: (x: number, y: number, z: number) => [number, number, number],
+  i: number,
+  coat: number,
+  tag: number,
+  size: number,
+) {
+  const start = yard.vertices.length;
+  function cloth(color: number, rings: [number, number, number, number][]) {
+    yard.skin(
+      rings.map(([y, w, d, z]) =>
+        Array.from({ length: 8 }, (_, j) => {
+          const t = (-j * Math.PI) / 4;
+          return point(w * Math.cos(t), y, z + d * Math.sin(t));
+        }),
+      ),
+      color,
+      tag,
+    );
+  }
+  if (i === 3 || i === 7 || i === 10 || i === 14) {
+    const hem = i === 10 ? 0.47 : i === 7 ? 0.69 : 0.58;
+    cloth(coat, [
+      [hem, 0.274, 0.214, -0.02],
+      [hem + 0.045, 0.282, 0.223, -0.018],
+      [0.865, 0.251, 0.196, 0],
+      [1.11, 0.209, 0.166, i === 10 ? 0.067 : 0.01],
+      [1.34, 0.246, 0.175, i === 10 ? 0.148 : 0.042],
+      [1.46, 0.146, 0.103, i === 10 ? 0.181 : 0.06],
+    ]);
+  }
+  if (i === 7 || i === 13) {
+    cloth(coat, [
+      [1.21, 0.084, 0.075, -0.109],
+      [1.34, 0.19, 0.14, -0.105],
+      [1.47, 0.193, 0.183, -0.053],
+      [1.556, 0.135, 0.137, 0.019],
+      [1.534, 0.09, 0.079, 0.035],
+    ]);
+  }
+  if (i === 11 || i === 13 || i === 4) {
+    const knit = i === 13 ? 0xb96432 : i === 4 ? 0x244353 : 0xe0d1ad;
+    cloth(knit, [
+      [1.65, 0.119, 0.147, 0.081],
+      [1.694, 0.131, 0.151, 0.078],
+      [1.724, 0.118, 0.137, 0.074],
+      [1.797, 0.089, 0.097, 0.044],
+      [1.841, 0.007, 0.008, 0.029],
+    ]);
+  }
+  if (i === 14 || i === 9) {
+    const scarf = i === 14 ? 0xd6b387 : 0x902e31;
+    cloth(scarf, [
+      [1.384, 0.173, 0.155, 0.06],
+      [1.462, 0.196, 0.18, 0.056],
+      [1.537, 0.138, 0.141, 0.037],
+    ]);
+    yard.rod(
+      point(0.08, 1.464, 0.19),
+      point(0.111, 1.047, 0.171),
+      0.063 * size,
+      scarf,
+    );
+  }
+  for (let j = start + 9; j < yard.vertices.length; j += 10)
+    yard.vertices[j] = tag;
 }
 
 // Seated silhouettes use the actual seat top and footwell of the

@@ -768,10 +768,36 @@ void main(){
      float fleck=surfaceNoise(q*vec2(3.2,1.83),pixel.xz*vec2(3.2,1.83));
      float scuff=traffic*(.25*rub+.11*fleck)*(.28+.94*max(mat,turnWear));
      c*=1.+scuff*(.49+.46*fleck);
+     // Broken drag marks in the turning area outside the mat,
+     // and on the approach to the boarding curb.
+     vec2 pivot=q-(q.x< -25.?vec2(-33.94,-10.4):vec2(-16.8,-19.92));
+     if(dot(pivot,pivot)<14.){
+       vec2 heel=pivot+vec2(.29,-.36);
+       float arc=abs(length(pivot*vec2(.85,1.17))-2.12);
+       float track=abs(length(heel*vec2(1.12,.86))-2.34);
+       float mark=1.-smoothstep(.021,.112+.16*fleck,min(arc,track));
+       float broken=smoothstep(.46,.71,.7*fleck+.3*trace);
+       float fade=1.-smoothstep(8.,14.,dot(pivot,pivot));
+       c*=1.+fade*(-.14*mark*broken+.11*max(mat,turnWear)*smoothstep(.45,.71,fleck));
+     }
      float stanchion=length(vec2(abs(mod(q.x+5.,10.)-5.),q.y+21.71));
      c*=1.-.39*exp(-stanchion*1.53)*(.77+.45*fleck);
      float damp=smoothstep(.53,.86,trace*.3+salt*.51+wet*.24+.06*stain);
      c=mix(c,vec3(.198,.244,.265),.26*damp*(1.-traffic));
+   }
+   // Rust leaches from the pier shoes onto the concrete. Runoff
+   // fans out from the two downslope corners of each square pad.
+   if(q.x>=-45.&&q.x<12.&&abs(q.y)<8.2){
+     float post=clamp(round(q.x/11.),-4.,1.);
+     vec2 delta=vec2(q.x-11.*post,abs(q.y)-3.21);
+     float rim=length(max(abs(delta)-.63,0.));
+     float width=.09+.061*max(delta.y,0.);
+     float streak=abs(abs(delta.x+.24*(trace-.5)+.094*delta.y*sin(7.*post))-.52);
+     float runoff=(1.-smoothstep(.04,width+.17*grit,streak))*smoothstep(.38,.81,delta.y)*
+                  (1.-smoothstep(1.,3.7,delta.y+.71*trace));
+     float rust=clamp(.69*exp(-rim*2.43)+.46*runoff,0.,.8)*(.65+.46*trace);
+     rust*=smoothstep(-45.,-44.65,q.x)*(1.-smoothstep(11.65,12.,q.x));
+     c=mix(c,vec3(.231,.153,.091),rust);
    }
    // Sky obstruction beneath the long covered gangway and at the
    // shelter wall. Leave cast shadows to the directional light pass.
@@ -1248,6 +1274,26 @@ void main(){
    c=mix(c*(.95+.21*wear+.09*slat),sky,.19+.41*angle);
    float head=.5*facade.y-detail.y;
    c*=.78+.32*smoothstep(.0,.23,head);
+   if(world.x<180.&&world.x>115.&&world.z>25.&&world.z<90.&&abs(facade.y-.88)<.01){
+     // High windows see the gate fascia and the gap between the piles
+     // above the heads of the people in the queue.
+     vec2 axis=vec2(-.5548675,-.8319387);
+     vec2 outer=vec2(axis.y,-axis.x);
+     vec2 delta=world.xz-vec2(145.,37.);
+     if(abs(dot(delta,outer)-14.57)<.03){
+       float u=dot(delta,axis);
+       float panel=n(vec2(floor((u+17.)/1.44)+.5,13.5));
+       float slope=max(.08,dot(ray.xz,outer));
+       vec2 hit=vec2(u,world.y)+vec2(dot(ray.xz,axis),ray.y)*7.34/slope;
+       float cap=1.-smoothstep(.42,.81,abs(mod(hit.x+5.,10.)-5.));
+       cap*=(1.-smoothstep(4.42,4.61,hit.y))*step(-41.,hit.x)*step(hit.x,11.);
+       float water=smoothstep(3.04,3.48,hit.y);
+       vec3 scene=mix(vec3(.21,.232,.244),vec3(.193,.377,.441)+.17*panel,water);
+       scene=mix(scene,vec3(.122,.126,.131),cap*water);
+       scene=mix(scene,sky,smoothstep(4.81,6.97,hit.y));
+       c=mix(c*(.69+.52*panel),scene,.43+.21*angle);
+     }
+   }
    if(world.x>21470.&&world.x<21600.&&abs(world.z+4384.)<12.){
      float panel=n(vec2(floor(detail.x*.5)+.5,floor(world.z)+.5));
      float recess=smoothstep(.0,.52,head);
@@ -1610,6 +1656,12 @@ void main(){
            reflected=mix(reflected,head<torso?vec3(.18,.127,.086):jacket,.86*silhouette);
          }
        }
+       // The two front columns of the gate and the canopy fascia
+       // occlude the reflected apron from oblique angles.
+       vec2 columns=entry+1.76*slope;
+       float postGap=abs(abs(columns.x+15.35)-2.05);
+       float post=(1.-smoothstep(.065,.11+blur,postGap))*smoothstep(2.96,3.18,columns.y)*(1.-smoothstep(6.48,6.59,columns.y));
+       reflected=mix(reflected,vec3(.072,.128,.152),post*.84);
        float fresnel=.26+.23*bay+.26*pow(1.-cosine,2.)-.14*opening;
        // From above, reflect the apron between the guard and sill.
        // Keep its expansion joints and opening in the same local frame.

@@ -388,6 +388,12 @@ function waitingHall(
   place(-32.81, -10, 5.65, 0.32, 3.2, 0.08, 0xffecc1);
   place(-33.12, -10, 5.86, 0.12, 3.92, 0.18, 0xffbe57);
   place(-32, -10, 6.51, 0.15, 3.54, 0.94, 0x688e9d, 6);
+  // Timetable case mounted between the entrance and the first bench.
+  // The raised aluminum surround keeps the paper behind a weather seal.
+  place(-3.82, -13.395, 4.76, 2.32, 0.145, 1.48, teal);
+  place(-3.82, -13.483, 4.76, 2.18, 0.052, 1.34, 0xc4d1c8, 9);
+  place(-3.82, -13.515, 5.285, 2.08, 0.023, 0.18, 0x285874);
+  place(-3.82, -13.505, 5.51, 2.38, 0.25, 0.065, aluminum);
   // Reflective clerestory panes and a sheltered timber bench
   // in selected bays. Keep the gate canopy and approach clear.
   for (const j of [-2, -1, 0, 1]) {

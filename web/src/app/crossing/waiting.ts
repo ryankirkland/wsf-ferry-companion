@@ -139,13 +139,23 @@ vec3 hallWindow(vec3 pos,vec2 wall,float y,float height,vec3 sky,float shade){
    float ripples=n(edge*vec2(.62,3.1));
    float bay=n(vec2(floor((u+44.16)/2.9)+.5,52.5));
    vec3 reflection=mix(vec3(.071,.162,.211)+.17*ripples,sky+.09,smoothstep(-.19,.09,sight.y));
-   reflection=mix(reflection,vec3(.074,.066,.061),pile);
+   // The outside rail stands on the walkway. Distinguish reflected
+   // concrete below it from the cooler basin visible over the top.
+   float apron=1.-smoothstep(2.82,3.21,guard.y);
+   float reach=(entry.y+.05)/max(.055,-gradient.y);
+   float projected=u+gradient.x*reach;
+   apron*=1.-smoothstep(47.7,48.,abs(projected));
+   float paving=n(vec2(floor(projected/3.4)+.5,28.5));
+   reflection=mix(reflection,vec3(.306,.283,.243)*(.78+.49*paving),apron);
+   reflection=mix(reflection,vec3(.074,.066,.061),pile*(1.-apron));
    reflection=mix(reflection,vec3(.68,.73,.71),rail*.62);
    vec2 inside=vec2(u,entry.y)+1.24*gradient;
    float column=1.-smoothstep(.095,.23+blur,abs(mod(inside.x+47.06,5.8)-2.9));
    room=mix(room,vec3(.108,.15,.176),column*.77);
    float cover=smoothstep(.03,1.21,height-entry.y);
-   return mix(room*(.56+.38*bay+.16*shade),reflection,.26+.19*bay+.3*pow(1.-cosine,2.))*(.62+.38*cover);
+   float transom=1.-smoothstep(.02,.083+blur,abs(inside.y-2.82));
+   room*=1.-.39*transom;
+   return mix(room*(.43+.59*bay+.16*shade),reflection,.24+.25*bay+.32*pow(1.-cosine,2.))*(.55+.45*cover);
  }
  if(!east)room+=vec3(.14,.113,.07)*(.46+.54*daylight);
  float fresnel=.15+.68*pow(1.-cosine,3.);
