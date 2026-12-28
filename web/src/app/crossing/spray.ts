@@ -1,3 +1,4 @@
+import { jetStation } from "./jetStation";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
@@ -6,6 +7,7 @@ import type { Apply } from "./forest";
 // survives a seek, and a paused camera can still inspect the same crest.
 const vertex =
   common +
+  jetStation +
   `
 uniform float projectionScale;
 out float opacity;
@@ -83,21 +85,35 @@ void main(){
    float offset=gl_VertexID%4<2?-pair:pair;
    // Keep most of the mist inside the rolling jet. Only small
    // droplets escape the lip and those lose upward speed quickly.
-   float kick=(u-.5)*(.61+age*5.7)*force;
+   float kick=(u-.5)*(.61+age*(4.32+3.8*gust))*force;
    across=axis+offset+kick-age*(pair>0.?.71:2.21);
-   station=-50.*hullScale.y-.09-age*speed*(.36+.81*seed*seed);
-   float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst))*force*(.73+.52*burst);
+   station=-50.*hullScale.y+jetInset()-.09-age*speed*(.42+.85*seed*seed+.25*gust);
+   // Inboard bursts lift some drops above the collapsing plumes.
+   float mistKick=smoothstep(.54,.82,seed)*smoothstep(.29,.67,burst);
+   if(pair==0.){
+     // A short, near-vertical fan at the inboard edge breaks into
+     // ballistic spray. Different launch ages keep the lips ragged.
+     float fan=(1.-smoothstep(.38,.56,seed))*(.35+.65*gust);
+     station+=age*speed*.19*fan;
+     across-=fan*(.62+.57*age);
+     mistKick+=fan*(.64+.53*u);
+   }
+   across-=mistKick*(.25+age*1.56);
+   float launch=(1.32+2.66*v+(pair>0.?0.:1.24*burst)+2.25*mistKick)*force*(.73+.52*burst);
    rise=.16+.22*burst+age*(launch-4.905*age);
  }else{
    // Keep the short, lateral fan aft of the stem. The launching
    // crests break at different instants on the two demi-hulls.
-   float run=.23+4.27*u*u;
+   float run=hullScale.y<.26?4.9+12.4*u:.23+4.27*u*u;
    float stem=50.*hullScale.y-(hullScale.y<.26?.8:1.32);
    float knuckle=2.92*hullScale.x*(1.-exp(-run*.168/hullScale.y));
    float launch=(.84+3.03*v*v)*force*(.51+.69*burst);
    rise=.16+.32*burst+age*(launch-4.905*age);
    station=stem-run-age*speed*(.43+.35*seed);
-   across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
+   if(hullScale.y<.26){
+     rise*=.53*smoothstep(4.,10.,run);
+     across=axis+knuckle+age*(1.4+seed*3.7)*force;
+   }else across=axis+knuckle+.13+run*.22+age*(1.6+seed*4.4)*force;
  }
  #else
  float station=stern?-48.3-u*9.:50.27-11.*u*u;
@@ -120,13 +136,13 @@ void main(){
  // Large isolated sprites read as snow, particularly in a low
  // stern view. Blend a soft base into the water and taper the tips.
  float mist=1.-smoothstep(.37,.94,rise);
- size*=stern?1.13+2.68*mist:2.46;
+ size*=stern?1.91+2.08*mist:2.46;
  #endif
  gl_PointSize=clamp(size,1.,8.);
  streak=normalize(vec2(dot(right.xz,boat.zw)*speed,.3+9.81*age-2.45*v));
  opacity=smoothstep(.11,.48,rise)*force*min(1.,size)*(.09+.39*burst+float(stern)*.17)*sin(phase*3.14159);
  #ifdef PASSENGER
- opacity*=stern?.63+.65*mist:1.48;
+ opacity*=stern?.85+.5*mist:1.48;
  #endif
 }`;
 const fragment = `#version 300 es

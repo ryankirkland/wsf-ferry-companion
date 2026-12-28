@@ -1,10 +1,11 @@
+import { jetStation } from "./jetStation";
 import { common } from "./ocean";
 import type { Gpu } from "./gpu";
 import type { Apply } from "./forest";
 import type { course } from "./course";
 // Invert the integrated excess jet velocity once in shared GLSL.
 // Both the displaced surface and the bubble film use these coordinates.
-const transport = `
+const transport = jetStation + `
 // A slowly varying pressure imbalance and smaller individual surges
 // travel with the release station. Use the same signed forcing for
 // surface displacement and entrained air on both sides of the jet.
@@ -84,13 +85,18 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // collapses into a widening train of irregular boils. All lengths are
  // physical so the thinner foil boats retain a separate tunnel.
  if(load<.001)return 0.;
- float run=max(0.,d+98.*hullScale.y);
+ float run=max(0.,d+98.*hullScale.y-jetInset());
  float axis=abs(x)-8.64*hullScale.x;
  float flank=2.78*hullScale.x*(1.-exp(-.162*run/hullScale.y));
  float line=(axis-flank-.28*run)/(.51+.089*run);
  float ridge=.185*exp(-line*line-.085*run);
  float climb=exp(-abs(axis-flank)*2.14-.052*run);
  ridge+=.118*climb*smoothstep(-.7,1.2,run);
+ if(hullScale.y<.26){
+   float trim=smoothstep(3.8,17.2,run);
+   ridge*=.19+.38*trim;
+   ridge+=.173*trim*exp(-abs(axis-flank-.35)*1.61)*(1.-smoothstep(.1,1.7,d));
+ }
  if(d<-.4||age>=18.||abs(axis)>4.+.62*d)return load*ridge;
  vec4 j=plume(x,d,distanceAtRelease,age,load);
  float core=exp(-j.x*j.x);
@@ -112,8 +118,12 @@ float displacement(float x,float d,float distanceAtRelease,float age,float load)
  // Decorrelation in release position prevents paired standing humps.
  float pulse=n(vec2(j.y*.69,sign(x)*4.19)+j.zw);
  float drop=1.-.49*smoothstep(.31,.82,pulse-.38*j.w);
- float lift=(jet*drop+lip)*exp(-age*.89)*smoothstep(-.39,.39+.73*pulse,d);
- return load*(ridge+max(0.,lift));
+ // Collapse the core but let shear rollers survive on the two
+ // expanding margins. Their crests travel at the parcel speed.
+ float train=rim*smoothstep(.07,.47,age)*smoothstep(-.21,.27,crest)*(.23+.337*boil);
+ train+=rim*smoothstep(.23,.69,age)*smoothstep(.03,.32,.34*chop+j.z)*.24;
+ float lift=train*exp(-.41*age)+(jet*drop+lip)*exp(-age*.89)*smoothstep(-.39,.39+.73*pulse,d);
+ return load*(ridge+max(0.,lift)*(hullScale.y<.26?.63:1.));
  #else
  float energy=smoothstep(92.,100.,d)*exp(-age*.185-x*x/115.);
  // Outside the jet, retain the bow term without evaluating six
@@ -235,7 +245,7 @@ void main(){
  // so the release field stays continuous through the stern.
  released.x-=(96.-min(96.,a.z))*(1.-hullScale.y);
  x*=mix(hullScale.x,1.,smoothstep(96.,146.,a.z));
- a.z=(a.z-96.)*(a.z<96.?hullScale.y:1.)-2.*hullScale.y;
+ a.z=(a.z-96.)*(a.z<96.?hullScale.y:1.)-2.*hullScale.y+jetInset();
  point=a.xy+vec2(-dir.y,dir.x)*x;
  float jetSpeed=15.;
  #else
@@ -321,7 +331,7 @@ void main(){
  // patterns remain in the water when the vessel moves away.
  float x=wave.x, aft=wave.y, load=clamp(wave.z,0.,1.);
  float age=released.y;
- float run=max(0.,aft+98.*hullScale.y);
+ float run=max(0.,aft+98.*hullScale.y-jetInset());
  float span=8.64*hullScale.x;
  float axis=abs(x)-span;
  vec4 j=plume(x,aft,released.x,age,load);
@@ -363,9 +373,17 @@ void main(){
  float laceBand=exp(-abs(chine-.37)/(.31+.35*broken));
  shell+=laceBand*(.25+.74*broken+.43*lace+.29*thread);
  shell*=mix(.42,1.,smoothstep(-.8,.11,axis));
- shell*=mix(1.,.051+1.26*patchiness*patchiness,smoothstep(1.4,6.2,run));
+ float fanOut=smoothstep(-5.,.14,aft);
+ float streaks=smoothstep(.24,.77,strands+.38*curl.x);
+ shell*=mix(1.,.083+(.35+.85*streaks)*patchiness+.32*fanOut*broken,smoothstep(1.4,6.2,run));
  float peel=cap*(.14+.83*broken)*(.33+.59*lace+.41*thread);
  float flank=(shell+peel)*smoothstep(.28,1.51,run)*(1.-smoothstep(-.9,3.4,aft));
+ if(hullScale.y<.26){
+   float build=smoothstep(3.1,18.,run);
+   float trailing=exp(-abs(chine-.23-.4*build)/(.15+.49*build+.34*cloud));
+   flank*=.091+.58*build;
+   flank+=build*trailing*(.44+.66*lace+.73*broken+.48*thread)*(1.-smoothstep(-.7,4.7,aft));
+ }
  // Each stream starts at the nozzle and fractures at its edge.
  // The dark tunnel closes only when the inner margins actually meet.
  float exit=smoothstep(-.34,.39,aft);
@@ -404,8 +422,10 @@ void main(){
  // Narrow torn filaments dragged under the tunnel bridge join the
  // two plumes. They start behind the transoms and fade before the tail.
  float tunnel=exp(-abs(x)*.39)*smoothstep(-.03,2.34,aft)*exp(-.115*max(aft,0.));
- float wash=tunnel*(.42*thread+.64*lace+.5*broken)*(.32+.86*cloud);
- float entrained=exp(-.041*max(0.,aft))*sqrt(core)*(.5+.82*broken+.33*thread+.43*lace);
+ float wash=tunnel*(.42*thread+.64*lace+.5*broken)*(.32+.86*cloud)*(hullScale.y<.26?1.75:1.);
+ float gaps=smoothstep(.33,.79,cloud+.36*curl.y+.18*(grain-.5));
+ float entrained=exp(-.046*max(0.,aft))*sqrt(core)*(.37+.79*broken+.39*thread+.45*lace);
+ entrained*=1.-smoothstep(.09,.51,age)*gaps*.89;
  float white=flank*smoothstep(.08,.75,load)+air*(film+wash+entrained);
  float depth=air*(submerged+.31*tunnel);
  float alpha=clamp(white+.67*depth,0.,.976);

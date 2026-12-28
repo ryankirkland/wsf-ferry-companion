@@ -1,4 +1,5 @@
 import type { shipyard } from "./shipyard";
+import { stairRun } from "./jetStation";
 import type { FastFerry } from "@/lib/data/fast-ferries";
 
 type Yard = ReturnType<typeof shipyard>;
@@ -97,18 +98,23 @@ export function outfit(
       graphite,
     );
     // Toe rail and cleats beside the open afterdeck.
-    const run = foil ? 1.25 : L * (1 + back);
+    const inset = boat.design === "reliance" ? stairRun : 0;
+    const run = foil ? 1.25 - inset : L * (1 + back);
     plate(
       side * B * 0.918,
       deck + 0.062,
-      -L + run * 0.5,
+      -L + inset + run * 0.5,
       0.106,
       0.114,
       run,
       zinc,
     );
     // Lifesaving stations on rail, with retroreflective tape and throw line.
-    const hub: P = [side * B * 0.92, deck + 0.72, -L * 0.918];
+    const hub: P = [
+      side * B * 0.92,
+      deck + 0.72,
+      boat.design === "reliance" ? -L + 3.48 : -L * 0.918,
+    ];
     for (let i = 0; i < 24; i++) {
       const pt = (j: number, r: number): P => [
         hub[0],

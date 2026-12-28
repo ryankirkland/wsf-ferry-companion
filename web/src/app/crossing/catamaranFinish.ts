@@ -42,11 +42,14 @@ export const finish = `
      float top=1.19+.15*chair-.21*pow(abs(seat-.24),2.);
      float seatBack=shade*(1.-smoothstep(top-.04,top+.02,ySeat));
      inside=mix(inside,vec3(.13,.224,.263)*(.65+.92*chair),seatBack);
-     float head=length((vec2(seat,ySeat)-vec2(.51,1.28+.19*chair))*vec2(1.32,1.));
-     float shoulder=length((vec2(seat,ySeat)-vec2(.48,.92+.19*chair))*vec2(.99,.73));
-     float silhouette=(1.-smoothstep(-.019,.025,min(head-.133,shoulder-.224)))*step(.44,chair);
+     float occupant=n(vec2(row+17.5,sign(p.x)*37.+floorY));
+     float lean=.26*(occupant-.5);
+     float head=length((vec2(seat,ySeat)-vec2(.51+lean,1.25+.23*chair))*vec2(1.32,1.));
+     float shoulder=length((vec2(seat,ySeat)-vec2(.48+.5*lean,.92+.19*chair))*vec2(.99,.73));
+     float silhouette=(1.-smoothstep(-.019,.025,min(head-.133,shoulder-.224)))*step(.55,occupant);
      inside+=vec3(.12,.096,.073)*smoothstep(1.23,1.34,ySeat)*silhouette;
      inside*=1.-.53*silhouette;
+     inside+=silhouette*mix(vec3(.12,.068,.047),vec3(.032,.073,.113),chair)*(1.-smoothstep(1.09,1.24,ySeat));
      inside+=vec3(.22,.205,.164)*smoothstep(1.84,1.92,ySeat)*(.21+.7*chair);
      vec2 glint=vec2(p.z+p.x,p.y);
      float strip=n(vec2(glint.x*.38,12.));
@@ -74,6 +77,10 @@ export const finish = `
      float railImage=abs(fract((p.y+ray.y*.51)*3.71)-.5);
      reflectance+=vec3(.14)*facingWater*(1.-smoothstep(.02,.11,railImage))*
         (1.-smoothstep(1.07,1.65,p.y-floorY));
+     if(hullScale.y<.26&&p.y<4.05){
+       inside*=vec3(.41,.48,.59);
+       reflectance*=vec3(.56,.68,.8);
+     }
      c=mix(inside,reflectance,.28+.26*pane+.43*pow(edge,3.))+vec3(.91,.8,.66)*specular;
      // Smoked wheelhouse panes sit in the shadow of the deep visor.
      if(hullScale.y<.26&&p.y>5.1)
@@ -115,8 +122,25 @@ export const finish = `
      float ventZ=50.*hullScale.y*(small?-.71:finest?-.72:solano?-.55:-.49)+(commuter?1.51:1.27);
      vec2 ventGap=max(abs(vec2(axisX-(commuter?4.92:6.72)*hullScale.x,p.z-ventZ))-vec2(.62,.78),0.);
      float roofY=top+((finest||solano)?2.36:commuter?.948:.14);
+     if(small){
+       vec2 center=foilPair?vec2(9.264*hullScale.x,-10.25*hullScale.y):
+                            vec2(4.8*hullScale.x,4.56-33.5*hullScale.y);
+       vec2 halfSize=foilPair?vec2(.27,.54):vec2(.28,1.54);
+       ventGap=max(abs(vec2(axisX,p.z)-center)-halfSize,0.);
+     }
      float ventShadow=exp(-length(ventGap)*3.1-abs(p.y-roofY)*6.);
      occlusion*=1.-.42*ventShadow;
+     if(commuter){
+       float dz=p.z-(12.5*hullScale.y-2.65);
+       float pad=length(max(abs(vec2(p.x,dz))-vec2(.68,.53),0.));
+       float feet=length(vec2(axisX-2.83,dz-.42*sign(p.x)));
+       float contact=min(pad,feet);
+       occlusion*=1.-.43*exp(-3.6*contact-9.*abs(p.y-top-3.35));
+       vec2 cabin=max(abs(vec2(axisX,dz+.49))-vec2(2.78,4.03),0.);
+       vec2 raft=max(abs(vec2(axisX-5.14+.45,p.z+12.75*hullScale.y))-vec2(.35,.73),0.);
+       float footing=min(length(cabin),length(raft));
+       occlusion*=1.-.48*exp(-2.21*footing-6.43*abs(p.y-top-1.11));
+     }
      float waveLight=n(vec2(p.z*.71+time*.18,p.y*3.1-time*.48));
      c+=vec3(.035,.069,.082)*waveLight*side*(1.-smoothstep(.14,deck,p.y));
      c*=occlusion*(vec3(.336,.362,.393)+.25*ambient+vec3(.51,.474,.42)*facing*light);

@@ -44,7 +44,11 @@ void main(){
  float tongue=n(p*vec2(2.9,2.1)-time*.74);
  float lift=power*((.24+.37*fracture+.21*(tongue-.5))*turn*peel+refill*(.19+.23*(1.-chop)));
  lift*=outward<0.?.64:1.;
- if(hullScale.y<.26)lift*=mix(.59,.94,smoothstep(1.,4.3,run));
+ if(hullScale.y<.26){
+   // At speed the foil boats trim clear of the forward quarter.
+   // Only short pressure ripples survive beneath the bow lettering.
+   lift*=mix(.16,.69,smoothstep(2.3,10.,run));
+ }
  surface=vec3(p.x,lift-.02,p.y);
  spill=vec2(peel,q);
  face=vec3(across,station,side);

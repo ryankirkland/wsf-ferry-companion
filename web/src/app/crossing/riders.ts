@@ -1,3 +1,4 @@
+import { kingstonQueue } from "./kingstonQueue";
 import { avenuePoint } from "./alaskan";
 import { deckEdge } from "./ends";
 import type { shipyard } from "./shipyard";
@@ -259,17 +260,17 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         [21522.65, -4371.53, 1.99],
         [21527.45, -4375.39, -0.28],
         [21607.4, -4368.55, 1.78],
-        [21607.9, -4367.67, 2.49],
+        [21591.04, -4372.06, 1.41],
         [21613.4, -4370.52, 1.49],
         [21631.76, -4371.16, 1.19],
-        [21632.14, -4372.06, 0.28],
+        [21640.48, -4364.04, 0.51],
         [21634.12, -4385.53, -0.84],
-        [21633.87, -4384.41, 2.77],
+        [21626.97, -4398.1, -1.69],
       ] as const
     ).entries()) {
       figure(
         yard,
-        [x, x >= 21628 ? 3.735 : 3.295, z],
+        [x, x >= 21628 || (z < -4380 && x > 21618) ? 3.735 : 3.295, z],
         heading,
         0.93 + 0.13 * Math.sin(i * 1.7),
         coats[i % 7]!,
@@ -277,32 +278,74 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
         tones[i % 4]!,
       );
     }
+    // Backrests face the rail. Vary both how far riders lean over
+    // their knees and how they turn toward a companion.
+    seatedRider(yard, 21502.2, 0.23, 0.05, 0x315965, tones[0]!);
+    seatedRider(yard, 21503.36, -0.37, 0.18, 0x913e33, tones[2]!);
+    seatedRider(yard, 21534.62, 0.08, 0.24, 0x37394a, tones[1]!);
+    seatedRider(yard, 21572.81, -0.11, 0.1, 0xbb9154, tones[3]!);
+    // Keep an open cross aisle by the reader. Single riders look
+    // ahead, while companions turn inward across the queue.
+    const queue = [
+      [21524.65, -4365.66, -1.18],
+      [21523.06, -4366.22, -1.68],
+      [21521.55, -4365.15, -2.17],
+      [21520.74, -4366.09, -0.77],
+      [21518.21, -4365.88, -1.32],
+      [21516.74, -4365.23, -1.82],
+      [21515.18, -4366.33, -0.33],
+      [21514.48, -4365.29, -2.57],
+      [21511.34, -4365.42, -1.57],
+      [21510.29, -4366.48, -1.21],
+      [21507.92, -4365.69, -1.6],
+      [21505.65, -4365.34, -0.9],
+      [21532.69, -4364.72, -2.67],
+      [21554.71, -4362.71, 0.24],
+      [21581.93, -4367.74, 1.39],
+    ] as const;
+    for (const [i, [x, z, heading]] of queue.entries()) {
+      figure(
+        yard,
+        [x, 3.295, z],
+        heading,
+        0.96 + 0.092 * Math.sin(i * 4.2),
+        coats[(i * 5) % 7]!,
+        i % 3 ? 0x281b14 : 0x856240,
+        tones[i % 4]!,
+        false,
+        false,
+        i === 2 || i === 7 ? "hip" : i % 3 ? "rest" : "ready",
+      );
+    }
+    return;
   }
-  const a = seattle ? 0 : -2.159,
+  const a = -2.159,
     c = Math.cos(a),
     s = Math.sin(a);
+  // Bremerton, on the bench nearest the diagonal finger. Both piers
+  // have a 0.525 m seat height. Leave the middle armrest clear.
+  const seatU = -25.03,
+    seatV = -13.99;
+  seatedRider(
+    yard,
+    145 + c * seatU - s * seatV,
+    a - 0.19,
+    0.146,
+    0x913c32,
+    tones[0]!,
+    37 + s * seatU + c * seatV,
+    3,
+  );
   for (let i = 0; i < 19; i++) {
-    // Turn the front group toward the ferry. The remaining line runs
-    // parallel to the berth, leaving a through aisle beside the shelter.
     const turn = Math.min(1, i / 2);
-    const u = seattle
-      ? -42 +
-        [
-          0, 1.1, 2.2, 5, 6, 7.4, 9, 10.1, 11.3, 12.6, 15, 16.1, 17.3, 27, 28,
-          33, 34.1, 54, 55.1,
-        ][i]!
-      : -15.35 + Math.max(0, i - 2) * 1.33 + 0.19 * Math.sin(i * 3.7);
-    const v = seattle
-      ? 16.4 + 0.8 * Math.sin(i * 5.2)
-      : -20.21 + 2.06 * turn + (i <= 2 ? 0 : 0.43 * Math.sin(i * 2.13));
-    const x = (seattle ? 21547 : 145) + u * c - v * s;
-    const z = (seattle ? -4382 : 37) + u * s + v * c;
-    const angle = seattle
-      ? (i < 13 ? 0 : Math.PI) + 0.84 * Math.sin(i * 1.6)
-      : a + Math.PI * (1 - 0.5 * turn) + 0.31 * Math.sin(i * 1.6);
+    const u = -15.35 + Math.max(0, i - 2) * 1.33 + 0.19 * Math.sin(i * 3.7);
+    const v = -20.21 + 2.06 * turn + (i <= 2 ? 0 : 0.43 * Math.sin(i * 2.13));
+    const x = 145 + u * c - v * s;
+    const z = 37 + u * s + v * c;
+    const angle = a + Math.PI * (1 - 0.5 * turn) + 0.31 * Math.sin(i * 1.6);
     figure(
       yard,
-      [x, seattle ? 3.295 : 3, z],
+      [x, 3, z],
       angle,
       0.96 + 0.092 * Math.sin(i * 4.2),
       coats[(i * 5) % 7]!,
@@ -310,6 +353,87 @@ export function pierVisitors(yard: Yard, seattle: boolean) {
       tones[i % 4]!,
     );
   }
+}
+
+// Seated silhouettes use the actual seat top and footwell of the
+// terminal benches. Build bent limbs directly, without a standing rig.
+function seatedRider(
+  { rod, skin }: Yard,
+  x: number,
+  turn: number,
+  lean: number,
+  coat: number,
+  tone: number,
+  z = -4361.53,
+  deck = 3.295,
+) {
+  type Point = [number, number, number];
+  const c = Math.cos(turn),
+    s = Math.sin(turn);
+  const at = (side: number, y: number, front: number): Point => [
+    x + c * side + s * front,
+    deck + y,
+    z + s * side - c * front,
+  ];
+  type Ring = [number, number, number, number];
+  const profile = (rings: Ring[], paint: number) =>
+    skin(
+      rings.map(([y, w, d, f]) =>
+        Array.from({ length: 8 }, (_, j) =>
+          at(
+            w * Math.cos((j * Math.PI) / 4),
+            y,
+            f + d * Math.sin((j * Math.PI) / 4),
+          ),
+        ),
+      ),
+      paint,
+      0,
+    );
+  for (const k of [-1, 1]) {
+    const knee = at(k * 0.15, 0.52, 0.44);
+    const ankle = at(k * 0.145, 0.102, 0.41 + k * 0.065);
+    rod(at(k * 0.1, 0.54, 0), knee, 0.106, navy);
+    rod(knee, ankle, 0.082, navy);
+    rod(
+      at(k * 0.145, 0.074, 0.37 + k * 0.065),
+      at(k * 0.14, 0.07, 0.595 + k * 0.065),
+      0.068,
+      0x292627,
+    );
+    const elbow = at(k * 0.217, 0.76, 0.13 + lean);
+    rod(at(k * 0.176, 1.07, lean), elbow, 0.079, coat);
+    const wrist = at(k * 0.096, 0.681, 0.373 + lean * 0.24);
+    rod(elbow, wrist, 0.067, coat);
+    rod(wrist, at(k * 0.041, 0.67, 0.431 + lean * 0.24), 0.049, tone);
+  }
+  profile(
+    [
+      [0.526, 0.21, 0.17, 0],
+      [0.72, 0.22, 0.172, lean * 0.43],
+      [1.04, 0.24, 0.16, lean],
+      [1.146, 0.149, 0.108, lean],
+      [1.17, 0.075, 0.086, lean + 0.018],
+    ],
+    coat,
+  );
+  profile(
+    [
+      [1.14, 0.073, 0.073, lean + 0.056],
+      [1.197, 0.086, 0.106, lean + 0.09],
+      [1.303, 0.097, 0.102, lean + 0.067],
+    ],
+    tone,
+  );
+  profile(
+    [
+      [1.264, 0.106, 0.111, lean + 0.038],
+      [1.358, 0.109, 0.113, lean + 0.065],
+      [1.411, 0.03, 0.045, lean + 0.074],
+      [1.417, 0, 0, lean + 0.071],
+    ],
+    0x342723,
+  );
 }
 
 // Use the local deck heights of the floating pier and trestle. Keep
@@ -321,18 +445,7 @@ export function fastVisitors(yard: Yard, port: "kingston" | "southworth") {
     s = Math.sin(a);
   const coats = [0x343a46, 0x854836, 0x305356, 0xcaa873, 0x323237, 0x496283];
   const positions = king
-    ? [
-        [21.7, 8.8],
-        [20, 9.3],
-        [19.45, 10.4],
-        [18.5, 11.1],
-        [17.2, 11.7],
-        [15, 10.8],
-        [13.9, 10.6],
-        [12.7, 11.3],
-        [10.1, 11.8],
-        [9.3, 11.1],
-      ]
+    ? kingstonQueue
     : [
         [-12.2, 1.83],
         [-46.8, 9],
@@ -345,20 +458,20 @@ export function fastVisitors(yard: Yard, port: "kingston" | "southworth") {
         [-59.3, 9.2],
         [-63.2, 8.86],
       ];
-  positions.forEach(([u = 0, v = 0], i) => {
+  positions.forEach(([u = 0, v = 0, heading, coat], i) => {
     const x = (king ? 9749.41 : 9716.51) + u * c - v * s;
     const z = (king ? -25791.14 : 5451.62) + u * s + v * c;
     figure(
       yard,
       [x, king ? 1.61 : i === 0 ? 3.585 : 3.72, z],
-      a - (king && i < 3 ? Math.PI : Math.PI / 2) + 0.51 * Math.sin(i * 5.11),
+      a + (heading ?? -Math.PI / 2 + 0.51 * Math.sin(i * 5.11)),
       0.97 + 0.075 * Math.sin(i * 2.35),
-      i ? coats[i % 6]! : 0xd27326,
+      coat ?? (i ? coats[i % 6]! : 0xd27326),
       navy,
       i % 3 ? 0xcc916b : 0x825643,
       !i,
       !i,
-      i % 2 ? "rest" : "hip",
+      king && i === 8 ? "commuter" : i % 2 ? "rest" : "hip",
     );
   });
 }

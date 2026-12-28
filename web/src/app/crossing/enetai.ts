@@ -1,3 +1,4 @@
+import { rails } from "./catamaranGear";
 import { surface, type shipyard } from "./shipyard";
 
 type Yard = ReturnType<typeof shipyard>;
@@ -50,11 +51,60 @@ export function enetai(
     0,
     surface.enamel,
   );
+  // Safety rail around the lower service deck behind the raised cabin.
+  const rim = w - 0.85;
+  rails(yard, [-rim, roof, wall + 0.11], [rim, roof, wall + 0.11]);
+  for (const side of [-1, 1]) {
+    const x = side * rim;
+    rails(yard, [x, roof, wall + 0.11], [x, roof, aft]);
+    plate(x * 0.73, roof + 0.06, wall + 0.94, 1.01, 0.111, 1.12, aluminium);
+    plate(x * 0.73, roof + 0.141, wall + 0.94, 0.935, 0.065, 1.05, white);
+    rod(
+      [x * 0.73 - 0.23, roof + 0.19, wall + 0.58],
+      [x * 0.73 + 0.23, roof + 0.19, wall + 0.58],
+      0.029,
+      rubber,
+    );
+  }
+  // Cluster the two radar shelves, cable trunk and antenna whips on
+  // the trial photos' aft-raked tripod. The aerials share the bridge cap.
+  const mast = bridgeBack + 0.5;
+  const cap = base + 2.24;
+  for (const side of [-1, 1]) {
+    const x = side * 2.83;
+    const z = mast + 0.42 * side;
+    plate(x, cap + 0.066, z, 0.35, 0.158, 0.4, rubber);
+    rod([x, cap + 0.133, z], [x, cap + 0.501, z], 0.067, aluminium);
+    rod([x, cap + 0.501, z], [x, cap + 2.41 + 0.35 * side, z], 0.016, shadow);
+    const foot = side * 1.29;
+    rod([foot, cap + 0.06, mast + 0.825], [0, cap + 2.31, mast], 0.039, white);
+    for (const h of [0.66, 1.74]) {
+      const mount = side * (h < 1 ? 1.26 : 0.84);
+      rod([0, cap + h, mast], [mount, cap + h, mast], 0.043, aluminium);
+      rod([mount, cap + h, mast], [mount, cap + h + 0.24, mast], 0.073, rubber);
+      rod(
+        [mount, cap + h + 0.24, mast],
+        [mount, cap + h + 0.39, mast],
+        0.127,
+        white,
+        10,
+      );
+    }
+  }
+  plate(0.31, cap + 0.138, mast + 1.28, 0.53, 0.215, 0.76, aluminium);
+  rod(
+    [0.31, cap + 0.21, mast + 1.28],
+    [0.31, cap + 0.57, mast + 1.28],
+    0.239,
+    white,
+    12,
+  );
+  rod([0, cap + 2.91, mast], [0, cap + 4.44, mast], 0.023, shadow);
   // Orange wheelhouse continuation with the aft access door and a ladder.
   const boxEnd = bridgeBack - 2.19;
   loft(
     [
-      [boxEnd, 2.18, base - 0.21, base + 1.69],
+      [boxEnd, 2.18, base - 0.21, base + 1.883],
       [bridgeBack + 0.016, 2.39, base - 0.12, base + 1.76],
     ],
     orange,
@@ -70,6 +120,22 @@ export function enetai(
     rubber,
     surface.tinted,
   );
+  // Narrow aft lookout lights above the machinery access trunk.
+  for (let i = -2; i <= 2; i++) {
+    const x = i * 0.81;
+    plate(x, base + 1.655, boxEnd - 0.052, 0.789, 0.376, 0.086, rubber);
+    plate(
+      x,
+      base + 1.655,
+      boxEnd - 0.098,
+      0.704,
+      0.303,
+      0.032,
+      shadow,
+      surface.tinted,
+    );
+    plate(x, base + 1.866, boxEnd - 0.042, 0.81, 0.064, 0.184, orange);
+  }
   for (const x of [-1.61, -1.11])
     rod(
       [x, base - 0.17, boxEnd - 0.097],

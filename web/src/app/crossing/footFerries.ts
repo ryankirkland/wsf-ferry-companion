@@ -229,10 +229,16 @@ function retractedGangway(place: Place, gate: number) {
 function apronFinish(place: Place) {
   const seal = 0x665e52;
   for (let u = -40; u <= 10; u += 5) {
-    place(u, -12.99, 3.013, 0.046, 17.93, 0.026, u % 15 ? seal : 0x726859);
+    place(u, -9, 3.013, 0.046, 25.94, 0.026, u % 15 ? seal : 0x726859);
   }
-  for (const v of [-8.1, -11.51, -15, -20.47])
+  for (const v of [-4, -8.1, -11.51, -15, -20.47])
     place(-16, v, 3.017, 56.91, 0.047, 0.034, seal);
+  place(-17, 0, 3.017, 57.95, 0.048, 0.034, seal);
+  for (const v of [-3.21, 3.21])
+    for (let i = -4; i <= 1; i++) {
+      place(i * 11, v, 3.019, 1.26, 1.26, 0.038, 0x635f55);
+      place(i * 11, v, 3.31, 0.394, 0.394, 0.165, steel);
+    }
   // A worn grip strip along the queue, with short replacement panels.
   for (let i = 0; i < 10; i++) {
     const u = 5.75 - 2.32 * i;

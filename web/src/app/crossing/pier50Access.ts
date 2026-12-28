@@ -134,6 +134,7 @@ export function pierAccess(add: Add) {
 // crossing at z = -4399 in alaskanWay. The pier datum is lower than the
 // street. All exposed surfaces and the handrail share this grade.
 export function shoreAccess(add: Add) {
+  slipBank(add);
   const start = 21618,
     stop = 21628,
     end = 21670.5;
@@ -359,5 +360,74 @@ export function shoreAccess(add: Add) {
       add(x + offset, street + 0.21, -4362, 0.18, 0.42, 0.86, iron);
     add(x + 3.5, street + 0.47, -4362, 3.94, 0.12, 0.81, 0x926846);
     add(x + 3.5, street + 0.78, -4362.34, 3.94, 0.55, 0.09, 0xa97d57);
+  }
+}
+
+// Turn the armor stone around the east end of the plaza. The upper
+// bank meets the 3.12 m capped terrain south of the brick frontage.
+// The last course drops toward the north edge of Pier 48 at z=-4313.
+function slipBank(add: Add) {
+  const dry = [0x857c6f, 0x645f56, 0x716d65, 0x535557, 0x94887a];
+  const wet = [0x353733, 0x3d423e, 0x383e3c, 0x464946, 0x43483e];
+  // The gravel shoulder behind the boulders bears on the same datum as
+  // the waterfront. Overlap the narrow returns below the stone course.
+  add(21714, 1.31, -4343.5, 54, 4.06, 59, 0x726f62);
+  add(21679, 1.28, -4366, 16, 4.01, 14, 0x71695c);
+  for (let i = 0; i < 11; i++) {
+    const t = (i + 0.5) / 11;
+    const bank = 21669 + 20 * t + 2.3 * Math.sin(t * 6.1);
+    add(
+      (bank + 21690) / 2,
+      1.27,
+      -4357 + i * 4,
+      21690 - bank,
+      3.99,
+      4,
+      0x776e63,
+    );
+  }
+  for (let i = 0; i < 34; i++) {
+    const t = i / 33;
+    const z = -4359 + 44 * t;
+    const x = 21667 + 20 * t + 2.3 * Math.sin(t * 6.1);
+    for (let row = 0; row < 4; row++) {
+      const id = 4 * i + row,
+        jitter = Math.sin(id * 7.48);
+      const edge = row === 3;
+      const y = [3.66, 2.92, 1.81, 0.54][row]! + 0.33 * jitter;
+      const height = y + 1.04;
+      const paint = edge ? wet : dry;
+      add(
+        x + 2.1 - row * 1.49 + 0.57 * Math.cos(id * 3.4),
+        y - height / 2,
+        z + 0.78 * jitter,
+        3.23 + 0.56 * jitter,
+        height,
+        3.14 + 0.59 * Math.cos(id * 2.7),
+        paint[(i * 3 + row) % 5]!,
+        id * 1.51,
+        0,
+        0.34 + 0.23 * Math.sin(id * 3.2),
+      );
+    }
+  }
+  // Smaller scattered rock and low scrub soften the transition up to
+  // the trees, outside the public path and clear of the street.
+  for (let i = 0; i < 50; i++) {
+    const x = 21692 + ((i * 13.73) % 42);
+    const z = -4369 + ((i * 7.33) % 49);
+    const w = 1.87 + Math.sin(i * 2.3);
+    add(
+      x,
+      3.29,
+      z,
+      w * 1.64,
+      0.78 + 0.42 * Math.cos(i * 3.41),
+      w * 1.18,
+      i % 3 === 0 ? dry[i % 5]! : i % 2 === 0 ? 0x52583a : 0x676944,
+      i * 0.83,
+      0,
+      0.59,
+    );
   }
 }

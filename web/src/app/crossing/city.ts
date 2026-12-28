@@ -1,3 +1,4 @@
+import { kingstonContacts } from "./kingstonQueue";
 import { seventh, towerTrim } from "./northTowers";
 import { centerDolphin } from "./dolphin";
 import { uphillBlocks } from "./uphill";
@@ -42,6 +43,9 @@ const vertex =
   relief +
   roofProjection +
   `
+#ifdef NORTH_SOUND
+uniform float quayHeave;
+#endif
 layout(location=0) in vec3 center;
 layout(location=1) in vec3 size;
 layout(location=2) in vec3 paint;
@@ -103,19 +107,27 @@ void main(){
    origin.zy=axle+turn*(origin.zy-axle);
    p.zy=turn*mat2(c,s,-s,c)*p.zy;
  #ifdef NORTH_SOUND
- }else if(shape.y== -8.){
+ }else if(shape.y== -8.||shape.y== -9.){
    // The anchor is track station zero. Slide the boarding plate back
    // under the sill before the gate moves out of alignment. Keep it
    // clear of other hulls, reverse sailings and the static roof map.
    vec2 axis=vec2(c,s);
    vec2 gate=foundation+axis*20.;
    float drift=distance(boat.xy+boat.zw*.33,gate);
-   if(overhead||abs(hullScale.y-.390144)>.0001||dot(boat.zw,axis)<.9999||drift>.49||speed>.32){
+   bool aligned=abs(hullScale.y-.390144)<.0001&&dot(boat.zw,axis)>.9999;
+   float travel=aligned?max(drift-.17,speed*1.35):1.;
+   if(overhead||(shape.y== -8.&&travel>=.53)){
      gl_Position=vec4(2.,2.,2.,1.);return;
    }
-   float reach=(size.z*.5-p.z)*(1.-smoothstep(.08,.49,drift))*(1.-smoothstep(.12,.32,speed));
-   p.z=-reach;
-   p.y+=reach*.274;
+   if(shape.y== -9.){
+     float angle=1.53*(1.-smoothstep(.11,.26,travel));
+     p.x+=.5*size.x+shape.z;
+     p.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xy;
+   }else{
+     float reach=(size.z*.5-p.z)*(1.-smoothstep(.27,.53,travel));
+     p.z=-reach;
+     p.y+=reach*(.274+quayHeave/1.28);
+   }
    p.xz=mat2(c,s,-s,c)*p.xz;
  #endif
  }else if(shape.y< -4.5){
@@ -139,6 +151,13 @@ void main(){
  if(center.x>21430.&&center.x<21595.&&center.z> -4585.&&center.z< -4400.)y=0.;
  if(pier57(center.xz))y=0.;
  pavement=(face==2&&center.x==21514.&&size.x==114.)?1:0;
+ #ifdef NORTH_SOUND
+ // Use the Kingston pontoon's local station and offset on its top face.
+ if(face==2&&size.x==40.1&&size.z==9.2&&center.z< -25700.){
+   pavement=3;
+   detail.xy=mat2(c,-s,s,c)*p.xz+vec2(20.,11.4);
+ }
+ #endif
  if(face==2&&center.x==21606.&&size.x==267.){
    pavement=2;
    // Recover the local parking axes using the mapped pier heading.
@@ -241,6 +260,67 @@ void main(){
  bounce*=.76+.34*sunlight;
  float wear=texture(noiseMap,(world.xz*.19+world.y*.58)/256.).r*.35+texture(noiseMap,world.xz*(1.86/256.)).r*.65;
  c*=.82+.31*wear;
+ #ifdef SOUTHWORTH
+ #ifdef WESTERN_RAMP
+ // Southworth's four vehicle lanes continue onto the transfer span.
+ // Apply the wear to the deck and stripe faces themselves, so the
+ // reflection pass sees identical joints without coplanar decals.
+ if(world.y>3.54&&world.y<3.66&&abs(detail.y-.5*facade.y)<.002){
+   vec2 offset=world.xz-SOUTHWORTH;
+   vec2 q=vec2(dot(offset,WESTERN_AXIS),dot(offset,vec2(-WESTERN_AXIS.y,WESTERN_AXIS.x)));
+   if(q.x> -70.&&q.x< -10.&&abs(q.y)<6.94){
+     float aa=max(.045,.42*facePixel.x);
+     float grit=surfaceNoise(q*8.6,vec2(facePixel.x*8.6));
+     float sweep=surfaceNoise(q*vec2(.15,3.6),facePixel.xx*vec2(.15,3.6));
+     float lane=mod(q.y+.16*(sweep-.5)+.21*(n(q*.18)-.5),3.54)-1.77;
+     float track=1.-smoothstep(.09,.44+aa,abs(abs(lane)-.82));
+     float rubber=track*(.036+.143*sweep)*(.44+.81*n(q*vec2(.1,1.4)))*(1.-smoothstep(.34,.85,aa));
+     float crossing=5.32*clamp((-18.-q.x)/13.,0.,1.);
+     float foot=1.-smoothstep(.62,1.32,abs(q.y-crossing)+.29*(wear-.5));
+     float path=foot*smoothstep(-45.,-42.,q.x);
+     float ramp=smoothstep(-40.2,-39.8,q.x);
+     float influence=smoothstep(-69.,-54.,q.x);
+     c*=1.-influence*(rubber+.08*ramp+.11*(.5-grit));
+     c=mix(c,vec3(.52,.49,.42),path*(.12+.26*grit));
+     if(facade.y<.06){
+       // Rubber scuffs through the edges of the angled yellow path.
+       c=mix(c,vec3(.28,.271,.244),smoothstep(.55,.89,.58*grit+.42*wear+.43*rubber));
+     }else{
+       // Paired edges of the fixed-deck hinge plate and the narrower
+       // end joint behind the passenger bridge. Resolve at pixel scale.
+       float hinge=abs(q.x+40.);
+       float joint=min(abs(hinge-.31),abs(q.x+10.44));
+       float line=(1.-smoothstep(.034,.085+aa,joint))*min(1.,.135/aa);
+       float plate=1.-smoothstep(.24,.35+aa,hinge);
+       c=mix(c,vec3(.444,.418,.36)*(.73+.47*wear),plate*.73);
+       c*=1.-.73*line;
+     }
+   }
+ }
+ #endif
+ // Both the collar and shaft sample the same timber. Keep the tide
+ // level continuous, with local salt blooms and worn rubbing faces.
+ if(world.y<4.8&&facade.y>1.4&&distance(world.xz,SOUTHWORTH)<112.){
+   vec2 delta=southworthPile(world.xz);
+   if(dot(delta,delta)<.51){
+     vec2 center=world.xz-delta;
+     float timber=n(center*1.21);
+     float along=dot(delta,vec2(wall.y,-wall.x));
+     vec2 uv=vec2(along,world.y)+center*.57;
+     float grain=surfaceNoise(uv*vec2(9.,.68),facePixel*vec2(9.,.68));
+     float scuff=surfaceNoise(uv*vec2(1.7,6.),facePixel*vec2(1.7,6.));
+     float tide=world.y-.81+.31*(grain-.5)+.21*(wear-.5);
+     float salt=(1.-smoothstep(.04,.39,abs(tide-.19)))*(.21+.48*wear);
+     float scrape=smoothstep(.45,.84,.46*scuff+.54*grain+.14*timber)*
+       (1.-smoothstep(.32,1.25,abs(world.y-2.39)));
+     vec3 dry=mix(vec3(.242,.209,.185),vec3(.48,.421,.346),timber);
+     dry=mix(dry,vec3(.63,.573,.492),scrape);
+     vec3 wet=vec3(.12,.164,.136)+vec3(.067,.086,.096)*grain;
+     c=mix(wet,dry,smoothstep(-.14,.35,tide));
+     c=mix(c,vec3(.58,.59,.49),salt)*(.67+.52*grain+.21*facade.z);
+   }
+ }
+ #endif
  // Ripples expand from the five bronze fountain heads. Limit the
  // highlights to basin tops and the film running down each sculpture.
  if(world.x< -43.&&world.x> -110.&&world.z>33.&&world.z<108.){
@@ -276,6 +356,38 @@ void main(){
  }
  if(world.x<10.&&world.x> -49.&&world.z> -12.&&world.z<42.)
     c=spanSurface(world,c,wear,pixel);
+ #ifdef NORTH_SOUND
+ if(pavement==3){
+   vec2 q=detail.xy;
+   float aa=max(.012,.47*facePixel.x);
+   // Grip aggregate, panel edges and salt collecting at the junctions.
+   vec2 pitch=vec2(4.,2.3);
+   vec2 uv=q-vec2(0.,6.8);
+   vec2 edge=abs(mod(uv+pitch*.5,pitch)-pitch*.5);
+   float seam=(1.-smoothstep(.012,.044+aa,min(edge.x,edge.y)))*min(1.,.072/aa);
+   float joint=1.-smoothstep(.046,.103+aa,length(edge));
+   float grit=surfaceNoise(uv*15.,facePixel.xx*15.);
+   float sweep=surfaceNoise(uv*vec2(1.9,8.),facePixel.xx*vec2(1.9,8.));
+   float panel=surfaceNoise(floor(uv/pitch)+.5,vec2(1.));
+   float turn=length((q-vec2(19.8,10.3))*vec2(.79,1.));
+   float scuff=(1.-smoothstep(.72,2.65,turn+.48*(wear-.5)))*smoothstep(.27,.76,.55*sweep+.45*grit);
+   c=pigment*(.65+.16*wear+.23*grit+.15*sweep+.15*panel-.22*scuff-.43*seam-.12*joint);
+   // Match the queue posts and return rail bases in boardingFloat.
+   bool inner=q.y<11.4;
+   float span=inner?15.84:18.16;
+   float stepU=span/(inner?8.:10.);
+   float post=3.+stepU*round(clamp(q.x-3.,0.,span)/stepU);
+   float rail=abs(abs(q.y-11.4)-1.8);
+   float base=length(vec2(post-q.x,rail));
+   float endPost=8.4+2.*round(clamp(q.y-8.4,0.,6.)*.5);
+   base=min(base,length(q-vec2(38.,endPost)));
+   float contact=.52*(1.-smoothstep(.10,.4+aa,base));
+   if(q.x>6.&&q.x<22.4&&q.y>9.1&&q.y<12.7){
+     ${kingstonContacts}
+   }
+   c*=1.-contact*(1.-smoothstep(.1,.37,aa));
+ }
+ #endif
  // Passenger float at Bremerton. Rain and salt collect below the
  // deck edge, with green growth at the alternating wet and dry line.
  if(world.x>115.&&world.x<179.&&world.z>25.&&world.z<93.&&world.y<3.02){
@@ -493,15 +605,27 @@ void main(){
    c=mix(c,pigment*(.49+.43*smoothstep(.22,2.14,world.y))*(.84+.29*wear),daylightEdge);
    bounce=max(bounce,.84*daylightEdge);
  }
- // The two standing-seam roofs drain toward the outer gutters.
- if(world.x>21473.&&world.x<21595.&&abs(world.z+4384.)<10.&&
-    (abs(world.y-9.84)<.005||abs(world.y-9.21)<.005||abs(world.y-9.55)<.005)){
-   float panel=n(vec2(floor((world.x-21474.)*.5)+.5,sign(world.z+4384.)));
-   float streak=surfaceNoise(world.xz*vec2(1.6,.16),pixel.xz*vec2(1.6,.16));
+ // Pier 50. Match each sloped sheet in pier50.ts at its upper face:
+ // 0.08 m center offset plus half the normal thickness / cos(pitch).
+ if(world.x>21473.&&world.x<21595.&&abs(world.z+4384.)<10.&&world.y>9.3){
+   vec3 section=world.x<21534.?vec3(21473.,61.,9.84):
+                world.x<21542.?vec3(21534.,8.,9.21):vec3(21542.,53.,9.55);
    float edge=abs(world.z+4384.);
-   float sky=pow(1.-abs(normalize(eye-world).y),3.);
-   c*=.78+.23*panel+.28*streak-.21*smoothstep(8.8,9.92,edge);
-   c+=vec3(.14,.19,.22)*sky;
+   float sheet=section.z+.170712+.126*(10.-edge);
+   if(abs(world.y-sheet)<.006){
+     float width=section.y/round(section.y/2.5);
+     float u=(world.x-section.x)/width;
+     float side=sign(world.z+4384.);
+     float panel=surfaceNoise(vec2(floor(u)+.5,side*3.+.5),vec2(1.))-.5;
+     float streak=surfaceNoise(world.xz*vec2(3.6,.29),pixel.xz*vec2(3.6,.29));
+     float fold=(.5-abs(fract(u)-.5))*width;
+     float runoff=(1.-smoothstep(.027,.17+.48*pixel.x,fold))
+                  *smoothstep(1.8,9.7,edge+2.3*streak)*(.46+.65*streak);
+     float facing=abs(dot(normalize(eye-world),normalize(vec3(0.,1.,side*.126))));
+     float sky=pow(max(0.,1.-facing),3.);
+     c*=.92+.046*panel+.14*streak-.19*runoff-.17*smoothstep(8.92,10.1,edge+.31*streak);
+     c+=vec3(.14,.19,.22)*sky*(.88+.09*panel-.57*runoff);
+   }
  }
  // Rough cast fascia, runoff beneath the cap blocks and expansion
  // joints at the beam stations on the passenger pier.
@@ -523,6 +647,23 @@ void main(){
      c=pigment*(.74+.21*tone+.13*washed+.09*wear);
      c*=.81+.19*smoothstep(.01,.105,edge);
      c*=.62+.38*smoothstep(.17,1.46,margin+.37*washed);
+     if(world.z> -4369.){
+       // Walking arc around the reader, toward the gangway hinge.
+       vec2 gate=world.xz-vec2(21527.,-4363.5);
+       float track=length(vec2(gate.x+.49*gate.y,gate.y*.29));
+       c*=1.-(.09+.16*grit)*(1.-smoothstep(.37,2.21,track+.51*washed));
+       if(world.z> -4363.){
+         float post=abs(mod(world.x-21472.,4.)-2.);
+         float mark=length(vec2(post,world.z+4359.8));
+         // Offset both seat feet from the paired promenade lamp bays.
+         float west=min(abs(world.x-21480.),abs(world.x-21498.));
+         float east=min(abs(world.x-21539.),min(abs(world.x-21567.),abs(world.x-21587.)));
+         float foot=abs(abs(min(west,east)-4.8)-1.42);
+         float stain=min(mark,length(vec2(foot,world.z+4361.53)));
+         float salt=1.-smoothstep(.07,.76,stain+.24*(washed-.5));
+         c*=vec3(1.)-vec3(.24,.29,.32)*salt*(.74+.58*wear);
+       }
+     }
    }
  }
  // The restaurant reflects low across the Sound. Behind the upper
@@ -863,6 +1004,38 @@ void main(){
  }
  if(hall){
    glass=hallWindow(world,wall,detail.y,facade.y,mix(vec3(.16,.27,.31),skyTint,reflectedSky),sunlight);
+   // The Bremerton float looks across the guardrail toward the water.
+   // Project the sightline into the front seating bays and its reflection
+   // back out to the rail plane, both measured from the recessed sash.
+   if(world.x<200.&&facade.y<4.2){
+     vec2 along=vec2(-.5548675,-.8319387);
+     vec2 outward=vec2(along.y,-along.x);
+     vec2 offset=world.xz-vec2(145.,37.);
+     if(abs(dot(outward,offset)-13.34)<.02){
+       vec3 view=normalize(eye-world);
+       float cosine=clamp(dot(view.xz,outward),.16,1.);
+       vec2 slope=-vec2(dot(view.xz,along),view.y)/cosine;
+       vec2 entry=vec2(dot(offset,along),world.y);
+       vec2 seats=entry+1.87*slope;
+       float blur=clamp(facePixel.x+.4*facePixel.y,.025,.23);
+       float row=1.-smoothstep(1.94,2.12,abs(mod(seats.x+17.,5.77)-2.885));
+       float backs=1.-smoothstep(.23-blur,.23+blur,abs(seats.y-3.85));
+       float split=smoothstep(.017,.045+blur,abs(fract(seats.x/.71)-.5));
+       float bay=surfaceNoise(vec2(floor(grid.x)+.5,33.5),vec2(1.));
+       glass*=1.23+.31*bay;
+       float occupied=surfaceNoise(vec2(floor(seats.x/.71)+.5,78.5),vec2(1.));
+       glass=mix(glass,vec3(.43,.317,.224),row*backs*(.18+.38*split)*smoothstep(.08,.42,occupied));
+       vec2 outer=entry+8.37*slope;
+       float dist=min(abs(outer.y-4.08),min(abs(outer.y-3.71),abs(outer.y-3.37)));
+       float rail=(1.-smoothstep(.018,.061+blur,dist))*
+                  step(2.5,abs(outer.x+15.5))*step(-44.,outer.x)*step(outer.x,12.);
+       float water=smoothstep(2.9,3.22,outer.y);
+       float glint=surfaceNoise(outer*vec2(.72,7.),facePixel*vec2(.72,7.));
+       vec3 reflected=mix(vec3(.34,.35,.332),vec3(.18,.373,.456)+.19*glint,water);
+       reflected=mix(reflected,vec3(.87,.857,.776),.82*rail);
+       glass=mix(glass,reflected,.12+.17*bay+.42*pow(1.-cosine,2.));
+     }
+   }
    // The overhead atlas sees a roof, but daylight also enters the
    // hall from the ends and the opposite wall.
    bounce=mix(bounce,1.,pane*.78);

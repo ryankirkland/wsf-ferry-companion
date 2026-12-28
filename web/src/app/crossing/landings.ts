@@ -312,8 +312,23 @@ function waitingHall(
       place(u + offset, -14.12, 3.64, 0.08, 0.08, 0.28, aluminum);
       place(u + offset, -13.89, 3.8, 0.09, 0.64, 0.1, aluminum);
     }
-    place(u, -13.94, 3.47, 4.14, 0.56, 0.11, 0xc3844d);
+    const timber = j === -2 ? 0xa56e45 : j === -1 ? 0xba865a : 0xc99665;
+    place(u, -13.94, 3.47, 4.14, 0.56, 0.11, 0x98653e);
     for (const y of [3.71, 3.92, 4.13])
-      place(u, -13.69, y, 4.14, 0.11, 0.16, 0xda9d62);
+      place(u, -13.69, y, 4.14, 0.11, 0.16, timber);
+    if (j === -2) {
+      // A small canvas carry-on in the adjoining seat, with reinforced
+      // corners and a short webbing loop that clears the armrest.
+      const bag = u - 0.69;
+      place(bag, -13.95, 3.56, 0.54, 0.35, 0.07, 0x262f36);
+      place(bag, -13.95, 3.784, 0.53, 0.32, 0.39, 0x324954);
+      place(bag, -13.95, 4.004, 0.43, 0.28, 0.08, 0x425660);
+      place(bag, -14.125, 3.708, 0.41, 0.08, 0.196, 0x526a73);
+      for (const side of [-1, 1]) {
+        place(bag + side * 0.17, -14.17, 3.745, 0.036, 0.026, 0.22, 0x293137);
+        place(bag + side * 0.089, -13.95, 4.08, 0.035, 0.054, 0.102, 0x262f36);
+      }
+      place(bag, -13.95, 4.131, 0.204, 0.054, 0.035, 0x262f36);
+    }
   }
 }

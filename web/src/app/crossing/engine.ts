@@ -284,6 +284,7 @@ function createScene(
         if (u["joints[0]"]) gl.uniform4fv(u["joints[0]"], joints);
         if (u["patrol[0]"]) gl.uniform4fv(u["patrol[0]"], patrolUniforms);
         gl.uniform1f(u.speed ?? null, speed);
+        if (u.quayHeave) gl.uniform1f(u.quayHeave, heave);
         gl.uniform1i(u.streets ?? null, 9);
         if (u.westernRoads) gl.uniform1i(u.westernRoads, 14);
         gl.uniform1i(u.coast ?? null, 1);

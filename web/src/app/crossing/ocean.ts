@@ -43,6 +43,41 @@ float shore(vec2 p){
 #endif
  return (textureLod(coast,coord,0.).r*255.-64.)*5.;
 }
+#ifdef SOUTHWORTH
+// Offset from the nearest guide pile, in world metres. Match the two
+// rows and rubbing faces in guides.ts without a per-pixel loop.
+vec2 southworthPile(vec2 p){
+ #ifdef WESTERN_RAMP
+ vec2 axis=WESTERN_AXIS;
+ #else
+ vec2 axis=all(equal(SOUTHWORTH,PORT_A))?AXIS_A:AXIS_B;
+ #endif
+ mat2 basis=mat2(axis,vec2(-axis.y,axis.x));
+ vec2 q=transpose(basis)*(p-SOUTHWORTH);
+ float side=sign(q.y);
+ q.y=abs(q.y);
+ if(q.x< -17.||q.x>108.||q.y<5.||q.y>25.)return vec2(200.);
+ vec2 delta=vec2(200.);
+ if(q.x<7.){
+   vec2 stepUV=vec2(1.8,1.1);
+   vec2 start=q-vec2(-14.,9.25);
+   delta=start-stepUV*clamp(round(dot(start,stepUV)/dot(stepUV,stepUV)),0.,10.);
+   vec2 pad=delta-vec2(.49,-.8);
+   if(dot(pad,pad)<dot(delta,delta))delta=pad;
+ }
+ if(q.x>1.){
+   float center=q.x<33.?12.:(q.x<78.?54.:102.);
+   float halfBays=q.x<33.?2.5:(q.x<78.?1.5:1.);
+   float bay=(q.x-center)/3.1+halfBays;
+   vec2 post=vec2((bay-clamp(round(bay),0.,2.*halfBays))*3.1,
+                  q.y-(q.y<20.5?19.02:21.98));
+   vec2 pad=vec2((bay-clamp(round(bay*2.)*.5,0.,2.*halfBays))*3.1,q.y-17.66);
+   if(dot(post,post)<dot(delta,delta))delta=post;
+   if(dot(pad,pad)<dot(delta,delta))delta=pad;
+ }
+ return basis*(delta*vec2(1.,side));
+}
+#endif
 // Shorter blue wavelengths attenuate faster along the sight line.
 // Blend distant surfaces toward the same horizon value as the foothills.
 vec3 fog(vec3 c,float d){
@@ -350,6 +385,21 @@ void main(){
           sin(crest+warp.x*.68+2.35*(packet-.5));
     }
   }
+  #ifdef SOUTHWORTH
+  // Short wavelets scatter the existing mirrored piles. Break the
+  // crest with the incident chop and fade before it aliases at range.
+  if(d<340.&&distance(p,SOUTHWORTH)<112.){
+    vec2 radial=southworthPile(p);
+    float radius=length(radial);
+    if(radius<2.3){
+      float phaseAtPile=dot(p-radial,upwind)*2.7;
+      float packet=n(p*1.63+warp-time*.37);
+      float amplitude=(1.-smoothstep(.48,2.3,radius))*(1.-smoothstep(115.,340.,d));
+      float ring=sin(7.4*radius-time*8.52+phaseAtPile+packet*2.6);
+      g+=amplitude*(.056*ring*packet*radial/max(.35,radius)+.16*crossBand);
+    }
+  }
+  #endif
   vec3 normal=normalize(vec3(g.x,1.,g.y));
   vec3 refl=reflect(r,normal);
   float fres=.024+.976*pow(1.-clamp(dot(normal,-r),0.,1.),5.);
@@ -371,12 +421,12 @@ void main(){
   // A narrow hull reflects across a short path. Keep the mirror close
   // to the waterline and spread it over the longer wave faces offshore.
   float keel=max((hull.x-50.)*hullScale.y,(abs(hull.y-8.64)-2.8)*hullScale.x);
-  float nearHull=1.-smoothstep(.3,6.5,keel);
+  float nearHull=1.-smoothstep(.6,9.8,keel);
   // The normal field breaks reflected hull paint into facets. Keep
   // the contact line readable under the shorter, steeper wavelets.
   float contactBand=1.-smoothstep(-.21,.74,keel);
   scatter*=1.-.49*nearHull-.27*contactBand;
-  scatter+=nearHull*(1.-.69*contactBand)*vec2(.004,.023)*crossBand;
+  scatter+=nearHull*(1.-.72*contactBand)*(vec2(.009,.049)*crossBand+vec2(.004,.038)*shortBand);
   #endif
   float waterfront=smoothstep(38.,110.,clearance)*smoothstep(-286.,-43.,coastDistance);
   scatter.y*=mix(1.,.22+.78*grazing,reach);
@@ -414,6 +464,9 @@ void main(){
   lod=mix(lod,.37,nearHull*(1.-.6*pier));
   #endif
   vec2 blur=vec2(.0007,.0031)*exp2(lod)*(1.-.83*pier);
+  #ifdef PASSENGER
+  blur*=1.-.79*nearHull;
+  #endif
   vec2 mid=uv+scatter*(.76-.16*rough);
   vec4 land=textureLod(mirror,mid,lod)*.4;
   land+=.24*(textureLod(mirror,mid+blur,lod)+textureLod(mirror,mid-blur,lod));
@@ -467,7 +520,9 @@ void main(){
   c=mix(body,reflected,min(1.,.18+(.82-.19*reach)*fres+
       ((waterfront*.21+pier*.32+harbor*.32)*(1.-.82*aerial)+bay*.23)*land.a));
   #ifdef PASSENGER
-  c=mix(c,reflected,.34*nearHull*land.a);
+  float rippleGlint=smoothstep(.049,.185,dot(crossBand,vec2(.67,.72))+.38*shortBand.y);
+  c=mix(c,reflected,.29*nearHull*land.a);
+  c=mix(c,vec3(.48,.596,.641),.41*nearHull*(1.-contactBand)*rippleGlint*land.a);
   c*=1.-.32*(1.-smoothstep(-.12,1.1,keel));
   #endif
   float glint=max(0.,dot(refl,sun));

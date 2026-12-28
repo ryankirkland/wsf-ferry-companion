@@ -1,5 +1,5 @@
 import { frame } from "./slip";
-import { waitingVehicle } from "./waitingVehicle";
+import { waitingBodies, waitingVehicle } from "./waitingVehicle";
 import type { boxes } from "./boxes";
 
 type Add = ReturnType<typeof boxes>["add"];
@@ -369,18 +369,51 @@ export function southworth(add: Add, plaza: Add, u: number, v: number) {
   approach(plaza, u, v);
   boardingGate(add);
 
-  // Two files of vehicles wait short of the stop bars. Leave the other
-  // half of the trestle clear for unloading.
-  for (const lane of [0, 1]) {
+  // Bumper gaps are independent of vehicle length, so the two queues
+  // drift out of alignment without creeping into the crosswalk.
+  const lines = [
+    [
+      ["pickup", 0x33688a, 1.2],
+      ["hatch", 0xd2c9ba, 0.86],
+      ["sedan", 0x454a4c, 3.64],
+      ["van", 0xe2e4d9, 1.31],
+      ["utility", 0x396150, 2.35],
+      ["sedan", 0xa5322a, 1.04],
+      ["utility", 0xb6b9b7, 1.21],
+      ["hatch", 0x445262, 3.27],
+      ["pickup", 0xe4dfcd, 1.56],
+      ["sedan", 0x848c8d, 0.93],
+      ["utility", 0x34363b, 2.61],
+    ],
+    [
+      ["hatch", 0xb24232, 3.34],
+      ["utility", 0x889393, 1.52],
+      ["pickup", 0xd6d7cf, 1.07],
+      ["sedan", 0x373d47, 2.42],
+      ["hatch", 0x457693, 1.47],
+      ["van", 0xc3b594, 3.42],
+      ["utility", 0x643333, 1.3],
+      ["sedan", 0xc8d0d1, 2.56],
+    ],
+  ] as const;
+  lines.forEach((line, lane) => {
     const v = 1.77 + lane * 3.54;
     add(-68, 3.58, v, 0.44, 0.05, 3.29, white);
-    let u = -72 - lane * 0.83;
-    for (let i = 0; i < 11 - lane * 3; i++) {
+    let bumper = -68.22;
+    line.forEach(([model, paint, gap], i) => {
+      const { length } = waitingBodies[model];
       const seed = 17 * i + lane * 23 + 4;
-      waitingVehicle(add, u, v + 0.153 * Math.sin(seed), seed, 3.55);
-      u -= 6.67 + 0.95 * Math.cos(seed * 1.37);
-    }
-  }
+      const u = bumper - gap - length / 2;
+      const parked = frame(
+        add,
+        u,
+        v + 0.31 * Math.sin(seed),
+        0.041 * Math.cos(seed * 1.37),
+      );
+      waitingVehicle(parked, 0, 0, seed, 3.55, model, paint);
+      bumper = u - length / 2;
+    });
+  });
 }
 
 // Fast service uses a narrow hinged bridge in the vehicle ramp's last bay.

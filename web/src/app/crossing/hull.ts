@@ -739,12 +739,12 @@ function markings(gl: WebGL2RenderingContext, name: string, fast: boolean) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "black";
-  ctx.font = "bold 164px sans-serif";
+  ctx.font = fast && name === "Rich Passage 1" ? "italic bold 164px sans-serif" : "bold 164px sans-serif";
   ctx.fillText(title, 512, 99, 920);
   ctx.font = "bold 68px sans-serif";
   ctx.save();
   ctx.scale(1, 2.2);
-  ctx.fillText("WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
+  ctx.fillText(fast ? "Connecting Communities" : "WASHINGTON STATE FERRIES", 512, 291 / 2.2, 990);
   ctx.restore();
   ctx.font = "bold 114px sans-serif";
   ctx.fillText(title, 512, 442, 784);
@@ -753,7 +753,26 @@ function markings(gl: WebGL2RenderingContext, name: string, fast: boolean) {
   ctx.font = "bold 54px sans-serif";
   ctx.fillText("Kitsap Transit", 512, 609);
   ctx.fillText("RICH PASSAGE 1", 512, 673);
-  ctx.fillText("Kitsap Fast Ferries", 512, 737);
+  if (fast) {
+    // Reserve the gap between the wordmarks for the round ferry emblem.
+    ctx.textAlign = "right";
+    ctx.fillText("Kitsap", 427, 737);
+    ctx.textAlign = "left";
+    ctx.fillText("Fast Ferries", 496, 737);
+    ctx.beginPath();
+    ctx.arc(461, 736, 26, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "white";
+    ctx.fillRect(453, 724, 16, 5);
+    ctx.fillRect(448, 730, 26, 4);
+    ctx.beginPath();
+    ctx.moveTo(439, 736);
+    ctx.lineTo(483, 736);
+    ctx.lineTo(474, 745);
+    ctx.lineTo(446, 745);
+    ctx.fill();
+    ctx.fillRect(441, 748, 40, 2);
+  } else ctx.fillText("Kitsap Fast Ferries", 512, 737);
   const texture = gl.createTexture();
   gl.activeTexture(gl.TEXTURE4);
   gl.bindTexture(gl.TEXTURE_2D, texture);

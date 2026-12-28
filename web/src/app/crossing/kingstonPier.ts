@@ -250,16 +250,21 @@ function boardingFloat(place: Place) {
     const end = v === 9.6 ? -0.16 : 2.16;
     const span = end + 16;
     const bays = Math.ceil(span / 2);
-    for (let i = 0; i <= bays; i++)
-      place(end - (span * i) / bays, 2.17, v, 0.095, 1.13, 0.095, zinc);
+    for (let i = 0; i <= bays; i++) {
+      const u = end - (span * i) / bays;
+      place(u, 2.17, v, 0.095, 1.13, 0.095, zinc);
+      place(u, 1.65, v, 0.24, 0.08, 0.24, iron);
+    }
     place(end, 2.17, 8.74, 0.18, 1.13, 0.18, yellow);
     for (const y of [2.12, 2.72]) {
       place(end - span / 2, y, v, span, 0.09, 0.09, zinc);
       place(end, y, (v + 8.74) / 2, 0.09, 0.09, v - 8.74, zinc);
     }
   }
-  for (let v = 8.4; v <= 14.4; v += 2)
+  for (let v = 8.4; v <= 14.4; v += 2) {
     place(19, 2.17, v, 0.095, 1.13, 0.095, zinc);
+    place(19, 1.65, v, 0.24, 0.08, 0.24, iron);
+  }
   for (const y of [2.12, 2.72]) place(19, y, 11.4, 0.09, 0.08, 7.3, zinc);
   boardingGate(place);
 }
@@ -287,6 +292,12 @@ function boardingGate(place: Place) {
   place(1, 2.38, toe, 1.53, 0.038, 1.28, 0x64696b, 0, -8);
   for (const u of [0.14, 1.86])
     place(u, 2.413, toe, 0.108, 0.113, 1.28, yellow, 0, -8);
+  // Lift the striped boom around the hinge only with the plate seated.
+  place(-0.16, 2.53, heel, 0.33, 0.44, 0.35, iron);
+  place(-0.16, 2.54, heel, 2.28, 0.143, 0.118, yellow, 0, -9);
+  for (const distance of [0.29, 0.81, 1.33, 1.85])
+    place(-0.16, 2.54, heel, 0.218, 0.151, 0.127, 0xbf3b24, 0, -9, distance);
+  place(1, 1.636, heel + 0.64, 2.21, 0.044, 0.163, 0xf3ce5b);
   // Folding rails follow the ramp grade and meet the queue returns.
   for (const u of [-0.16, 2.16]) {
     place(u, y - 0.065, mid, 0.15, 0.24, length, iron, pitch, -1);

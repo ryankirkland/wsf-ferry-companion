@@ -1,7 +1,21 @@
 // Applied inside the passenger hull material pass. Heights are in deck units.
 export const livery = `
+     bool foilPair=small&&hullScale.x<.35;
      bool commuter=!small&&!finest&&!solano;
-     if(small&&h<.99&&(side>.7||t>.86)&&pigment.b>pigment.r+.18){
+     if(foilPair&&h<1.&&(side>.66||t>.85)&&pigment.b>pigment.r+.18){
+       float u=abs(t-.267);
+       float wave=.326+.22*sin(3.99*u);
+       float arc=abs(h-wave)-.046-.046*sin(4.02*u);
+       float curl=abs(h-.292-.108*sin(5.4*u))-.092*sin(5.4*u);
+       float star=abs(t-.263-.136*(h-.57))-.021-.27*pow(abs(h-.6),1.57);
+       float edge=min(min(arc,curl),3.2*star);
+       float paintWidth=max(.004,fwidth(h)+fwidth(t));
+       float shoulder=.943+.113*sin(5.2*t-1.78);
+       edge=min(edge,h-.266);
+       edge=min(edge,shoulder-h);
+       c=mix(vec3(.014,.257,.421),vec3(.013,.583,.72),smoothstep(.2,.94,h-.38*t));
+       c=mix(c,vec3(.937,.94,.924),1.-smoothstep(-paintWidth,paintWidth,edge));
+     }else if(small&&h<.99&&(side>.7||t>.86)&&pigment.b>pigment.r+.18){
        // The white shoulder turns up above the blue bow and meets the rub rail.
        float sweep=.57+.24*sin(t*5.2-.46)+.081*cos(t*8.);
        sweep=mix(sweep,.708+.098*sin(6.9*(t-.41)),smoothstep(-.15,.52,t));
@@ -69,6 +83,7 @@ export const livery = `
          // Reserve an unbroken field of paint beneath the hull lettering.
          float label=length(vec2((t-(finest?.46:.397))/.196,(h-.784)/.205));
          mask=max(mask,(1.-label)*.22);
+         mask=mix(mask,min(h-.448,.924-h),smoothstep(.47,.79,t));
          c=mix(vec3(.008,.291,.39),vec3(.018,.656,.707),smoothstep(.2,.96,h+.147*sin(6.3*t)));
          c=mix(c,whitePaint,1.-smoothstep(-width,width,mask));
        }
@@ -79,8 +94,12 @@ export const livery = `
        float star=pow(delta.x,.44)+pow(delta.y,.44)-.72;
        c=mix(c,whitePaint,1.-smoothstep(-width,width,star));
      }
+     if(foilPair&&material==7&&side>.84&&pigment.r>.8&&h>=1.&&h<1.39){
+       float rise=1.33-2.74*pow(abs(t+.576),2.);
+       c=mix(c,vec3(.016,.484,.586),1.-smoothstep(rise-width,rise+width,h));
+     }
      if(commuter&&material==7&&side>.86&&pigment.r>.8&&h>=1.&&h<1.29){
-       float cap=max(1.247-1.64*pow(abs(t-.48),2.),1.25-3.77*pow(abs(t+.81),2.));
+       float cap=max(1.253-5.11*pow(abs(t-.407),2.),1.25-3.77*pow(abs(t+.81),2.));
        c=mix(c,vec3(.0,.47,.54),1.-smoothstep(cap-width,cap+width,h));
      }
      if(solano&&material==7&&side>.87&&pigment.r>.8&&h>=1.&&h<1.31){
@@ -90,17 +109,21 @@ export const livery = `
      // The vessel basis reverses handedness. Increasing local Z
      // reads left to right on the positive X flank, and reverses on
      // the opposite side. The forward face reads toward negative X.
-     float line=small?(hullScale.x>.35?.759:.657):solano?1.115:commuter?1.128:.786;
+     float line=small?.779:solano?1.115:commuter?1.128:.823;
      float station=t-(small?.608:solano?.52:finest?.46:.397);
      if(side>.84&&abs(station)<.124&&abs(h-line)<.106){
-       vec2 uv=vec2(.5+station*sign(p.x)/(small?.213:.243),.125-(h-line)*.99);
+       vec2 uv=vec2(.5+station*sign(p.x)/(solano?.125:finest?.167:small?(foilPair?.213:.259):.176),.125-(h-line)*(solano?1.39:.99));
        vec3 ink=small && pigment.r>.8?vec3(.05,.18,.23):vec3(.98);
-       float margin=max(smoothstep(.063,.105,abs(h-line)),smoothstep(.105,.124,abs(station)));
+       // Keep the smaller Solano mark inside the same atlas cell. The
+       // sampler repeats and the next row carries different lettering.
+       vec2 border=abs(uv-vec2(.5,.125));
+       float margin=max(smoothstep(.089,.112,border.y),smoothstep(.456,.494,border.x));
        float glyph=1.-texture(lettering,uv).r;
        c=mix(mix(c,ink,glyph),c,margin);
      }
      float top=deck+(small?2.38:2.72);
-     if(material==6){
+     bool research=small&&!foilPair;
+     if(material==6&&!research){
        float base=top+(finest?.67:solano?1.03:small?.1:1.11);
        c=mix(c,pigment.b>.5?vec3(.063,.25,.36):vec3(.99),ferryMark(vec2(-p.x/(small?7.32:7.95),(p.y-base-(small?.556:finest||solano?.53:.45))/(small?.53:.44)),0.));
      }
@@ -112,9 +135,37 @@ export const livery = `
                   (1.-smoothstep(.066,.093,abs(p.y-deck+.524)));
        c=mix(c,vec3(.033,.07,.093),max(title,home));
      }
-     float brand=t-(solano?.165:finest?-.31:commuter?.146:-.2);
-     float fascia=p.y-top-(commuter?.49:-.22);
-     if(side>.85&&abs(brand)<.25&&abs(fascia)<(commuter?.47:.24)&&pigment.r>.8&&material==7){
-       c=mix(c,brand*sign(p.x)>.024?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2(brand*sign(p.x)/.48,fascia/(commuter?.92:.45)),2.));
+     float slogan=t+(solano?.369:.374);
+     float caption=p.y-top-(solano?-.39:.43);
+     if((commuter||solano)&&side>.86&&material==7&&abs(slogan)<.16&&abs(caption)<.226&&pigment.r>.79){
+       vec2 uv=vec2(.5+slogan*sign(p.x)/.309,(291.-caption*411.)/768.);
+       float ink=1.-texture(lettering,uv).r;
+       c=mix(c,vec3(.7,.144,.061),ink*(1.-smoothstep(.145,.16,abs(slogan))));
+     }
+     float brand=t-(solano?.165:finest?-.31:commuter?.146:foilPair?.131:-.2);
+     float fascia=p.y-top-(commuter?.49:foilPair?-1.97:-.22);
+     if(small&&material==7&&side>.97&&p.y>top+.19&&p.y<top+1.04){
+       float along=(p.z-.84)*sign(p.x);
+       float above=p.y-top-.634;
+       if(research){
+         vec3 teal=vec3(.027,.208,.239);
+         float mark=ferryMark(vec2(along/4.7,(above-.13)/.32),1.);
+         mark+=ferryMark(vec2(along/4.21,(above+.13)/.29),0.);
+         c=mix(c,teal,min(1.,mark));
+       }else if(abs(along)<1.11&&abs(above)<.218){
+         vec2 uv=vec2(.5+along/2.27,(291.-above*395.)/768.);
+         c=mix(c,vec3(.968,.963,.923),1.-texture(lettering,uv).r);
+       }
+     }
+     if(solano&&side>.92&&t>.085&&t<.192&&p.y>top+.36&&p.y<top+2.15&&pigment.r>.8){
+       vec2 local=vec2((t-.133)*sign(p.x),p.y-top-1.43);
+       float accent=abs(p.y-top-1.92)-.046;
+       c=mix(c,vec3(.043,.293,.352),1.-smoothstep(.0,.032,accent));
+       float plaque=max(abs(local.x)*19.2-.738,abs(local.y)-.189);
+       float plaqueInk=1.-texture(lettering,vec2(.5+local.x/.083,.125-local.y*.53)).r;
+       c=mix(c,mix(vec3(.019,.094,.144),whitePaint,plaqueInk),1.-smoothstep(-.019,.019,plaque));
+     }
+     if(!research&&side>.85&&abs(brand)<.25&&abs(fascia)<(commuter?.47:foilPair?.331:.24)&&pigment.r>.8&&material==7){
+       c=mix(c,brand*sign(p.x)>-.039?vec3(.81,.23,.08):vec3(.034,.262,.42),ferryMark(vec2(brand*sign(p.x)/.48,fascia/(commuter?.92:foilPair?.66:.45)),2.));
      }
 `;

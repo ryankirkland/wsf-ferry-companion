@@ -9,7 +9,7 @@ const white = 0xedece7,
   glass = 0x1f3646;
 
 // Both of the double-deck boats carry a low wheelhouse over a swept
-// forebody. Finest has an enclosed shoulder. Solano has an open wing
+// forebody. Finest has an enclosed shoulder. Solano has a swept cheek
 // with a triangular light alongside the sloping passenger windscreen.
 export function saloon(
   yard: Yard,
@@ -58,7 +58,23 @@ export function saloon(
     if (side > 0) quad(foot, q, r, r, white, surface.enamel);
     else quad(foot, r, q, q, white, surface.enamel);
   }
-  quad(edge(-1, 0), edge(1, 0), edge(1, 1), edge(-1, 1), white);
+  if (finest) quad(edge(-1, 0), edge(1, 0), edge(1, 1), edge(-1, 1), white);
+  else {
+    // Leave the centre of the raked face open down to the deck.
+    const jamb = 0.76 / w;
+    for (const [a, b] of [
+      [-1, -jamb],
+      [jamb, 1],
+    ] as const)
+      quad(edge(a, 0), edge(b, 0), edge(b, 1), edge(a, 1), white);
+    quad(
+      edge(-jamb, 0.94),
+      edge(jamb, 0.94),
+      edge(jamb, 1),
+      edge(-jamb, 1),
+      white,
+    );
+  }
 
   // The upper saloon narrows at the bridge. Each cheek returns to the
   // lower deck before the raked windows, concealing the bridge skirt.
@@ -211,8 +227,6 @@ function windowsAndRails(
       window(s, w + 0.114, D + 1.23, door - 0.7, 1.4, 0.77, 0, 0);
       plate(s * (w + 0.163), D + 0.91, door + 0.56, 0.066, 0.064, 0.27, rubber);
       plate(s * (w + 0.129), D + 0.061, door, 0.239, 0.072, 1.85, frame);
-      // The triangular window is set in the slanted forward shell.
-      window(s, w, D + 0.945, 0.522 * L, 1.79, 0.884, 0.29, -0.963);
     }
     // Shadow reveals, drains and pipe rail on the aft gallery.
     rod(
@@ -243,18 +257,20 @@ function windowsAndRails(
         frame,
       );
 
-    // Foredeck bulwark. Extend Finest's solid curved side past the
-    // loading door. Solano retains the open area under the wing.
-    const start = finest ? 0.477 : 0.495;
+    // Sweep the solid bulwark into the narrower foredeck.
+    const start = finest ? 0.477 : 0.509;
     const finish = finest ? 0.89 : 0.881;
     const point = (u: number, upper: boolean): Point => {
       const t = start + (finish - start) * u;
       const height =
         (finest ? 3.369 : 3.637) -
         (finest ? 2.61 : 3.317) * (u * 0.79 + u * u * 0.21);
+      const taper = finest
+        ? B * Math.max(0, t - 0.704) * 0.549
+        : B * Math.max(0, t - 0.734) * 0.661;
       return [
-        s * (w + 0.081 - B * Math.max(0, t - 0.704) * 0.549),
-        D + (upper ? height : finest ? 0.034 : Math.max(0.038, height - 0.291)),
+        s * (w + 0.081 - taper),
+        D + (upper ? height : finest ? 0.034 : 0.038),
         t * L,
       ];
     };
@@ -263,14 +279,25 @@ function windowsAndRails(
         b = (i + 1) / 9;
       const start = point(a, true),
         end = point(b, true);
-      if (s > 0) quad(start, end, point(b, false), point(a, false), white);
-      else quad(end, start, point(a, false), point(b, false), white);
+      const kind = finest ? surface.steel : surface.enamel;
+      if (s > 0)
+        quad(start, end, point(b, false), point(a, false), white, kind);
+      else quad(end, start, point(a, false), point(b, false), white, kind);
       rod(start, end, 0.044, white);
-      if (!finest) rod(point(a, false), point(b, false), 0.034, frame);
+      if (!finest) {
+        // The inner face and cap are visible looking across the bow.
+        const inner = (p: Point): Point => [p[0] - s * 0.1, p[1], p[2]];
+        const left = s > 0 ? start : end;
+        const right = s > 0 ? end : start;
+        quad(inner(left), inner(right), right, left, white);
+        const lower = inner(point(s > 0 ? a : b, false));
+        const tip = inner(point(s > 0 ? b : a, false));
+        quad(inner(right), inner(left), lower, tip, white);
+      }
     }
     if (!finest) {
-      const stanchion = point(0.771, false);
-      rod([stanchion[0], D, stanchion[2]], stanchion, 0.049, white);
+      // The broad triangular light follows the sloping top of the cheek.
+      window(s, w + 0.081, D + 0.91, 0.523 * L, 0.162 * L, 1.11, 1.43, -0.56);
       const tip = point(1, false);
       rod([tip[0], D, tip[2]], point(1, true), 0.056, frame);
       plate(s * B * 0.783, D + 0.23, -0.85 * L, 0.178, 0.45, 2.86, white);
@@ -323,42 +350,71 @@ function foredeck(
     D + v * 2.34,
     bulkhead(v) + z,
   ];
-  // The centre door stands upright inside the sloping screens.
-  const threshold = feet + 0.117;
-  plate(0, D + 1.1, threshold, 1.28, 2.2, 0.094, 0x192328);
-  for (const s of [-1, 1]) {
-    const x = 0.677 * s;
-    const returnPoint = (v: number): Point => [
-      x,
-      D + v * 2.34,
-      threshold + 0.093,
-    ];
-    const side = [
-      bow(x, 0.01, 0.019),
-      returnPoint(0.01),
-      returnPoint(0.97),
-      bow(x, 0.97, 0.019),
-    ] as const;
-    if (s < 0) quad(...side, frame);
-    else quad(side[1], side[0], side[3], side[2], frame);
-    rod(returnPoint(0), returnPoint(0.995), 0.049, white);
-    for (const v of [0.1, 0.38, 0.86])
-      plate(x, D + 2.34 * v, threshold + 0.15, 0.129, 0.148, 0.054, frame);
-    const grab = (v: number): Point => [x * 1.19, D + v, threshold + 0.214];
-    rod(grab(0.744), grab(1.455), 0.024, rubber);
-    for (const v of [0.744, 1.455])
-      rod(grab(v), [x, D + v, threshold + 0.076], 0.024, frame);
+  if (!finest) {
+    // Set the door just ahead of the vertical cabin wall. The deep
+    // threshold narrows to a small reveal under the windscreen header.
+    const back = head + 0.064;
+    const height = 2.34 * 0.94;
+    plate(0, D + height / 2, back, 1.52, height, 0.054, 0x192328);
+    plate(0, D + 0.04, (back + feet) / 2, 1.52, 0.08, feet - back, frame);
+    for (const s of [-1, 1]) {
+      const x = s * 0.76;
+      const low = bow(x, 0, 0);
+      const high = bow(x, 0.94, 0);
+      const foot: Point = [x, D, back];
+      const top: Point = [x, D + height, back];
+      if (s > 0) quad(foot, low, high, top, frame);
+      else quad(low, foot, top, high, frame);
+      rod(low, high, 0.043, white);
+      plate(
+        s * 0.61,
+        D + height / 2,
+        back + 0.052,
+        0.275,
+        height,
+        0.046,
+        frame,
+      );
+    }
+    rod(bow(-0.76, 0.94, 0), bow(0.76, 0.94, 0), 0.051, frame);
+  } else {
+    // The centre door stands upright inside the sloping screens.
+    const threshold = feet + 0.117;
+    plate(0, D + 1.1, threshold, 1.28, 2.2, 0.094, 0x192328);
+    for (const s of [-1, 1]) {
+      const x = 0.677 * s;
+      const returnPoint = (v: number): Point => [
+        x,
+        D + v * 2.34,
+        threshold + 0.093,
+      ];
+      const side = [
+        bow(x, 0.01, 0.019),
+        returnPoint(0.01),
+        returnPoint(0.97),
+        bow(x, 0.97, 0.019),
+      ] as const;
+      if (s < 0) quad(...side, frame);
+      else quad(side[1], side[0], side[3], side[2], frame);
+      rod(returnPoint(0), returnPoint(0.995), 0.049, white);
+      for (const v of [0.1, 0.38, 0.86])
+        plate(x, D + 2.34 * v, threshold + 0.15, 0.129, 0.148, 0.054, frame);
+      const grab = (v: number): Point => [x * 1.19, D + v, threshold + 0.214];
+      rod(grab(0.744), grab(1.455), 0.024, rubber);
+      for (const v of [0.744, 1.455])
+        rod(grab(v), [x, D + v, threshold + 0.076], 0.024, frame);
+    }
+    plate(0, D + 0.082, threshold + 0.127, 1.31, 0.105, 0.34, 0xac9857);
+    plate(
+      0,
+      header - 0.056,
+      (threshold + head) / 2,
+      1.412,
+      0.162,
+      threshold - head + 0.27,
+      white,
+    );
   }
-  plate(0, D + 0.082, threshold + 0.127, 1.31, 0.105, 0.34, 0xac9857);
-  plate(
-    0,
-    header - 0.056,
-    (threshold + head) / 2,
-    1.412,
-    0.162,
-    threshold - head + 0.27,
-    white,
-  );
   // Gently cambered drip cap, inspection hatches and mooring leads.
   const incline = (header + 0.09 - base - 0.037) / (head - lip);
   for (const s of [-1, 1]) {

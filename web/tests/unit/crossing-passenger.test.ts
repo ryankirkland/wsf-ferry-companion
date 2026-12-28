@@ -178,3 +178,38 @@ test("alternate Fast Ferries clear the Bremerton fenders and Southworth apron in
       }
   }
 });
+
+test("the Kingston side ramp overlaps the Enetai-class sill and clears every hull when stowed", () => {
+  const points = tracks.kingston as Point[];
+  const track = course(points, 2340);
+  const [[x, z], [u, v]] = points as [Point, Point, ...Point[]];
+  const angle = Math.atan2(v - z, u - x);
+  for (const boat of fastFerries) {
+    track.orient({ reverse: false, speed: 0 }, boat.lengthM / 100, boat.beamM, {
+      port: "kingston",
+      design: boat.design,
+    });
+    const at = track.at(0);
+    const along = (at.x - x) * Math.cos(angle) + (at.z - z) * Math.sin(angle);
+    const across = (at.z - z) * Math.cos(angle) - (at.x - x) * Math.sin(angle);
+    const mesh = catamaran(boat);
+    let outerEdge = 0;
+    let overlap = 0;
+    for (let i = 0; i < mesh.length; i += 10) {
+      const station = mesh[i + 2]! + along;
+      const edge = mesh[i]! + across;
+      outerEdge = Math.max(outerEdge, edge);
+      if (
+        Math.abs(station - 20) < 1.5 &&
+        Math.abs(mesh[i + 1]! - 2.745) < 0.005
+      ) {
+        overlap = Math.max(overlap, edge - (6.37 - 1.28));
+      }
+    }
+    expect(outerEdge).toBeLessThan(6.1);
+    if (boat.design === "enetai") {
+      expect(overlap).toBeGreaterThan(0.25);
+      expect(Math.abs(along + 0.33 - 20)).toBeLessThan(0.17);
+    }
+  }
+});

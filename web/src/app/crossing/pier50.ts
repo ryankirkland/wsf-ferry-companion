@@ -106,23 +106,57 @@ export function passengerPier(add: Add) {
       [21568.5, 53, 9.55],
     ] as const) {
       const y = top + 0.08 + 5 * pitch;
+      // The roof finish in city.ts shades the sheets between these folds.
       add(x, y, z, length, 0.18, span, 0x5c646a, 0, -5, slope);
-      add(x, top + 0.04, z + side * 4.99, length, 0.29, 0.24, 0x384345);
-      add(x, top - 0.47, z, length, 0.045, 9.37, 0x9b6f44);
-      if (side > 0) add(x, top + 1.45, -4384, length, 0.11, 0.37, 0x939d9e);
-      for (let j = 1; j < length; j += 2.5)
+      const count = Math.round(length / 2.5);
+      for (let j = 1; j < count; j++) {
+        const seam = x - length / 2 + (j * length) / count;
         add(
-          x - length / 2 + j,
-          y + 0.11,
+          seam,
+          y + 0.126,
           z,
-          0.076,
-          0.071,
+          0.088,
+          0.108,
           span,
-          0x768085,
+          0x778489,
           0,
           -5,
           slope,
         );
+      }
+      add(x, top - 0.47, z, length, 0.045, 9.37, 0x9b6f44);
+      // Dark open gutter, turned outer lip and exposed fascia.
+      const drip = z + side * 5;
+      add(x, top - 0.085, drip, length, 0.42, 0.18, 0x384345);
+      add(x, top - 0.12, drip + side * 0.24, length, 0.13, 0.38, 0x283437);
+      add(x, top + 0.01, drip + side * 0.44, length, 0.35, 0.095, 0x536267);
+      add(x, top + 0.185, drip + side * 0.44, length, 0.064, 0.135, 0x89959a);
+      // Raised vent curb with folded flashing and overlapping end joints.
+      if (side > 0) {
+        add(x, top + 1.505, -4384, length, 0.34, 0.89, 0x2e3e44);
+        for (let joint = 3.6; joint < length - 0.4; joint += 6)
+          add(
+            x - length / 2 + joint,
+            top + 1.698,
+            -4384,
+            0.145,
+            0.203,
+            1.26,
+            0x879195,
+          );
+      }
+      add(
+        x,
+        top + 1.683,
+        -4384 + side * 0.31,
+        length,
+        0.121,
+        0.63,
+        side > 0 ? 0x6f7f85 : 0x819096,
+        0,
+        -5,
+        -side * 0.19,
+      );
       for (const end of [-1, 1]) {
         const u = x + end * (length / 2 - 0.15);
         add(u, y - 0.03, z, 0.34, 0.29, span, frame, 0, -5, slope);
