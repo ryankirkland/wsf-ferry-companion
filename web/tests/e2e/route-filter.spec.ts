@@ -203,7 +203,14 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
     const boat = el.getBoundingClientRect();
     return ring && ring.height >= 44 && Math.abs(ring.x + ring.width / 2 - boat.x - boat.width / 2) < 2;
   })).toBe(true);
+  const original = page.viewportSize()!;
+  for (const [width, height] of [[568, 320], [667, 375]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(tour).toHaveAttribute("data-side", /^(left|right)$/);
+    await marker.click({ trial: true });
+  }
   await marker.click();
+  await page.setViewportSize(original);
   const details = page.getByTestId("vessel-card");
   await expect(details).toBeVisible();
   await step("Show routes");
