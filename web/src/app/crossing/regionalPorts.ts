@@ -221,7 +221,7 @@ function landing(district: District, port: Berth) {
     const plaza = frame(add, x - 163, z + 116, 0.04);
     queue(plaza, 7, id);
     const dx = 163 - 156 * c - 8.94 * s,
-      dz = -116 - 156 * s - 8.94 * c;
+      dz = -116 - 156 * s + 8.94 * c;
     return southworth(
       place,
       plaza,
