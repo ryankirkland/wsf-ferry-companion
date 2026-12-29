@@ -24,12 +24,13 @@ export interface BoardOptions {
 }
 
 // Arrival is schedule time plus crossing duration. It is not a live ETA.
-export function SailingBoardRow({ sailing, options, arrival, capacity, status, live, notes }: {
+export function SailingBoardRow({ sailing, options, arrival, capacity, status, ticketStatus, live, notes }: {
   sailing: Sailing;
   options: BoardOptions;
   arrival: number | null;
   capacity: CapacitySailing | null;
   status: string;
+  ticketStatus?: string;
   live: boolean;
   notes: ReactNode[];
 }) {
@@ -73,6 +74,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
               {stamp}
             </div>
           )}
+          {ticketStatus && <span className={board.countdown} data-testid="departure-status">{ticketStatus}</span>}
         </div>
         {sailing.fast && <div className={board.fast}>
           <strong>Kitsap Fast Ferry (beta)</strong>

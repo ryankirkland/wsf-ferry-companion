@@ -322,6 +322,16 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
   await welcome.getByRole("button", { name: "Next sailings" }).click();
   const tip = page.getByRole("region", { name: "Guided tour" });
   await expect(tip).toHaveAttribute("data-target", "times");
+  for (const [width, height] of [[390, 844], [568, 320], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.getByTestId("departure-status").evaluate(status => {
+      const ring = document.querySelector("[data-guide-ring]")!.getBoundingClientRect();
+      const text = status.getBoundingClientRect();
+      const tip = document.querySelector("[data-tour]")!.getBoundingClientRect();
+      return ring.top <= text.top && ring.bottom >= text.bottom && text.bottom <= innerHeight &&
+        (tip.top >= text.bottom || tip.bottom <= text.top);
+    })).toBe(true);
+  }
   await tip.getByRole("button", { name: /Rider options/ }).click();
   for (const mode of ["Walking on", "Driving"]) {
     await page.getByRole("button", { name: mode }).click();

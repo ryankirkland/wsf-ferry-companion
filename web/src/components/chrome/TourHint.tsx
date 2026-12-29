@@ -14,7 +14,7 @@ const titles = {
 const prompts: Record<string, string> = {
   schedule: "Tap Driving if you’re bringing a car. Tap Walking on if you’re on foot.",
   dates: "Tap the date and choose another day on the calendar.",
-  times: "Departure is on the left, arrival on the right. The countdown shows how soon the ferry leaves.",
+  times: "Departure is on the left, arrival on the right. Check below for live timing.",
   walk: "Tap Walking on to check passenger fares.",
   drive: "Now tap Driving to see vehicle fares and available space.",
   space: "Drive-up spaces are for cars without reservations. Availability can change. Tap Fares below to see vehicle prices.",
@@ -103,7 +103,10 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
       {teaching && <div className={styles.gesture} data-motion={gesture} aria-hidden>
         {gesture === "drag" ? "←  ●  →" : gesture === "in" ? "← ● ● →" : "● → ← ●"}
       </div>}
-      <p aria-live="polite"><span key={target}>{instruction()}</span></p>
+      <p aria-live="polite">
+        {(finished || target === "sailings" || target === "closeBoat") && <strong className={styles.compactTitle}>{title} </strong>}
+        <span key={target}>{instruction()}</span>
+      </p>
       <div className={styles.actions}>
         <button onClick={back} disabled={pending}>Back</button>
         <button onClick={end}>{finished ? "Done" : "End tour"}</button>
