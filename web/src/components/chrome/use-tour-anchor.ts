@@ -157,7 +157,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
           width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
       } else if (step === "map" || step === "explore" || step === "orbit") {
         y = bottom - h - 10;
-        if (width >= 500 && innerHeight <= 460) {
+        if (width > innerHeight && innerHeight <= 460) {
           x = 10;
           y = (top + bottom - h) / 2;
         }

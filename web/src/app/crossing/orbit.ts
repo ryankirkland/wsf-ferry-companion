@@ -27,10 +27,35 @@ export function orbit(
     target.yaw += horizontal;
     target.tilt = Math.max(-0.55, Math.min(0.86, target.tilt + vertical));
   }
+  // Safari reports cumulative trackpad scale. Use ratios so a stationary
+  // pinch never keeps zooming. Touchscreens already use the pointer pair.
+  let previousScale: number | undefined;
+  function pinch(event: Event) {
+    if (active.size >= 2 || event.type === "gestureend") {
+      previousScale = undefined;
+      return;
+    }
+    const { scale } = event as Event & { scale: number };
+    if (!Number.isFinite(scale) || scale <= 0) return;
+    event.preventDefault();
+    if (event.type === "gesturechange" && previousScale !== undefined) {
+      zoom(scale / previousScale);
+    }
+    previousScale = scale;
+  }
+  for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
+    canvas.addEventListener(name, pinch, { signal, passive: false });
+  }
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (e.ctrlKey || e.metaKey || !e.deltaY) return;
+      if (e.metaKey || !e.deltaY) return;
+      // Chromium and Firefox encode trackpad pinches as Ctrl + wheel.
+      if (e.ctrlKey) {
+        e.preventDefault();
+        if (previousScale === undefined) zoom(Math.exp(-e.deltaY * 0.01));
+        return;
+      }
       e.preventDefault();
       const units =
         e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;

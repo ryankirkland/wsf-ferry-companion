@@ -240,15 +240,25 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await expect(marker).toHaveAttribute("data-vessel", String(fleetFix.vessels.find(v =>
     v.routes.includes("sea-br") && v.state === "underway")!.id));
   await expect(tour).toContainText("Drag to move");
+  const guide = page.locator("[data-gesture]");
+  await expect(guide).toHaveAttribute("data-gesture", "drag");
+  await expect(guide.locator("svg")).toHaveCount(1);
+  await expect(guide).toHaveCSS("pointer-events", "none");
+  await expect(guide).toBeInViewport({ ratio: 1 });
+  await expect(tour.locator("[data-gesture]")).toHaveCount(0);
   await page.mouse.move(530, 240);
   await page.mouse.down();
   await page.mouse.move(570, 265, { steps: 5 });
   await page.mouse.up();
   await expect(tour).toContainText("zoom in");
+  await expect(guide).toHaveAttribute("data-gesture", "in");
+  await expect(guide.locator("svg")).toHaveCount(2);
   await page.mouse.wheel(0, -120);
   await expect(tour).toContainText("zoom out");
+  await expect(guide).toHaveAttribute("data-gesture", "out");
   await page.mouse.wheel(0, 120);
   await expect(tour).toContainText("highlighted ferry");
+  await expect(guide).toHaveCount(0);
   await expect.poll(() => marker.evaluate(el => {
     const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
     const boat = el.getBoundingClientRect();

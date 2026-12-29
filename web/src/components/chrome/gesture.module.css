@@ -1,0 +1,45 @@
+.guide {
+  position: fixed;
+  z-index: 54;
+  pointer-events: none;
+  user-select: none;
+  left: 50%;
+  top: 38dvh;
+  width: clamp(62px, 11dvh, 90px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 2px 5px #001d2e66);
+}
+.guide svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transform-origin: 50% 18%;
+  --near: 26%;
+  --far: 85%;
+}
+.guide svg:nth-child(2) {
+  scale: -1 1;
+  --near: -26%;
+  --far: -85%;
+}
+.guide[data-gesture="drag"] svg { --near: -65%; --far: 65%; }
+.guide[data-gesture="in"] svg { translate: var(--far) 0; }
+.guide[data-gesture="out"] svg { translate: var(--near) 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .guide svg { animation: demonstrate 2.3s cubic-bezier(.45,0,.25,1) infinite; }
+  .guide[data-gesture="out"] svg { animation-direction: reverse; }
+  @keyframes demonstrate {
+    0%, 100% { opacity: 0; }
+    0%, 18% { translate: var(--near) 0; }
+    13%, 82% { opacity: 1; }
+    68%, 100% { translate: var(--far) 0; }
+  }
+}
+@media (max-height: 580px) {
+  .guide { top: 32dvh; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .guide { left: max(73%, 240px); top: 46dvh; width: min(14vw, 68px); }
+}
+body:has(dialog[open], :popover-open, [data-crossing] canvas[hidden]) .guide { display: none; }
