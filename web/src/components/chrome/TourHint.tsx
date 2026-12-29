@@ -53,7 +53,7 @@ export function TourHint({ step, result, ring, panel, progress, title, tip, next
     };
   }, [step]);
   return (
-    <section className={result ? styles.result : styles.hint} ref={panel} data-tour={step} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
+    <section className={result ? styles.result : styles.hint} ref={panel} data-tour={step} data-target={target} data-follow-up={followUp} data-compact={compact} tabIndex={-1} aria-label="Guided tour">
       <div className={styles.top}>
         {result ? <strong role="status">{result}</strong> : <><span>{progress}</span><strong>{title}</strong></>}
         <button aria-label="End tour" onClick={end}>×</button>

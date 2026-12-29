@@ -14,7 +14,7 @@ import { ConstructionNotice } from "./ConstructionNotice";
 
 const stops = [
   ["schedule", "Your next sailing", "Tap Driving if you’re bringing a car. Otherwise, tap Walking on.", "More sailings"],
-  ["dates", "Plan another crossing", "Tap the date to compare sailings.", "Live map"],
+  ["dates", "Plan another crossing", "Tap the date.", "Live map"],
   ["map", "Where are the boats?", "Tap a ferry on the map to see its trip. Pinch or scroll to zoom.", "Show routes"],
   ["routes", "Choose map routes", "Tap the two boats to choose which routes appear.", "Try 3D"],
   ["scene", "Explore in 3D", "Open crossing controls, then tap Play to sail from Bremerton to Seattle.", "All alerts"],

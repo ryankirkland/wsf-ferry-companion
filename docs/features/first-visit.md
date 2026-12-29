@@ -44,6 +44,9 @@ leave their results on screen until the rider chooses another destination. Openi
 until a choice is made. Manual navigation remains available to skip a task.
 The tour can still advance during a feed outage. The guide follows the
 rider switch if late service notices move it after the first layout.
+Short landscape phones place the instruction beside its actions to leave
+room for the rider switch, date picker and Show only button. Rotating the
+phone brings the current schedule control back into view.
 
 1. Tap Driving or Walking on to move straight to the date picker.
 2. Choose a date and review that day’s schedule. Live map opens the next step.

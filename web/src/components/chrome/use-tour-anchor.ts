@@ -37,6 +37,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     // without changing the dimensions of the switch itself.
     if (step === "schedule") resize.observe(document.body);
     let scheduleTop: number | undefined;
+    let lastWidth = 0;
 
     function place() {
       frame = 0;
@@ -60,6 +61,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const previous = changed && !focus.hidden && motion.matches ? focus.getBoundingClientRect() : null;
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
+      const rotated = lastWidth !== width && (step === "schedule" || step === "dates");
+      lastWidth = width;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
@@ -67,6 +70,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       // Measure the shorter docked tip first so the full tip doesn't end
       // up covering the rider's selection on a small screen.
       const dateTip = target?.dataset.guide === "dates";
+      const shortDate = dateTip && innerHeight <= 460;
       if (changed && dateTip) box.dataset.side = "dock";
       const { width: w, height: h } = box.getBoundingClientRect();
       const gap = 16;
@@ -80,8 +84,13 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const offset = step === "schedule" && rect ? rect.top + window.scrollY : undefined;
       const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && !focus.hidden;
       scheduleTop = offset;
-      if ((changed || moved) && !boat && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
-        target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+      if ((changed || moved || rotated) && !boat && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
+        if (shortDate && rect.top >= top && rect.height + h + gap <= bottom - top) {
+          // Scroll only as far as the docked prompt needs, keeping the rider mode in view.
+          window.scrollBy({ top: Math.ceil(rect.bottom + h + gap - bottom), behavior: "instant" });
+        } else {
+          target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+        }
         rect = target.getBoundingClientRect();
       }
 
@@ -95,7 +104,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         x = Math.max(10, Math.min(center - w / 2, width - w - 10));
         const above = rect.top - top;
         const below = bottom - rect.bottom;
-        if (below >= h + gap || above >= h + gap) {
+        const besideDate = shortDate && rect.right + gap + w < width - 10;
+        if (!besideDate && (below >= h + gap || above >= h + gap)) {
           side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
@@ -109,7 +119,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         }
         // Leave the rider switch and alert filters visible while pointing
         // to the next control. Keep the ring without covering the result.
-        if ((dateTip || step === "mine") && below >= h + gap) {
+        if (!besideDate && (dateTip || step === "mine") && below >= h + gap) {
           side = "dock";
           y = bottom - h;
         }

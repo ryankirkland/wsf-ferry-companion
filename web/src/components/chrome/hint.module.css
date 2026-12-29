@@ -95,7 +95,7 @@ body:has(.hint[data-side="dock"]) .ring { box-shadow: 0 0 0 2px var(--card); }
 
 /* Keep vessel details and their close button accessible in landscape. */
 body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; }
-@media (max-height: 460px) and (min-width: 600px) {
+@media (max-height: 460px) and (min-width: 500px) {
   .result[data-tour="routes"] {
     display: flex;
     align-items: center;
@@ -135,4 +135,21 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
   .hint[data-tour="map"][data-follow-up="false"] .actions { gap: 0; justify-content: space-between; }
   .hint[data-tour="map"][data-follow-up="false"] .actions .exit { display: block; font-size: 1.3rem; }
   .hint[data-tour="map"][data-follow-up="false"] .next { flex-grow: 1; }
+}
+
+/* A full-width control needs vertical clearance on a short phone. */
+@media (min-width: 500px) and (max-height: 460px) {
+  .hint:not([data-tour="map"])[data-compact="false"] {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    width: min(36rem, calc(100vw - 20px));
+    padding: .4rem .65rem;
+
+    &[data-target="dates"] { width: clamp(21rem, 100vw - 220px, 26rem); }
+    & .top { display: none; }
+    & p { margin: 0; }
+    & .actions { flex-shrink: 0; gap: .2rem; margin-left: auto; }
+    &[data-follow-up="false"] .actions .exit { display: block; font-size: 1.3rem; }
+  }
 }
