@@ -23,7 +23,9 @@ and uncached. A client-only switch would leave the snapshots public.
 The [AWS beta review](../runbooks/observability.md#kitsap) summarizes observed
 coverage by rotation, checks anonymous access and emails the operations
 subscriber daily during the Dec 30 through Jan 5 review. It uses poller
-logs and runs independently of the owner's computer.
+logs and runs independently of the owner's computer. Each daily email
+flags access failures or data quality findings in the subject. GPS-only
+inference and scheduled closures alone never trigger an assignment warning.
 
 ## Assignment quality
 
