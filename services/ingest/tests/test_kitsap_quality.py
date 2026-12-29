@@ -55,3 +55,28 @@ def test_inference_is_for_fresh_unambiguous_travel_only():
         dict(lat=47.5786, lon=-122.4522, bearing=232),
     ]:
         assert quality.infer(fix | patch, 100) is None
+
+
+def test_failed_previous_read_cannot_reset_a_moving_claim():
+    key = ("400", "1686020")
+    slot = Window(0, 1800, "20261229", "BREM1")
+    evidence = SimpleNamespace(
+        timetable={key: slot}, confirmed={key}, accepted={"reliance": key, "lady-swift": key}
+    )
+    fix = dict(
+        lat=47.566299,
+        lon=-122.516495,
+        bearing=75,
+        speed_kn=22.6,
+        boat="reliance",
+        route="400",
+        at=660,
+    )
+    first = {"positions": [fix]}
+    quality.assess(first, evidence, 660, {})
+    assert first["assignments"]
+    outage = {"positions": []}
+    quality.assess(outage, evidence, 720, None)
+    other = dict(fix, boat="lady-swift", at=780)
+    quality.assess({"positions": [other]}, evidence, 780, outage["assignments"])
+    assert other["route"] is None and not evidence.confirmed

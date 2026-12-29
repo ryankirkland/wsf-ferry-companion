@@ -106,7 +106,7 @@ export function LiveSailing({
       {status && !paused && badge && createPortal(<span>{badge}</span>, status)}
       <strong>
         {current?.gpsOnly
-          ? current.name + " · No route reported"
+          ? current.name + " · Route unconfirmed"
           : current
             ? current.awaitingDestination
               ? "At " + (current.reverse ? route.other : route.name)

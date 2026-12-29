@@ -1,8 +1,7 @@
-import { KitsapOnly } from "@/hooks/use-kitsap";
-import { ROUTES as PAIRS } from "@/lib/trip/routes";
+import { PAIRS } from "@/lib/trip/pairs";
 import { publicPage } from "@/lib/site-metadata";
 import Link from "next/link";
-import { PairPicker } from "@/components/trip/PairPicker";
+import { PairPicker, KitsapDirectory } from "@/components/trip/PairPicker";
 import styles from "@/components/trip/trip.module.css";
 
 export const metadata = publicPage(
@@ -12,7 +11,7 @@ export const metadata = publicPage(
 );
 
 export default function TripIndexPage() {
-  const routes = Object.entries(PAIRS).filter(([, pair]) => !pair.fastOnly);
+  const routes = Object.entries(PAIRS);
   const terminals = [...new Set(routes.map(([, pair]) => pair.depName))].sort();
   return (
     <main className={styles.page}>
@@ -27,18 +26,12 @@ export default function TripIndexPage() {
               {routes.filter(([, pair]) => pair.depName === terminal).map(([slug, pair]) => (
                 <Link key={slug} prefetch={false} href={`/trip/${slug}`}
                   aria-label={`${terminal} to ${pair.arrName} ferry schedule`}>
-                  → {pair.arrName}{pair.fastOnly && " · Fast Ferry"}
+                  → {pair.arrName}
                 </Link>
               ))}
             </div>
           ))}
-          <KitsapOnly>
-            <h3>Kitsap Fast Ferries (beta)</h3>
-            {Object.entries(PAIRS).filter(([, pair]) => pair.fast).map(([slug,pair]) =>
-              <Link key={slug} prefetch={false} href={"/trip/" + slug + "/?mode=walk"}>
-                {pair.depName} → {pair.arrName}
-              </Link>)}
-          </KitsapOnly>
+          <KitsapDirectory />
         </nav>
         <p className={styles.footNote}>
           Washington State Ferries. Compare

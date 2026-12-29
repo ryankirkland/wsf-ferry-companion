@@ -127,3 +127,17 @@ function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
       </div>
   );
 }
+
+export function KitsapDirectory() {
+  const enabled = useKitsap();
+  if (!enabled) return null;
+  return (
+    <div>
+      <h3>Kitsap Fast Ferries (beta)</h3>
+      {Object.entries(ROUTES).filter(([, pair]) => pair.fast).map(([slug, pair]) =>
+        <Link key={slug} prefetch={false} href={"/trip/" + slug + "/?mode=walk"}>
+          {pair.depName} → {pair.arrName}
+        </Link>)}
+    </div>
+  );
+}

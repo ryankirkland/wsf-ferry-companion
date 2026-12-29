@@ -91,6 +91,11 @@ def assess(snapshot, evidence, now, history):
         "KitsapInferredRoute": 0,
     }
     locks = dict(history or {})
+    # A failed read must not turn the next poll into a clean slate. Trips
+    # already underway stay unverified, even if the timetable was down too.
+    # The schedule parser bounds any crossing to two hours.
+    if history is None:
+        locks["gap"] = {"at": now, "until": now + 7200}
     for fix in snapshot["positions"]:
         boat = fix["boat"]
         if fix["route"]:
@@ -106,7 +111,7 @@ def assess(snapshot, evidence, now, history):
                 counts["KitsapVesselChange"] += 1
             elif reason:
                 counts["KitsapGeographyRejected"] += 1
-            elif history is None:
+            elif "gap" in locks and slot.depart <= locks["gap"]["at"]:
                 reason = "continuity-unavailable"
             if reason:
                 print("KitsapRejected", json.dumps([identity, boat, reason, prior]))

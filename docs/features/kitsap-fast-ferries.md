@@ -28,7 +28,7 @@ accepted moving boat after departure is retained in the fleet object
 until scheduled arrival. A conflicting name withdraws the assignment.
 The earlier boat is never substituted. No separate database is needed.
 The API removes this internal history. Failure to read it suppresses
-confirmation for that poll.
+confirmation for trips already underway until their scheduled arrival.
 
 Reject a fix over 1.5 km off the reference course, beyond plausible
 progress from the origin (1 km plus 25 m/s), moving against the route
