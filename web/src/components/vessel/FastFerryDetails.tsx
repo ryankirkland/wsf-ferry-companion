@@ -10,15 +10,18 @@ import { soundClock } from "@/lib/time/sound-time";
 import styles from "./vessel-card.module.css";
 
 export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFix }) {
-  const { service, at, speed, heading } = fix.fast!;
+  const { service, inferred, at, speed, heading } = fix.fast!;
   const now = useNow(1000);
   const crossing = passengerScene(fix, now)?.line;
   const stale = !currentFastPosition(fix, now);
   return <>
-    <p className={styles.klass}>Kitsap Fast Ferry · Passenger catamaran</p>
+    <p className={styles.klass}>Kitsap Fast Ferry (beta) · Passenger catamaran</p>
     <p className={styles.run}>
-      {service ? `${service.depName} → ${service.arrName}` : fix.fast?.routeMissing ? "No route reported" : "Current route unconfirmed"}
+      {stale ? "Current route unconfirmed" : service ? `Confirmed route · ${service.depName} → ${service.arrName}`
+        : inferred ? `Inferred from GPS · ${inferred.depName} → ${inferred.arrName}`
+        : fix.fast?.routeMissing ? "No route reported" : "Current route unconfirmed"}
     </p>
+    {inferred && !stale && <p className={styles.klass}>Passenger sailing unconfirmed</p>}
     <p className={styles.status}>
       {stale ? "Last known position" : speed === null ? "Speed unavailable" :
         speed < 1 ? "Stationary" : `${speed} kn${heading === null ? "" : " · " + Math.round(heading) + "°"}`}

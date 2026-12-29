@@ -231,7 +231,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         )}
         <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
         {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
-        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
+        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry (beta) · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
           rider.choose(mode);
           if (fromFastFerry) window.history.replaceState(null, "", `/trip/${slug}/${queryForDay(date, false)}`);
           if (tour?.step === "schedule") tour.go("dates");
@@ -292,7 +292,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         <div className={styles.routeActions}
           data-tour-day={tour?.step === "dates" && tour.result === date && (entry.fastOnly || trip.daySettled) && !fast?.loading ? date : undefined}
           data-incomplete={!complete || undefined}>
-          {fast && <a className={styles.swap} href="https://www.kitsaptransit.com/rider-resources/fares">Fast Ferry fares ↗</a>}
+          {fast && <a className={styles.swap} href="https://www.kitsaptransit.com/rider-resources/fares">Fast Ferry fares (beta) ↗</a>}
           {trip.fares && !showTicketFares && (
             <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>{fast ? "WSF fares" : "Fares"}</button>
           )}

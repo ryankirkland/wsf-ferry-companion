@@ -1,3 +1,4 @@
+import { KitsapOnly } from "@/hooks/use-kitsap";
 import { notFound } from "next/navigation";
 import { publicPage } from "@/lib/site-metadata";
 import { regionalLegs } from "@/lib/data/scenic";
@@ -26,6 +27,7 @@ async function resolve({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const leg = await resolve(props);
+  if ("fast" in leg) return { title: "Crossing", robots: { index: false, follow: false } };
   return publicPage(
     leg.path,
     leg.depName + " to " + leg.arrName + " in 3D | Sound Ferries",
@@ -40,11 +42,11 @@ export default async function Page(props: Props) {
   const leg = await resolve(props);
   if ("fast" in leg)
     return (
-      <Stage
+      <KitsapOnly page><Stage
         key={leg.slug}
         fast={leg.fast}
         points={tracks[leg.fast] as Point[]}
-      />
+      /></KitsapOnly>
     );
   return <Stage key={leg.slug} {...readChart(leg)} />;
 }

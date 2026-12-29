@@ -1,3 +1,4 @@
+import { KitsapProvider } from "@/hooks/use-kitsap";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { TripMemory } from "@/components/nav/TripMemory";
@@ -53,7 +54,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <div className={noticeStyles.stack}><ConsentBanner /></div>
-        <TripMemory><RouteTour>{children}</RouteTour></TripMemory>
+        <KitsapProvider><TripMemory><RouteTour>{children}</RouteTour></TripMemory></KitsapProvider>
         <PageviewTracker />
         <DevToolbar />
       </body>

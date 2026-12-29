@@ -23,7 +23,7 @@ flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
     KTA --> KID[Unresolved Fast Ferry identities] --> KAL[CloudWatch alarm and SNS]
     KTR[Kitsap positions, trips and alerts] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
-    DATA -->|Read Kitsap timetable for trip checks| KTA
+    DATA -->|Read timetable and previous fleet for continuity| KTA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
     WSF[WSDOT Ferries API]
     U([Rider's browser])
@@ -32,7 +32,9 @@ flowchart LR
     OSM[Local Washington OSM extract] --> EXTRACT[Offline route, building section and street extractors]
     EXTRACT --> CROSS[Regional terrain, terminal streets and 19 WSF and 3 Fast Ferry courses]
     KTBOATS --> CAT[Procedural passenger catamarans] --> SCENE
-    CF -->|Optional kitsap/fleet.json| FOLLOW
+    DATA -->|Private Kitsap snapshots| SUBAPI
+    SUBAPI -->|Verified owner only| FOLLOW
+    SUBAPI -->|Beta schedules and alerts| U
     PAIRS --> LEGS[WSF terminal pair and vessel selection]
     LEGS --> SCENE
     CROSS --> SCENE[Browser WebGL 2 crossing or illustrated fallback] --> U
@@ -320,6 +322,9 @@ erDiagram
     KITSAP_TRIP |o--o{ KITSAP_POSITION : validates
     SCENIC_COURSE |o..o{ KITSAP_SERVICE : depicts
     KITSAP_DESIGN ||..|| CATAMARAN_PLAN : shapes
+    KITSAP_TRIP ||--o| KITSAP_MOVING_CLAIM : retains
+    KITSAP_VESSEL ||--o{ KITSAP_MOVING_CLAIM : identifies
+    KITSAP_POSITION ||--o| KITSAP_INFERRED_DIRECTION : suggests
     KITSAP_BLOCK |o--o{ KITSAP_TRIP : groups
     KITSAP_TRIP |o--o{ KITSAP_UPDATE : corroborates
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules

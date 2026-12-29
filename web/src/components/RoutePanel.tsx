@@ -1,4 +1,5 @@
 "use client";
+import { useKitsap } from "@/hooks/use-kitsap";
 
 // Route filter control (owner's ask, 2026-08-20: checkboxes that hide
 // routes, saved as a preference - "I care mostly about where Bremerton
@@ -110,8 +111,10 @@ export function RoutePanel({
   };
 
   // Boat-only toggles affect the accent, never the route count.
-  const hiddenCount = hidden.size - Number(hidden.has(FAST_UNASSIGNED));
-  const filtering = hidden.size > 0 || hideOos;
+  const beta = useKitsap();
+  const routes = beta ? ALL_ROUTES : ROUTES;
+  const hiddenCount = routes.filter(r => hidden.has(r.abbrev)).length;
+  const filtering = hiddenCount > 0 || (beta && hidden.has(FAST_UNASSIGNED)) || hideOos;
 
   return (
     <div
@@ -134,7 +137,7 @@ export function RoutePanel({
         <RouteGlyph />
         {hiddenCount > 0 && (
           <span className={styles.badge} data-testid="route-count" aria-hidden="true">
-            {ALL_ROUTES.length - hiddenCount}
+            {routes.length - hiddenCount}
           </span>
         )}
       </button>
@@ -166,8 +169,8 @@ export function RoutePanel({
             <input type="checkbox" checked={!hideOos} onChange={toggleOos} />
             Out-of-service boats
           </label>
-          <div role="group" aria-label="Kitsap Fast Ferries" className={styles.fast}>
-            <div className={styles.heading}>Kitsap Fast Ferries</div>
+          {beta && <div role="group" aria-label="Kitsap Fast Ferries (beta)" className={styles.fast}>
+            <div className={styles.heading}>Kitsap Fast Ferries (beta)</div>
             {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No confirmed route" }].map(({ abbrev, label }) => {
               const boats = fast.filter(boat => boat.routes.includes(abbrev));
               return (
@@ -180,7 +183,7 @@ export function RoutePanel({
                 </label>
               );
             })}
-          </div>
+          </div>}
           <button
             type="button"
             className={styles.all}

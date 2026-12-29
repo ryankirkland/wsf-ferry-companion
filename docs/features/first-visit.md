@@ -135,3 +135,7 @@ because it walks through WSF map and subscription screens.
 The export marks the four passenger-only Kitsap pages with
 `data-fast-ferry-only` so timetable-changes.mjs excludes those pages
 from the WSF manifest while still checking every WSF timetable.
+
+Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
+Public navigation and discovery remain WSF-only. GPS inferences describe
+movement and cannot establish a passenger sailing.

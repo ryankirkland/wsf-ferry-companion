@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 // Alerts UI E2E. The signed-in state is created by seeding localStorage
 // with the exact keys amazon-cognito-identity-js reads; the SDK decodes
@@ -6,38 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 // unsigned JWT with a future exp is a valid session as far as the UI is
 // concerned. The subscription API itself is route-intercepted.
 
-const CLIENT_ID = "57ckrpr8h75p2hrpf72so0leu7";
-const EMAIL = "rider@example.com";
-
-function fakeJwt(claims: Record<string, unknown>): string {
-  const b64 = (o: object) =>
-    Buffer.from(JSON.stringify(o)).toString("base64url");
-  return `${b64({ alg: "none", typ: "JWT" })}.${b64(claims)}.x`;
-}
-
-async function seedSession(page: Page) {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const iat = Math.floor(Date.now() / 1000) - 60;
-  const id = fakeJwt({ sub: "user-1", email: EMAIL, exp, iat, token_use: "id" });
-  const access = fakeJwt({ sub: "user-1", exp, iat, token_use: "access", username: EMAIL });
-  const p = `CognitoIdentityServiceProvider.${CLIENT_ID}`;
-  await page.addInitScript(
-    ({ prefix, email, idT, accessT }) => {
-      localStorage.setItem(`${prefix}.LastAuthUser`, email);
-      localStorage.setItem(`${prefix}.${email}.idToken`, idT);
-      localStorage.setItem(`${prefix}.${email}.accessToken`, accessT);
-      localStorage.setItem(`${prefix}.${email}.refreshToken`, "fake-refresh");
-      localStorage.setItem(`${prefix}.${email}.clockDrift`, "0");
-      // A signed-in user is a returning user: the first-visit notices
-      // were dismissed long ago (fresh-context default leaves them up,
-      // where they'd sit over this page's Subscribe button).
-      localStorage.setItem("wsf_analytics_optout", "1");
-      localStorage.setItem("fs.data-notice-seen:v1", "1");
-    },
-    { prefix: p, email: EMAIL, idT: id, accessT: access },
-  );
-}
-
+import { EMAIL, seedSession } from "./session";
 const SUB = {
   id: "0007-0003-1600-1900",
   dep: 7,

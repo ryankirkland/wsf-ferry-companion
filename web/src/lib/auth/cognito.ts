@@ -61,6 +61,7 @@ export function signIn(email: string, password: string): Promise<AuthSession> {
     const u = user(email);
     u.authenticateUser(new AuthenticationDetails({ Username: email.trim().toLowerCase(), Password: password }), {
       onSuccess: (session) => {
+        window.dispatchEvent(new Event("session-change"));
         const payload = session.getIdToken().decodePayload() as { email?: string };
         resolve({ email: payload.email ?? u.getUsername(), idToken: session.getIdToken().getJwtToken() });
       },
@@ -71,6 +72,7 @@ export function signIn(email: string, password: string): Promise<AuthSession> {
 
 export function signOut(): void {
   pool().getCurrentUser()?.signOut();
+  window.dispatchEvent(new Event("session-change"));
 }
 
 /** Change the signed-in user's password (SRP session required; the SDK

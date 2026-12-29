@@ -35,9 +35,9 @@ export function passengerScene(fix: VesselFix, now: number) {
     return;
   }
   // Reject unknown service codes, idle vessels and overlapping approaches.
-  if (!fast.routeMissing || fast.heading === null || (fast.speed ?? 0) < 5)
+  if ((!fast.routeMissing && !fast.inferred) || fast.heading === null || (fast.speed ?? 0) < 5)
     return;
-  const nearby = scenes.map(project).filter((m) => m.point.error <= 800);
+  const nearby = scenes.map(project).filter((m) => m.point.error <= 2500);
   const match = nearby[0];
   if (nearby.length !== 1 || !match || match.point.error > 400) return;
   const { point, track } = match;

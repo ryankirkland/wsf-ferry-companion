@@ -52,6 +52,7 @@ export class PaperSoundMap {
   private hiddenRoutes: ReadonlySet<string> = readHiddenRoutes();
   private hideOutOfService = readHideOutOfService();
   private weatherTimer?: number;
+  private beta = false;
   private fastPool: VesselMarkerPool | null = null;
   private vesselPool: VesselMarkerPool | null = null;
   private pendingFleet: VesselFix[] | null = null;
@@ -239,6 +240,12 @@ export class PaperSoundMap {
    *  route-off class - pool bookkeeping and marker DOM stay intact, so
    *  toggling is instant and reversible. Applies to ambient too: a wall
    *  display of YOUR routes is the point. */
+  setKitsapEnabled(enabled: boolean): void {
+    if (this.beta === enabled) return;
+    this.beta = enabled;
+    this.applyTerminalRouteFilter();
+  }
+
   setHiddenRoutes(hidden: ReadonlySet<string>): void {
     this.hiddenRoutes = hidden;
     this.fastPool?.setHiddenRoutes(hidden);
@@ -292,7 +299,7 @@ export class PaperSoundMap {
     for (const marker of this.terminalMarkers) {
       const el = marker.getElement();
       const id = Number(el.dataset.terminal);
-      el.classList.toggle("route-off", terminalHidden(id, this.hiddenRoutes));
+      el.classList.toggle("route-off", terminalHidden(id, this.hiddenRoutes, this.beta));
     }
   }
 

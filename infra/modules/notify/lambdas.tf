@@ -27,6 +27,14 @@ data "aws_iam_policy_document" "api" {
   }
 
   statement {
+    sid     = "KitsapBetaRead"
+    actions = ["s3:GetObject"]
+    resources = [
+      for name in ["fleet", "schedule", "alerts"] : "${var.data_bucket_arn}/data/kitsap/${name}.json"
+    ]
+  }
+
+  statement {
     sid       = "PairsIndexRead"
     actions   = ["s3:GetObject"]
     resources = ["${var.data_bucket_arn}/data/pairs/index.json"]

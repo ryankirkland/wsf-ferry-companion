@@ -12,6 +12,7 @@ from .assignments import read_windows
 from .evidence import Evidence, capture
 from .positions import positions
 from .publish import download, publish
+from .quality import assess, previous
 from .schedule import STOPS
 
 ALERTS = "https://cdn.simplifytransit.com/kitsap-transit/alerts/service-alerts.pb"
@@ -147,7 +148,9 @@ def lambda_handler(event, context):
         sample(feed, "vehicles")
         capture(feed, "vehicles", timetable)
         now = time.time()
-        publish("fleet", positions(feed, now, timetable, evidence), 15)
+        fleet = positions(feed, now, timetable, evidence)
+        assess(fleet, evidence, now, previous(now))
+        publish("fleet", fleet, 15)
         emit(KitsapFleetOK=1)
     except Exception as exc:
         failures.append(exc)

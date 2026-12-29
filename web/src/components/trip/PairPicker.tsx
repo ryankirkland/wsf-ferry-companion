@@ -1,4 +1,5 @@
 "use client";
+import { useKitsap } from "@/hooks/use-kitsap";
 
 // From/To picker over the 38 published pairs. "To" is filtered to real
 // mates of the chosen departure - impossible trips are unselectable, not
@@ -26,15 +27,17 @@ function readYourRun(): string | null {
 }
 
 export function PairPicker() {
+  const beta = useKitsap();
+  const routes = beta ? ROUTES : WSF;
   const router = useRouter();
   const [, remember] = useTripMemory();
   useEffect(() => remember("/trip"), [remember]);
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
   const yourRun =
-    yourRunSlug && ROUTES[yourRunSlug] ? { slug: yourRunSlug, entry: ROUTES[yourRunSlug] } : null;
+    yourRunSlug && routes[yourRunSlug] ? { slug: yourRunSlug, entry: routes[yourRunSlug] } : null;
 
   const go = (to: string) => {
-    if (Object.hasOwn(ROUTES, to)) {
+    if (Object.hasOwn(routes, to)) {
       googleEvent("search", { search_term: to });
       router.push(`/trip/${to}`);
     }
@@ -48,7 +51,7 @@ export function PairPicker() {
           <strong>View sailings ›</strong>
         </Link>
       )}
-      <CrossingPicker onChoose={go} />
+      <CrossingPicker key={beta ? "beta" : "public"} onChoose={go} />
     </div>
   );
 }
@@ -80,7 +83,7 @@ export function useCrossingPicker(initialSlug = "", routes = WSF) {
 }
 
 function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
-  const { departures, arrivals, from, to, chooseFrom, setTo } = useCrossingPicker("", ROUTES);
+  const { departures, arrivals, from, to, chooseFrom, setTo } = useCrossingPicker("", useKitsap() ? ROUTES : WSF);
   return (
       <div className={styles.picker} data-testid="pair-picker">
         <label>
@@ -109,7 +112,7 @@ function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
             <option value="">{from === "" ? "Pick a departure first" : "Choose a destination…"}</option>
             {arrivals.map((a) => (
               <option key={a.slug} value={a.slug}>
-                {a.name}
+                {a.name}{ROUTES[a.slug]?.fastOnly && " (beta)"}
               </option>
             ))}
           </select>
@@ -122,5 +125,19 @@ function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
           Next sailings
         </button>
       </div>
+  );
+}
+
+export function KitsapDirectory() {
+  const enabled = useKitsap();
+  if (!enabled) return null;
+  return (
+    <div>
+      <h3>Kitsap Fast Ferries (beta)</h3>
+      {Object.entries(ROUTES).filter(([, pair]) => pair.fast).map(([slug, pair]) =>
+        <Link key={slug} prefetch={false} href={"/trip/" + slug + "/?mode=walk"}>
+          {pair.depName} → {pair.arrName}
+        </Link>)}
+    </div>
   );
 }

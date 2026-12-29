@@ -29,6 +29,18 @@ resource "aws_s3_bucket_public_access_block" "data" {
 }
 
 data "aws_iam_policy_document" "data_cloudfront_read" {
+  # Only the authenticated API may serve the owner's beta snapshots.
+  statement {
+    sid       = "ExcludeKitsapBeta"
+    effect    = "Deny"
+    actions   = ["s3:GetObject"]
+    resources = ["${aws_s3_bucket.data.arn}/data/kitsap/*"]
+    principals {
+      type        = "Service"
+      identifiers = ["cloudfront.amazonaws.com"]
+    }
+  }
+
   statement {
     sid     = "AllowCloudFrontRead"
     actions = ["s3:GetObject"]

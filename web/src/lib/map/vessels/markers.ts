@@ -342,7 +342,7 @@ export class VesselMarkerPool {
     handle.insvc = fix.insvc;
     handle.el.classList.toggle("route-off", this.hidden(fix.routes));
     handle.el.classList.toggle("svc-off", this.hideOutOfService && !fix.insvc);
-    const nameText = companions > 0 && !fix.fast ? `${fix.name} +${companions}` : fix.name;
+    const nameText = companions > 0 && !fix.fast ? `${fix.name} +${companions}` : fix.name + (fix.fast ? " (beta)" : "");
     if (nameText !== handle.nameEl.textContent) handle.nameEl.textContent = nameText;
 
     if (handle.lastState !== state) {
@@ -366,12 +366,13 @@ export class VesselMarkerPool {
 
   private updateTip(handle: Handle, fix: VesselFix, state: VesselState): void {
     if (fix.fast) {
-      const { service, speed, at } = fix.fast;
-      handle.routeEl.hidden = !service;
-      this.setText(handle.depEl, service?.depName ?? "");
-      this.setText(handle.arrEl, service?.arrName ?? "");
+      const { service, inferred, speed, at } = fix.fast;
+      const direction = state === "stale" ? undefined : service ?? inferred;
+      handle.routeEl.hidden = !direction;
+      this.setText(handle.depEl, direction?.depName ?? "");
+      this.setText(handle.arrEl, direction?.arrName ?? "");
       const motion = speed === null ? "Speed unknown" : speed < 1 ? "Stationary" : speed + " kn";
-      this.setText(handle.stateEl, "Fast Ferry · " +
+      this.setText(handle.stateEl, "Fast Ferry (beta) · " + (direction ? service ? "Confirmed · " : "Inferred · " : "") +
         (state === "stale" ? asOf(new Date(at * 1000)) : motion));
       return;
     }

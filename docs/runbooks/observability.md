@@ -381,3 +381,21 @@ KitsapObservation logs decoded ferry entities including stop updates and
 unassigned known boats. Compare source timestamps and descriptors before
 attributing an assignment. Unrecognized unassigned vehicles without a
 ferry trip cannot be distinguished reliably from buses.
+
+### Kitsap beta quality
+
+The realtime poller reads the previous fleet snapshot once per minute.
+KitsapContinuityLookupFailed counts lost reads. Check the bucket policy
+and the latest fleet object before attributing those gaps to the operator.
+KitsapVesselChange counts rejected switches and KitsapGeographyRejected
+counts implausible position or direction. Search KitsapRejected for the
+service date, route, trip, tracker name, reason and previous boat.
+KitsapInferredRoute counts estimates, logged as KitsapInferred with the
+boat, direction and GPS timestamp. Count distinct trips separately from
+minute samples. An inferred movement may be a repositioning run.
+
+Monitor WSF/Ingest via wsf-read-only. Compare KitsapCoverage confirmed
+minutes per block with KitsapObservation and both upstream timestamps.
+Exclude holidays and confirmed closures. Use the private API to check
+the signed-in display. Anonymous requests to the old data URLs must
+fail. No extra SNS notifications for routine uncertainty.

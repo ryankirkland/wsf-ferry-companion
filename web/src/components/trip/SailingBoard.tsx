@@ -75,7 +75,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
           )}
         </div>
         {sailing.fast && <div className={board.fast}>
-          <strong>Kitsap Fast Ferry</strong>
+          <strong>Kitsap Fast Ferry (beta)</strong>
           {sailing.fast.fare && <span>{sailing.fast.fare} full fare</span>}
         </div>}
         {notes.length > 0 && <div className={board.notes}>{notes}</div>}

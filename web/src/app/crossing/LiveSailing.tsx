@@ -96,8 +96,8 @@ export function LiveSailing({
       : `${label} · ${current.docked ? "Docked · " : ""}${age}s ago`;
   const badge = current?.gpsOnly
     ? waiting
-      ? "GPS only · " + message
-      : "GPS only · No route reported"
+      ? "Inferred from GPS · " + message
+      : "Inferred from GPS · Sailing unconfirmed"
     : waiting
       ? message
       : null;
@@ -106,7 +106,7 @@ export function LiveSailing({
       {status && !paused && badge && createPortal(<span>{badge}</span>, status)}
       <strong>
         {current?.gpsOnly
-          ? current.name + " · No route reported"
+          ? current.name + " · Route unconfirmed"
           : current
             ? current.awaitingDestination
               ? "At " + (current.reverse ? route.other : route.name)
@@ -139,7 +139,7 @@ export function LiveSailing({
         {!paused &&
           current &&
           !current.docked &&
-          (current.gpsOnly ? " · GPS only" : " · Route estimate")}
+          (current.gpsOnly ? " · Inferred from GPS" : route.fast ? " · Confirmed route · Route estimate" : " · Route estimate")}
       </span>
     </>
   );

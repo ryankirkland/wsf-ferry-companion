@@ -26,6 +26,7 @@ interface Position {
   route: string | null;
   routeUntil?: number | null;
   unverified?: boolean;
+  inferredRoute?: string;
 }
 
 export function fastPositions(value: unknown, now: number): VesselFix[] | null {
@@ -41,20 +42,22 @@ export function fastPositions(value: unknown, now: number): VesselFix[] | null {
     if (age < -15 || age > STALE_S || (fixes.get(boat.id)?.fast?.at ?? 0) >= p.at) continue;
     const current = p.routeUntil === undefined ||
       (Number.isFinite(p.routeUntil) && p.routeUntil! * 1000 > now);
-    const service = p.route && current ? services.get(p.route) : undefined;
+    const service = p.route && current && age <= FAST_CURRENT_S ? services.get(p.route) : undefined;
     const route = service && FAST_ROUTES.find(r =>
       r.terminals.includes(service.dep) && r.terminals.includes(service.arr));
     const speed = typeof p.speed_kn === "number" && p.speed_kn >= 0 && p.speed_kn <= 49
       ? p.speed_kn : null;
     const heading = typeof p.bearing === "number" && p.bearing >= 0 && p.bearing <= 360
       ? p.bearing : null;
+    const inferred = p.route === null && p.inferredRoute && age <= FAST_CURRENT_S && speed !== null && speed >= 5 && heading !== null
+      ? services.get(p.inferredRoute) : undefined;
     fixes.set(boat.id, {
       id: boat.id, name: boat.name, lat: p.lat, lon: p.lon,
       age_s: Math.max(0, age), speed: speed ?? 0, heading: heading ?? 0,
       state: age > FAST_CURRENT_S ? "stale" : speed !== null && speed >= 1 ? "underway" : "docked",
       dep: service?.dep ?? 0, arr: service?.arr ?? null, routes: [route?.abbrev ?? FAST_UNASSIGNED],
       insvc: !!service, sched: null, eta: null, eta_basis: null, left: null, pos: null,
-      fast: { at: p.at, routeMissing: p.route === null && !p.unverified, speed, heading, service },
+      fast: { at: p.at, inferred, routeMissing: p.route === null && !p.unverified, speed, heading, service },
     });
   }
   return [...fixes.values()];

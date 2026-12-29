@@ -59,9 +59,9 @@ export function vesselHidden(routes: string[], hidden: ReadonlySet<string>): boo
 
 /** A terminal hides only when it belongs to this taxonomy and every
  *  route serving it is hidden. Unknown terminals (the yard) never hide. */
-export function terminalHidden(terminalId: number, hidden: ReadonlySet<string>): boolean {
+export function terminalHidden(terminalId: number, hidden: ReadonlySet<string>, beta = true): boolean {
   if (hidden.size === 0) return false;
-  const serving = ALL_ROUTES.filter((r) => r.terminals.includes(terminalId));
+  const serving = (beta ? ALL_ROUTES : ROUTES).filter((r) => r.terminals.includes(terminalId));
   if (serving.length === 0) return false;
   return serving.every((r) => hidden.has(r.abbrev));
 }

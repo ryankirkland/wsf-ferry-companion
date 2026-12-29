@@ -1,8 +1,45 @@
-# Kitsap Fast Ferries
+# Kitsap Fast Ferries (beta)
 
 For walk-on riders comparing downtown Seattle crossings, keep the boarding
 dock, scheduled arrival and fare specific to the operator. Do not change
 WSF identifiers, vehicle space, reliability or subscription keys.
+
+## Private beta
+
+Only the verified owner account can use these features. The existing
+Cognito authorizer validates ID tokens. The API compares the normalized,
+verified email with a server-side allowlist digest on every access check
+and each of the three snapshot requests. The digest is an identifier,
+not a credential. No token goes to the public CDN. The site renders
+WSF by default, excludes beta pages from discovery and requires a
+successful access check before showing controls or polling. The static
+export still contains client code and generic page shells.
+
+The paths below refer to S3 keys. CloudFront cannot read data/kitsap/.
+Use authenticated GET /v1/kitsap/access and /v1/kitsap/{snapshot}
+with fleet.json, schedule.json or alerts.json. Responses are private
+and uncached. A client-only switch would leave the snapshots public.
+
+## Assignment quality
+
+Confirmed route means the two feeds agree and the service date, trip
+window, suspension, geography and continuity checks passed. The first
+accepted moving boat after departure is retained in the fleet object
+until scheduled arrival. A conflicting name withdraws the assignment.
+The earlier boat is never substituted. No separate database is needed.
+The API removes this internal history. Failure to read it suppresses
+confirmation for trips already underway until their scheduled arrival.
+
+Reject a fix over 1.5 km off the reference course, beyond plausible
+progress from the origin (1 km plus 25 m/s), moving against the route
+by over 120 degrees away from docks, or still slow within 640 m of
+the origin more than five minutes after departure. These thresholds
+are conservative heuristics. Delays and detours can cause gaps.
+Inferred movement requires GPS within 150 seconds, at least five
+knots, heading within 45 degrees of the course, at most 400 m lateral
+error, at least 640 m from the ends and no second line within 2.5 km.
+Keep it separate from route, passenger service, schedules and fares.
+Update courses.json alongside fastTracks.json. A test compares them.
 
 ## Feed verification
 
@@ -89,7 +126,7 @@ without feeding Kitsap fixes into WSF sailing predictions.
 
 The three [scenic pages](scenic-crossing.md#kitsap-fast-ferries) share the map's Fast Ferry poller and keep both directions separate from WSF. The map link and scene share a GPS freshness cutoff of 150 seconds. An assigned boat must be within 800 metres of its reported course.
 
-When Kitsap supplies coordinates with a null route, **GPS only** can select scenery without claiming a sailing. Require at least 5 knots, a heading within 45 degrees of either direction, a single course within 800 metres, a distance of at most 400 metres from that course and at least 640 metres along the course from either berth. This excludes the shared approach, stationary boats and unknown service codes. Preserve the vessel identity and the map's unassigned status. Prefer reported services when choosing an initial vessel.
+When Kitsap supplies coordinates with a null route, **GPS only** can select scenery without claiming a sailing. Require at least 5 knots, a heading within 45 degrees of either direction, a single course within 2.5 km, a distance of at most 400 metres from that course and at least 640 metres along the course from either berth. This excludes the shared approach, stationary boats and unknown service codes. Preserve the vessel identity and the map's unassigned status. Prefer reported services when choosing an initial vessel.
 
 The display estimates motion for at most 30 seconds, fades cross-track offsets near the docks and never assigns a boat from the timetable. Zero speed does not establish a berth. Without an eligible report the live view waits. Select Simulation to explore the route without polling.
 
@@ -104,7 +141,7 @@ has no marker, even if its usual berth is known.
 
 ## Checking assignments
 
-The realtime poller reads only data/kitsap/schedule.json from the data
+The realtime poller reads data/kitsap/schedule.json and the previous fleet from the data
 bucket every minute, including when no boat has a route. Validate the tuple
 (Pacific day, route ID, trip ID) against the same timetable used by the
 board. Require a scheduled trip, a matching start date if supplied and a

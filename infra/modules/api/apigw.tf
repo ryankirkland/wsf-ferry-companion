@@ -72,6 +72,7 @@ resource "aws_apigatewayv2_integration" "notify_api" {
 
 locals {
   jwt_routes = [
+    "GET /v1/kitsap/{snapshot}",
     "POST /v1/subscriptions",
     "GET /v1/subscriptions",
     "DELETE /v1/subscriptions/{sid}",
