@@ -16,6 +16,7 @@ an EMAIL#<email>/USER pointer so SES bounce/complaint events - which only
 carry an email - can find and remove the user's subscriptions.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -74,9 +75,39 @@ def _claims(event: dict) -> tuple[str, str]:
     return claims["sub"], canonicalize_email(claims["email"])
 
 
+# Match the verified ID-token claim without embedding the address in public assets.
+_BETA_EMAIL_DIGEST = "5420d9a4039a82e16cecfbecd9ff7400ceb57ecf926a198b47d866090a6957a1"
+
+
+def _kitsap(event):
+    claims = event.get("requestContext", {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+    email = claims.get("email", "")
+    headers = {"cache-control": "private, no-store"}
+    if (
+        claims.get("token_use") != "id"
+        or str(claims.get("email_verified")).lower() != "true"
+        or not isinstance(email, str)
+        or hashlib.sha256(email.lower().encode()).hexdigest() != _BETA_EMAIL_DIGEST
+    ):
+        return _resp(403, {"error": "unavailable"}, headers)
+    name = (event.get("pathParameters") or {}).get("snapshot")
+    if name == "access":
+        return _resp(200, {"enabled": True}, headers)
+    if name not in ("fleet.json", "schedule.json", "alerts.json"):
+        return _resp(404, {"error": "unknown snapshot"}, headers)
+    data = boto3.client("s3").get_object(
+        Bucket=os.environ["DATA_BUCKET"], Key=f"data/kitsap/{name}"
+    )
+    snapshot = json.loads(data["Body"].read())
+    snapshot.pop("assignments", None)
+    return _resp(200, snapshot, headers)
+
+
 def lambda_handler(event, context):
     route_key = event.get("routeKey", "")
     try:
+        if route_key == "GET /v1/kitsap/{snapshot}":
+            return _kitsap(event)
         if route_key == "POST /v1/subscriptions":
             return _create(event)
         if route_key == "GET /v1/subscriptions":

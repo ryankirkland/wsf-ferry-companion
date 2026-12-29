@@ -1,4 +1,6 @@
 "use client";
+import { KitsapOnly } from "@/hooks/use-kitsap";
+
 import { models } from "@/lib/data/ferry-models";
 import { fastFerries } from "@/lib/data/fast-ferries";
 import {
@@ -172,7 +174,7 @@ export function Stage({
       </div>
       <ControlDrawer>
         <div className={drawer.route}>
-          <span>{live ? "Live tracking" : "Simulation"}</span>
+          <span>{live ? "Live tracking" : "Simulation"}{fast && " (beta)"}</span>
           {live ? (
             <LiveSailing
               status={status}
@@ -216,17 +218,17 @@ export function Stage({
                 );
             }}
           >
-            <optgroup label="Kitsap Fast Ferries">
+            <KitsapOnly><optgroup label="Kitsap Fast Ferries (beta)">
               {passengerRoutes.map((r) => (
                 <option
                   key={r.path}
                   value={r.path}
                   disabled={route.path === r.path}
                 >
-                  {r.name} ↔ Pier 50
+                  {r.name} ↔ Pier 50 (beta)
                 </option>
               ))}
-            </optgroup>
+            </optgroup></KitsapOnly>
             <optgroup label="Washington State Ferries">
               <option value={bremerton.path} disabled={route === bremerton}>
                 Bremerton ↔ Seattle

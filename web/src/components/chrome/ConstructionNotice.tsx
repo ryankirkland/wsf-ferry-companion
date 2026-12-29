@@ -17,9 +17,9 @@ export function ConstructionNotice({ replay, onReplay }: { replay: Ref<HTMLButto
       <dialog ref={dialog} className={styles.guide} aria-labelledby="guide-title">
           <div data-testid="data-notice">
             <h2 id="guide-title">About Sound Ferries</h2>
-            <p>This independent, rider-built site is in beta. It is not affiliated with WSDOT or Kitsap Transit.</p>
+            <p>This independent, rider-built site is in beta. It is not affiliated with WSDOT.</p>
             <p>
-              Washington State Ferries (WSDOT) provides positions, schedules and alerts. Kitsap Transit provides Fast Ferry schedules, fares and notices. Weather comes
+              Washington State Ferries (WSDOT) provides positions, schedules and alerts. Weather comes
               from the National Weather Service and air quality from AirNow (EPA).
             </p>
             <p>

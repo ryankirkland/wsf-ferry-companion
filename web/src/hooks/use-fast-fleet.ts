@@ -1,16 +1,20 @@
 "use client";
+import { useKitsap, kitsapRequest } from "@/hooks/use-kitsap";
+
 
 import { useEffect, useState } from "react";
-import { DATA_BASE, DATA_MODE } from "@/config";
+import { DATA_MODE } from "@/config";
 import { fastPositions } from "@/lib/data/fast-positions";
 import type { VesselFix } from "@/lib/data/types";
 
 // Independent of the WSF poller. A fresh HTTP response can still contain
 // an old fix. Age the retained document on every attempt, even on failure.
 export function useFastFleet(enabled=true) {
+  const token = useKitsap();
   const [boats, setBoats] = useState<VesselFix[]>([]);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !token) return;
+    const auth = token;
     if (process.env.NODE_ENV === "development" && DATA_MODE === "fixture") return;
     let last: unknown;
     let request: AbortController | undefined;
@@ -23,9 +27,7 @@ export function useFastFleet(enabled=true) {
       request = controller;
       const timeout = window.setTimeout(() => controller.abort(), 9000);
       try {
-        const response = await fetch(DATA_BASE + "/data/kitsap/fleet.json", {
-          signal: controller.signal, cache: "no-cache",
-        });
+        const response = await kitsapRequest(auth, "fleet.json", controller.signal);
         if (!response.ok) return;
         const doc: unknown = await response.json();
         if (request === controller && fastPositions(doc, Date.now())) last = doc;
@@ -48,6 +50,6 @@ export function useFastFleet(enabled=true) {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [enabled]);
-  return boats;
+  }, [enabled, token]);
+  return enabled && token ? boats : [];
 }

@@ -109,7 +109,7 @@ export function DepartureRow({
     <li className={rowClass} data-state={cancelled ? "cancelled" : signal.state}>
       <span className={styles.time}>{soundTimeShort(sailing.depart_ms)}</span>
       <span className={styles.vesselCell}>
-        {sailing.fast ? "Fast Ferry" : <Link className={styles.vessel} href={`/?vessel=${sailing.vessel_id}`}>
+        {sailing.fast ? "Fast Ferry (beta)" : <Link className={styles.vessel} href={`/?vessel=${sailing.vessel_id}`}>
           {signal.live && <span className={styles.liveDot} aria-hidden />}
           {sailing.vessel}
         </Link>}

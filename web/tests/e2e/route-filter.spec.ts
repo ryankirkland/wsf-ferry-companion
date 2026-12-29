@@ -70,7 +70,7 @@ test("unchecking a route hides its boats and exclusive terminals; persists", asy
   await page.waitForSelector('[data-terminal="1"]', { state: "attached" });
   await expect(page.locator(`[data-vessel="${sanJuanBoat.id}"]`)).not.toBeVisible();
   // The circle carries a visible-routes badge while filtering.
-  await expect(page.getByTestId("route-count")).toHaveText("10");
+  await expect(page.getByTestId("route-count")).toHaveText("7");
 
   // Show all restores everything.
   await page.getByRole("button", { name: "Routes", exact: true }).click();

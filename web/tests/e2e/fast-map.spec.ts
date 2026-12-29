@@ -1,7 +1,9 @@
+import { beta } from "./session";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 test.beforeEach(async ({ page }) => {
+  await beta(page);
   await page.addInitScript(() => {
     localStorage.setItem("fs.tour-seen:v1", "1");
     localStorage.setItem("wsf_analytics_optout", "1");
@@ -12,7 +14,7 @@ test.beforeEach(async ({ page }) => {
     ...JSON.parse(readFileSync("public/dev-fixtures/fleet-frame-0.json", "utf8")),
     generated_at: new Date().toISOString(),
   } }));
-  await page.route("**/data/kitsap/fleet.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/fleet.json", r => r.fulfill({ json: {
     v: 1, asOf: at, positions: [
       { boat: "commander", lat: 47.561451, lon: -122.622818, at, speed_kn: 0, route: null },
       { boat: "lady-swift", lat: 47.561771, lon: -122.623245, at, speed_kn: 0, route: null },
@@ -88,7 +90,7 @@ test("assigned Fast Ferry opens the matching Pier 50 service without WSF or WebG
  await page.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null})
  let wsf=0
  await page.route("**/data/fleet.json",r=>{wsf++; return r.abort()})
- await page.route("**/data/kitsap/fleet.json",r=>{
+ await page.route("**/v1/kitsap/fleet.json",r=>{
  const at=Math.floor(Date.now()/1000)
  return r.fulfill({json:{v:1,asOf:at,positions:[{boat:"enetai",lat:47.5959,lon:-122.41233,at,speed_kn:34,route:"405"}]}})
  })
@@ -127,30 +129,31 @@ test("map and crossing share Lady Swift GPS, including older and missing reports
   const now = Math.floor(Date.now() / 1000);
   await page.clock.setFixedTime(new Date(now * 1000));
   let age = 42;
-  await page.route("**/data/kitsap/fleet.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/fleet.json", r => r.fulfill({ json: {
     v: 1, asOf: now, positions: [{
       boat: "lady-swift", at: now - age, lat: 47.566299, lon: -122.516495,
-      speed_kn: 22.6, bearing: 255, route: null,
+      speed_kn: 22.6, bearing: 255, route: null, inferredRoute: "403",
     }],
   } }));
   await page.goto("/?vessel=-403");
   const card = page.getByTestId("vessel-card");
-  await expect(card).toContainText("No route reported");
+  await expect(card).toContainText("Inferred from GPS");
+  await expect(card).toContainText("Passenger sailing unconfirmed");
   await expect(card).toContainText("22.6 kn");
   const link = card.getByRole("link", { name: "Follow in 3D" });
   await expect(link).toHaveAttribute("href", "/crossing/fast-bremerton-seattle/?vessel=-403&v=3&live=1");
   await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
   await page.route("**/sound.gz", r => r.abort());
   await page.goto((await link.getAttribute("href"))!, {waitUntil:"domcontentloaded"});
-  await expect(page.getByText("GPS only · Last updated 42s ago", {exact:true})).toBeVisible();
+  await expect(page.getByText("Inferred from GPS · Last updated 42s ago", {exact:true})).toBeVisible();
   await page.getByLabel("Open crossing controls").click();
   await expect(page.getByLabel("Follow ferry")).toHaveValue("-403");
-  await expect(page.locator("[data-waiting]")).toHaveText("Last updated 42s ago · GPS only");
+  await expect(page.locator("[data-waiting]")).toHaveText("Last updated 42s ago · Inferred from GPS");
   await page.getByLabel("Close crossing controls").click();
   const refresh = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   age = 0;
   await refresh();
-  await expect(page.getByText("GPS only · No route reported",{exact:true})).toBeVisible();
+  await expect(page.getByText("Inferred from GPS · Sailing unconfirmed",{exact:true})).toBeVisible();
   age = 301;
   await refresh();
   await expect(page.getByText("Waiting for live GPS…", {exact:true}).first()).toBeVisible();
@@ -159,7 +162,7 @@ test("map and crossing share Lady Swift GPS, including older and missing reports
 test("Follow in 3D expires between map polls", async ({ page }) => {
   const at = Math.floor(Date.now() / 1000);
   await page.clock.setFixedTime(new Date((at + 149) * 1000));
-  await page.route("**/data/kitsap/fleet.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/fleet.json", r => r.fulfill({ json: {
     v: 1, asOf: at, positions: [
       { boat: "enetai", lat: 47.5959, lon: -122.41233, at, speed_kn: 31, route: "405" },
     ],

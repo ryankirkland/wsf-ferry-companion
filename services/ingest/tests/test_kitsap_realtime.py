@@ -146,6 +146,9 @@ def vehicle(data, code, route="400", label="", at=990):
 def test_reliance_publication(monkeypatch, route):
     data = feed()
     v = vehicle(data, "Relnce", route)
+    monkeypatch.setattr(realtime, "previous", lambda now: {})
+    if route == "403":
+        v.position.latitude, v.position.longitude = 47.601, -122.34
     v.trip.trip_id = "1402020"
     v.position.speed = 15.6
     monkeypatch.setattr(

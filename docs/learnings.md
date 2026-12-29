@@ -449,3 +449,10 @@ A successful snapshot can miss an entire scheduled rotation. Compare
 the active timetable by block against both tracker feeds, including
 minutes with zero assigned vehicles. Scope cancellations by GTFS
 service date. A current GPS timestamp cannot refresh an old trip.
+
+## 2026-12-29 | Two matching feeds can inherit one bad assignment
+
+At 04:52 both feeds switched an in-progress Bremerton trip to a stationary
+boat at its origin. Retain a moving claim through the trip window and
+withhold a conflicting assignment. Replay real tracks near Seattle before
+relaxing ambiguity limits. Multiple routes share the same approach.

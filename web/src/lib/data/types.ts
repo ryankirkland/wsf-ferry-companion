@@ -7,6 +7,7 @@ export type VesselState = "underway" | "docked" | "yard" | "stale";
 export interface VesselFix {
   fast?: {
     routeMissing?: boolean;
+    inferred?: { depName: string; arrName: string };
     at: number; speed: number | null; heading: number | null;
     service?: { slug: string; depName: string; arrName: string };
   };

@@ -1,4 +1,5 @@
 "use client";
+import { useKitsap } from "@/hooks/use-kitsap";
 
 // The boat-button drawer: on the map it is the doorway to everything
 // else; on every (site) page it is the narrow-screen navigation (wide
@@ -57,7 +58,8 @@ export function BoatFab({
   const [open, setOpen] = useState(false);
   const authUser = useSyncExternalStore(subscribeStorage, readAuthUser, () => null);
   const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
-  const yourRun = yourRunSlug && PAIRS[yourRunSlug] ? PAIRS[yourRunSlug] : null;
+  const beta = useKitsap();
+  const yourRun = yourRunSlug && (beta || !PAIRS[yourRunSlug]?.fastOnly) && PAIRS[yourRunSlug] ? PAIRS[yourRunSlug] : null;
 
   const dialog = useRef<HTMLDialogElement>(null);
   const path = usePathname();
@@ -73,7 +75,7 @@ export function BoatFab({
             <NavIcon name="map" />Map
           </Link>
           <Link
-            href={path.startsWith("/trip") ? "/trip" : lastTrip}
+            href={path.startsWith("/trip") || (!beta && PAIRS[lastTrip.split("/")[2]!]?.fastOnly) ? "/trip" : lastTrip}
             aria-current={path.startsWith("/trip") ? "page" : undefined}
           >
             <NavIcon name="schedule" />Schedule
@@ -130,7 +132,7 @@ export function BoatFab({
                   }}
                 >
                   {boat.name}
-                  {boat.fast ? " · Fast Ferry" : boat.insvc ? "" : " (out of service)"}
+                  {boat.fast ? " · Fast Ferry (beta)" : boat.insvc ? "" : " (out of service)"}
                 </button>
               ))}
           </details>

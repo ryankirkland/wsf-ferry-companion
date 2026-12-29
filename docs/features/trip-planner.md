@@ -310,3 +310,7 @@ Unconfirmed. They cannot become the next or first sailing. Only times
 inside the suspension interval are cancelled. See the [Kitsap field audit](kitsap-fast-ferries.md#field-audit-dec-28-2026-pacific).
 
 See [Fast Ferry trip evidence](kitsap-fast-ferries.md#trip-evidence-and-coverage) for assignment checks, dated cancellations and Southworth timetable guidance.
+
+Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
+Public navigation and discovery remain WSF-only. GPS inferences describe
+movement and cannot establish a passenger sailing.

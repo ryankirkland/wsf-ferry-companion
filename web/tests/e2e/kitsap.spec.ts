@@ -1,3 +1,4 @@
+import { beta } from "./session";
 import { expect, test } from "@playwright/test";
 
 const date = "2027-01-05";
@@ -10,11 +11,12 @@ const schedule = {
 };
 
 test.beforeEach(async ({ page }) => {
+  await beta(page);
   await page.clock.setFixedTime(new Date(now));
   await page.addInitScript(() => localStorage.setItem("fs.tour-seen:v1", "1"));
   await page.route("**/data/**", r => r.fulfill({ status: 503 }));
-  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: schedule }));
-  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/schedule.json", r => r.fulfill({ json: schedule }));
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({ json: {
     v: 1, asOf: now, items: [{ routes: ["401"], periods: [[now, null]],
       suspended: true, title: "Kingston dock closed", body: "Ramp repairs" }],
   } }));
@@ -53,8 +55,8 @@ test("Fast Ferry-only trip uses the published arrival and the Seattle dock", asy
 });
 
 test("missing alert coverage is visible and an expired timetable is never offered", async ({ page }) => {
-  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ status: 503 }));
-  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({ status: 503 }));
+  await page.route("**/v1/kitsap/schedule.json", r => r.fulfill({ json: {
     ...schedule, expires: "2027-01-04",
   } }));
   await page.goto("/trip/seattle-southworth/");
@@ -64,7 +66,7 @@ test("missing alert coverage is visible and an expired timetable is never offere
 });
 
 test("a confirmed empty Fast Ferry timetable leaves WSF departures unobstructed", async ({ page }) => {
-  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/schedule.json", r => r.fulfill({ json: {
     ...schedule, days: { [date]: { 400: [], 405: [] } },
   } }));
   await page.route("**/data/pairs/4-7/*.json", r => r.fulfill({ json: {
@@ -83,10 +85,10 @@ test("a confirmed empty Fast Ferry timetable leaves WSF departures unobstructed"
 test("an advisory expiry is not a confirmed restart", async ({ page }) => {
   const tomorrow = "2027-01-06";
   const later = { ...run, depart: departure + 86400000, arrive: run.arrive + 86400000 };
-  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/schedule.json", r => r.fulfill({ json: {
     ...schedule, expires: tomorrow, days: { ...schedule.days, [tomorrow]: { 401: [later] } },
   } }));
-  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({ json: {
     v: 1, asOf: now, items: [{ routes: ["401"], periods: [[now, now + 60000]],
       suspended: true, title: "All Kingston sailings are canceled until the ramp is repaired", body: "" }],
   } }));
@@ -98,14 +100,14 @@ test("an advisory expiry is not a confirmed restart", async ({ page }) => {
 });
 
 test("without alerts, show scheduled times without recommending a departure", async ({page}) => {
-  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({status:503}));
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({status:503}));
   await page.goto("/trip/kingston-seattle/");
   await expect(page.getByTestId("board-row")).toContainText("Unconfirmed");
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
 });
 
 test("a Fast Ferry inside the boarding cutoff stays visible without a next boat ticket", async ({page}) => {
-  await page.route("**/data/kitsap/schedule.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/schedule.json", r => r.fulfill({ json: {
     ...schedule, days: { [date]: {405: [{ ...run, depart: now + 60000 }]} },
   }}));
   await page.goto("/trip/seattle-southworth/");
@@ -115,7 +117,7 @@ test("a Fast Ferry inside the boarding cutoff stays visible without a next boat 
 
 test("a dated trip cancellation blocks only its departure and shows Southworth guidance", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.route("**/data/kitsap/alerts.json", r => r.fulfill({ json: {
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({ json: {
     v: 1, asOf: now, items: [], updates: { asOf: now, cancellations: [
       { route: "405", trip: "a", service: "20270105" },
     ] },

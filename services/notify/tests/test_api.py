@@ -122,3 +122,41 @@ def test_get_unsubscribe_never_mutates(aws):
     assert resp["headers"]["location"].startswith("https://soundferries.com/unsubscribe/#")
     subs = [it for it in aws["table"].scan()["Items"] if it["SK"].startswith("SUB#")]
     assert len(subs) == 2  # untouched: scanners GET links all the time
+
+
+def test_private_kitsap_access(aws, monkeypatch):
+    import hashlib
+    import os
+
+    event = jwt_event("GET /v1/kitsap/{snapshot}")
+    event["pathParameters"] = {"snapshot": "access"}
+    claims = event["requestContext"]["authorizer"]["jwt"]["claims"]
+    claims.update(token_use="id", email_verified="true")
+    assert api.lambda_handler(event, None)["statusCode"] == 403
+    monkeypatch.setattr(
+        api, "_BETA_EMAIL_DIGEST", hashlib.sha256(claims["email"].lower().encode()).hexdigest()
+    )
+    assert api.lambda_handler(event, None)["statusCode"] == 200
+    for k, v in [
+        ("email_verified", "false"),
+        ("token_use", "access"),
+        ("email", "other@example.com"),
+    ]:
+        assert (
+            api.lambda_handler(
+                {**event, "requestContext": {"authorizer": {"jwt": {"claims": {**claims, k: v}}}}},
+                None,
+            )["statusCode"]
+            == 403
+        )
+    event["pathParameters"]["snapshot"] = "../other.json"
+    assert api.lambda_handler(event, None)["statusCode"] == 404
+    event["pathParameters"]["snapshot"] = "fleet.json"
+    aws["s3"].put_object(
+        Bucket=os.environ["DATA_BUCKET"],
+        Key="data/kitsap/fleet.json",
+        Body=b'{"positions":[],"assignments":{}}',
+    )
+    result = api.lambda_handler(event, None)
+    assert json.loads(result["body"]) == {"positions": []}
+    assert "no-store" in result["headers"]["cache-control"]

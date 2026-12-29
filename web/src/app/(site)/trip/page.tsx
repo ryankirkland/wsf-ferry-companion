@@ -1,3 +1,4 @@
+import { KitsapOnly } from "@/hooks/use-kitsap";
 import { ROUTES as PAIRS } from "@/lib/trip/routes";
 import { publicPage } from "@/lib/site-metadata";
 import Link from "next/link";
@@ -6,12 +7,12 @@ import styles from "@/components/trip/trip.module.css";
 
 export const metadata = publicPage(
   "/trip/",
-  "WSF and Kitsap Fast Ferry schedules and fares | Sound Ferries",
+  "WSF ferry schedules and fares | Sound Ferries",
   "Choose a departure terminal to see the next ferry, live status, vehicle space and fares.",
 );
 
 export default function TripIndexPage() {
-  const routes = Object.entries(PAIRS);
+  const routes = Object.entries(PAIRS).filter(([, pair]) => !pair.fastOnly);
   const terminals = [...new Set(routes.map(([, pair]) => pair.depName))].sort();
   return (
     <main className={styles.page}>
@@ -31,9 +32,16 @@ export default function TripIndexPage() {
               ))}
             </div>
           ))}
+          <KitsapOnly>
+            <h3>Kitsap Fast Ferries (beta)</h3>
+            {Object.entries(PAIRS).filter(([, pair]) => pair.fast).map(([slug,pair]) =>
+              <Link key={slug} prefetch={false} href={"/trip/" + slug + "/?mode=walk"}>
+                {pair.depName} → {pair.arrName}
+              </Link>)}
+          </KitsapOnly>
         </nav>
         <p className={styles.footNote}>
-          Washington State Ferries and passenger-only Kitsap Fast Ferries. Compare
+          Washington State Ferries. Compare
           the next two weeks of departures, and current fares. Set up{" "}
           <Link href="/alerts">ferry alerts</Link> for your run to hear about cancellations the
           moment WSF publishes them.

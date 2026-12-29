@@ -229,3 +229,7 @@ Run the crossing unit test to check coast clearance and camera transforms. The P
 ## Guided first visit
 
 The optional first-visit preview opens a paused simulation of the selected WSF pair with playback and camera controls on portrait phones. Skipping it avoids loading the scene. See [First visit](first-visit.md).
+
+Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
+Public navigation and discovery remain WSF-only. GPS inferences describe
+movement and cannot establish a passenger sailing.

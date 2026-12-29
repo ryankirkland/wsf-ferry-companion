@@ -438,3 +438,7 @@ A fresh position can carry an expired trip. Retain the marker but hide
 the direction when the timetable cannot verify it. See [Kitsap assignment checks](kitsap-fast-ferries.md#checking-assignments).
 
 See [Fast Ferry trip evidence](kitsap-fast-ferries.md#trip-evidence-and-coverage) for assignment checks, dated cancellations and Southworth timetable guidance.
+
+Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
+Public navigation and discovery remain WSF-only. GPS inferences describe
+movement and cannot establish a passenger sailing.

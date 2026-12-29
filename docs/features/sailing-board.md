@@ -62,3 +62,7 @@ The two-minute Kitsap boarding cutoff also excludes a Fast Ferry from
 the next ticket. Affected rows show the reason until departure.
 
 See [Fast Ferry trip evidence](kitsap-fast-ferries.md#trip-evidence-and-coverage) for assignment checks, dated cancellations and Southworth timetable guidance.
+
+Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
+Public navigation and discovery remain WSF-only. GPS inferences describe
+movement and cannot establish a passenger sailing.

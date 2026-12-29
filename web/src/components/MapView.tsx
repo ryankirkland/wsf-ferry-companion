@@ -1,5 +1,6 @@
 "use client";
 
+import { useKitsap } from "@/hooks/use-kitsap";
 import { useEffect, useRef } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { useRouteTour } from "./chrome/RouteTour";
@@ -29,6 +30,7 @@ export function MapView({
   onVesselClick?: (id: number) => void;
 }) {
   const tour = useRouteTour();
+  const beta = !!useKitsap();
   const containerRef = useRef<HTMLDivElement>(null);
   const { controllerRef, state, retry } = useMapController(
     containerRef,
@@ -44,8 +46,11 @@ export function MapView({
   }, [fleet.snapshot, state.ready, controllerRef]);
 
   useEffect(() => {
-    if (state.ready) controllerRef.current?.applyFastFerries(fast);
-  }, [fast, state.ready, controllerRef]);
+    if (state.ready) {
+      controllerRef.current?.setKitsapEnabled(beta);
+      controllerRef.current?.applyFastFerries(fast);
+    }
+  }, [beta, fast, state.ready, controllerRef]);
 
   const preview = tour?.step === "routes" && tour.result ? routeForPair(PAIRS[tour.slug]!) : undefined;
   useEffect(() => {

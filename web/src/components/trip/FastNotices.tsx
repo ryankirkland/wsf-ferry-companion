@@ -7,6 +7,7 @@ export function FastNotices({ day }: { day: ReturnType<typeof useFastFerry> }) {
   if (day.known && day.fresh && !day.notices.length && !day.alternate && !day.updatesMissing) return null;
   return (
     <div className={styles.fastNotices}>
+      <strong>Kitsap Transit (beta)</strong>
       {!day.known && <p>Fast Ferry schedule unavailable for this date.</p>}
       {!day.fresh && <p>Fast Ferry alerts unavailable. <a href={day.source}>Confirm service with Kitsap Transit ↗</a></p>}
       {day.updatesMissing && <p>Individual sailing updates unavailable. <a href={day.source}>Check Kitsap Transit ↗</a></p>}

@@ -41,6 +41,7 @@ class Evidence:
         self.alerts_available = notices is not None
         self.suspended = set()
         self.confirmed = set()
+        self.accepted = {}
         self.claims = defaultdict(list)
         self.cancellations = []
         self.as_of = updates.header.timestamp if updates else None
@@ -95,6 +96,7 @@ class Evidence:
         ):
             return False
         self.confirmed.add(key)
+        self.accepted[boat] = key
         return True
 
     def monitor(self, now):

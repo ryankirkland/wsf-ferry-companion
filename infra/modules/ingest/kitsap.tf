@@ -40,7 +40,7 @@ resource "aws_iam_role_policy" "kitsap" {
       }, {
       Effect   = "Allow"
       Action   = "s3:GetObject"
-      Resource = "${var.data_bucket_arn}/data/kitsap/schedule.json"
+      Resource = [for name in ["schedule", "fleet"] : "${var.data_bucket_arn}/data/kitsap/${name}.json"]
     }]
   })
 }
