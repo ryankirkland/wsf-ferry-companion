@@ -3,6 +3,10 @@
 Living reference for the product's centerpiece (PRD F1). Updated whenever
 the feature changes.
 
+The live map header uses the half-size Sound Ferries logo from the scenic
+crossing to leave more of the map visible. The sidebar and drawer retain
+the full-size wordmark.
+
 ## Goal
 
 Live fleet positions on a Paper Sound map of Puget Sound, honest to the
