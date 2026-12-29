@@ -182,6 +182,18 @@ test("the closed circle sits on the FAB's plane; the open card beats the notices
 
 test("Show only previews the chosen boats until the rider leaves the tour", async ({ page }) => {
   await openMap(page);
+  await page.route("**/data/pairs/4-7/*.json", (r) => {
+    const date = new URL(r.request().url()).pathname.split("/").pop()!.slice(0, 10);
+    const first = Date.parse(date + "T04:40:00-08:00");
+    return r.fulfill(json({
+      v: 1, pair: { dep: 4, arr: 7 }, service_date: date, adjustments: [], crossing_min: 60,
+      sailings: Array.from({ length: 12 }, (_, i) => {
+        const depart_ms = first + i * 3600000;
+        return { depart_ms, depart: new Date(depart_ms).toISOString(), vessel_id: 5,
+          vessel: "Chimacum", notes: [], loading_rule: 3 };
+      }),
+    }));
+  });
   await page.getByRole("button", { name: "Quick tour" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /^From / }).click();
@@ -191,13 +203,21 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await dialog.getByRole("button", { name: "Next sailings" }).click();
   const tour = page.getByRole("region", { name: "Guided tour" });
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
-  await step("More sailings");
+  await page.getByRole("button", { name: "Driving" }).click();
+  await page.getByTestId("travel-date").click();
+  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await expect(tour).toHaveAttribute("data-target", "departure");
+  await expect(tour.getByRole("button", { name: /Live map/ })).toHaveCount(0);
+  await step("Scroll to last sailing");
+  await expect(tour).toContainText("full schedule");
   await step("Live map");
   const marker = page.locator('[data-testid="map-container"] [data-vessel][data-guide="map"]');
   await expect(marker).toBeInViewport();
   await expect(marker).toHaveAttribute("data-vessel", String(fleetFix.vessels.find(v =>
     v.routes.includes("sea-br") && v.state === "underway")!.id));
   await expect(tour).toContainText("Pinch or scroll");
+  await page.getByTestId("map-container").dispatchEvent("wheel", { deltaY: -100 });
+  await expect(tour).toContainText("highlighted ferry");
   await expect.poll(() => marker.evaluate(el => {
     const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
     const boat = el.getBoundingClientRect();
@@ -213,7 +233,10 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await page.setViewportSize(original);
   const details = page.getByTestId("vessel-card");
   await expect(details).toBeVisible();
-  await step("Show routes");
+  await expect(tour).toHaveAttribute("data-target", "sailings");
+  await details.getByRole("button", { name: /Next sailings/ }).click();
+  await expect(tour).toHaveAttribute("data-target", "closeBoat");
+  await page.getByRole("button", { name: "Close vessel details" }).click();
   await expect(marker).toHaveCount(0);
   await page.getByRole("button", { name: "Routes", exact: true }).click();
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click();
@@ -222,12 +245,12 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await expect(boat(bremertonBoat.id)).toBeVisible();
   await expect(boat(sanJuanBoat.id)).toBeHidden();
   await expect(boat(unassigned.id)).toBeHidden();
-  await expect(tour.getByRole("status")).toContainText("Seattle - Bremerton");
+  await expect(tour).toContainText("Only Seattle - Bremerton");
   await expect(details).toHaveCount(0);
   await page.setViewportSize({ width: 667, height: 375 });
   await boat(bremertonBoat.id).click();
   await expect(details).toBeVisible();
-  await expect(tour).toBeHidden();
+  await expect(tour).toHaveAttribute("data-target", "follow");
   await page.getByRole("button", { name: "Close vessel details" }).click();
   await step("End tour");
   await expect(boat(unassigned.id)).toBeVisible();

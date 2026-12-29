@@ -52,6 +52,8 @@ export function MapView({
     if (state.ready) controllerRef.current?.previewRoute(preview);
   }, [controllerRef, preview, state.ready]);
 
+  const hasPreview = preview && fleet.feedState === "live" && fleet.snapshot?.vessels.some(v =>
+    v.insvc && v.routes.includes(preview.abbrev) && v.state !== "stale");
   const guideRoute = tour?.step === "map" ? routeForPair(PAIRS[tour.slug]!) : undefined;
   useEffect(() => {
     if (!state.ready) return;
@@ -65,7 +67,8 @@ export function MapView({
 
   return (
     <div className={styles.wrap}>
-      <div ref={containerRef} className={styles.map} data-testid="map-container" />
+      <div ref={containerRef} className={styles.map} data-testid="map-container"
+        data-filtered={hasPreview || undefined} />
       {(!onLoadingChange || state.failed) && (
         <LoadingVeil gone={state.ready && !state.failed} failed={state.failed} onRetry={retry} />
       )}
@@ -73,8 +76,9 @@ export function MapView({
       {state.ready && !ambient && (
         <RoutePanel
           fast={fast}
-          key={tour?.step === "routes" ? "tour" : "normal"}
-          tourSlug={tour?.step === "routes" ? tour.slug : undefined}
+          noBoat={!!preview && !hasPreview}
+          key={tour?.step === "routes" || tour?.step === "map" ? "tour" : "normal"}
+          tourSlug={tour?.step === "routes" || tour?.step === "map" ? tour.slug : undefined}
           onChange={(hidden) => controllerRef.current?.setHiddenRoutes(hidden)}
           onOosChange={(hide) => controllerRef.current?.setHideOutOfService(hide)}
         />

@@ -9,6 +9,10 @@ component directory, the `nav-trip` analytics label and the PRD's M2
 milestone name all keep the old identity, so links, saved runs and the
 analytics series stay continuous.
 
+## Quick tour
+
+Quick tour points at the first operating departure after a day is selected. Scrolling to the end of the list or using the down arrow reveals the Live map action. Missing and partial results have separate messages. See [First visit](first-visit.md).
+
 ## Goal
 
 "Do I run for the 5:30 or relax for the 6:20?" - answered in under ten

@@ -3,12 +3,12 @@ import styles from "./controls.module.css";
 
 // A native popover handles light dismissal and Escape without unmounting
 // the progress input or interrupting the live sailing subscription.
-export function ControlDrawer({ children }: { children: ReactNode }) {
+export function ControlDrawer({ children, unavailable }: { children: ReactNode; unavailable: boolean }) {
   return (
     <>
       <button
         className={styles.trigger}
-        data-guide="scene"
+        data-guide={unavailable ? "noScene" : "scene"}
         aria-label="Open crossing controls"
         title="Crossing controls"
         popoverTarget="crossing-controls"
@@ -34,6 +34,12 @@ export function ControlDrawer({ children }: { children: ReactNode }) {
         className={styles.drawer}
         aria-label="Crossing controls"
         popover="auto"
+        onToggle={event => {
+          const drawer = event.currentTarget;
+          if (drawer.matches(":popover-open")) {
+            drawer.querySelector('[data-guide="deck"]')?.scrollIntoView({ block: "center" });
+          }
+        }}
       >
         <header>
           <h2>Crossing controls</h2>

@@ -3,28 +3,26 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 // A step may open another control, or the feed may supply an empty state.
 const alternatives: Record<string, string[]> = {
   dates: ["tomorrow", "dates"],
-  map: ["closeBoat", "mapRetry", "map"],
+  explore: ["sailings", "closeBoat", "mapRetry"],
+  map: ["sailings", "closeBoat", "mapRetry", "map", "routes"],
   routes: ["mapRetry", "only", "routes"],
-  alerts: ["alerts", "retry", "empty"],
-  email: ["crossing", "email"],
+  filtered: ["follow", "closeBoat", "mapRetry", "noBoat"],
+  orbit: ["noScene"],
+  scene: ["noScene", "scene"],
+  service: ["service", "serviceDesktop"],
+  alerts: ["alerts"],
 };
 
-export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>, ring: RefObject<HTMLElement | null>, compact: boolean) {
+export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>, ring: RefObject<HTMLElement | null>) {
   const [name, setName] = useState("");
   useLayoutEffect(() => {
     const box = panel.current!;
     const focus = ring.current!;
     const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
     const viewport = window.visualViewport;
-    if (compact) {
-      focus.setAttribute("hidden", "");
-      box.setAttribute("data-side", "");
-      box.style.removeProperty("left");
-      box.style.removeProperty("top");
-      return;
-    }
     const names = alternatives[step] ?? [step];
     let target: HTMLElement | undefined;
+    let initial = true;
     let frame = 0;
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(place);
@@ -42,10 +40,12 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
     function place() {
       frame = 0;
-      const match = names.map((key) => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
+      const noFeed = step === "alerts" && document.querySelector('[data-guide="retry"], [data-guide="empty"]');
+      const match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
         .find((el) => el && el.getClientRects().length &&
           (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
-      const changed = match !== target;
+      const changed = initial || match !== target;
+      initial = false;
       if (changed) {
         if (target) resize.unobserve(target);
         motionObserver.disconnect();
@@ -68,15 +68,16 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
         step !== "service" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
-      // Measure the shorter docked tip first so the full tip doesn't end
-      // up covering the rider's selection on a small screen.
       const dateTip = target?.dataset.guide === "dates";
       const shortDate = dateTip && innerHeight <= 460;
-      if (changed && dateTip) box.dataset.side = "dock";
       const { width: w, height: h } = box.getBoundingClientRect();
-      const gap = innerHeight <= 460 && step !== "map" ? 10 : 16;
+      const gap = innerHeight <= 460 && step !== "map" ? 10 : 14;
       const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
       let rect = (boat || target)?.getBoundingClientRect();
+      if (target && rect && target.dataset.guide === "sailings" && changed) {
+        target.scrollIntoView({ block: "nearest", behavior: "instant" });
+        rect = target.getBoundingClientRect();
+      }
       if (boat && rect && rect.height < 44) {
         rect = new DOMRect(rect.left, rect.top + rect.height / 2 - 22, rect.width, 44);
       }
@@ -86,7 +87,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && scheduleVisible;
       scheduleTop = offset;
       if ((changed || moved || rotated) && !boat && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
-        if (shortDate && rect.top >= top && rect.height + h + gap <= bottom - top) {
+        if (dateTip && rect.top >= top && rect.height + h + gap <= bottom - top) {
           // Scroll only as far as the docked prompt needs, keeping the rider mode in view.
           window.scrollBy({ top: Math.ceil(rect.bottom + h + gap - bottom), behavior: "instant" });
         } else {
@@ -121,7 +122,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const above = rect.top - top;
         const below = bottom - rect.bottom;
         const besideDate = shortDate && rect.right + gap + w < width - 10;
-        if (!besideDate && (below >= h + gap || above >= h + gap)) {
+        const besideBoat = boat && innerHeight <= 460 && (rect.right + gap + w < width - 10 || rect.left > w + gap + 10);
+        if (!besideDate && !besideBoat && (below >= h + gap || above >= h + gap)) {
           side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
@@ -133,16 +135,20 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         } else {
           y = above > below ? top : bottom - h;
         }
-        // Leave the rider switch and alert filters visible while pointing
-        // to the next control. Keep the ring without covering the result.
-        if (!besideDate && (dateTip || step === "mine") && below >= h + gap) {
-          side = "dock";
-          y = bottom - h;
+        if (((dateTip && !besideDate) || target?.dataset.guide === "follow") && below >= h + gap) {
+          side = "below";
+          y = rect.bottom + gap;
         }
         Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
           width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
-      } else if (step === "map") {
-        y = bottom - h - 60;
+      } else if (step === "map" || step === "explore" || step === "orbit") {
+        y = bottom - h - 10;
+        if (width >= 500 && innerHeight <= 460) {
+          x = 10;
+          y = (top + bottom - h) / 2;
+        }
+      } else if (step === "reading") {
+        y = bottom - h;
       }
       if (changed) {
         focus.getAnimations().forEach(animation => animation.cancel());
@@ -171,6 +177,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     window.addEventListener("scroll", schedule, true);
     window.addEventListener("resize", schedule);
     document.addEventListener("animationend", schedule);
+    document.addEventListener("transitionend", schedule);
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", schedule);
     place();
@@ -181,10 +188,11 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       window.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       document.removeEventListener("animationend", schedule);
+      document.removeEventListener("transitionend", schedule);
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
       cancelAnimationFrame(frame);
     };
-  }, [step, panel, ring, compact]);
+  }, [step, panel, ring]);
   return name;
 }

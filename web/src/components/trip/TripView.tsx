@@ -201,10 +201,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
     remember(href);
     window.history.replaceState(null, "", href);
     if (tour?.step === "dates") {
-      const label = new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
-        weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
-      });
-      tour.showResult("Schedule for " + label);
+      tour.showResult(day);
     }
   };
 
@@ -292,7 +289,9 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         {fast && isToday && complete && nextIndex < 0 && (
           <button className={styles.allFares} onClick={() => setDate(shiftDate(today, 1))}>See tomorrow’s schedule</button>
         )}
-        <div className={styles.routeActions}>
+        <div className={styles.routeActions}
+          data-tour-day={tour?.step === "dates" && tour.result === date && (entry.fastOnly || trip.daySettled) && !fast?.loading ? date : undefined}
+          data-incomplete={!complete || undefined}>
           {fast && <a className={styles.swap} href="https://www.kitsaptransit.com/rider-resources/fares">Fast Ferry fares ↗</a>}
           {trip.fares && !showTicketFares && (
             <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>{fast ? "WSF fares" : "Fares"}</button>

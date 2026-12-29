@@ -1,8 +1,6 @@
 "use client";
 
-// Sign up / confirm / sign in / reset - one small state machine, Paper
-// Sound styling, SRP under the hood. The tour refreshes its inline
-// alerts manager on success. Standalone sign-in returns to ?next=.
+// Standalone sign-in returns to the chosen crossing through ?next=.
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -27,10 +25,10 @@ const TITLES: Record<Mode, string> = {
   reset: "Choose a new password",
 };
 
-export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void }) {
+export function AccountView() {
   const router = useRouter();
   const next = useSearchParams().get("next") ?? "/account";
-  const [mode, setMode] = useState<Mode>(onAuthenticated ? "signup" : "signin");
+  const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
@@ -48,8 +46,7 @@ export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void 
   };
 
   const complete = () => {
-    if (onAuthenticated) onAuthenticated();
-    else router.push(next);
+    router.push(next);
   };
 
   const submit = async () => {
@@ -101,8 +98,7 @@ export function AccountView({ onAuthenticated }: { onAuthenticated?: () => void 
   // flow ("Sign in" / "Create your account" / ...), which is client state.
   return (
     <>
-      {onAuthenticated ? <h2 className={tripStyles.pairTitle}>{TITLES[mode]}</h2>
-        : <h1 className={`display ${tripStyles.pairTitle}`}>{TITLES[mode]}</h1>}
+      <h1 className={`display ${tripStyles.pairTitle}`}>{TITLES[mode]}</h1>
 
       <form
           className={styles.card}

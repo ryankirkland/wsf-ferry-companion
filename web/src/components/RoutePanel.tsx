@@ -54,9 +54,11 @@ export function RoutePanel({
   onChange,
   onOosChange,
   tourSlug,
+  noBoat,
 }: {
   fast: VesselFix[];
   tourSlug?: string;
+  noBoat?: boolean;
   onChange: (hidden: ReadonlySet<string>) => void;
   onOosChange: (hide: boolean) => void;
 }) {
@@ -121,9 +123,10 @@ export function RoutePanel({
         type="button"
         className={filtering ? `${styles.circle} ${styles.circleActive}` : styles.circle}
         aria-label="Routes"
-        data-guide="routes"
+        data-guide={noBoat ? "noBoat" : "routes"}
         aria-expanded={open}
         onClick={() => {
+          if (tour?.step === "map") tour.go("routes");
           if (tour?.step === "routes" && !open) tour.showResult();
           setOpen(!open);
         }}
@@ -143,7 +146,7 @@ export function RoutePanel({
               onClick={() => {
                 apply(new Set([FAST_UNASSIGNED, ...ALL_ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
                 setOpen(false);
-                if (tour?.step === "routes") tour.showResult("Showing " + preferred.label);
+                if (tour?.step === "routes") tour.showResult("Only " + preferred.label + " boats are shown");
               }}>
               Show only {preferred.label}
             </button>

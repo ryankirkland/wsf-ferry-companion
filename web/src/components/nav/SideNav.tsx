@@ -34,6 +34,7 @@ export function SideNav() {
         <Link
           key={l.href}
           href={l.href}
+          data-guide={l.href === "/alerts" ? "serviceDesktop" : undefined}
           onNavigate={l.href === "/alerts" ? tourAlerts : undefined}
           aria-current={pathname === l.href || pathname.startsWith(`${l.href}/`) ? "page" : undefined}
         >

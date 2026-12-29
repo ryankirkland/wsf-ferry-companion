@@ -12,8 +12,8 @@ export function AlertsTabs() {
   const active = params.get("view") === "active" ? "all" : "mine";
 
   function select(next: "mine" | "all") {
-    if (tour) {
-      tour.go(next === "all" ? "alerts" : "email", true);
+    if (tour && next !== active) {
+      tour.go(next === "all" ? "alerts" : "email");
       return;
     }
     const query = new URLSearchParams(params);

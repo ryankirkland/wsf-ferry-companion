@@ -37,26 +37,26 @@ reappear on a later visit.
 
 The root layout keeps the current step and crossing in memory. The guide
 opens real pages so riders can act on live information as they learn.
-A continuous progress line tracks the seven steps. A shared highlight
-moves to the next control as the short prompt changes. It follows
-the control on scroll and resize, including when a panel opens. Actions that change the view
-leave their results on screen until the rider chooses another destination. Opening a picker leaves it open
-until a choice is made. Manual navigation remains available to skip a task.
-The tour can still advance during a feed outage. The guide follows the
-rider switch if late service notices move it after the first layout.
-Short landscape phones place the instruction beside its actions to leave
-room for the rider switch, date picker and Show only button. Rotating the
-phone brings the current schedule control back into view.
+The progress line tracks six stages. A tip points directly at each control.
+Back and End tour stay available. When the current action is possible,
+use the highlighted control to proceed. A short landscape layout keeps the
+switch and route filter tappable. Late notices and rotation can reposition
+the schedule guide without pulling a rider back after manual scrolling.
 
-1. Tap Driving or Walking on to move straight to the date picker.
-2. Choose a date and review that day’s schedule. Live map opens the next step.
-3. Pinch or scroll to zoom and tap a ferry on the live map. The tour highlights a reporting boat on the selected route when available. Close the details to highlight Routes.
-4. Open Routes and choose which boats to show. Show only saves the filter and frames that group’s terminals. Riders can inspect the boats before choosing Try 3D or Skip 3D. Individual checkboxes allow multiple edits.
-5. Try a paused simulation of the selected WSF terminal pair. Open the top-right controls and tap Play to watch the crossing while the guide points to Alerts. Skip 3D avoids the download.
-6. All routes opens the route dialog. Choosing a filter keeps the results visible and highlights Your alerts for signup.
-7. Optionally sign up or sign in, verify the email if needed and choose a
-   travel window for the prefilled crossing. Only Subscribe creates an alert.
-   My schedule returns to the chosen day and route.
+1. Choose Driving or Walking on. The next tip points at the date.
+2. Pick a day. The first operating departure is highlighted when available.
+   Scroll through the list or use the down arrow to reach its end. Live map
+   opens after the list, with separate wording for missing or partial data.
+3. Explore the GPS map by dragging or zooming, tap a ferry, expand Next
+   sailings if it has a known crossing, then close the vessel card.
+4. Open Routes. Show only persists that filter and frames the crossing.
+   Choose a highlighted ferry and follow the vessel card’s live 3D link.
+   Unavailable data or rendering offers a way to continue to Alerts.
+5. Drag or zoom in the aerial view. Open crossing controls and select
+   Forward deck in Camera. The real Alerts link opens public notices.
+6. Open All routes and select the highlighted original crossing. Your alerts
+   ends the tour on the regular sign-in or subscription screen. No account
+   or subscription is created automatically.
 
 Back revisits a step. End tour leaves the current page usable. A reload
 ends the walkthrough. The consent prompt waits until the walkthrough ends
