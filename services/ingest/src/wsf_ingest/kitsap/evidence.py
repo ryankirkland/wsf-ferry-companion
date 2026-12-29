@@ -106,6 +106,12 @@ class Evidence:
             for key, slot in self.timetable.items()
             if slot.depart <= now < slot.arrive and key not in self.suspended
         }
+        excluded = [
+            [slot.service, *key]
+            for key in sorted(self.suspended)
+            if (slot := self.timetable[key]).depart <= now < slot.arrive
+        ]
+        print("KitsapExcluded", json.dumps(excluded))
         for key in sorted(expected):
             print(
                 "KitsapCoverage",

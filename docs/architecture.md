@@ -21,6 +21,11 @@ flowchart LR
 ```mermaid
 flowchart LR
     KT[Kitsap GTFS] --> KTS[Hourly schedule Lambda] -- kitsap/schedule.json --> DATA
+    KTA --> KLOG[CloudWatch poller logs]
+    KCRON[Bounded EventBridge schedule] --> KREV[Daily beta review Lambda]
+    KLOG --> KREV --> KOPS[Operations SNS email]
+    KREV -->|Anonymous status checks| CF
+    KREV -->|Anonymous status checks| SUBAPI
     KTA --> KID[Unresolved Fast Ferry identities] --> KAL[CloudWatch alarm and SNS]
     KTR[Kitsap positions, trips and alerts] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
     DATA -->|Read timetable and previous fleet for continuity| KTA
@@ -325,6 +330,8 @@ erDiagram
     KITSAP_TRIP ||--o| KITSAP_MOVING_CLAIM : retains
     KITSAP_VESSEL ||--o{ KITSAP_MOVING_CLAIM : identifies
     KITSAP_POSITION ||--o| KITSAP_INFERRED_DIRECTION : suggests
+    KITSAP_TRIP ||--o{ KITSAP_COVERAGE_SAMPLE : observed
+    KITSAP_COVERAGE_SAMPLE }o..o{ KITSAP_REVIEW : summarizes
     KITSAP_BLOCK |o--o{ KITSAP_TRIP : groups
     KITSAP_TRIP |o--o{ KITSAP_UPDATE : corroborates
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules
