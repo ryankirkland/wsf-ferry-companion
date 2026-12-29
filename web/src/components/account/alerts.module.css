@@ -26,6 +26,11 @@
   border-radius: 1.15rem;
   text-align: center;
 }
+.welcome[data-finished] {
+  padding: 1rem;
+  gap: .5rem;
+  margin-bottom: 11rem;
+}
 .bell {
   display: grid;
   place-items: center;
@@ -91,6 +96,12 @@
   padding-inline: 1rem;
 }
 .group > div > * + * { border-top: 1px solid var(--card-line); }
+.notice { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: start; gap: .5rem; }
+.signup {
+  width: 44px; min-height: 44px; margin-top: .3rem; border-radius: 50%;
+  color: var(--accent); display: grid; place-items: center; background: var(--paper);
+}
+.signup:hover { background: var(--accent); color: var(--card); }
 .group summary {
   display: flex;
   align-items: center;

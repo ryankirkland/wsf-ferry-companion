@@ -43,15 +43,28 @@
   margin-bottom: .75rem;
 }
 .pairTitle { font-size: clamp(1.15rem, 5.5vw, 1.6rem); line-height: 1.2; margin-top: .35rem; }
-/* The heading is prerendered. The date-aware reverse link joins it
-   after hydration, while the rest of the board spans both columns. */
+.itinerary {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  background: var(--paper);
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  margin-inline: calc(-1 * var(--gutter, 1rem));
+  padding-inline: var(--gutter, 1rem);
+}
+@media (max-height: 460px) and (min-width: 500px) {
+  .itinerary { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: .6rem; }
+  .itinerary > div:last-child { grid-column: 3; }
+  .itinerary .pairTitle { font-size: 1rem; }
+}
 .sailingBoard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
 }
 .sailingBoard > * { grid-column: 1 / -1; }
-.sailingBoard > .pairTitle { grid-column: 1; text-wrap: balance; }
-.sailingBoard > .swapRoute {
+.itinerary > .pairTitle { grid-column: 1; text-wrap: balance; }
+.itinerary > .swapRoute {
   grid-column: 2;
   display: flex;
   align-items: center;
@@ -74,13 +87,6 @@
 }
 .pairTitle a > span:last-child { color: var(--accent); margin-top: -.4em; }
 .pairArrow { color: var(--ink-soft); }
-
-.viewDate {
-  font-weight: 700;
-  margin-top: 0.6rem;
-}
-
-
 
 .swap {
   color: var(--accent);
@@ -147,6 +153,15 @@
   gap: 0.7rem;
 }
 
+.alertSignup {
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: .5rem;
+  color: var(--accent);
+}
 .alertItem h4 {
   margin: 0 0 0.2rem;
   font-size: 0.88rem;
@@ -396,39 +411,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- date strip ---- */
-
-.dateStrip {
-  display: flex;
-  gap: 0.45rem;
-  overflow-x: auto;
-  padding: 0.4rem 0 0.8rem;
-  scrollbar-width: none;
-}
-
-.dateStrip::-webkit-scrollbar {
-  display: none;
-}
-
-.dateChip {
-  flex: 0 0 auto;
-  border: 1px solid var(--card-line);
-  border-radius: 999px;
-  background: var(--card);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.82rem;
-  padding: 0.3rem 0.75rem;
-  cursor: pointer;
-}
-
-.dateChipActive {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--card);
-  font-weight: 700;
-}
-
 .rangeNote {
   color: var(--ink-soft);
   font-size: 0.8rem;
@@ -542,7 +524,7 @@
 .routeActions:empty { display: none; }
 @media (max-width: 1119px) {
   .masthead { display: none; }
-  .column { padding-inline: clamp(.75rem, 4vw, 1.25rem); }
+  .column { --gutter: clamp(.75rem, 4vw, 1.25rem); padding-inline: var(--gutter); }
   .mobileChange { display: inline; }
   .reverseLabel { display: none; }
   .swap, .earlier, .allFares {
@@ -552,9 +534,6 @@
   }
   .routeActions { flex-wrap: wrap; gap: .4rem; margin: .55rem 0 .8rem; }
   .routeActions .swap { flex: 1 1 auto; padding: .35rem; justify-content: center; border-radius: .75rem; }
-  .viewDate { margin: 0; font-size: .95rem; }
-  .dateStrip { padding-block: .35rem .7rem; gap: .35rem; }
-  .dateChip { min-height: 44px; font-size: .9rem; padding-inline: .8rem; }
   .alertBanner { margin-bottom: .65rem; padding: 0 .75rem; }
   .alertSummary { min-height: 44px; padding-block: .45rem; align-items: center; font-size: .855rem; line-height: 1.32; }
   .alertBody { padding-bottom: .7rem; }

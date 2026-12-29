@@ -277,7 +277,7 @@ test("Chimacum animates during a pending download and yields to Kitsap on failur
   await expect(loader).toHaveCount(0);
 });
 
-test("map clock and live crossing work without WebGL and restore the simulation", async ({
+test("map clock and live crossing work without WebGL and keep tracking live", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -342,7 +342,9 @@ test("map clock and live crossing work without WebGL and restore the simulation"
       position.evaluate((el) => (el as HTMLInputElement).valueAsNumber),
     )
     .toBeLessThan(500);
-  await page.getByRole("button", { name: "Simulation" }).click();
+  await expect(page.getByRole("button", { name: "Simulation" })).toHaveCount(0);
+  await page.goto("/crossing/?pause=1&t=830&live=0");
+  await openControls(page);
   await expect(position).toBeEnabled();
   await expect(drawing).toHaveAccessibleName(/MV Kitsap/);
   await page.getByLabel("Ferry model").selectOption("37");
@@ -403,7 +405,9 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
   await expect(ferry).toHaveValue("32");
   await expect(controls.getByText("Bainbridge → Seattle", { exact: true })).toBeVisible();
   await expect(page.getByText(/Docked/)).toBeVisible();
-  await page.getByRole("button", { name: "Simulation" }).click();
+  await expect(page.getByRole("button", { name: "Simulation" })).toHaveCount(0);
+  await page.goto("/crossing/bainbridge/?vessel=32&live=0&v=3");
+  await openControls(page);
   await expect(slider).toBeEnabled();
   await expect(page.getByLabel("Ferry model")).toHaveValue("32");
   await page.goto("/crossing/bainbridge/?vessel=74&live=1");
@@ -489,7 +493,9 @@ test("regional routes follow the same boat across an island leg change and suppo
  const choices=page.getByLabel("Choose crossing");
  await expect(choices.locator("option")).toHaveCount(19);
  await expect(choices.locator('option[value^="/crossing/fast-"]')).toHaveCount(0);
- await page.getByRole("button",{name:"Simulation"}).click();
+ await expect(page.getByRole("button",{name:"Simulation"})).toHaveCount(0);
+ await page.goto("/crossing/anacortes-orcas-island/?live=0");
+ await openControls(page);
  const before=polls;
  await page.getByLabel("Choose crossing").selectOption("/crossing/point-defiance-tahlequah/");
  await page.waitForURL("**/point-defiance-tahlequah/?live=0");

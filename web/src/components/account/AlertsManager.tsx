@@ -21,6 +21,7 @@ import { PAIRS } from "@/lib/trip/pairs";
 import tripStyles from "@/components/trip/trip.module.css";
 import styles from "./account.module.css";
 import notices from "./alerts.module.css";
+import { useRouteTour } from "../chrome/RouteTour";
 import { NavIcon } from "../nav/NavIcon";
 
 const PRESETS: [string, string, string][] = [
@@ -31,6 +32,7 @@ const PRESETS: [string, string, string][] = [
 ];
 
 export function AlertsManager({ browse }: { browse: () => void }) {
+  const finished = useRouteTour()?.result === "finished";
   const { state, signOut } = useAuth();
   const params = useSearchParams();
   const pathname = usePathname();
@@ -51,15 +53,17 @@ export function AlertsManager({ browse }: { browse: () => void }) {
       {state.status === "loading" && <p className={tripStyles.rangeNote}>Checking session…</p>}
 
       {state.status === "out" && (
-        <div className={notices.welcome} data-testid="signed-out">
-          <span className={notices.bell}><NavIcon name="alerts" /></span>
+        <div className={notices.welcome} data-finished={finished || undefined} data-testid="signed-out">
+          {!finished && <span className={notices.bell}><NavIcon name="alerts" /></span>}
           <h2>{crossing ? `${crossing.depName} → ${crossing.arrName}` : "Get alerts for your crossing"}</h2>
-          <p>Choose {crossing ? "a travel window" : "a route and travel window"}.
-            We’ll email you when WSF reports a delay or cancellation that may affect your trip.</p>
+          {finished ? <p>We’d love you to join us for email alerts about delays and cancellations.</p> : (
+            <p>Choose {crossing ? "a travel window" : "a route and travel window"}.
+              We’ll email you when WSF reports a delay or cancellation that may affect your trip.</p>
+          )}
           <Link className={tripStyles.go} href={`/account?next=${nextHere}`}>
             Sign in or create an account
           </Link>
-          <button onClick={browse}>Browse all alerts without signing in →</button>
+          {!finished && <button onClick={browse}>Browse all alerts without signing in →</button>}
         </div>
       )}
 

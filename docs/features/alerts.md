@@ -189,8 +189,11 @@ account. The account return URL retains the original terminal pair.
 
 Normal navigation opens Your alerts. Quick tour opens public notices with
 `view=active` and the preferred terminal IDs. The route picker marks the
-matching route from the pair index. Your alerts ends the guide and uses
-the regular sign-in link or signed-in manager with that crossing prefilled.
+matching route from the pair index. The guide highlights an expandable
+notice, then its bell. Every public notice and each supported schedule bulletin has a bell that opens Your
+alerts. Keep a known direction or prefill an unambiguous two-terminal
+route. Let the rider choose among multiple crossings. The final tip
+offers the map and leaves sign-in or the subscription manager available.
 Signing in or verifying an address alone never creates a subscription. Switching tabs preserves crossing parameters.
 All routes opens a scrollable dialog with the current option checked and
 focused. Choosing a route applies it immediately. Closing keeps the selection.

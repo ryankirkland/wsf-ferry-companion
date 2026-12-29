@@ -45,6 +45,7 @@ export function DepartureRow({
 
   const onBoard = board && !cancelled && !past;
   const meta: ReactNode[] = [];
+  let ticketStatus: string | undefined;
   if (cancelled) {
     meta.push(
       <span key="reason" className={styles.reason}>
@@ -64,7 +65,10 @@ export function DepartureRow({
           ? signal.detail
           : `${signal.headline}${signal.detail ? ` · ${signal.detail}` : ""}`;
     if (onBoard && signal.state === "no-signal") meta.push(<span key="status">No live signal</span>);
-    else if (status && !sailing.fast) meta.push(<span key="status">{status}</span>);
+    else if (status && !sailing.fast) {
+      if (board?.featured === sailing) ticketStatus = status;
+      else meta.push(<span key="status">{status}</span>);
+    }
     if (!board && arriveMs !== null && !past) {
       meta.push(<span key="arr">~ arrives {soundTimeShort(arriveMs)}</span>);
     }
@@ -93,7 +97,7 @@ export function DepartureRow({
     return (
       <SailingBoardRow sailing={sailing} options={board} arrival={arriveMs}
         capacity={(routePassengerOnly || sailing.loading_rule === 1) && !capacity?.cancelled ? null : capacity}
-        status={signal.state} live={signal.live} notes={meta} />
+        status={signal.state} ticketStatus={ticketStatus} live={signal.live} notes={meta} />
     );
   }
 

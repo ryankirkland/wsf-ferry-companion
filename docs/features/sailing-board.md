@@ -12,7 +12,7 @@ The crossing illustration comes first, followed by service notices,
 the rider switch and the route. Departure and arrival times follow the date.
 Tap the route heading to change crossings. Swap beside the heading reverses
 the crossing and keeps the selected date. Tap the Pacific date below the
-route to browse the published window. The first operating departure on
+route to open the calendar. The route, Swap and date stay visible while scrolling. The first operating departure on
 the chosen day gets the ticket. Earlier departures are collapsed. Upcoming
 cancellations still appear in sequence, even ahead of the ticket. Boarding
 restrictions stay on individual rows. Arrival estimates add the published
@@ -48,7 +48,7 @@ travel with visible readings. No new data contracts are needed.
 
 ## Guided first visit
 
-The guided visit advances when the rider picks a mode and points to the date picker without covering the selected mode. A date change reveals the first departure if it would otherwise be obscured. See [First visit](first-visit.md).
+The guided visit compares passenger and vehicle fares without changing the saved mode. It explains drive-up counts where available and then points to the calendar. A date change reveals the first departure if it would otherwise be obscured. See [First visit](first-visit.md).
 
 Fast Ferry map links open routes that support Kitsap with `?mode=walk`.
 This initializes the board for passengers, including mixed Bremerton

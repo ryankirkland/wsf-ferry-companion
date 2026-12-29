@@ -30,6 +30,7 @@
 .hint[data-side="right"]::before { content: ""; top: calc(var(--tip-y) - 8px); left: -8px; }
 .top, .actions { display: flex; align-items: center; gap: .45rem; }
 .top span { font-size: .8rem; font-weight: 750; color: var(--accent); white-space: nowrap; }
+.compactTitle { display: none; }
 .hint p { font-size: .95rem; margin-bottom: .2rem; }
 .hint button { min-height: 44px; min-width: 44px; }
 .actions { flex-wrap: wrap; font-size: .9rem; font-weight: 650; }
@@ -52,7 +53,7 @@ body:has([id="crossing-controls"]:popover-open, dialog[open]) :is(.hint, .ring) 
 .hint[data-reading] p { margin-bottom: 0; }
 .hint[data-target="follow"] .top, .hint[data-target="closeBoat"] .top { display: none; }
 .hint[data-target="follow"], .hint[data-target="closeBoat"] { padding-block: .6rem .25rem; }
-body:has([data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"]) .ring {
+body:has([data-target="home"], [data-target="subscribe"], [data-target="space"], [data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"]) .ring {
   box-shadow: 0 0 0 2px var(--card);
 }
 
@@ -81,6 +82,7 @@ body:has([data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"
     padding: .6rem .5rem .5rem;
   }
   .hint[data-tour="map"] .top { display: none; }
+  .hint .compactTitle { display: block; font-size: .88rem; }
   .hint[data-tour="map"] .actions { gap: 0; justify-content: space-between; }
   .hint[data-tour="map"] .next { flex-grow: 1; }
 }
@@ -100,4 +102,15 @@ body:has([data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"
     & p { margin: 0; flex: 1 0 8rem; }
     & .actions { gap: .2rem; margin-left: auto; }
   }
+}
+.gesture {
+  text-align: center; color: var(--accent); font-size: 1.2rem;
+  font-weight: 700; margin-block: .35rem; line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gesture[data-motion="drag"] { animation: slide 1.7s ease-in-out infinite alternate; }
+  .gesture[data-motion="in"] { animation: spread 1.6s ease-in-out infinite; }
+  .gesture[data-motion="out"] { animation: spread 1.6s ease-in-out infinite reverse; }
+  @keyframes slide { from { transform: translateX(-18%); } to { transform: translateX(18%); } }
+  @keyframes spread { from { word-spacing: 0; } to { word-spacing: .9rem; } }
 }

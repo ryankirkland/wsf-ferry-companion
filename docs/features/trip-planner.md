@@ -132,8 +132,9 @@ a vitest drift test compares it against the checked-in index fixture - WSF
 adding/dropping a pair fails CI and the regeneration script is the fix.
 
 The [sailing board](sailing-board.md) replaces the separate answer line.
-Its route heading links to the picker. Open the date to see the 14-day
-window. The rider switch controls space counts and fare access.
+Its route heading links to the picker. The sticky header keeps the crossing and date in view. The same calendar
+dialog in the planner and vessel card aligns the 14 published dates by
+weekday, splitting months at their boundary. The rider switch controls space counts and fare access.
 On mixed routes a confirmed empty Fast Ferry timetable adds no banner.
 Keep service warnings and show an empty state when the entire schedule is empty.
 The next ticket and compact rows share one ordered list, including

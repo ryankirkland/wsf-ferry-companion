@@ -71,7 +71,7 @@ export function BoatFab({
     <>
       <div className={styles.dock}>
         <nav aria-label="Quick links" className={styles.quick}>
-          <Link href="/" aria-current={path === "/" ? "page" : undefined}>
+          <Link href="/" data-guide="home" aria-current={path === "/" ? "page" : undefined}>
             <NavIcon name="map" />Map
           </Link>
           <Link

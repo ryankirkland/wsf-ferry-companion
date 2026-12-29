@@ -18,6 +18,7 @@ export type Tour = {
   result?: string;
   step: Step;
   slug: string;
+  pickDay: (day: string) => void;
   showResult: (result?: string) => void;
   go: (step: Step | "email") => void;
   follow: (href: string) => void;
@@ -105,7 +106,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
     const base = destination(target ?? "email", slug, scene);
     const href = lastTrip.startsWith(base + "?date=") ? lastTrip : base;
     transition(() => {
-      setVisit(target ? { index, slug, scene } : null);
+      setVisit(target ? { index, slug, scene } : { index: stops.indexOf("alerts"), slug, scene, result: "finished" });
       // Keep a single tour entry, so leaving the tour doesn't make Back
       // reload a 3D scene or reopen an unfinished signup.
       if (location.pathname + location.search === href) return;
@@ -116,6 +117,7 @@ export function RouteTour({ children }: { children: ReactNode }) {
 
   const tour: Tour | null = visit && stop ? {
     step: stop, slug: visit.slug, result: visit.result,
+    pickDay: day => setVisit({ ...visit, index: stops.indexOf("dates"), result: day }),
     showResult: result => setVisit({ ...visit, result }),
     go: step => move(step === "email" ? stops.length : stops.indexOf(step), visit.slug),
     follow: href => move(stops.indexOf("scene"), visit.slug, href),
@@ -127,10 +129,15 @@ export function RouteTour({ children }: { children: ReactNode }) {
         <>
           <div className={styles.progress} aria-hidden="true" style={{ transform: `scaleX(${(visit.index + 1) / stops.length})` }} />
           <div className={styles.ring} ref={ring} data-guide-ring="" hidden aria-hidden="true" />
-          <TourHint key={stop === "dates" ? stop + (visit.result ?? "") : stop} ring={ring} panel={coach} tour={tour}
+          <TourHint key={stop === "dates" || stop === "scene" ? stop + (visit.result ?? "") : stop} ring={ring} panel={coach} tour={tour}
             progress={`${visit.index + 1} / ${stops.length}`} pending={pending}
             back={() => {
-              if (visit.result) tour.showResult();
+              if (stop === "alerts" && visit.result === "finished") tour.go("alerts");
+              else if (stop === "schedule" && visit.result) {
+                const prior: Record<string, string> = { passenger: "walk", drive: "passenger", vehicle: "drive" };
+                tour.showResult(prior[visit.result]);
+              }
+              else if (visit.result) tour.showResult();
               else move(visit.index - (stop === "alerts" && !visit.scene ? 2 : 1), visit.slug);
             }}
             end={() => setVisit(null)} />

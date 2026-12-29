@@ -11,6 +11,8 @@ body:has(.dialog[open]) { overflow: hidden; }
   color: var(--ink);
   box-shadow: 0 16px 64px #00151f40;
 }
+.sheet .lesson { color: var(--ink); margin-bottom: .8rem; }
+.sheet [data-prompt] { outline: 3px solid var(--accent); outline-offset: 1px; }
 .dialog::backdrop { background: #00151f80; }
 .sheet {
   max-height: 85dvh;

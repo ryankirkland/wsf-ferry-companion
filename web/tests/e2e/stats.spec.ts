@@ -306,6 +306,52 @@ test.describe("pair reliability", () => {
   });
 });
 
+test("guided fare comparison explains drive-up space and keeps the rider preference", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const baseMs = Date.parse("2026-12-10T20:00:00Z");
+  await page.clock.setFixedTime(baseMs);
+  await interceptSchedule(page, baseMs);
+  await interceptStats(page, baseMs);
+  await page.addInitScript(() => localStorage.setItem("fs.rider-mode:v1", "walk"));
+  await page.goto("/");
+  const welcome = page.getByRole("dialog");
+  for (const [field, terminal] of [[/^From /, "Seattle"], [/^To /, "Bainbridge Island"]] as const) {
+    await welcome.getByRole("button", { name: field }).click();
+    await welcome.getByRole("button", { name: terminal, exact: true }).click();
+  }
+  await welcome.getByRole("button", { name: "Next sailings" }).click();
+  const tip = page.getByRole("region", { name: "Guided tour" });
+  await expect(tip).toHaveAttribute("data-target", "times");
+  for (const [width, height] of [[390, 844], [568, 320], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.getByTestId("departure-status").evaluate(status => {
+      const ring = document.querySelector("[data-guide-ring]")!.getBoundingClientRect();
+      const text = status.getBoundingClientRect();
+      const tip = document.querySelector("[data-tour]")!.getBoundingClientRect();
+      return ring.top <= text.top && ring.bottom >= text.bottom && text.bottom <= innerHeight &&
+        (tip.top >= text.bottom || tip.bottom <= text.top);
+    })).toBe(true);
+  }
+  await tip.getByRole("button", { name: /Rider options/ }).click();
+  for (const mode of ["Walking on", "Driving"]) {
+    await page.getByRole("button", { name: mode }).click();
+    await expect(tip).toHaveAttribute("data-target", mode === "Driving" ? "space" : "fares");
+    await page.locator('[data-guide="fares"]').click();
+    const dialog = page.getByTestId("fares-panel");
+    await expect(dialog.getByRole("button", { name: "One-way" })).toHaveAttribute("aria-pressed", "true");
+    await dialog.getByRole("button", { name: "Round trip" }).click();
+    await expect(dialog.getByRole("button", { name: "Done" })).toHaveAttribute("data-prompt", "true");
+    await dialog.getByRole("button", { name: "Done" }).click();
+  }
+  await expect(tip).toHaveAttribute("data-target", "dates");
+  await tip.getByRole("button", { name: "End tour" }).click();
+  await expect(page.getByRole("button", { name: "Walking on" })).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => localStorage.getItem("fs.rider-mode:v1"))).toBe("walk");
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect(page.getByTestId("travel-date")).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+});
+
 test.describe("drive-up capacity", () => {
   test("space rides on the departure card it describes, in WSF's own wording", async ({ page }) => {
     // Keep the synthetic cancellation inside this service day, away from the 03:00 cutoff.
@@ -343,7 +389,7 @@ test.describe("drive-up capacity", () => {
     await expect(page.getByTestId("drive-up").first()).toBeVisible();
 
     await page.getByTestId("travel-date").click();
-    await page.getByRole("tab", { name: "Tomorrow" }).click();
+    await page.getByRole("button", { name: /^Tomorrow,/ }).click();
     await expect(page.getByTestId("drive-up")).toHaveCount(0);
     await expect(page.getByTestId("capacity-note")).toHaveCount(0);
   });

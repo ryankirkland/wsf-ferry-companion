@@ -222,11 +222,11 @@ test("trip page answers run-or-relax with live signals", async ({ page }) => {
   await expect(page.getByText(/Fares for travel \d{4}-\d{2}-\d{2}, retrieved/)).toBeVisible();
 
   await panel.getByRole("button", { name: "Done" }).click();
-  // Date strip: exactly the published 14-day horizon.
+  // Calendar: exactly the published 14-day horizon.
   await page.getByTestId("travel-date").click();
-  const chips = page.getByTestId("date-strip").getByRole("tab");
-  await expect(chips).toHaveCount(14);
-  await expect(chips.first()).toHaveText("Today");
+  const days = page.getByRole("dialog", { name: "Travel date" }).locator("[aria-pressed]");
+  await expect(days).toHaveCount(14);
+  await expect(days.first()).toHaveAccessibleName(/^Today,/);
 });
 
 test("empty days and out-of-range dates degrade honestly", async ({ page }) => {
@@ -395,7 +395,7 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   const tomorrow = shiftYmd(soundToday(), 1);
   await page.goto(`/trip/${SLUG}/`);
   await page.getByTestId("travel-date").click();
-  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   const swap = page.getByRole("link", { name: /⇄ Bainbridge/ });
   // Measure both in the same frame as tomorrow's forecast loads above them.
   const [heading, link] = await swap.evaluate(el =>
@@ -407,7 +407,7 @@ test("tomorrow survives direction changes and reloads on a small phone", async (
   await expect(page).toHaveURL(new RegExp(`bainbridge-island-seattle/?[?]date=${tomorrow}`));
   await page.reload();
   await page.getByTestId("travel-date").click();
-  await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected","true");
+  await expect(page.getByRole("button", { name: /^Tomorrow,/ })).toHaveAttribute("aria-pressed","true");
 });
 
 test("overnight requests flag missing coverage and retain the last verified tail", async ({ page }) => {
@@ -499,12 +499,12 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
     await route.continue();
   });
   await page.getByTestId("travel-date").click();
-  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   await tabs.getByText("Alerts").click();
   await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);
   await schedule.click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));
   await page.getByTestId("travel-date").click();
-  await expect(page.getByRole("tab", { name: "Tomorrow" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("button", { name: /^Tomorrow,/ })).toHaveAttribute("aria-pressed", "true");
 });

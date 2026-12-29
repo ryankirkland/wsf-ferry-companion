@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { NavIcon } from "../nav/NavIcon";
 import type { AlertItem } from "@/lib/trip/types";
 import { alertDetails } from "@/lib/trip/alert-text";
 import { soundStamp } from "@/lib/time/sound-time";
@@ -12,7 +14,7 @@ import styles from "./trip.module.css";
 export const ROUTE_ALERTS_ID = "route-alerts";
 export const ALERT_ITEM_ID = (id: number) => `alert-${id}`;
 
-export function AlertBanner({ alerts, mixed }: { alerts: AlertItem[]; mixed?: boolean }) {
+export function AlertBanner({ alerts, mixed, signup }: { signup?: string; alerts: AlertItem[]; mixed?: boolean }) {
   if (alerts.length === 0) return null;
   const [first] = alerts;
   return (
@@ -29,6 +31,9 @@ export function AlertBanner({ alerts, mixed }: { alerts: AlertItem[]; mixed?: bo
           const details = alertDetails(a);
           return (
             <div key={a.id} id={ALERT_ITEM_ID(a.id)} className={styles.alertItem}>
+              {signup && <Link prefetch={false} href={signup} className={styles.alertSignup} aria-label={`Sign up for alerts about ${a.title}`}>
+                <NavIcon name="alerts" />
+              </Link>}
               <h4>
                 {a.title}
                 {a.published && (

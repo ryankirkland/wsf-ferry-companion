@@ -312,7 +312,7 @@ upward. Two changes, both needed:
 card in place: a toggle row (the same label, now with a chevron)
 reveals a scrollable schedule section underneath the existing name/status/
 drawing content, built entirely from F2's existing pieces -
-`usePairDay`/`buildDayView`/`computeSignal`/`DepartureList`/`DateStrip` -
+`usePairDay`/`buildDayView`/`computeSignal`/`DepartureList`/`TravelDate` -
 via a new `VesselSchedule` component
 (`web/src/components/vessel/VesselSchedule.tsx`). Zero new backend or data
 work; this is a client-side reuse of a pipeline that already ships.
@@ -327,7 +327,7 @@ with no determinable current pair (yard, out of service, or docked with no
 next leg yet) shows no control at all, and a boat that loses its pair
 mid-read drops the disclosure with it.
 
-**Day range is today..+13**, the same horizon and the same DateStrip
+**Day range is today..+13**, the same horizon and the same TravelDate
 component the trip planner uses, so an out-of-range date degrades exactly
 the same way. Defaults to today on every open - expansion state and the
 selected day both reset when a different vessel is selected (the
@@ -412,8 +412,8 @@ The **Follow in 3D** link and the scenic view check the same Kitsap position and
 
 ## Guided first visit
 
-Quick tour explains the WSF and Kitsap position feeds. After a pan or zoom
-it points at a reporting boat. Next sailings expands the crossing schedule
+Quick tour explains the WSF and Kitsap position feeds. After a drag, zoom in and zoom out,
+it points at a reporting boat. Next sailings expands the crossing schedule and calendar
 when available. Closing the card highlights Routes. Show only saves the
 filter, frames the terminals and outlines the assigned ferries. Pick a boat
 to follow its live 3D link. The preview excludes unassigned boats and leaves
