@@ -111,6 +111,7 @@ data "aws_iam_policy_document" "scheduler_invoke" {
       aws_lambda_function.alerts_poller.arn,
       aws_lambda_function.kitsap["schedule"].arn,
       aws_lambda_function.kitsap["realtime"].arn,
+      aws_lambda_function.kitsap_review.arn,
     ]
   }
 }

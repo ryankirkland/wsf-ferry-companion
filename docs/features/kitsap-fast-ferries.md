@@ -20,6 +20,11 @@ Use authenticated GET /v1/kitsap/access and /v1/kitsap/{snapshot}
 with fleet.json, schedule.json or alerts.json. Responses are private
 and uncached. A client-only switch would leave the snapshots public.
 
+The [AWS beta review](../runbooks/observability.md#kitsap) summarizes observed
+coverage by rotation, checks anonymous access and emails the operations
+subscriber daily during the Dec 30 through Jan 5 review. It uses poller
+logs and runs independently of the owner's computer.
+
 ## Assignment quality
 
 Confirmed route means the two feeds agree and the service date, trip

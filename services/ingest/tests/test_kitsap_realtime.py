@@ -326,6 +326,9 @@ def test_cross_feed_checks_preserve_gps(case, capsys):
     logs = capsys.readouterr().out
     assert '"block": "SW"' in logs
     assert ('"block": "BREM1"' in logs) == (case not in ("cancel", "suspended"))
+    assert ('KitsapExcluded [["19691231", "400", "example"]]' in logs) == (
+        case in ("cancel", "suspended")
+    )
 
 
 def test_capture_records_unassigned_and_stop_updates_only_for_ferries(capsys):

@@ -316,6 +316,32 @@ source queue after fixing the cause.
 
 ### Kitsap
 
+EventBridge Scheduler invokes `wsf-prod-ingest-kitsap-review` at 09:05
+Pacific Dec 30, 2026 through Jan 5, 2027 inclusive. Each SNS digest to
+`wsf-prod-alarms` covers 24 hours ending at 09:00 Pacific with five
+minutes for log delivery. The Jan 5 digest also scans all seven days.
+The schedule expires automatically. No laptop, storage bucket, new
+subscriptions or extra tracker calls are required. Review output is in
+`/aws/lambda/wsf-prod-ingest-kitsap-review` for 30 days. Check Scheduler
+delivery errors if there is no invocation. Lambda retries twice and
+routes exhausted async failures to the same topic. Delivery is at least once.
+
+Fleet and alerts count minutes with successful publications. Trip feed
+counts successful reads. Coverage checks include idle minutes. Compare
+distinct Pacific date, route and trip within each block, and count a
+trip-minute once when either poll in that minute confirms. The final
+week deduplicates sailings crossing a daily cutoff. Missing logs can
+hide sailings. A cancellation descriptor can repeat outside the active
+window. KitsapExcluded records the windows suppressed at poll time by
+a notice or dated cancellation, including Kingston. Its minute count
+shows partial coverage on deployment day. The anonymous checks expect
+404 for all three CDN keys and 401 for access and all three API files.
+These checks do not exercise authenticated UI or infer whether a boat ran.
+
+To preview without sending SNS, invoke the review synchronously with
+`{"preview":true,"scheduled":"2027-01-05T17:05:00Z"}` for the final
+period or supply an earlier scheduled instant for a daily report.
+
 WSF/Ingest KitsapScheduleOK is emitted after the hourly S3 publication.
 Three missed hours alarm. Inspect /aws/lambda/wsf-prod-ingest-kitsap-schedule
 and run the [local validation](../features/kitsap-fast-ferries.md).
