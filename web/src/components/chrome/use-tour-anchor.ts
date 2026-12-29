@@ -66,7 +66,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const previous = changed && !focus.hidden && motion.matches ? focus.getBoundingClientRect() : null;
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
-      const rotated = lastWidth !== width && (step === "schedule" || step === "dates");
+      const rotated = lastWidth !== width && (step === "schedule" || step === "dates" || target?.dataset.guide === "sailings");
       lastWidth = width;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
@@ -88,8 +88,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         target.scrollIntoView({ block: "center", behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
-      if (target && rect && target.dataset.guide === "sailings" && changed) {
-        target.scrollIntoView({ block: "nearest", behavior: "instant" });
+      if (target && rect && target.dataset.guide === "sailings" && (changed || rotated)) {
+        target.scrollIntoView({ block: "center", behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
       if (boat && rect && rect.height < 44) {

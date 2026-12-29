@@ -266,12 +266,26 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await page.mouse.up();
   await expect(marker).toBeInViewport();
   await expect(page.locator("[data-guide-ring]")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  // The drawing makes the card taller than a landscape phone.
+  await page.unroute("**/fleet-art/*.svg");
   await marker.click();
-  await page.setViewportSize(original);
   const details = page.getByTestId("vessel-card");
   await expect(details).toBeVisible();
   await expect(tour).toHaveAttribute("data-target", "sailings");
-  await details.getByRole("button", { name: /Next sailings/ }).click();
+  const toggle = details.getByRole("button", { name: /Next sailings/ });
+  for (const [width, height] of [[390, 844], [568, 320]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => toggle.evaluate(button => {
+      const bounds = button.getBoundingClientRect();
+      const ring = document.querySelector("[data-guide-ring]")!.getBoundingClientRect();
+      return ring.height > 0 && Math.abs(ring.top + 4 - bounds.top) < 1 &&
+        button.contains(document.elementFromPoint(bounds.left + bounds.width / 2, bounds.bottom - 3));
+    })).toBe(true);
+    await expect(page.locator("[data-guide-ring]")).toBeVisible();
+  }
+  await toggle.click();
+  await page.setViewportSize(original);
   await expect(tour).toHaveAttribute("data-target", "closeBoat");
   await page.getByRole("button", { name: "Close vessel details" }).click();
   await expect(marker).toHaveCount(0);
