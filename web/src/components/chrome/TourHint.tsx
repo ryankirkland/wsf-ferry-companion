@@ -1,3 +1,4 @@
+import { GestureGuide } from "./GestureGuide";
 import { useTourGestures } from "./use-tour-gestures";
 import { type RefObject } from "react";
 import type { Tour } from "./RouteTour";
@@ -97,25 +98,25 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     return "Loading…";
   }
   return (
-    <section className={styles.hint} ref={panel} data-tour={step} data-target={target}
-      data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
-      <div className={styles.top}><span>{progress}</span><strong>{title}</strong></div>
-      {teaching && <div className={styles.gesture} data-motion={gesture} aria-hidden>
-        {gesture === "drag" ? "←  ●  →" : gesture === "in" ? "← ● ● →" : "● → ← ●"}
-      </div>}
-      <p aria-live="polite">
-        {(finished || target === "sailings" || target === "closeBoat") && <strong className={styles.compactTitle}>{title} </strong>}
-        <span key={target}>{instruction()}</span>
-      </p>
-      <div className={styles.actions}>
-        <button onClick={back} disabled={pending}>Back</button>
-        <button onClick={end}>{finished ? "Done" : "End tour"}</button>
-        {target === "times" && <button className={styles.next} onClick={() => tour.showResult("walk")}>Rider options →</button>}
-        {(phase === "first" || phase === "scroll") &&
-          <button className={styles.next} aria-label="Scroll to last sailing" onClick={showLastSailing}>↓</button>}
-        {complete && <button className={styles.next} disabled={pending} onClick={() => tour.go("map")}>Live map →</button>}
-        {fallback && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
-      </div>
-    </section>
+    <>
+      {teaching && <GestureGuide key={gesture} action={gesture} />}
+      <section className={styles.hint} ref={panel} data-tour={step} data-target={target}
+        data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
+        <div className={styles.top}><span>{progress}</span><strong>{title}</strong></div>
+        <p aria-live="polite">
+          {(finished || target === "sailings" || target === "closeBoat") && <strong className={styles.compactTitle}>{title} </strong>}
+          <span key={target}>{instruction()}</span>
+        </p>
+        <div className={styles.actions}>
+          <button onClick={back} disabled={pending}>Back</button>
+          <button onClick={end}>{finished ? "Done" : "End tour"}</button>
+          {target === "times" && <button className={styles.next} onClick={() => tour.showResult("walk")}>Rider options →</button>}
+          {(phase === "first" || phase === "scroll") &&
+            <button className={styles.next} aria-label="Scroll to last sailing" onClick={showLastSailing}>↓</button>}
+          {complete && <button className={styles.next} disabled={pending} onClick={() => tour.go("map")}>Live map →</button>}
+          {fallback && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
+        </div>
+      </section>
+    </>
   );
 }

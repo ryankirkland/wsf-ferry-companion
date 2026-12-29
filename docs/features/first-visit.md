@@ -50,7 +50,10 @@ the schedule guide without pulling a rider back after manual scrolling.
 2. Pick a day in the shared 14-day calendar. The first operating departure is highlighted when available.
    Scroll through the list or use the down arrow to reach its end. Live map
    opens after the list, with separate wording for missing or partial data.
-3. Drag the GPS map and zoom in and out, tap a ferry, expand Next
+3. One animated finger demonstrates dragging directly over the map.
+   Two fingers demonstrate spreading and pinching. The same cue appears
+   in both 3D views. It ignores pointer input and stays still with reduced
+   motion. Drag the GPS map and zoom in and out, tap a ferry, expand Next
    sailings if it has a known crossing, then close the vessel card. If a
    gesture takes the ferry offscreen the map recenters at the chosen zoom.
 4. Open Routes. Show only persists that filter and frames the crossing.
