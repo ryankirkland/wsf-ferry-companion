@@ -205,7 +205,7 @@ async function tourTomorrow(page: Page, length: number) {
   const step = (name: string) => tour.getByRole("button", { name: new RegExp(name) }).click();
   await page.getByRole("button", { name: "Driving" }).click();
   await page.getByTestId("travel-date").click();
-  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   await expect(tour).toHaveAttribute("data-target", "departure");
   return { tour, step };
 }
@@ -239,8 +239,15 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await expect(marker).toBeInViewport();
   await expect(marker).toHaveAttribute("data-vessel", String(fleetFix.vessels.find(v =>
     v.routes.includes("sea-br") && v.state === "underway")!.id));
-  await expect(tour).toContainText("Pinch or scroll");
-  await page.getByTestId("map-container").dispatchEvent("wheel", { deltaY: -100 });
+  await expect(tour).toContainText("Drag to move");
+  await page.mouse.move(530, 240);
+  await page.mouse.down();
+  await page.mouse.move(570, 265, { steps: 5 });
+  await page.mouse.up();
+  await expect(tour).toContainText("zoom in");
+  await page.mouse.wheel(0, -120);
+  await expect(tour).toContainText("zoom out");
+  await page.mouse.wheel(0, 120);
   await expect(tour).toContainText("highlighted ferry");
   await expect.poll(() => marker.evaluate(el => {
     const ring = document.querySelector("[data-guide-ring]")?.getBoundingClientRect();
@@ -285,4 +292,27 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await step("End tour");
   await expect(boat(unassigned.id)).toBeVisible();
   await expect(boat(sanJuanBoat.id)).toBeHidden();
+});
+
+test("the tour opens a bulletin and its bell keeps the selected direction", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { tour, step } = await tourTomorrow(page, 1);
+  await page.route("**/data/alerts.json", r => r.fulfill(json({
+    v: 1, generated_at: new Date().toISOString(), watermark: "4:0",
+    alerts: [{ id: 1, title: "Service update", route_ids: [3], all_routes: false, published: null, text: null, body: "Winter timetable" }],
+  })));
+  await step("Live map");
+  await page.locator('[data-guide="service"]').click();
+  await page.getByRole("button", { name: /^Filter by route/ }).click();
+  await page.locator("[data-preferred]").click();
+  await expect(tour).toHaveAttribute("data-target", "notice");
+  await page.getByText("Service update").click();
+  await expect(page.getByText("Winter timetable")).toBeVisible();
+  await expect(tour).toHaveAttribute("data-target", "subscribe");
+  await page.getByRole("button", { name: /Sign up for alerts about Service update/ }).click();
+  await expect(page.getByTestId("signed-out")).toContainText("Bremerton → Seattle");
+  await expect(tour).toHaveAttribute("data-target", "home");
+  await page.locator('[data-guide="home"]').click();
+  await expect(tour).toHaveCount(0);
+  await expect(page.getByTestId("map-container")).toBeVisible();
 });

@@ -27,7 +27,7 @@ export function SideNav() {
   return (
     <nav className={styles.sideNav} aria-label="Site">
       <Link href="/">{brand}</Link>
-      <Link href="/" className={styles.sideNavBack}>
+      <Link href="/" data-guide="homeDesktop" className={styles.sideNavBack}>
         ← Back to map
       </Link>
       {LINKS.map((l) => (

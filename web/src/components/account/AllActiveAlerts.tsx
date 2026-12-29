@@ -1,6 +1,8 @@
 "use client";
 
 import { useRouteTour } from "../chrome/RouteTour";
+import { NavIcon } from "../nav/NavIcon";
+import { useSearchParams } from "next/navigation";
 import { PAIRS } from "@/lib/trip/pairs";
 import { useEffect, useMemo, useState } from "react";
 import { makeTripFetchers } from "@/lib/data/trip-data";
@@ -12,7 +14,9 @@ import { alertRoutes, groupAlerts, type AlertRoute } from "@/lib/trip/alert-grou
 import { AlertRoutePicker } from "./AlertRoutePicker";
 import styles from "./alerts.module.css";
 
-export function AllActiveAlerts() {
+type Subscribe = (pair?: { dep: number; arr: number } | null) => void;
+
+export function AllActiveAlerts({ subscribe }: { subscribe: Subscribe }) {
   const tour = useRouteTour();
   const fetchers = useMemo(() => makeTripFetchers(), []);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
@@ -59,11 +63,12 @@ export function AllActiveAlerts() {
     );
   }
 
-  return <Bulletins items={items} index={index ?? null} />;
+  return <Bulletins subscribe={subscribe} items={items} index={index ?? null} />;
 }
 
-function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | null }) {
+function Bulletins({ items, index, subscribe }: { subscribe: Subscribe; items: AlertItem[]; index: PairsIndex | null }) {
   const tour = useRouteTour();
+  const params = useSearchParams();
   const pair = tour && PAIRS[tour.slug];
   const preferred = pair && index?.pairs.find(p => p.dep === pair.dep && p.arr === pair.arr)?.route_id;
   const [route, setRoute] = useState("");
@@ -76,6 +81,17 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
     }
   }
   const groups = groupAlerts(items, routes, route, search);
+  function signup(item: AlertItem) {
+    const id = route && route !== "system" ? Number(route)
+      : !item.all_routes && item.route_ids.length === 1 ? item.route_ids[0] : undefined;
+    // Keep direction when known. A multi-stop route cannot identify a
+    // particular crossing, so let the rider choose it in the form.
+    if (id == null || pair) return subscribe();
+    const pairs = index?.pairs.filter(p => p.route_id === id) ?? [];
+    const current = pairs.find(p => String(p.dep) === params.get("dep") && String(p.arr) === params.get("arr"));
+    const single = pairs.length === 2 && pairs[0]!.dep === pairs[1]!.arr && pairs[0]!.arr === pairs[1]!.dep;
+    subscribe(current ?? (single ? pairs[0]! : null));
+  }
   const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
 
   return (
@@ -102,7 +118,7 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
           <h2>{label}</h2>
           <div>
             {rows.map((item) => (
-              <Bulletin key={item.id} item={item} routes={routes} />
+              <Bulletin key={item.id} item={item} routes={routes} signup={() => signup(item)} />
             ))}
           </div>
         </section>
@@ -112,9 +128,11 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   );
 }
 
-function Bulletin({ item, routes }: {
+function Bulletin({ item, routes, signup }: {
+  signup: () => void;
   item: AlertItem; routes: Map<number, AlertRoute>;
 }) {
+  const [open, setOpen] = useState(false);
   const paragraphs = alertDetails(item);
   const ids = [...new Set(item.route_ids)];
   const scopes = ids.flatMap((id) => routes.get(id)?.terminals.length ? [routes.get(id)!.label] : []);
@@ -128,17 +146,24 @@ function Bulletin({ item, routes }: {
       )}
     </span>
   );
-  if (!paragraphs.length && !showScope) return <article>{headline}</article>;
   return (
-    <details>
-      <summary>{headline}</summary>
-      <div className={styles.body}>
-        {showScope && scopes.length > 0 && <p className={styles.scope}>{scopes.join(" · ")}</p>}
-        {paragraphs.map((text) => <p key={text}>{text}</p>)}
-        {showScope && missing.length > 0 && (
-          <p className={styles.scope}>WSF route codes {missing.join(", ")}</p>
-        )}
-      </div>
-    </details>
+    <div className={styles.notice}>
+      {!paragraphs.length && !showScope ? <article>{headline}</article> : (
+        <details onToggle={event => setOpen(event.currentTarget.open)}>
+          <summary data-guide="notice">{headline}</summary>
+          <div className={styles.body}>
+            {showScope && scopes.length > 0 && <p className={styles.scope}>{scopes.join(" · ")}</p>}
+            {paragraphs.map((text) => <p key={text}>{text}</p>)}
+            {showScope && missing.length > 0 && (
+              <p className={styles.scope}>WSF route codes {missing.join(", ")}</p>
+            )}
+          </div>
+        </details>
+      )}
+      <button type="button" className={styles.signup} data-guide={open ? "subscribe" : "bell"}
+        aria-label={`Sign up for alerts about ${item.title}`} title="Set up crossing alerts" onClick={signup}>
+        <NavIcon name="alerts" />
+      </button>
+    </div>
   );
 }

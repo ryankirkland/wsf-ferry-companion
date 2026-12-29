@@ -15,7 +15,7 @@ import type { PairEntry } from "@/lib/trip/pairs";
 import { computeSignal } from "@/lib/trip/signal";
 import { soundDate } from "@/lib/time/sound-time";
 import { ScheduleWarning } from "@/components/trip/ScheduleWarning";
-import { DateStrip } from "@/components/trip/DateStrip";
+import { TravelDate } from "@/components/trip/TravelDate";
 import { DepartureList, type DepartureItem } from "@/components/trip/DepartureList";
 import tripStyles from "@/components/trip/trip.module.css";
 import styles from "./vessel-card.module.css";
@@ -74,7 +74,7 @@ export function VesselSchedule({ entry, fleet }: { entry: PairEntry; fleet: Flee
 
   return (
     <div className={styles.scheduleBody} data-testid="vessel-schedule">
-      <DateStrip today={today} selected={date} onSelect={setDate} />
+      <TravelDate vessel today={today} selected={date} onSelect={setDate} />
 
       {!trip.daySettled && !dayView && <p className={tripStyles.rangeNote}>Loading sailings…</p>}
 

@@ -20,21 +20,6 @@
   border-radius: .7rem;
 }
 .modes button[aria-pressed=true] { background: var(--accent); color: var(--paper); }
-.date { font-size: .9rem; }
-.date summary {
-  width: fit-content;
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  min-height: 44px;
-  font-weight: 600;
-  text-decoration: none;
-}
-.date summary { cursor: pointer; list-style: none; color: var(--ink-soft); }
-.date summary::-webkit-details-marker { display: none; }
-.date summary::after { content: "⌄"; color: var(--accent); margin-top: -.4rem; }
-.date [role="tablist"] { flex-wrap: wrap; }
-.date [role="tab"] { min-height: 44px; }
 .ticket, .later { container-type: inline-size; font-variant-numeric: tabular-nums; }
 .ticket { background: var(--card); border-radius: 1.15rem; overflow: hidden; border: 1px solid var(--card-line); }
 .later { border-bottom: 1px solid var(--card-line); }
@@ -99,6 +84,4 @@
   margin-top: .3rem;
 }
 .ticket .fast { border-top: 1px dashed var(--card-line); padding: .7rem 0; }
-
-
-body:has([data-tour="dates"]) .date [role="tablist"] { flex-wrap: nowrap; }
+.ticket .notes > [data-status] { font-size: 1.08rem; font-weight: 750; }

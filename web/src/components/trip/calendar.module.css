@@ -1,0 +1,21 @@
+.date { font-size: .9rem; grid-column: 1 / -1; }
+.date > button { display: flex; align-items: center; gap: .4rem; min-height: 44px; font-weight: 600; color: var(--ink-soft); }
+.date > button::after { content: "⌄"; color: var(--accent); margin-top: -.4rem; }
+.calendar {
+  margin: auto; width: min(23rem, 96vw); max-height: 92dvh;
+  background: var(--card); color: var(--ink); border: 1px solid var(--card-line);
+  padding: 0; border-radius: 1.3rem; overscroll-behavior: contain; text-align: left;
+}
+.calendar::backdrop { background: #08272e88; }
+.calendar > div { padding: .65rem min(1rem, 3vw) 1.25rem; }
+.calendar header { display: flex; align-items: center; justify-content: space-between; font-size: 1.2rem; }
+.calendar header button { width: 44px; font-size: 1.5rem; }
+.calendar p { margin: 0; font-size: .88rem; color: var(--ink-soft); }
+.calendar h3 { margin: 1rem 0 .45rem; font-size: 1rem; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.week span { font-size: .8rem; color: var(--ink-soft); margin-bottom: .3rem; }
+.calendar button { min-height: 44px; border-radius: .85rem; color: var(--ink); font-weight: 600; }
+.week button { font-size: 1rem; }
+.week button[aria-current] { box-shadow: inset 0 0 0 2px var(--accent); }
+.week button:hover { background: var(--paper); }
+.week button[aria-pressed=true] { background: var(--accent); color: var(--card); }

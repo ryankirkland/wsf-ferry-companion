@@ -11,14 +11,19 @@ export function orbit(
     Object.assign(target, { yaw: 0, tilt: 0, zoom: 1 });
     Object.assign(current, target);
   }
+  function gesture(detail: string) {
+    if (canvas.dataset.lesson) canvas.dispatchEvent(new CustomEvent("tour-gesture", { bubbles: true, detail }));
+  }
   function zoom(factor: number) {
     const next = Math.max(1, Math.min(6, target.zoom * factor));
     if (next === target.zoom) return;
     onManual();
+    gesture(next > target.zoom ? "in" : "out");
     target.zoom = next;
   }
   function turn(horizontal: number, vertical: number) {
     onManual();
+    gesture("drag");
     target.yaw += horizontal;
     target.tilt = Math.max(-0.55, Math.min(0.86, target.tilt + vertical));
   }

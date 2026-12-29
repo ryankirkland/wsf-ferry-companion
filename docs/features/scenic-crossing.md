@@ -4,7 +4,7 @@ People who want to leave the Sound on a television can follow a simulated MV Kit
 
 ## Quick tour
 
-Quick tour opens the chosen vessel’s live link in Aerial view. After a camera gesture it highlights the controls, guides the rider to Forward deck, then points to Alerts. If rendering is unavailable, the rider can continue to Alerts. See [First visit](first-visit.md).
+Quick tour opens the selected ferry in live Aerial view. Practise dragging, zooming in and zooming out, then open the controls and choose Forward deck. Repeat the gestures to reveal the Alerts prompt.
 
 ## Route coverage
 
@@ -90,7 +90,7 @@ To check an update, compare side and forward deck views of 18, 28, 33, 66, 74, 1
 
 Map time shares the map's Pacific clock. Day runs from 7 am to 5 pm, sunset from 5 to 9 pm and 5 to 7 am, and night fills the remaining hours. These are fixed local windows. The lighting selector also accepts manual Day, Sunset and Night choices. For a repeatable view use `/crossing/?t=3495&v=3&pause=1&light=dusk` or change the light to `night`. Changing light updates the shadow direction and cloud atlas once, even when paused. Night uses a moonlit sky, lit windows and water reflections in the existing mirror pass.
 
-Choose **Follow live** or open `/crossing/?live=1` to start the map's fleet poller. Choose an in-service ferry in either direction on the page's route. The name and age describe the report. The reported vessel ID and name select the model. A missing or mismatched identity never substitutes Kitsap for a live report. The slider shows the corresponding point on the simulated clock and cannot scrub during tracking. Pause holds the view, Play catches up and Simulation returns to the saved trip. The illustrated fallback indicates direction and progress without depicting actual geography.
+Choose **Follow live** or open `/crossing/?live=1` to start the map's fleet poller. Choose an in-service ferry in either direction on the page's route. The name and age describe the report. The reported vessel ID and name select the model. A missing or mismatched identity never substitutes Kitsap for a live report. The slider shows the corresponding point on the simulated clock and cannot scrub during tracking. Pause holds the view and Play catches up. Live controls stay in tracking mode. The standalone scenic preview remains accessible through its own URL. The illustrated fallback indicates direction and progress without depicting actual geography.
 
 The browser projects fixes onto the nearest course segment, rejecting distances beyond 800 m. A docked vessel must be close to its departure berth. Seattle reports without a destination also need the route identifier. Reported knots drive forward motion for up to 30 seconds after a fix, with smaller corrections eased over four seconds. After that the view holds the last estimate and shows **Last updated 42s ago**, counting from the GPS timestamp. **Waiting for live GPS…** means there is no usable position for this scene. For Fast Ferries, [GPS only](kitsap-fast-ferries.md#scenic-tracking) identifies a matching position without a confirmed service. The selected vessel stays pinned if a report goes missing, leaves service or exceeds the map's freshness limits of 90 seconds per snapshot and five minutes per fix. The controls show a waiting message until tracking can resume or the viewer chooses another boat. No positions are stored. This is scenic playback and unsuitable for navigation.
 

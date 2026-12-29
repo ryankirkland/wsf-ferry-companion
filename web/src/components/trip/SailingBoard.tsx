@@ -49,7 +49,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
     <li className={ticket ? board.ticket : board.later} data-operator={sailing.fast ? "kt" : "wsf"} data-state={status} data-warning={sailing.fast?.warning || undefined}
       data-testid={ticket ? "answer-line" : "board-row"}>
       <div className={board.body}>
-        <div className={board.times}>
+        <div data-guide={ticket ? "times" : undefined} className={board.times}>
           <div>
             <span className={board.label}>{sailing.fast?.warning ?? (ticket ? label : "Departs")}</span>
             <strong data-guide={ticket ? "departure" : undefined}>{soundTimeShort(sailing.depart_ms)}</strong>
@@ -79,9 +79,9 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
           {sailing.fast.fare && <span>{sailing.fast.fare} full fare</span>}
         </div>}
         {notes.length > 0 && <div className={board.notes}>{notes}</div>}
-        {ticket && space && <div className={board.foot}>{space}{stamp}</div>}
+        {ticket && space && <div data-guide={capacity?.cancelled ? undefined : "space"} className={board.foot}>{space}{stamp}</div>}
         {showFares && (
-          <button className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
+          <button data-guide="fares" className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
             <span>{options.mixed ? "WSF fares" : walking ? "Passenger fares" : "Fares"}</span>
             <span className={board.caption}>{options.fareHint && `${options.fareHint} one-way`}</span>
             <span aria-hidden>›</span>

@@ -2,7 +2,11 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 
 // A step may open another control, or the feed may supply an empty state.
 const alternatives: Record<string, string[]> = {
-  dates: ["tomorrow", "dates"],
+  schedule: ["times", "schedule"],
+  passenger: ["fares", "dates"],
+  vehicle: ["space", "fares", "dates"],
+  bulletin: ["subscribe", "notice", "bell", "mine"],
+  finish: ["home", "homeDesktop"],
   explore: ["sailings", "closeBoat", "mapRetry"],
   map: ["sailings", "closeBoat", "mapRetry", "map", "routes"],
   routes: ["mapRetry", "only", "routes"],
@@ -33,7 +37,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     const motionObserver = new MutationObserver(schedule);
     // Notices and the crossing illustration can move the rider switch
     // without changing the dimensions of the switch itself.
-    if (step === "schedule") resize.observe(document.body);
+    if (step === "schedule" || step === "dates") resize.observe(document.body);
     let scheduleTop: number | undefined;
     let scheduleVisible = false;
     let lastWidth = 0;
@@ -67,13 +71,23 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
-        step !== "service" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+        step !== "service" && step !== "finish" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const dateTip = target?.dataset.guide === "dates";
+      const underHeader = ["times", "space", "fares", "departure"].includes(target?.dataset.guide ?? "");
+      const sticky = underHeader ? document.querySelector("[data-itinerary]")?.getBoundingClientRect() : null;
       const shortDate = dateTip && innerHeight <= 460;
       const { width: w, height: h } = box.getBoundingClientRect();
       const gap = innerHeight <= 460 && step !== "map" ? 10 : 14;
       const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
       let rect = (boat || target)?.getBoundingClientRect();
+      if (target && rect && sticky && changed && (rect.top < sticky.bottom + 8 || rect.bottom > bottom)) {
+        window.scrollBy({ top: rect.top - sticky.bottom - 14, behavior: "instant" });
+        rect = target.getBoundingClientRect();
+      }
+      if (target && rect && step === "bulletin" && changed && target.dataset.guide !== "mine") {
+        target.scrollIntoView({ block: "center", behavior: "instant" });
+        rect = target.getBoundingClientRect();
+      }
       if (target && rect && target.dataset.guide === "sailings" && changed) {
         target.scrollIntoView({ block: "nearest", behavior: "instant" });
         rect = target.getBoundingClientRect();
@@ -124,7 +138,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const besideDate = shortDate && rect.right + gap + w < width - 10;
         const besideBoat = boat && innerHeight <= 460 && (rect.right + gap + w < width - 10 || rect.left > w + gap + 10);
         if (!besideDate && !besideBoat && (below >= h + gap || above >= h + gap)) {
-          side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat") ? "above" : "below";
+          side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat" || target?.dataset.guide === "subscribe" || target?.dataset.guide === "space") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
         } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {

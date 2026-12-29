@@ -139,9 +139,12 @@ test("Next sailings expands the current route's schedule inline and collapses ba
   await expect(rows).toHaveCount(8);
 
   // Today..+13 day picker, defaulting to today.
-  const chips = schedule.getByTestId("date-strip").getByRole("tab");
-  await expect(chips).toHaveCount(14);
-  await expect(chips.first()).toHaveAttribute("aria-selected", "true");
+  await schedule.getByTestId("travel-date").click();
+  const days = page.getByRole("dialog", { name: "Travel date" }).locator("[aria-pressed]");
+  await expect(days).toHaveCount(14);
+  await expect(days.first()).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(schedule.getByTestId("travel-date")).toBeFocused();
 
   // No navigation happened - still the map, same vessel selected.
   await expect(page).toHaveURL(/\/\?vessel=74/);
@@ -201,7 +204,8 @@ test("switching days inside the expanded schedule shows that day's sailings", as
 
   // Tomorrow's file 404s in this fixture - an unavailable schedule, not a crash.
   const tomorrow = shiftYmd(soundToday(), 1);
-  await schedule.getByTestId("date-strip").getByRole("tab", { name: "Tomorrow" }).click();
+  await schedule.getByTestId("travel-date").click();
+  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   await expect(page.getByText(tomorrow)).toHaveCount(0); // no stray raw date leaks into copy
   await expect(schedule.getByTestId("schedule-warning")).toBeVisible();
 });
@@ -269,7 +273,7 @@ test("a short phone can scroll expanded sailings and still close the vessel", as
   await page.goto("/?vessel=74");
   const card = page.getByTestId("vessel-card");
   await card.getByRole("button", { name: /Next sailings/ }).click();
-  await expect(card.getByTestId("date-strip")).toBeVisible();
+  await expect(card.getByTestId("travel-date")).toBeVisible();
   const close = card.getByRole("button", { name: "Close vessel details" });
   await expect(close).toBeInViewport({ ratio: 1 });
   await expect.poll(() => card.evaluate((el) => {

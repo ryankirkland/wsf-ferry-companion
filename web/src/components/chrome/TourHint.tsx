@@ -1,4 +1,5 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useTourGestures } from "./use-tour-gestures";
+import { type RefObject } from "react";
 import type { Tour } from "./RouteTour";
 import { useTourAnchor } from "./use-tour-anchor";
 import { showLastSailing, useSailingTour } from "./use-sailing-tour";
@@ -12,8 +13,14 @@ const titles = {
 
 const prompts: Record<string, string> = {
   schedule: "Tap Driving if you’re bringing a car. Tap Walking on if you’re on foot.",
-  dates: "Tap the date.",
-  tomorrow: "Choose a day to see its sailings.",
+  dates: "Tap the date and choose another day on the calendar.",
+  times: "Departure is on the left, arrival on the right. The countdown shows how soon the ferry leaves.",
+  walk: "Tap Walking on to check passenger fares.",
+  drive: "Now tap Driving to see vehicle fares and available space.",
+  space: "Drive-up spaces are for cars without reservations. Availability can change. Tap Fares below to see vehicle prices.",
+  notice: "Tap this alert to read the full notice.",
+  bell: "Tap the bell to set up email alerts for your crossing.",
+  subscribe: "Tap the bell to set up email alerts for your crossing.",
   departure: "Here’s the first sailing shown. Scroll down to see the rest.",
   map: "Tap the highlighted ferry to see its trip.",
   sailings: "Tap Next sailings to see upcoming trips on this crossing.",
@@ -38,10 +45,13 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const fits = phase === "fits" || phase === "fitsPartial";
   const complete = fits || phase === "done" || phase === "partial" || phase === "missing";
   const filtered = step === "routes" && !!result;
-  const explored = useExploration(step);
+  const finished = step === "alerts" && result === "finished";
+  const gesture = useTourGestures(step === "map" || step === "scene");
+  const explored = gesture === "done";
   const anchor = phase ? phase === "first" || fits ? "departure" : "reading"
-    : step === "alerts" && result ? "mine"
-    : filtered ? "filtered" : step === "scene" && result ? "service"
+    : step === "schedule" && result ? result
+    : finished ? "finish" : step === "alerts" && result ? "bulletin"
+    : filtered ? "filtered" : step === "scene" && result && explored ? "service"
     : step === "map" && !explored ? "explore" : step === "scene" && !explored ? "orbit" : step;
   const target = useTourAnchor(anchor, panel, ring);
   const date = day && new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
@@ -50,7 +60,21 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const fallback = target === "mapRetry" || target === "noScene" ||
     (filtered && (target === "closeBoat" || target === "noBoat"));
 
+  const teaching = !target && !explored && (step === "map" || step === "scene");
+  const title = finished ? "Thank you for taking the tour!"
+    : target === "sailings" || target === "closeBoat" ? "See this route’s schedule"
+    : target === "space" ? "Room for your car"
+    : target === "fares" ? result === "passenger" ? "Passenger fares" : "Driving fares"
+    : step === "scene" && result ? "Forward deck" : titles[step];
   function instruction() {
+    if (finished) return "Set up alerts here, or tap Map to return to the boats.";
+    if (target === "fares") return result === "passenger" ? "Tap Fares to compare one-way and round-trip passenger prices." : "Tap Fares to check the price for your car and driver.";
+    if (teaching) {
+      if (gesture === "in") return "Spread two fingers apart or scroll up to zoom in.";
+      if (gesture === "out") return "Pinch two fingers together or scroll down to zoom out.";
+      return step === "map" ? "Washington State Ferries and Kitsap Transit share GPS positions. Drag to move the map."
+        : result ? "Drag to look around from the forward deck." : "Drag to rotate the camera around your ferry.";
+    }
     if (complete) {
       const summary = phase === "done" || phase === "fits" ? `Great, you’ve seen the full schedule for ${date}.`
         : phase === "partial" || phase === "fitsPartial" ? `Some sailings for ${date} may be missing.`
@@ -68,18 +92,22 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     if (filtered && target === "closeBoat") return "Live 3D isn’t available for this ferry. Close it to try another boat.";
     if (step === "map" && target === "routes") return "No live boat to highlight. Tap Routes to choose a crossing.";
     if (prompts[target]) return prompts[target];
-    if (step === "map") return "Washington State Ferries and Kitsap Transit report GPS positions. Drag to move the map. Pinch or scroll to zoom.";
-    if (step === "scene") return "Drag to rotate the view. Pinch or scroll to zoom in and out.";
+    if (step === "map") return "Move the map to find your ferry.";
+
     return "Loading…";
   }
   return (
     <section className={styles.hint} ref={panel} data-tour={step} data-target={target}
       data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
-      <div className={styles.top}><span>{progress}</span><strong>{titles[step]}</strong></div>
+      <div className={styles.top}><span>{progress}</span><strong>{title}</strong></div>
+      {teaching && <div className={styles.gesture} data-motion={gesture} aria-hidden>
+        {gesture === "drag" ? "←  ●  →" : gesture === "in" ? "← ● ● →" : "● → ← ●"}
+      </div>}
       <p aria-live="polite"><span key={target}>{instruction()}</span></p>
       <div className={styles.actions}>
         <button onClick={back} disabled={pending}>Back</button>
-        <button onClick={end}>End tour</button>
+        <button onClick={end}>{finished ? "Done" : "End tour"}</button>
+        {target === "times" && <button className={styles.next} onClick={() => tour.showResult("walk")}>Rider options →</button>}
         {(phase === "first" || phase === "scroll") &&
           <button className={styles.next} aria-label="Scroll to last sailing" onClick={showLastSailing}>↓</button>}
         {complete && <button className={styles.next} disabled={pending} onClick={() => tour.go("map")}>Live map →</button>}
@@ -87,28 +115,4 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
       </div>
     </section>
   );
-}
-
-// Use actual map or canvas input. Programmatic camera moves never count.
-function useExploration(step: Tour["step"]) {
-  const [explored, setExplored] = useState(false);
-  useEffect(() => {
-    if (explored || (step !== "scene" && step !== "map")) return;
-    const selector = step === "map" ? '[data-testid="map-container"]' : '[data-crossing] canvas';
-    let start: PointerEvent | undefined;
-    function gesture(event: Event) {
-      if (!(event.target instanceof Element) || !event.target.closest(selector)) return;
-      if (event instanceof KeyboardEvent && !/^(Arrow.*|[+=-])$/.test(event.key)) return;
-      if (event instanceof PointerEvent) {
-        if (event.type === "pointerdown") { start = event; return; }
-        if (!start || (event.type === "pointermove" && !event.buttons) || Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 6) return;
-        start = undefined;
-      }
-      setExplored(true);
-    }
-    const events = ["pointerdown", "pointermove", "pointerup", "wheel", "keydown"];
-    for (const name of events) document.addEventListener(name, gesture, { capture: true, passive: true });
-    return () => { for (const name of events) document.removeEventListener(name, gesture, true); };
-  }, [step, explored]);
-  return explored;
 }

@@ -193,7 +193,7 @@ test("replaying the tour can skip 3D and prefill alerts without subscribing", as
   await dialog.getByRole("button", { name: "Next sailings" }).click();
   await page.getByRole("button", { name: "Driving" }).click();
   await page.getByTestId("travel-date").click();
-  await page.getByRole("tab", { name: "Tomorrow" }).click();
+  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   await step("Live map");
   await page.getByRole("link", { name: "Alerts", exact: true }).click();
   await expect(tour).toContainText("Service alerts");
@@ -201,6 +201,8 @@ test("replaying the tour can skip 3D and prefill alerts without subscribing", as
   await expect(page.getByLabel("Crossing", { exact: true })).toHaveValue("seattle-bainbridge-island");
   await expect(page.getByRole("group", { name: "Time window" })).toBeVisible();
   await expect(page).toHaveURL(/dep=7&arr=3/);
+  await expect(tour).toContainText("Thank you");
+  await step("Done");
   await expect(tour).toHaveCount(0);
   expect(writes).toBe(0);
 });

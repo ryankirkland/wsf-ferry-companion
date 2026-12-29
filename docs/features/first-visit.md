@@ -43,20 +43,24 @@ use the highlighted control to proceed. A short landscape layout keeps the
 switch and route filter tappable. Late notices and rotation can reposition
 the schedule guide without pulling a rider back after manual scrolling.
 
-1. Choose Driving or Walking on. The next tip points at the date.
-2. Pick a day. The first operating departure is highlighted when available.
+1. Read the next departure and arrival. When fares are published, preview
+   Walking on, compare one-way and round-trip passenger prices, then try
+   Driving. Explain any reported drive-up count before vehicle fares.
+   Practice leaves the prior rider preference intact.
+2. Pick a day in the shared 14-day calendar. The first operating departure is highlighted when available.
    Scroll through the list or use the down arrow to reach its end. Live map
    opens after the list, with separate wording for missing or partial data.
-3. Explore the GPS map by dragging or zooming, tap a ferry, expand Next
+3. Drag the GPS map and zoom in and out, tap a ferry, expand Next
    sailings if it has a known crossing, then close the vessel card. If a
    gesture takes the ferry offscreen the map recenters at the chosen zoom.
 4. Open Routes. Show only persists that filter and frames the crossing.
    Choose a highlighted ferry and follow the vessel card’s live 3D link.
    Unavailable data or rendering offers a way to continue to Alerts.
-5. Drag or zoom in the aerial view. Open crossing controls and select
-   Forward deck in Camera. The real Alerts link opens public notices.
-6. Open All routes and select the highlighted original crossing. Your alerts
-   ends the tour on the regular sign-in or subscription screen. No account
+5. Drag and zoom in and out in the aerial view. Choose Forward deck
+   in Camera and repeat the gestures before following Alerts.
+6. Choose the highlighted crossing, open a notice when available and use
+   its bell to reach Your alerts. The final tip highlights Map and leaves
+   the account or subscription controls available. No account
    or subscription is created automatically. If the route directory fails,
    point directly to Your alerts without assuming a route match.
 

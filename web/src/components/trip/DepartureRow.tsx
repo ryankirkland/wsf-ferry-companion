@@ -64,7 +64,7 @@ export function DepartureRow({
           ? signal.detail
           : `${signal.headline}${signal.detail ? ` · ${signal.detail}` : ""}`;
     if (onBoard && signal.state === "no-signal") meta.push(<span key="status">No live signal</span>);
-    else if (status && !sailing.fast) meta.push(<span key="status">{status}</span>);
+    else if (status && !sailing.fast) meta.push(<span key="status" data-status="">{status}</span>);
     if (!board && arriveMs !== null && !past) {
       meta.push(<span key="arr">~ arrives {soundTimeShort(arriveMs)}</span>);
     }

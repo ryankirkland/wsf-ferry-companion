@@ -6,11 +6,12 @@ import { commonFares, fareAmount } from "@/lib/trip/fare-options";
 import { FareEstimate } from "./FareEstimate";
 import styles from "./fares.module.css";
 
-export function FaresPanel({ fares, viewDate, route, driving, onClose }: {
+export function FaresPanel({ fares, viewDate, route, driving, guided, onClose }: {
   fares: PairFares;
   viewDate: string;
   route: string;
   driving: boolean;
+  guided?: boolean;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -43,12 +44,16 @@ export function FaresPanel({ fares, viewDate, route, driving, onClose }: {
             <h2 id="fare-title">Fares</h2>
             <p>{route}</p>
           </div>
-          <button className={styles.done} onClick={() => dialog.current?.close()}>Done</button>
+          <button data-prompt={guided && direction === "round_trip" || undefined} className={styles.done} onClick={() => dialog.current?.close()}>Done</button>
         </header>
         <div className={styles.content}>
+          {guided && <p className={styles.lesson} aria-live="polite">
+            {driving ? "Vehicle fares include the driver." : "These are passenger fares."}{" "}
+            {direction === "one_way" ? "You’re viewing one-way fares. Tap Round trip to compare." : "These are round-trip prices. Tap Done to continue."}
+          </p>}
           <div className={styles.toggle} role="group" aria-label="Fare direction">
             {(["one_way", "round_trip"] as const).map((key) => (
-              <button key={key} aria-pressed={direction === key} onClick={() => {
+              <button data-prompt={guided && key === "round_trip" && direction === "one_way" || undefined} key={key} aria-pressed={direction === key} onClick={() => {
                 setDirection(key);
                 if (view === "all") setView("common");
               }}>

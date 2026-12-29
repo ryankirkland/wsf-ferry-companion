@@ -74,7 +74,7 @@ export function MapView({
   return (
     <div className={styles.wrap}>
       <div ref={containerRef} className={styles.map} data-testid="map-container"
-        data-filtered={hasPreview || undefined} />
+        data-lesson={tour?.step === "map" || undefined} data-filtered={hasPreview || undefined} />
       {(!onLoadingChange || state.failed) && (
         <LoadingVeil gone={state.ready && !state.failed} failed={state.failed} onRetry={retry} />
       )}

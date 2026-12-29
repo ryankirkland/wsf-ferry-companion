@@ -189,7 +189,25 @@ export class PaperSoundMap {
         this.map.easeTo({ center: [lon, lat], duration: 350 });
       }
     });
-    this.map.on("zoom", () => this.syncZoomPresentation());
+    // MapLibre can coalesce wheel deltas into zoom frames without an originalEvent.
+    const teach = (detail: string) => {
+      if (container.dataset.lesson) container.dispatchEvent(new CustomEvent("tour-gesture", { bubbles: true, detail }));
+    };
+    this.map.on("wheel", ({ originalEvent }) => {
+      if (originalEvent.deltaY) teach(originalEvent.deltaY < 0 ? "in" : "out");
+    });
+    let previousZoom = this.map.getZoom();
+    this.map.on("dragstart", () => {
+      teach("drag");
+    });
+    this.map.on("zoom", event => {
+      const zoom = this.map.getZoom();
+      if (container.dataset.lesson && event.originalEvent && Math.abs(zoom - previousZoom) > 0.001) {
+        teach(zoom > previousZoom ? "in" : "out");
+      }
+      previousZoom = zoom;
+      this.syncZoomPresentation();
+    });
     this.syncZoomPresentation();
 
     // The canvas can be born tiny (hidden/small panel) - re-measure on

@@ -59,7 +59,6 @@ export function Stage({
   );
   const cinematic = route.seconds / 6;
   const { mode: light, pref, setPref } = useMode();
-  const simulationPaused = useRef(false);
   const [live, setLive] = useState(false);
   const [simulation, setSimulation] = useState<Model>(route.simulation);
   const [tracking, setTracking] = useState<Model>();
@@ -142,6 +141,7 @@ export function Stage({
   return (
     <main data-crossing="" className={styles.stage}>
       <canvas
+        data-lesson={tour?.step === "scene" || undefined}
         ref={canvas}
         hidden={!ready}
         aria-hidden={!ready}
@@ -290,24 +290,12 @@ export function Stage({
           >
             {paused ? "Play" : "Pause"}
           </button>
-          <button
-            aria-pressed={live}
-            onClick={() => {
-              controls.current!.follow(live ? undefined : null);
-              if (!live) simulationPaused.current = paused;
-              else {
-                setTracking(undefined);
-                controls.current!.setModel(simulation);
-              }
-              controls.current!.setSpeed(
-                live ? (simulationPaused.current ? 0 : rate) : 1,
-              );
-              pause(live && simulationPaused.current);
-              setLive(!live);
-            }}
-          >
-            {live ? "Simulation" : "Follow live"}
-          </button>
+          {!live && <button onClick={() => {
+            controls.current!.follow(null);
+            controls.current!.setSpeed(1);
+            pause(false);
+            setLive(true);
+          }}>Follow live</button>}
         </div>
         {ready && (
           <label>

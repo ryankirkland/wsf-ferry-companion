@@ -2,7 +2,7 @@
 
 // The trip page orchestrator: four documents (index/day/fares/alerts) +
 // the live fleet snapshot -> next ticket, later departures, fares,
-// date strip. All joins are client-side per ADR-0005; the fleet join is
+// calendar. All joins are client-side per ADR-0005; the fleet join is
 // the verified (VesselID, depart_ms) key inside computeSignal, and live
 // drive-up space joins onto the same departures by depart_ms (both sides
 // carry WSF's own scheduled departure instant).
@@ -138,7 +138,11 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
   );
 
   const indexPair = trip.index?.pairs.find((p) => p.dep === entry.dep && p.arr === entry.arr) ?? null;
-  const driving = !entry.fastOnly && rider.mode === "drive";
+  // A guided comparison must not overwrite the rider's saved preference.
+  const lesson = tour?.step === "schedule" ? tour.result : undefined;
+  const mode = lesson === "passenger" || lesson === "drive" ? "walk"
+    : lesson === "vehicle" ? "drive" : rider.mode;
+  const driving = !entry.fastOnly && mode === "drive";
   const fast = useFastFerry(entry, date, now, driving);
   const items = fast && !fast.loading
     ? [...wsfItems, ...fast.items].sort((a, b) => a.sailing.depart_ms - b.sailing.depart_ms)
@@ -200,9 +204,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
     const href = hrefForDay(day);
     remember(href);
     window.history.replaceState(null, "", href);
-    if (tour?.step === "dates") {
-      tour.showResult(day);
-    }
+    if (tour?.step === "schedule" || tour?.step === "dates") tour.pickDay(day);
   };
 
   const openFares = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -215,6 +217,12 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
   const showTicketFares = !!trip.fares && !!next && !next.sailing.fast &&
     (driving ? next.sailing.loading_rule !== 1 && !indexPair?.passenger_only : next.sailing.loading_rule !== 2) &&
     !(isToday && capacityBySailing.get(next.sailing.depart_ms)?.cancelled);
+  const separateFares = trip.fares && !showTicketFares && (
+    <button data-guide="fares" className={styles.swap} aria-haspopup="dialog" onClick={openFares}>
+      {fast ? "WSF fares" : "Fares"}
+    </button>
+  );
+  const comparing = lesson === "passenger" || lesson === "vehicle";
   const scene = (
     <TerminalWeather data={ticketData} dep={entry.dep} arr={entry.arr}
       sailing={next?.sailing} nowMs={now} />
@@ -229,22 +237,30 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         {!isToday && matchedAlerts.length > 0 && (
           <p className={styles.rangeNote}>Current alerts may not apply to this date.</p>
         )}
-        <AlertBanner alerts={matchedAlerts} mixed={!!fast} />
+        <AlertBanner alerts={matchedAlerts} mixed={!!fast}
+          signup={indexPair?.route_id != null ? `/alerts/?dep=${entry.dep}&arr=${entry.arr}` : undefined} />
         {!entry.fastOnly && <ScheduleWarning trip={trip} mixed={!!fast} />}
-        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry (beta) · Passengers only</p> : <RiderSwitch mode={rider.mode} choose={(mode) => {
+        {entry.fastOnly ? <p className={styles.rangeNote}>Kitsap Fast Ferry (beta) · Passengers only</p> : <RiderSwitch mode={mode} choose={(mode) => {
+          if (tour?.step === "schedule" && trip.fares) {
+            tour.showResult(mode === "walk" || indexPair?.passenger_only ? "passenger" : "vehicle");
+            return;
+          }
           rider.choose(mode);
           if (fromFastFerry) window.history.replaceState(null, "", `/trip/${slug}/${queryForDay(date, false)}`);
           if (tour?.step === "schedule") tour.go("dates");
         }} />}
-        {heading}
-        {entry.mate && (
-          <Link className={styles.swapRoute}
-            href={`/trip/${entry.mate}${queryForDay(date)}`}
-            aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`}>
-            ⇄ Swap
-          </Link>
-        )}
-        <TravelDate today={today} selected={date} onSelect={setDate} />
+        <div className={styles.itinerary} data-itinerary="">
+          {heading}
+          {entry.mate && (
+            <Link className={styles.swapRoute}
+              href={`/trip/${entry.mate}${queryForDay(date)}`}
+              aria-label={`⇄ ${entry.arrName} → ${entry.depName} (Swap)`}>
+              ⇄ Swap
+            </Link>
+          )}
+          <TravelDate today={today} selected={date} onSelect={setDate} />
+        </div>
+        {comparing && separateFares}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}
 
         {!entry.fastOnly && !trip.daySettled && !dayView && <p className={styles.rangeNote}>Loading sailings…</p>}
@@ -264,7 +280,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         ) : (
           (items.length > 0 || !!dayView?.ghosts.length) && (
             <DepartureList
-              key={date + rider.mode}
+              key={date + mode}
               items={items}
               nextIndex={isToday ? (nextIndex < 0 ? items.length : nextIndex) : 0}
               board={{
@@ -293,9 +309,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
           data-tour-day={tour?.step === "dates" && tour.result === date && (entry.fastOnly || trip.daySettled) && !fast?.loading ? date : undefined}
           data-incomplete={!complete || undefined}>
           {fast && <a className={styles.swap} href="https://www.kitsaptransit.com/rider-resources/fares">Fast Ferry fares (beta) ↗</a>}
-          {trip.fares && !showTicketFares && (
-            <button className={styles.swap} aria-haspopup="dialog" onClick={openFares}>{fast ? "WSF fares" : "Fares"}</button>
-          )}
+          {!comparing && separateFares}
           {driving && !indexPair?.passenger_only && indexPair?.reservable && (
             <a
               href="https://secureapps.wsdot.wa.gov/ferries/reservations/vehicle/default.aspx"
@@ -330,7 +344,12 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
         {trip.fares && faresOpen && (
           <FaresPanel fares={trip.fares} viewDate={date}
             driving={driving && !indexPair?.passenger_only}
-            route={`${entry.depName} → ${entry.arrName}`} onClose={() => setFaresOpen(false)} />
+            route={`${entry.depName} → ${entry.arrName}`} guided={tour?.step === "schedule"} onClose={() => {
+              setFaresOpen(false);
+              if (tour?.step !== "schedule") return;
+              if (!driving && !indexPair?.passenger_only) tour.showResult("drive");
+              else tour.go("dates");
+            }} />
         )}
 
     </>

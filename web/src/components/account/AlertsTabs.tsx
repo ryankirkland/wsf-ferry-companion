@@ -11,15 +11,23 @@ export function AlertsTabs() {
   const params = useSearchParams();
   const active = params.get("view") === "active" ? "all" : "mine";
 
-  function select(next: "mine" | "all") {
+  function select(next: "mine" | "all", pair?: { dep: number; arr: number } | null) {
     if (tour && next !== active) {
       tour.go(next === "all" ? "alerts" : "email");
       return;
     }
     const query = new URLSearchParams(params);
+    if (pair) {
+      query.set("dep", String(pair.dep));
+      query.set("arr", String(pair.arr));
+    } else if (pair === null) {
+      query.delete("dep");
+      query.delete("arr");
+    }
     if (next === "all") query.set("view", "active");
     else query.delete("view");
     window.history.replaceState(null, "", query.size ? `/alerts/?${query}` : "/alerts/");
+    if (next === "mine") window.scrollTo({ top: 0, behavior: "instant" });
     document.getElementById(`tab-${next}-alerts`)?.focus({ preventScroll: true });
   }
 
@@ -42,7 +50,7 @@ export function AlertsTabs() {
         ))}
       </div>
       <div id="alert-panel" role="tabpanel" aria-labelledby={`tab-${active}-alerts`}>
-        {active === "mine" ? <AlertsManager browse={() => select("all")} /> : <AllActiveAlerts />}
+        {active === "mine" ? <AlertsManager browse={() => select("all")} /> : <AllActiveAlerts subscribe={pair => select("mine", pair)} />}
       </div>
     </>
   );
