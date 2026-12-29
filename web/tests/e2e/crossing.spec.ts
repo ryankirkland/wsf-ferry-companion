@@ -486,7 +486,9 @@ test("regional routes follow the same boat across an island leg change and suppo
  await openControls(page);
  await expect(page.getByLabel("Follow ferry")).toHaveValue("69");
  await expect(page.getByRole("region",{name:"Crossing controls"}).getByText("Anacortes → Orcas Island",{exact:true})).toBeVisible();
- await expect(page.getByLabel("Choose crossing").locator("option")).toHaveCount(22);
+ const choices=page.getByLabel("Choose crossing");
+ await expect(choices.locator("option")).toHaveCount(19);
+ await expect(choices.locator('option[value^="/crossing/fast-"]')).toHaveCount(0);
  await page.getByRole("button",{name:"Simulation"}).click();
  const before=polls;
  await page.getByLabel("Choose crossing").selectOption("/crossing/point-defiance-tahlequah/");
