@@ -408,12 +408,13 @@ The **Follow in 3D** link and the scenic view check the same Kitsap position and
 
 ## Guided first visit
 
-Quick tour centers on an in-service ferry on the chosen route, preferring an
-underway boat. The tip follows the ordinary marker through zoom and position
-updates. Riders can tap any ferry or continue without one. This step leaves
-saved route filters unchanged.
-
-Closing the vessel card highlights the Routes button, waits for a tap and offers a shortcut to show just that group. The preview fits the group’s terminal markers when available and shows only boats assigned to the route. Leaving the preview restores the normal treatment of unassigned boats without changing the separate out-of-service preference. The chosen route filter persists. See [First visit](first-visit.md).
+Quick tour explains the WSF and Kitsap position feeds. After a pan or zoom
+it points at a reporting boat. Next sailings expands the crossing schedule
+when available. Closing the card highlights Routes. Show only saves the
+filter, frames the terminals and outlines the assigned ferries. Pick a boat
+to follow its live 3D link. The preview excludes unassigned boats and leaves
+the independent out-of-service preference alone.
+See [First visit](first-visit.md).
 
 ## Kitsap Fast Ferries
 

@@ -172,7 +172,7 @@ export function Stage({
           <span>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</span>
         )}
       </div>
-      <ControlDrawer>
+      <ControlDrawer unavailable={!ready && mode !== "loading"}>
         <div className={drawer.route}>
           <span>{live ? "Live tracking" : "Simulation"}{fast && " (beta)"}</span>
           {live ? (
@@ -283,12 +283,9 @@ export function Stage({
         <div className={drawer.actions}>
           <button
             className={drawer.primary}
-            data-guide={paused ? "play" : undefined}
             onClick={() => {
               controls.current!.setSpeed(paused ? (live ? 1 : rate) : 0);
               pause(!paused);
-              if (paused && tour?.step === "scene")
-                document.getElementById("crossing-controls")?.hidePopover();
             }}
           >
             {paused ? "Play" : "Pause"}
@@ -315,12 +312,19 @@ export function Stage({
         {ready && (
           <label>
             Camera
+            {tour?.step === "scene" && !tour.result && <small>Choose Forward deck for the view from the ferry.</small>}
             <select
+              aria-label="Camera"
+              data-guide={tour?.step === "scene" && !tour.result ? "deck" : undefined}
               value={choice}
               onChange={(e) => {
                 const v = Number(e.target.value);
                 choose(v);
                 controls.current!.setView(v);
+                if (v === 1 && tour?.step === "scene") {
+                  document.getElementById("crossing-controls")?.hidePopover();
+                  tour.showResult("deck");
+                }
               }}
             >
               <option value={-1}>Director</option>

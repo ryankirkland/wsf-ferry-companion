@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouteTour } from "../chrome/RouteTour";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CapacitySailing } from "@/lib/stats/types";
 import type { GhostCancel } from "@/lib/trip/day";
 import type { Signal } from "@/lib/trip/signal";
@@ -57,19 +56,6 @@ export function DepartureList({
   routePassengerOnly?: boolean;
 }) {
   const list = useRef<HTMLUListElement>(null);
-  const tour = useRouteTour();
-  const result = tour?.step === "dates" ? tour.result : undefined;
-  useLayoutEffect(() => {
-    // A short screen or a service notice can push the new day's first
-    // departure behind the tour. Reveal it once, even if data arrived late.
-    const first = list.current?.firstElementChild;
-    if (!result || !first) return;
-    const panel = document.querySelector('[data-tour="dates"]');
-    if (!panel) return;
-    const row = first.getBoundingClientRect();
-    const overlap = row.bottom + 12 - panel.getBoundingClientRect().top;
-    if (overlap > 0) window.scrollBy({ top: Math.min(overlap, Math.max(0, row.top - 12)) });
-  }, [result]);
   const [showEarlier, setShowEarlier] = useState(false);
   // An upcoming cancellation may precede the next operating sailing.
   // Collapse only the past so a rider can still find their cancelled boat.

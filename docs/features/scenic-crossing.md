@@ -2,6 +2,10 @@
 
 People who want to leave the Sound on a television can follow a simulated MV Kitsap from Bremerton to Colman Dock at `/crossing/`. This is a looping hour-long sailing. Cinematic playback takes ten minutes. By default it follows a fixed course independently of fleet reports, weather and service disruptions.
 
+## Quick tour
+
+Quick tour opens the chosen vessel’s live link in Aerial view. After a camera gesture it highlights the controls, guides the rider to Forward deck, then points to Alerts. If rendering is unavailable, the rider can continue to Alerts. See [First visit](first-visit.md).
+
 ## Route coverage
 
 Use **Choose crossing** in the crossing controls to choose any of the 19 WSF terminal pairs. Live tracking works in either direction. The original Seattle pages keep their URLs. Each of the other 17 pages uses a schedule slug such as `/crossing/anacortes-friday-harbor/`. A shared link opens live by default. Add `?live=0&pause=1&v=3&t=75` to inspect the simulated departure. The simulation direction, nominal length and example vessel are configured in `web/src/lib/data/scenic.ts`. These lengths are for playback and do not predict arrival times. Kitsap Transit uses its own GPS feed and a separate group in the same picker.

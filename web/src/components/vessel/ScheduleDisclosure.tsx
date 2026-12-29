@@ -45,6 +45,7 @@ export function ScheduleDisclosure({ pair, fleet }: { pair: PairEntry; fleet: Fl
   return (
     <div className={styles.scheduleWrap}>
       <button
+        data-guide={expanded ? undefined : "sailings"}
         className={styles.tripLink}
         onClick={() => setExpanded((e) => !e)}
         aria-expanded={expanded}

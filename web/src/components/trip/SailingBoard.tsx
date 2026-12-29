@@ -52,7 +52,7 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, l
         <div className={board.times}>
           <div>
             <span className={board.label}>{sailing.fast?.warning ?? (ticket ? label : "Departs")}</span>
-            <strong>{soundTimeShort(sailing.depart_ms)}</strong>
+            <strong data-guide={ticket ? "departure" : undefined}>{soundTimeShort(sailing.depart_ms)}</strong>
             {options.mixed && options.fromSeattle && !sailing.fast && <div className={board.caption}>Colman Dock</div>}
             {sailing.fast ? <span className={board.caption}>{sailing.fast.from}</span> :
             <Link className={board.vessel} href={`/?vessel=${sailing.vessel_id}`}>

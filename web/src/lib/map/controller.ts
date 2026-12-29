@@ -178,6 +178,17 @@ export class PaperSoundMap {
       if (process.env.NODE_ENV !== "production") console.warn("map error:", e.error);
     });
 
+    // Let gestures finish before recovering a lost tour marker. Preserve
+    // the chosen zoom and leave ordinary map exploration alone.
+    this.map.on("moveend", () => {
+      if (!this.guided || document.querySelector('[data-testid="vessel-card"]')) return;
+      const { lon, lat } = this.guided.fix;
+      const { x, y } = this.map.project([lon, lat]);
+      const { clientWidth: w, clientHeight: h } = container;
+      if (w > 120 && h > 120 && (x < 56 || y < 40 || x > w - 56 || y > h - 40)) {
+        this.map.easeTo({ center: [lon, lat], duration: 350 });
+      }
+    });
     this.map.on("zoom", () => this.syncZoomPresentation());
     this.syncZoomPresentation();
 

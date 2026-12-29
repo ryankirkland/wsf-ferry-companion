@@ -2,8 +2,9 @@ import { useRef } from "react";
 import type { AlertRoute } from "@/lib/trip/alert-groups";
 import styles from "./alerts.module.css";
 
-export function AlertRoutePicker({ routes, value, onSelect }: {
+export function AlertRoutePicker({ routes, value, onSelect, preferred }: {
   routes: Map<number, AlertRoute>;
+  preferred?: number;
   value: string;
   onSelect: (value: string) => void;
 }) {
@@ -17,19 +18,19 @@ export function AlertRoutePicker({ routes, value, onSelect }: {
     event.currentTarget.focus({ preventScroll: true });
     const panel = dialog.current!;
     panel.showModal();
-    const current = panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    const current = panel.querySelector<HTMLButtonElement>('[data-preferred]') ?? panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
     current?.focus({ preventScroll: true });
     current?.scrollIntoView({ block: "nearest" });
   }
 
   function option(id: string, text: string) {
     return (
-      <button key={id} type="button" data-guide="alertRoute" value={id} aria-pressed={value === id}
+      <button key={id} type="button" data-guide="alertRoute" data-preferred={String(preferred) === id || undefined} value={id} aria-pressed={value === id}
         onClick={() => {
           onSelect(id);
           dialog.current?.close();
         }}>
-        {text}
+        {text}{String(preferred) === id && <small>Your crossing</small>}
         {value === id && <span aria-hidden="true">✓</span>}
       </button>
     );

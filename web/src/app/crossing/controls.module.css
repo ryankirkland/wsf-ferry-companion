@@ -115,3 +115,9 @@
   .drawer header { padding-block: max(.25rem, env(safe-area-inset-top)) .25rem; }
   .drawer > :not(header), .drawer strong + label { margin-top: .55rem; }
 }
+.drawer [data-guide="deck"] {
+  width: 100%;
+  scroll-margin-top: 5rem;
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}

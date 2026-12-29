@@ -403,3 +403,11 @@ html[data-mode="night"] .vm :global(svg) {
 .vm[data-operator="kitsap"] :global(.boat img) {
   filter: drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px #12365480);
 }
+
+/* Highlight the real filtered markers, including when they glide. */
+.map[data-filtered] .vm:not(:global(.muted), :global(.stale)) :global(.boat) {
+  outline: 2px solid var(--accent);
+  outline-offset: 5px;
+  border-radius: .5rem;
+  box-shadow: 0 0 0 3px var(--card);
+}
