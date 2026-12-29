@@ -37,6 +37,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     // without changing the dimensions of the switch itself.
     if (step === "schedule") resize.observe(document.body);
     let scheduleTop: number | undefined;
+    let scheduleVisible = false;
     let lastWidth = 0;
 
     function place() {
@@ -73,7 +74,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const shortDate = dateTip && innerHeight <= 460;
       if (changed && dateTip) box.dataset.side = "dock";
       const { width: w, height: h } = box.getBoundingClientRect();
-      const gap = 16;
+      const gap = innerHeight <= 460 && step !== "map" ? 10 : 16;
       const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
       let rect = (boat || target)?.getBoundingClientRect();
       if (boat && rect && rect.height < 44) {
@@ -82,7 +83,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       // Compare document coordinates so a reader scrolling away never
       // triggers a scroll back to the switch.
       const offset = step === "schedule" && rect ? rect.top + window.scrollY : undefined;
-      const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && !focus.hidden;
+      const moved = offset !== undefined && scheduleTop !== undefined && Math.abs(offset - scheduleTop) > 1 && scheduleVisible;
       scheduleTop = offset;
       if ((changed || moved || rotated) && !boat && target && rect && (rect.top < top || rect.bottom + (dateTip ? h + gap : 0) > bottom || rect.left < 0 || rect.right > width)) {
         if (shortDate && rect.top >= top && rect.height + h + gap <= bottom - top) {
@@ -93,6 +94,21 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         }
         rect = target.getBoundingClientRect();
       }
+
+      // Centering can leave two unusably small gaps. Make one continuous
+      // space above the switch, without fighting deliberate manual scrolling.
+      if (step === "schedule" && (changed || moved || rotated) && target && rect &&
+          rect.top - top < h + gap && bottom - rect.bottom < h + gap &&
+          rect.height + h + gap <= bottom - top) {
+        const above = Math.floor(rect.top - top - h - gap);
+        const below = Math.ceil(rect.bottom + h + gap - bottom);
+        window.scrollBy({ top: window.scrollY + above >= 0 ? above : below, behavior: "instant" });
+        rect = target.getBoundingClientRect();
+      }
+
+      // A visible switch may temporarily have no room for a ring as the
+      // forecast and alerts arrive. Only stop following it if it scrolls away.
+      scheduleVisible = !!rect && rect.bottom >= top && rect.top <= bottom;
 
       // Stay clear of the target. On very short screens or after scrolling
       // away, keep navigation available without pointing at unrelated UI.

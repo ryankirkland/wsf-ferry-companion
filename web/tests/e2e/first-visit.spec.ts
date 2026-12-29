@@ -84,7 +84,13 @@ test("a rider can try real controls and set up email for the chosen crossing", a
     control.style.marginTop = "200px";
   });
   await checkHint("schedule");
+  await page.setViewportSize({ width: 500, height: 280 });
+  await checkHint("schedule");
   await page.setViewportSize({ width: 568, height: 320 });
+  const largeText = await page.addStyleTag({ content: "html { font-size: 150% !important; }" });
+  await checkHint("schedule");
+  await page.getByRole("button", { name: "Walking on" }).click({ trial: true });
+  await largeText.evaluate(node => node.remove());
   await checkHint("schedule");
   await page.getByRole("button", { name: "Walking on" }).click();
   await expect(tour).toHaveAttribute("data-tour", "dates");

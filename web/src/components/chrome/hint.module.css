@@ -142,14 +142,15 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
   .hint:not([data-tour="map"])[data-compact="false"] {
     display: flex;
     align-items: center;
-    gap: .6rem;
+    gap: .2rem .6rem;
+    flex-wrap: wrap;
     width: min(36rem, calc(100vw - 20px));
     padding: .4rem .65rem;
 
-    &[data-target="dates"] { width: clamp(21rem, 100vw - 220px, 26rem); }
+    &[data-target="dates"] { width: min(26rem, 100vw - 20px, max(21rem, 100vw - 220px)); }
     & .top { display: none; }
-    & p { margin: 0; }
-    & .actions { flex-shrink: 0; gap: .2rem; margin-left: auto; }
+    & p { margin: 0; flex: 1 0 8rem; }
+    & .actions { gap: .2rem; margin-left: auto; }
     &[data-follow-up="false"] .actions .exit { display: block; font-size: 1.3rem; }
   }
 }
