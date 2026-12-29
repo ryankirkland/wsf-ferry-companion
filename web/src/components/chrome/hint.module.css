@@ -30,8 +30,7 @@
 .hint[data-side="right"]::before { content: ""; top: calc(var(--tip-y) - 8px); left: -8px; }
 .top, .actions { display: flex; align-items: center; gap: .45rem; }
 .top span { font-size: .8rem; font-weight: 750; color: var(--accent); white-space: nowrap; }
-.top button { font-size: 1.4rem; margin: 0 -.65rem 0 auto; color: var(--ink-soft); }
-.hint p { font-size: .95rem; margin-bottom: .75rem; }
+.hint p { font-size: .95rem; margin-bottom: .2rem; }
 .hint button { min-height: 44px; min-width: 44px; }
 .actions { flex-wrap: wrap; font-size: .9rem; font-weight: 650; }
 .actions button { padding-inline: .3rem; color: var(--ink-soft); }
@@ -46,65 +45,15 @@
   .hint { width: min(18rem, calc(100vw - 20px)); padding: 0 .55rem .4rem; }
   .hint p { font-size: .87rem; margin-bottom: .35rem; }
 }
-.hint[data-compact="true"] {
-  width: fit-content;
-  max-width: calc(100vw - 1rem);
-  right: .5rem;
-  bottom: calc(var(--dock-height, 0px) + .65rem);
-  padding: .25rem;
-}
-.hint[data-compact="true"] .top,
-.hint[data-follow-up="true"] .top { display: none; }
-.hint[data-follow-up="true"]:not([data-compact="true"]) { padding-block: .65rem .4rem; }
-.hint[data-follow-up="true"] p { margin-bottom: .35rem; }
-.hint[data-compact="true"]:is([data-tour="map"], [data-tour="routes"]) {
-  bottom: auto;
-  top: max(.6rem, env(safe-area-inset-top));
-}
-
-/* Native popovers live above the guide. Highlight Play inside the drawer. */
-body:has([data-tour="scene"]) [data-guide="play"] {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-body:has([id="crossing-controls"]:popover-open) :is(.hint, .ring) { visibility: hidden; }
-
-.result {
-  position: fixed;
-  z-index: 56;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(var(--dock-height, 0px) + .65rem);
-  width: min(22rem, calc(100vw - 20px));
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: 0 4px 22px #05242e38, 0 0 0 1px var(--card-line);
-  border-radius: 1rem;
-  padding: 0 .85rem .6rem;
-  outline: none;
-}
-.result[data-tour="routes"] { top: max(.65rem, env(safe-area-inset-top)); bottom: auto; }
-.result button { min-height: 44px; min-width: 44px; }
-.hint:not([data-compact="true"]):not([data-side="dock"]) .exit { display: none; }
-.hint[data-side="dock"] .exit { min-width: 44px; font-size: 1.3rem; }
-.hint[data-side="dock"] .actions { gap: .25rem; }
-.hint[data-side="dock"] { padding-block: .6rem; }
-.hint[data-side="dock"] .top { display: none; }
-.hint[data-side="dock"] p { margin-bottom: .3rem; }
-body:has(.hint[data-side="dock"]) .ring { box-shadow: 0 0 0 2px var(--card); }
-
-/* Keep vessel details and their close button accessible in landscape. */
-body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; }
-@media (max-height: 460px) and (min-width: 600px) {
-  .result[data-tour="routes"] {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    width: max-content;
-    max-width: calc(100vw - 20px);
-    padding: .3rem .7rem;
-  }
-  .result .actions { flex-shrink: 0; }
+body:has([id="crossing-controls"]:popover-open, dialog[open]) :is(.hint, .ring) { visibility: hidden; }
+.hint .top { margin: .45rem 0; }
+.hint[data-reading] .top { display: none; }
+.hint[data-reading] { padding-block: .25rem; }
+.hint[data-reading] p { margin-bottom: 0; }
+.hint[data-target="follow"] .top, .hint[data-target="closeBoat"] .top { display: none; }
+.hint[data-target="follow"], .hint[data-target="closeBoat"] { padding-block: .6rem .25rem; }
+body:has([data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"]) .ring {
+  box-shadow: 0 0 0 2px var(--card);
 }
 
 .progress {
@@ -119,7 +68,7 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
 .ring { transform-origin: top left; }
 @media (prefers-reduced-motion: no-preference) {
   .progress { transition: transform .45s cubic-bezier(.2,.75,.2,1); }
-  .hint[data-side], .result { animation: arrive .34s ease-out backwards; }
+  .hint[data-side] { animation: arrive .34s ease-out backwards; }
   .hint p span { animation: read .32s ease-out backwards; }
   @keyframes arrive { from { opacity: 0; translate: 0 7px; } }
   @keyframes read { from { opacity: .25; } }
@@ -127,12 +76,28 @@ body:has([data-guide="closeBoat"]) .result[data-tour="routes"] { display: none; 
 
 /* On short landscape phones, leave room beside the ferry even at max zoom. */
 @media (max-height: 460px) and (orientation: landscape) {
-  .hint[data-tour="map"][data-follow-up="false"][data-compact="false"] {
+  .hint[data-tour="map"]:is([data-target="map"], [data-target=""]) {
     width: clamp(10.75rem, 50vw - 112px, 18rem);
     padding: .6rem .5rem .5rem;
   }
-  .hint[data-tour="map"][data-follow-up="false"] .top { display: none; }
-  .hint[data-tour="map"][data-follow-up="false"] .actions { gap: 0; justify-content: space-between; }
-  .hint[data-tour="map"][data-follow-up="false"] .actions .exit { display: block; font-size: 1.3rem; }
-  .hint[data-tour="map"][data-follow-up="false"] .next { flex-grow: 1; }
+  .hint[data-tour="map"] .top { display: none; }
+  .hint[data-tour="map"] .actions { gap: 0; justify-content: space-between; }
+  .hint[data-tour="map"] .next { flex-grow: 1; }
+}
+
+/* A full-width control needs vertical clearance on a short phone. */
+@media (min-width: 500px) and (max-height: 460px) {
+  .hint:not([data-tour="map"][data-target="map"], [data-tour="map"][data-target=""]) {
+    display: flex;
+    align-items: center;
+    gap: .2rem .6rem;
+    flex-wrap: wrap;
+    width: min(36rem, calc(100vw - 20px));
+    padding: .4rem .65rem;
+
+    &[data-target="dates"] { width: min(26rem, 100vw - 20px, max(21rem, 100vw - 220px)); }
+    & .top { display: none; }
+    & p { margin: 0; flex: 1 0 8rem; }
+    & .actions { gap: .2rem; margin-left: auto; }
+  }
 }

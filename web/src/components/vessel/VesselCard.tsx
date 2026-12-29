@@ -1,5 +1,6 @@
 "use client";
 
+import { LiveLink } from "./LiveLink";
 import { FastFerryDetails } from "./FastFerryDetails";
 import { fastFerryById } from "@/lib/data/fast-ferries";
 import { regionalLeg } from "@/lib/data/scenic";
@@ -138,9 +139,8 @@ export function VesselCard({
       </div>
       {fast ? <FastFerryDetails boat={fast} fix={fix} /> : <>
       {dim && <p className={styles.klass}>{dim.class} class
-        {modelFor(fix.id)?.name === fix.name && <> · <a href={`${path}?vessel=${fix.id}&v=3&${liveCrossing ? "live=1" : "t=830"}`}>
-          {liveCrossing ? "Follow in 3D" : "Preview in 3D"}
-        </a></>}
+        {modelFor(fix.id)?.name === fix.name && <> · {liveCrossing ? <LiveLink href={`${path}?vessel=${fix.id}&v=3&live=1`} /> :
+          <a href={`${path}?vessel=${fix.id}&v=3&t=830`}>Preview in 3D</a>}</>}
       </p>}
       {arrName ? (
         <div className={styles.route} data-testid="route-timing">

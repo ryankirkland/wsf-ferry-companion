@@ -2,6 +2,7 @@ import { useNow } from "@/hooks/use-now";
 import { currentFastPosition } from "@/lib/data/fast-positions";
 import { passengerScene } from "@/app/crossing/passengerLive";
 import Link from "next/link";
+import { LiveLink } from "./LiveLink";
 import Image from "next/image";
 import type { FastFerry } from "@/lib/data/fast-ferries";
 import type { VesselFix } from "@/lib/data/types";
@@ -23,7 +24,7 @@ export function FastFerryDetails({ boat, fix }: { boat: FastFerry; fix: VesselFi
         speed < 1 ? "Stationary" : `${speed} kn${heading === null ? "" : " · " + Math.round(heading) + "°"}`}
       {" · GPS "}{soundClock(new Date(at * 1000))}
     </p>
-    {crossing && <Link prefetch={false} href={crossing.path+"?vessel="+boat.id+"&v=3&live=1"}>Follow in 3D</Link>}
+    {crossing && <LiveLink href={crossing.path+"?vessel="+boat.id+"&v=3&live=1"} />}
     <figure className={styles.drawing} data-testid="class-drawing">
       <Image src={boat.profile} width={360} height={116} unoptimized
         alt={`Illustrated side profile of ${boat.name}`} />

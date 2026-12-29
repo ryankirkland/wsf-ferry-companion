@@ -187,10 +187,10 @@ account. The account return URL retains the original terminal pair.
 
 ## Reading service notices
 
-Normal navigation opens Your alerts. The tour links directly to the public
-list with `view=active` and the preferred terminal IDs. Its optional final
-step uses the existing account form inline, then refreshes the session
-to show the same subscription manager with that crossing prefilled.
+Normal navigation opens Your alerts. Quick tour opens public notices with
+`view=active` and the preferred terminal IDs. The route picker marks the
+matching route from the pair index. Your alerts ends the guide and uses
+the regular sign-in link or signed-in manager with that crossing prefilled.
 Signing in or verifying an address alone never creates a subscription. Switching tabs preserves crossing parameters.
 All routes opens a scrollable dialog with the current option checked and
 focused. Choosing a route applies it immediately. Closing keeps the selection.
