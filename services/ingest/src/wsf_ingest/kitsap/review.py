@@ -57,7 +57,11 @@ def digest(end, final):
             if t >= cutoff:
                 daily.record(t, msg)
     issues = check_access()
+    findings = daily.daily_findings()
     sections = [
+        "Daily findings for review\n- " + "\n- ".join(findings)
+        if findings
+        else "No daily data quality thresholds triggered.",
         "Anonymous access check: "
         + (", ".join(issues) if issues else "all 7 URLs blocked as expected"),
         f"Last 24 hours ending {end:%Y-%m-%d %H:%M %Z}\n" + daily.report(1440),
@@ -69,20 +73,21 @@ def digest(end, final):
         "dated cancellations. Holiday schedules may have no service. Missing polls can hide "
         "entire trips. Unconfirmed does not mean cancelled. GPS inferences never confirm service."
     )
-    return "\n\n".join(sections), bool(issues)
+    status = "Check access" if issues else "Review needed" if findings else ""
+    return "\n\n".join(sections), status
 
 
 def lambda_handler(event, context):
     scheduled = datetime.fromisoformat(event["scheduled"]).astimezone(PACIFIC)
     end = scheduled.replace(minute=0, second=0, microsecond=0)
     final = end.date().isoformat() == os.environ["LAST_DAY"]
-    message, issues = digest(end, final)
+    message, status = digest(end, final)
     print(message)
     if event.get("preview") is True:
         return message
     label = "Final week" if final else "Daily"
-    if issues:
-        label = "Check access | " + label
+    if status:
+        label = f"{status} | {label}"
     boto3.client("sns").publish(
         TopicArn=os.environ["TOPIC"],
         Subject=f"Kitsap (beta) | {label} | {end:%Y-%m-%d}",

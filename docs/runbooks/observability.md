@@ -338,6 +338,18 @@ shows partial coverage on deployment day. The anonymous checks expect
 404 for all three CDN keys and 401 for access and all three API files.
 These checks do not exercise authenticated UI or infer whether a boat ran.
 
+The daily Lambda evaluates the same CloudWatch records before sending the
+digest. No local agent or inbox access is involved. Unexpected anonymous
+HTTP results take subject priority (Check access). Review needed flags
+five or more missing minute records per stream over the day, any failed
+assignment or continuity lookup, unresolved tracker, rejected vessel
+change or geography, or at least 5% stale GPS with 20+ samples. For each
+rotation flag below 80% confirmation across 20+ observed trip-minutes or
+a trip with zero confirmations across at least five observed minutes.
+These are beta triage thresholds. Investigate the matching KitsapCoverage,
+KitsapIdentity and KitsapRejected logs before drawing service conclusions.
+The final email evaluates that day and includes the full weekly totals.
+
 To preview without sending SNS, invoke the review synchronously with
 `{"preview":true,"scheduled":"2027-01-05T17:05:00Z"}` for the final
 period or supply an earlier scheduled instant for a daily report.

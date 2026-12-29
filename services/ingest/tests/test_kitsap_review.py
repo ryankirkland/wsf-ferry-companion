@@ -3,7 +3,7 @@ from datetime import datetime
 from unittest.mock import Mock
 
 from wsf_ingest.kitsap import review
-from wsf_ingest.kitsap.coverage_report import Coverage
+from wsf_ingest.kitsap.coverage_report import PUBLICATIONS, Coverage
 
 
 def epoch(value):
@@ -66,6 +66,9 @@ def test_final_summary_paginates_and_preview_never_sends(monkeypatch):
     pages.return_value = []
     review.lambda_handler({"scheduled": "2026-12-30T17:05:00Z"}, None)
     assert pages.call_args.kwargs["startTime"] == epoch("2026-12-29T17:00:00Z")
+    monkeypatch.setattr(review, "check_access", lambda: [])
+    review.lambda_handler({"scheduled": "2026-12-30T17:05:00Z"}, None)
+    assert "Review needed" in api.publish.call_args.kwargs["Subject"]
     assert "Final" not in api.publish.call_args.kwargs["Message"]
 
 
@@ -80,3 +83,39 @@ def test_access_check_flags_success_and_timeout(monkeypatch):
         "api.soundferries.com/v1/kitsap/alerts.json unreachable",
     ]
     assert client.return_value.close.call_count == 7
+
+
+def test_daily_flags_only_observed_gaps():
+    c = Coverage()
+    for k in PUBLICATIONS:
+        c.minutes[k].update(range(1440))
+    c.record(0, 'KitsapExcluded [["20261230","404","123"]]')
+    c.record(0, 'KitsapInferred ["reliance","400",0]')
+    assert not c.daily_findings()
+    trip = c.trips["SW", "day", "402", "123"]
+    trip.update(dict.fromkeys(range(4), False))
+    assert not c.daily_findings()
+    trip[4] = False
+    assert "observed minutes: 1" in c.daily_findings()[0]
+    trip.update(dict.fromkeys(range(4, 20), True))
+    assert not c.daily_findings()
+    trip[4] = False
+    assert "15/20" in c.daily_findings()[0]
+
+
+def test_daily_health_thresholds():
+    c = Coverage()
+    for k in PUBLICATIONS:
+        c.minutes[k].update(range(1436))
+    c.observations = 19
+    c.stale = 1
+    assert not c.daily_findings()
+    c.observations = 20
+    c.minutes["KitsapTripsOK"].remove(0)
+    c.record(0, '{"KitsapVesselChange":2,"KitsapUnresolvedIdentity":1}')
+    assert c.daily_findings() == [
+        "trip feed: 5 minutes without a success record",
+        "unresolved tracker records: 1",
+        "rejected vessel changes: 2",
+        "stale or undated GPS: 1/20",
+    ]
