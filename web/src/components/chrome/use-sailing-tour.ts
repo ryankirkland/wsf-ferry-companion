@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-type Phase = "loading" | "first" | "scroll" | "done" | "missing" | "partial";
+type Phase = "loading" | "first" | "scroll" | "done" | "fits" | "fitsPartial" | "missing" | "partial";
 
 // Wait for the chosen day to settle. A service warning or a cancellation
 // can precede the first actual departure, and the list may be empty.
@@ -37,8 +37,11 @@ export function useSailingTour(day?: string) {
       const dock = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]')?.parentElement;
       const edge = dock?.offsetHeight ? dock.getBoundingClientRect().top : innerHeight;
       if (list.getBoundingClientRect().bottom <= edge + 1) {
-        update(settled.hasAttribute("data-incomplete") ? "partial" : "done");
-      } else if (scrollY > start + 20 && phase === "first") update("scroll");
+        const partial = settled.hasAttribute("data-incomplete");
+        const fits = phase === "first" || phase === "fits" || phase === "fitsPartial";
+        if (fits && scrollY <= start + 20) update(partial ? "fitsPartial" : "fits");
+        else update(partial ? "partial" : "done");
+      } else update(scrollY > start + 20 ? "scroll" : "first");
     }
     function schedule() { if (!frame) frame = requestAnimationFrame(check); }
     const observer = new MutationObserver(schedule);

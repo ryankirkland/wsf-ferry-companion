@@ -35,10 +35,11 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const { step, result } = tour;
   const day = step === "dates" ? result : undefined;
   const phase = useSailingTour(day);
-  const complete = phase === "done" || phase === "partial" || phase === "missing";
+  const fits = phase === "fits" || phase === "fitsPartial";
+  const complete = fits || phase === "done" || phase === "partial" || phase === "missing";
   const filtered = step === "routes" && !!result;
   const explored = useExploration(step);
-  const anchor = phase ? phase === "first" ? "departure" : "reading"
+  const anchor = phase ? phase === "first" || fits ? "departure" : "reading"
     : step === "alerts" && result ? "mine"
     : filtered ? "filtered" : step === "scene" && result ? "service"
     : step === "map" && !explored ? "explore" : step === "scene" && !explored ? "orbit" : step;
@@ -51,8 +52,8 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
 
   function instruction() {
     if (complete) {
-      const summary = phase === "done" ? `Great, you’ve seen the full schedule for ${date}.`
-        : phase === "partial" ? `Some sailings for ${date} may be missing.`
+      const summary = phase === "done" || phase === "fits" ? `Great, you’ve seen the full schedule for ${date}.`
+        : phase === "partial" || phase === "fitsPartial" ? `Some sailings for ${date} may be missing.`
         : `No upcoming sailings to show for ${date}.`;
       return summary + " Let’s see where the boats are on the live map.";
     }

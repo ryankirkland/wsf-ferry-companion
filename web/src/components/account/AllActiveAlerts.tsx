@@ -16,7 +16,7 @@ export function AllActiveAlerts() {
   const tour = useRouteTour();
   const fetchers = useMemo(() => makeTripFetchers(), []);
   const [alerts, setAlerts] = useState<AlertsDoc | null>(null);
-  const [index, setIndex] = useState<PairsIndex | null>(null);
+  const [index, setIndex] = useState<PairsIndex | null>();
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState(false);
 
@@ -28,7 +28,7 @@ export function AllActiveAlerts() {
         if (doc) setAlerts(doc);
         setSettled(true);
       });
-      void fetchers.index().then((doc) => alive && doc && setIndex(doc));
+      void fetchers.index().then((doc) => alive && setIndex(doc ?? null));
     }, 0);
     return () => {
       alive = false;
@@ -36,7 +36,7 @@ export function AllActiveAlerts() {
     };
   }, [fetchers, attempt]);
 
-  if (!settled) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
+  if (!settled || (tour?.step === "alerts" && alerts && index === undefined)) return <p className={tripStyles.rangeNote}>Checking service alerts…</p>;
 
   if (!alerts) {
     return (
@@ -59,7 +59,7 @@ export function AllActiveAlerts() {
     );
   }
 
-  return <Bulletins items={items} index={index} />;
+  return <Bulletins items={items} index={index ?? null} />;
 }
 
 function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | null }) {
@@ -72,14 +72,14 @@ function Bulletins({ items, index }: { items: AlertItem[]; index: PairsIndex | n
   function choose(value: string) {
     setRoute(value);
     if (tour?.step === "alerts") {
-      tour.showResult(value && (preferred == null || String(preferred) === value) ? value : undefined);
+      tour.showResult(preferred != null && String(preferred) === value ? value : undefined);
     }
   }
   const groups = groupAlerts(items, routes, route, search);
   const count = groups.reduce((sum, [, rows]) => sum + rows.length, 0);
 
   return (
-    <div data-testid="all-alerts">
+    <div data-testid="all-alerts" data-guide={tour && (preferred == null || !routes.has(preferred)) ? "empty" : undefined}>
       <div className={styles.filters}>
         <AlertRoutePicker routes={routes} value={route} preferred={preferred ?? undefined} onSelect={choose} />
         <label>

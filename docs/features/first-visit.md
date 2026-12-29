@@ -48,7 +48,8 @@ the schedule guide without pulling a rider back after manual scrolling.
    Scroll through the list or use the down arrow to reach its end. Live map
    opens after the list, with separate wording for missing or partial data.
 3. Explore the GPS map by dragging or zooming, tap a ferry, expand Next
-   sailings if it has a known crossing, then close the vessel card.
+   sailings if it has a known crossing, then close the vessel card. If a
+   gesture takes the ferry offscreen the map recenters at the chosen zoom.
 4. Open Routes. Show only persists that filter and frames the crossing.
    Choose a highlighted ferry and follow the vessel card’s live 3D link.
    Unavailable data or rendering offers a way to continue to Alerts.
@@ -56,7 +57,8 @@ the schedule guide without pulling a rider back after manual scrolling.
    Forward deck in Camera. The real Alerts link opens public notices.
 6. Open All routes and select the highlighted original crossing. Your alerts
    ends the tour on the regular sign-in or subscription screen. No account
-   or subscription is created automatically.
+   or subscription is created automatically. If the route directory fails,
+   point directly to Your alerts without assuming a route match.
 
 Back revisits a step. End tour leaves the current page usable. A reload
 ends the walkthrough. The consent prompt waits until the walkthrough ends

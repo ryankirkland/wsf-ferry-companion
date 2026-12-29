@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { STALE_S } from "@/config";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { useRouteTour } from "./chrome/RouteTour";
 import { routeForPair } from "@/lib/map/routes";
@@ -53,7 +54,7 @@ export function MapView({
   }, [controllerRef, preview, state.ready]);
 
   const hasPreview = preview && fleet.feedState === "live" && fleet.snapshot?.vessels.some(v =>
-    v.insvc && v.routes.includes(preview.abbrev) && v.state !== "stale");
+    v.insvc && v.routes.includes(preview.abbrev) && v.age_s <= STALE_S && (v.state === "underway" || v.state === "docked"));
   const guideRoute = tour?.step === "map" ? routeForPair(PAIRS[tour.slug]!) : undefined;
   useEffect(() => {
     if (!state.ready) return;
