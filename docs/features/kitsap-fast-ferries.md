@@ -94,7 +94,9 @@ disappears, label the last notice and withhold the next ticket without
 claiming further cancellations. A post-notice moving fix must match the
 two-feed assignment and independently pass the course and direction
 checks inside today's trip window before clearing just that direction.
-This can delay recommendations when trackers lack trip assignments.
+The alert feed, trip update and GPS must all be newer than the most
+recent closure observation. This can delay recommendations when
+trackers lack trip assignments.
 
 One extra read of the existing alerts object avoids a second database.
 Preserve the last object if that read fails. An upstream alert outage

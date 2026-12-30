@@ -39,7 +39,6 @@ class Evidence:
     def __init__(self, timetable, notices, updates):
         self.timetable = timetable
         self.alerts_available = notices is not None
-        self.active_closures = set()
         self.suspended = set()
         self.confirmed = set()
         self.accepted = {}

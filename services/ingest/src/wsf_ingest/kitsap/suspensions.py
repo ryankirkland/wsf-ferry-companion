@@ -45,6 +45,8 @@ def remember(history, items, as_of):
             for start, end in item["periods"]:
                 if start <= as_of and (end is None or as_of < end):
                     for route in item["routes"]:
+                        if route in records and records[route]["lastReported"] > as_of:
+                            continue
                         records[route] = {
                             "title": item["title"],
                             "body": item["body"],
@@ -56,7 +58,7 @@ def remember(history, items, as_of):
     return records
 
 
-def reconcile(records, evidence, fleet, now):
+def reconcile(records, evidence, fleet, now, alert_as_of):
     """Only a moving, corroborated, in-window crossing can clear that direction."""
     for fix in fleet["positions"]:
         route = fix["route"]
@@ -70,7 +72,8 @@ def reconcile(records, evidence, fleet, now):
             and slot.depart <= fix["at"] < slot.arrive
             and fix["at"] * 1000 > record["lastReported"]
             and infer(fix, now) == route
-            and route not in evidence.active_closures
+            and alert_as_of > record["lastReported"]
+            and evidence.claims[key][0].timestamp * 1000 > record["lastReported"]
         ):
             print("KitsapResumed", json.dumps([route, key[1], fix["at"]]))
             del records[route]

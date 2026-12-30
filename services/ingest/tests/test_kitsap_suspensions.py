@@ -46,6 +46,8 @@ def test_upgrade_outage_then_movement_only_clears_matching_route(aws):
     key = ("400", "x")
     evidence = Evidence({key: Window(0, 1800, "20261230", "BREM1")}, [], None)
     evidence.accepted["reliance"] = key
+    update = gt.TripUpdate(timestamp=720)
+    evidence.claims[key].append(update)
     fix = dict(
         lat=47.566299,
         lon=-122.516495,
@@ -56,13 +58,16 @@ def test_upgrade_outage_then_movement_only_clears_matching_route(aws):
         at=720,
     )
     for patch in [{"route": None}, {"at": 590}, {"speed_kn": 0}, {"bearing": 255}]:
-        reconcile(records, evidence, {"positions": [fix | patch]}, 720)
+        reconcile(records, evidence, {"positions": [fix | patch]}, 720, 720000)
         assert "400" in records
-    evidence.active_closures = {"400"}
-    reconcile(records, evidence, {"positions": [fix.copy()]}, 720)
+    for as_of in (0, 590000, 600000):
+        reconcile(records, evidence, {"positions": [fix.copy()]}, 720, as_of)
+        assert "400" in records
+    update.timestamp = 590
+    reconcile(records, evidence, {"positions": [fix.copy()]}, 720, 720000)
     assert "400" in records
-    evidence.active_closures.clear()
-    reconcile(records, evidence, {"positions": [fix]}, 720)
+    update.timestamp = 720
+    reconcile(records, evidence, {"positions": [fix]}, 720, 720000)
     assert set(records) == {"403"}
 
 
@@ -144,3 +149,10 @@ def test_poller_retains_gap_then_restores_only_the_confirmed_direction(aws, monk
     realtime.lambda_handler(None, None)
     assert "KitsapResumed" in capsys.readouterr().out
     assert set(previous_suspensions()) == {"403"}
+
+
+def test_older_bulletin_cannot_undo_newer_closure():
+    current = bulletin("402", "All Southworth sailings cancelled")
+    records = remember({}, current["items"], 640000)
+    older = bulletin("402", "All sailings suspended")
+    assert remember(records, older["items"], 600000) == records

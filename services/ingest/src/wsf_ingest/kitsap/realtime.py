@@ -143,9 +143,7 @@ def lambda_handler(event, context):
         failures.append(exc)
         evidence.alerts_available = False
         prior = None
-    current = remember({}, snapshot["items"], snapshot["asOf"])
-    evidence.active_closures = set(current)
-    records = {**(prior or {}), **current}
+    records = remember(prior or {}, snapshot["items"], snapshot["asOf"])
     if updates:
         capture(updates, "trips", timetable)
     try:
@@ -155,7 +153,7 @@ def lambda_handler(event, context):
         now = time.time()
         fleet = positions(feed, now, timetable, evidence)
         assess(fleet, evidence, now, previous(now))
-        reconcile(records, evidence, fleet, now)
+        reconcile(records, evidence, fleet, now, snapshot["asOf"])
         publish("fleet", fleet, 15)
         emit(KitsapFleetOK=1)
     except Exception as exc:
