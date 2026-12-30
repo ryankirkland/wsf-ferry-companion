@@ -80,6 +80,9 @@ Keep shortcuts in the boat drawer valid if routes change. Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
 origin, a trailing slash and no date. Riders can still share dated links.
+CloudFront permanently redirects slashless schedule pages and explicit
+schedule index.html URLs to the slash form. Dates and campaign parameters
+survive the redirect. Static files and Next navigation payloads bypass it.
 Robots advertises the sitemap. Unsubscribe and account pages stay out
 of it. Search engines decide which pages appear.
 

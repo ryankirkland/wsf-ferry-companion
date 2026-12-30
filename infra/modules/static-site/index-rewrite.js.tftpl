@@ -1,0 +1,45 @@
+// CloudFront passes through percent escapes and query-string plus signs.
+// Preserve each once while escaping raw delimiters in a Location header.
+function queryPart(value) {
+  return encodeURIComponent(value).replace(/%2B/g, "+").replace(/%25([0-9a-fA-F]{2})/g, "%$1");
+}
+
+function queryString(query) {
+  var parts = [];
+  for (var key in query) {
+    var values = query[key].multiValue || [query[key]];
+    for (var i = 0; i < values.length; i++) {
+      parts.push(queryPart(key) + "=" + queryPart(values[i].value));
+    }
+  }
+  return parts.join("&");
+}
+
+function handler(event) {
+  var request = event.request;
+  var host = request.headers.host.value.toLowerCase();
+  var uri = request.uri;
+  // Match only the schedule directory and its one-segment route pages.
+  // Next.js also fetches .txt payloads here during client navigation.
+  var schedule = /^[/]trip(?:[/][a-z0-9-]+)?(?:[/]index[.]html)?$/.test(uri);
+  if (host === "www.${domain}" || schedule) {
+    var path = schedule ? uri.replace(/[/]index[.]html$/, "") + "/" : uri;
+    var query = queryString(request.querystring);
+    var location = "https://${domain}" + path + (query ? "?" + query : "");
+    return {
+      statusCode: 308,
+      statusDescription: "Permanent Redirect",
+      headers: {
+        location: { value: location },
+        "cache-control": { value: "public, max-age=300" }
+      }
+    };
+  }
+
+  if (uri.endsWith("/")) {
+    request.uri = uri + "index.html";
+  } else if (!uri.split("/").pop().includes(".")) {
+    request.uri = uri + "/index.html";
+  }
+  return request;
+}

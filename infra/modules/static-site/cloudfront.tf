@@ -189,44 +189,7 @@ resource "aws_cloudfront_function" "index_rewrite" {
   name    = "wsf-prod-index-rewrite"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = <<-EOT
-    function queryString(query) {
-      var parts = [];
-      for (var key in query) {
-        var values = query[key].multiValue || [query[key]];
-        for (var i = 0; i < values.length; i++) {
-          parts.push(encodeURIComponent(key) + "=" + encodeURIComponent(values[i].value));
-        }
-      }
-      return parts.join("&");
-    }
-
-    function handler(event) {
-      var request = event.request;
-      var host = request.headers.host.value.toLowerCase();
-      if (host === "www.${var.domain_name}") {
-        var query = queryString(request.querystring);
-        var location = "https://${var.domain_name}" + request.uri + (query ? "?" + query : "");
-        return {
-          statusCode: 308,
-          statusDescription: "Permanent Redirect",
-          headers: {
-            location: { value: location },
-            "cache-control": { value: "public, max-age=300" }
-          }
-        };
-      }
-
-      var uri = request.uri;
-
-      if (uri.endsWith("/")) {
-        request.uri = uri + "index.html";
-      } else if (!uri.split("/").pop().includes(".")) {
-        request.uri = uri + "/index.html";
-      }
-      return request;
-    }
-  EOT
+  code    = templatefile("${path.module}/index-rewrite.js.tftpl", { domain = var.domain_name })
 }
 
 resource "aws_cloudfront_origin_access_control" "site" {

@@ -36,6 +36,9 @@ jobs:
         with:
           terraform_version: "1.15.8"
 
+      - name: test CloudFront redirects
+        run: node --test infra/modules/static-site/index-rewrite.test.mjs
+
       - name: terraform fmt
         run: terraform fmt -check -recursive infra/
 
