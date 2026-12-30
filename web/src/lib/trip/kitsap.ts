@@ -13,7 +13,12 @@ export type Notice = {
   periods: [number, number | null][];
 };
 type Cancellation = { route: string; trip: string; service: string };
+type Suspension = {
+  title: string; body: string; lastReported: number;
+  alertExpiresAt: number | null; estimatedRestoration: number | null;
+};
 export type Notices = {
+  suspensions?: Record<string, Suspension>;
   v: 1; asOf: number; items: Notice[];
   updates?: { asOf: number; cancellations: Cancellation[] } | null;
 };
@@ -42,12 +47,15 @@ export function fastDay(route: Route, date: string, now: number,
       n.periods.every(p => Array.isArray(p) && validTime(p[0]) &&
         (p[1] === null || (validTime(p[1]) && p[1] > p[0]))));
   const applicable = fresh ? alerts.items.filter(n => n.routes.includes(id)) : [];
-  // An advisory expiry can be the next repair update, not a reopening.
-  // Keep the warning only while the operator still reports the closure.
-  const uncertain = applicable.filter(n => n.suspended === true &&
-    /until (?:further notice|.*repair)|no (?:estimated|confirmed) (?:date|time)|do not have an estimated date/i.test(n.title + " " + n.body) &&
-    n.periods.some(([from, to]) => from <= now && to !== null));
-  const notices = applicable.filter(n => uncertain.includes(n) ||
+  const active = applicable.find(n => n.suspended &&
+    n.periods.some(([from, to]) => from <= now && (to === null || now < to)));
+  const prior = alerts?.suspensions?.[id];
+  // Old snapshots can still contain the expired repair bulletin during rollout.
+  const legacy = !alerts?.suspensions && applicable.find(n => n.suspended &&
+    /until (?:further notice|.*repair)|no (?:estimated|confirmed) (?:date|time)/i.test(n.title + " " + n.body) &&
+    n.periods.some(([from]) => from <= now));
+  const pending = active ? undefined : prior || legacy || undefined;
+  const notices = applicable.filter(n =>
     n.periods.some(([from, to]) => soundDate(new Date(from)) <= date &&
       (to === null || (to > now && soundDate(new Date(to - 1)) >= date))));
   const updates = alerts?.updates;
@@ -65,8 +73,7 @@ export function fastDay(route: Route, date: string, now: number,
       /^\d{8}$/.test(c.service) && c.service === t.service);
     const ambiguous = date === today && cancellations.some(c => c.trip === t.trip &&
       (!c.service || !t.service));
-    const unconfirmed = !cancelled && (!fresh || updatesMissing || ambiguous || uncertain.some(n =>
-      n.periods.some(([from, to]) => from <= now && to !== null && t.depart >= to)));
+    const unconfirmed = !cancelled && (!fresh || updatesMissing || ambiguous || !!pending || !!active);
     const cutoffPassed = t.depart - 120000 <= now;
     const warning = unconfirmed ? "Unconfirmed" : cutoffPassed ? "Boarding cutoff passed" : undefined;
     const sailing: Sailing = {
@@ -84,5 +91,5 @@ export function fastDay(route: Route, date: string, now: number,
   const source = "https://www.kitsaptransit.com/service/fast-ferry/" + port.toLowerCase() + "-fast-ferry";
   return { items, notices, known, fresh, source,
     alternate: (id === "402" || id === "405") && known && trips.length > 0 ? source + "-wsf-2-boat-schedule" : null,
-    updatesMissing, uncertain: uncertain.length > 0 };
+    updatesMissing, active, pending };
 }

@@ -30,7 +30,7 @@ def test_distinct_minutes_and_pacific_service_days():
     text = c.report(2880)
     assert "3/0/0/3 of 2880" in text
     assert "A: 1/2 sailings" in text and "1/3 active" in text
-    assert "1 Kingston" in text and "service/route/trip: 1" in text
+    assert "'404': 1" in text and "service/route/trip: 1" in text
     assert "'403': 1" in text and "mystery" in text and "undated: 1/1" in text
 
 

@@ -39,6 +39,7 @@ class Evidence:
     def __init__(self, timetable, notices, updates):
         self.timetable = timetable
         self.alerts_available = notices is not None
+        self.active_closures = set()
         self.suspended = set()
         self.confirmed = set()
         self.accepted = {}
@@ -99,13 +100,27 @@ class Evidence:
         self.accepted[boat] = key
         return True
 
-    def monitor(self, now):
+    def monitor(self, now, records=None):
         # No high-cardinality metric dimensions or per-sailing notifications.
         expected = {
             key
             for key, slot in self.timetable.items()
             if slot.depart <= now < slot.arrive and key not in self.suspended
         }
+        # An undated cancellation alone cannot identify a service day. Only set
+        # aside that exact active window when a prior closure corroborates it.
+        for key in sorted(expected):
+            claims = self.claims[key]
+            if not records or key[0] not in records or len(claims) != 1:
+                continue
+            update = claims[0]
+            if (
+                not update.trip.start_date
+                and update.trip.schedule_relationship == update.trip.CANCELED
+                and -15 <= now - update.timestamp <= 300
+            ):
+                expected.remove(key)
+                print("KitsapPending", json.dumps([self.timetable[key].service, *key]))
         excluded = [
             [slot.service, *key]
             for key in sorted(self.suspended)

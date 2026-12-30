@@ -212,6 +212,13 @@ alerts.json led to a reassuring empty state because the UI defaulted
 the failed document to an empty list. Test unavailable, retry and
 successful empty responses in the same browser session.
 
+**An advisory can expire before the next bulletin.** On Dec 29, the
+Kingston notice ended at 10:00 Pacific. Seven minutes of the 10:45
+trip counted against coverage despite undated cancellation messages.
+Distinguish bulletin validity from restoration evidence. Keep unresolved
+closures by direction across polls and count corroborated renewal gaps
+separately from missing vessel assignments.
+
 ## 4. Third-party API realities
 
 **Politeness is also strategy.** Every WSDOT request carries a

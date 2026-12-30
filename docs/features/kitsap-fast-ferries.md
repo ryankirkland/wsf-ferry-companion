@@ -85,7 +85,21 @@ protobuf. /data/kitsap/alerts.json carries the producer timestamp, English
 notices and half-open active intervals in epoch ms. Interpret a route-wide
 suspension only with a matching NO_SERVICE effect, unqualified route
 selector and explicit all-sailings headline. Other notices remain visible.
-Do not feed this document into WSF email deduplication.
+Each direction keeps its last active closure in the private alerts
+snapshot under `suspensions[route]`. Preserve title, body, lastReported
+and alertExpiresAt in epoch milliseconds. estimatedRestoration stays
+null because the bulletin has no structured restoration timestamp.
+Show the operator explanation while active. If the bulletin expires or
+disappears, label the last notice and withhold the next ticket without
+claiming further cancellations. A post-notice moving fix must match the
+two-feed assignment and independently pass the course and direction
+checks inside today's trip window before clearing just that direction.
+This can delay recommendations when trackers lack trip assignments.
+
+One extra read of the existing alerts object avoids a second database.
+Preserve the last object if that read fails. An upstream alert outage
+carries the history forward with asOf zero. Do not feed this document
+into WSF email deduplication.
 
 ## Map positions
 
@@ -195,9 +209,7 @@ next update. Missing or stale alerts also leave timings unconfirmed.
 
 If two boats' newest fixes claim the same scheduled trip, withhold both
 directions and retain both positions. KitsapTripConflict logs the competing
-claims. An indefinite repair advisory continues to warn while still present
-in fresh alerts, including across the expiry boundary. An updated feed
-without the notice clears that warning. Within two minutes of a scheduled
+claims. Within two minutes of a scheduled
 departure, keep the time visible but skip it for the next ticket, per
 Kitsap's posted boarding cutoff. The board clock refreshes every 30 seconds.
 

@@ -14,6 +14,7 @@ class Coverage:
         self.minutes = defaultdict(set)
         self.metrics = Counter()
         self.trips = defaultdict(dict)
+        self.pending = set()
         self.excluded = set()
         self.cancelled = set()
         self.unknown = set()
@@ -36,6 +37,8 @@ class Coverage:
             key = (row["block"] or "unassigned", day, row["route"], row["trip"])
             samples = self.trips[key]
             samples[minute] = samples.get(minute, False) or row["confirmed"]
+        elif tag == "KitsapPending":
+            self.pending.add(tuple(json.loads(raw)))
         elif tag == "KitsapExcluded":
             self.minutes[tag].add(minute)
             self.excluded.update(map(tuple, json.loads(raw)))
@@ -116,9 +119,10 @@ class Coverage:
         return "\n".join(
             [
                 *lines,
+                f"Renewal gaps with undated cancellation evidence (windows): {len(self.pending)}",
                 f"Excluded windows in {len(self.minutes['KitsapExcluded'])} logged minutes "
                 f"(suspension or cancellation): {len(self.excluded)} "
-                f"({sum(r in ('401', '404') for _, r, _ in self.excluded)} Kingston)",
+                f"by route {dict(Counter(r for _, r, _ in sorted(self.excluded)))}",
                 f"Distinct cancellation reports by service/route/trip: {len(self.cancelled)}",
                 f"GPS-only inferences by route (samples): {dict(self.inferred) or 'none'}",
                 f"Rejected samples for vessel changes / geography: {m['KitsapVesselChange']} / "

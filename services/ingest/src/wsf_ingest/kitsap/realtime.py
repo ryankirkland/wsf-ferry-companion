@@ -14,6 +14,7 @@ from .positions import positions
 from .publish import download, publish
 from .quality import assess, previous
 from .schedule import STOPS
+from .suspensions import previous_suspensions, reconcile, remember
 
 ALERTS = "https://cdn.simplifytransit.com/kitsap-transit/alerts/service-alerts.pb"
 TRACKER = "https://kttracker.com/gtfsrt/"
@@ -38,8 +39,8 @@ def english(field):
 def whole_route(title, route):
     port = ("Bremerton", "Kingston", "Southworth")[int(route) % 3 - 1]
     return re.fullmatch(
-        rf"all {port} (?:fast ferry )?sailings (?:are |have been )?cancelled"
-        r"(?: until the dock ramp is repaired| until further notice)?"
+        rf"all (?:{port} )?(?:fast ferry )?sailings (?:are |have been )?(?:cancelled|suspended)"
+        r"(?: until (?:further notice|repairs are complete|the [a-z ]+ is repaired))?"
         r"[.]?(?: [-\u2013\u2014] \d{1,2}/\d{1,2})?",
         title.lower().replace("canceled", "cancelled"),
         re.I,
@@ -136,11 +137,15 @@ def lambda_handler(event, context):
     snapshot = alerts or {"v": 1, "asOf": 0, "items": []}
     snapshot["updates"] = evidence.snapshot()
     try:
-        publish("alerts", snapshot, 60)
-        if alerts is not None:
-            emit(KitsapAlertsOK=1)
+        prior = previous_suspensions()
     except Exception as exc:
+        # Preserve the last object on read failure. Never mistake an outage for reopening.
         failures.append(exc)
+        evidence.alerts_available = False
+        prior = None
+    current = remember({}, snapshot["items"], snapshot["asOf"])
+    evidence.active_closures = set(current)
+    records = {**(prior or {}), **current}
     if updates:
         capture(updates, "trips", timetable)
     try:
@@ -150,10 +155,19 @@ def lambda_handler(event, context):
         now = time.time()
         fleet = positions(feed, now, timetable, evidence)
         assess(fleet, evidence, now, previous(now))
+        reconcile(records, evidence, fleet, now)
         publish("fleet", fleet, 15)
         emit(KitsapFleetOK=1)
     except Exception as exc:
         failures.append(exc)
-    evidence.monitor(time.time())
+    if prior is not None:
+        snapshot["suspensions"] = records
+        try:
+            publish("alerts", snapshot, 60)
+            if alerts is not None:
+                emit(KitsapAlertsOK=1)
+        except Exception as exc:
+            failures.append(exc)
+    evidence.monitor(time.time(), records)
     if failures:
         raise ExceptionGroup("Kitsap publication failed", failures)
