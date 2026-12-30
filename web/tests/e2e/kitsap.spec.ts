@@ -39,7 +39,7 @@ test("walk-on departures stay separate from WSF even at the same minute", async 
 
 test("suspension blocks the ticket, with details still accessible", async ({ page }) => {
   await page.goto("/trip/kingston-seattle/");
-  await page.getByText("Kingston dock closed").click();
+  await expect(page.getByText("Service suspended.", { exact: true })).toBeVisible();
   await expect(page.getByText("Ramp repairs")).toBeVisible();
   await expect(page.getByText("Cancelled", { exact: true })).toBeVisible();
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
@@ -126,5 +126,22 @@ test("a dated trip cancellation blocks only its departure and shows Southworth g
   await expect(page.getByText("Cancelled", { exact: true })).toBeVisible({ timeout: 4000 });
   await expect(page.getByTestId("answer-line")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /alternate timetable/i })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
+
+test("a missing renewal keeps the last Southworth notice and withholds the ticket", async ({page}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route("**/v1/kitsap/alerts.json", r => r.fulfill({json: {
+    v: 1, asOf: now, items: [], updates: { asOf: now, cancellations: [] },
+    suspensions: { "405": {
+      title: "All Southworth sailings are canceled", body: "Terminal closed for inspection.",
+      alertExpiresAt: now - 60000, estimatedRestoration: null, lastReported: now - 120000,
+    } },
+  }}));
+  await page.goto("/trip/seattle-southworth/");
+  await expect(page.getByText(/Service resumption unconfirmed/)).toBeVisible();
+  await expect(page.getByText(/Terminal closed for inspection/)).toBeVisible();
+  await expect(page.getByTestId("board-row")).toContainText("Unconfirmed");
+  await expect(page.getByTestId("answer-line")).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

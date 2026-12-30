@@ -402,7 +402,13 @@ a snapshot. Inspect their latest fixes before attributing service.
 
 KitsapTripsOK measures the trip read separately. KitsapActiveTrips and
 KitsapUnconfirmedTrips count scheduled crossings at each poll excluding
-confirmed suspensions and dated cancellations. Zero active trips can
+confirmed suspensions and dated cancellations. During a renewal gap,
+one fresh undated cancellation matching a previously suspended direction
+and the active trip logs KitsapPending separately and omits just those
+minutes from the assignment denominator. Check KitsapResumed for the
+direction, trip and fix time that cleared the warning. If alerts stop
+publishing, check s3:GetObject on data/kitsap/alerts.json before retrying.
+A failed history read preserves the previous snapshot. Zero active trips can
 also mean the timetable lookup failed. Check that metric first. Known
 coverage gaps do not page operators. Use CloudWatch Logs Insights over
 one Pacific service day to find completely uncovered rotations.

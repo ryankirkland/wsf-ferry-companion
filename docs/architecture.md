@@ -28,7 +28,7 @@ flowchart LR
     KREV -->|Anonymous status checks| SUBAPI
     KTA --> KID[Unresolved Fast Ferry identities] --> KAL[CloudWatch alarm and SNS]
     KTR[Kitsap positions, trips and alerts] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
-    DATA -->|Read timetable and previous fleet for continuity| KTA
+    DATA -->|Read timetable, previous fleet and directional closure history| KTA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
     WSF[WSDOT Ferries API]
     U([Rider's browser])
@@ -335,6 +335,15 @@ erDiagram
     KITSAP_BLOCK |o--o{ KITSAP_TRIP : groups
     KITSAP_TRIP |o--o{ KITSAP_UPDATE : corroborates
     KITSAP_SERVICE ||--o{ KITSAP_TRIP : schedules
+    KITSAP_SERVICE ||--o| KITSAP_SUSPENSION : retains
+    KITSAP_SUSPENSION {
+        string route PK
+        string title
+        string body
+        int lastReported
+        int alertExpiresAt
+        int estimatedRestoration
+    }
     KITSAP_SERVICE }o--|| KITSAP_DOCK : departs
     KITSAP_SERVICE }o--|| KITSAP_DOCK : arrives
     KITSAP_SERVICE ||--|| KITSAP_FARE : charges

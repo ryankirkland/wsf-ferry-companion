@@ -5,6 +5,11 @@ from wsf_ingest.kitsap.assignments import Window
 from wsf_ingest.kitsap.evidence import Evidence
 
 
+@pytest.fixture(autouse=True)
+def prior_alerts(monkeypatch):
+    monkeypatch.setattr(realtime, "previous_suspensions", lambda: {})
+
+
 def feed():
     result = gt.FeedMessage()
     result.header.gtfs_realtime_version = "2.0"
