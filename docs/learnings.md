@@ -284,6 +284,13 @@ does not establish a restart. See the [audit](features/kitsap-fast-ferries.md#fi
   marker's anchored box must be the hull alone or the anchor drifts
   (#84).
 
+**Schedule URL aliases (Dec 30).** Search Console showed /trip/ as a
+duplicate because Google indexed /trip. Both returned 200 from the same
+S3 key despite the canonical tag. Inspect both spellings before treating an
+exclusion as a missing page. Align redirects with the sitemap and test
+percent-encoded parameters against the live edge. CloudFront preserves
+existing escapes, so encoding again changed %20 to %2520.
+
 ## 6. Testing lessons
 
 - Reproduce bugs end-to-end first, as the user experiences them - the
