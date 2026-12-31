@@ -1,0 +1,37 @@
+.article {
+  padding-block: 1.5rem 4rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.article h1 { font-size: clamp(1.8rem, 6vw, 2.4rem); line-height: 1.15; margin: 1rem 0; }
+.article h2 { font-size: 1.1rem; margin: 1.45rem 0 .3rem; }
+.article p { margin: .45rem 0; }
+.article a { color: var(--accent); text-underline-offset: .18em; }
+.home { font-weight: 650; text-decoration: none; }
+.article nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--card-line);
+  font-size: .9rem;
+}
+.article nav a { padding-block: .8rem; }
+.form { grid-template-columns: minmax(0, 1fr); }
+.form :is(select, textarea, input) {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  padding: .65rem;
+  border-radius: .6rem;
+  border: 1px solid var(--card-line);
+  color: var(--ink);
+  background: var(--paper);
+}
+.form textarea { resize: vertical; min-height: 8rem; }
+.form small { color: var(--ink-soft); overflow-wrap: anywhere; }
+.form label.trap { display: none; }
+.danger { color: var(--stack); font-weight: 650; cursor: pointer; }

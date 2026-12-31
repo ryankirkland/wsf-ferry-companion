@@ -172,6 +172,10 @@ export function BoatFab({
             Bainbridge crossing
             <span>Follow a live Seattle ferry in 3D</span>
           </Link>
+          <Link href={"/feedback/?from=" + encodeURIComponent(path.replace(/\/?$/, "/"))} prefetch={false} onClick={close}>
+            Send feedback
+            <span>Report a problem or suggest a change</span>
+          </Link>
           {authUser ? (
             <Link href="/account" onClick={close}>
               Account

@@ -212,3 +212,5 @@ empty feed reports no active bulletins. An empty search offers Clear filters.
 With [GA4 permission](google-analytics.md), the alerts page reports attempts
 and successful subscriptions separately by public crossing. The request body,
 account, delivery window and subscription identifier stay out of analytics.
+
+See [rider support](support.md) for account deletion, replies to alerts and help with suppressed addresses.

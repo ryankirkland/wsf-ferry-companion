@@ -137,6 +137,14 @@ jobs:
 
       # -lock=false keeps this lane strictly read-only (ReadOnlyAccess cannot
       # write the S3 lockfile, and a plan must never block an apply anyway).
+      - name: Preserve any existing SES receiving configuration
+        run: |
+          active=$(aws ses describe-active-receipt-rule-set --query Metadata.Name --output text)
+          case "$active" in
+            None|wsf-prod-support) ;;
+            *) echo "An unrelated receipt rule set is active. Stopping before changes."; exit 1 ;;
+          esac
+
       - name: terraform plan
         run: terraform -chdir=infra/envs/prod plan -lock=false -input=false -no-color -out=tfplan
 

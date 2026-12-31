@@ -35,6 +35,9 @@ resource "aws_apigatewayv2_stage" "default" {
       "POST /v1/subscriptions",
       "DELETE /v1/subscriptions/{sid}",
       "POST /v1/unsubscribe",
+      "POST /v1/feedback",
+      "POST /v1/support/reply",
+      "DELETE /v1/account",
     ])
     content {
       route_key              = route_settings.value
@@ -43,7 +46,7 @@ resource "aws_apigatewayv2_stage" "default" {
     }
   }
 
-  depends_on = [aws_apigatewayv2_route.subscriptions]
+  depends_on = [aws_apigatewayv2_route.subscriptions, aws_apigatewayv2_route.unsubscribe]
 }
 
 # M3: Cognito JWT authorizer for /v1/subscriptions routes (attached in
@@ -72,12 +75,15 @@ resource "aws_apigatewayv2_integration" "notify_api" {
 
 locals {
   jwt_routes = [
+    "DELETE /v1/account",
+    "POST /v1/support/reply",
     "GET /v1/kitsap/{snapshot}",
     "POST /v1/subscriptions",
     "GET /v1/subscriptions",
     "DELETE /v1/subscriptions/{sid}",
   ]
   open_routes = [
+    "POST /v1/feedback",
     "POST /v1/unsubscribe",
     "GET /v1/unsubscribe",
   ]

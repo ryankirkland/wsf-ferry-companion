@@ -122,6 +122,13 @@ flowchart LR
     CF -- "/assets/*" --> ASSETS
     CF -. "/tiles/* (fallback)" .-> TLAMBDA --> TILES
     U -- HTTPS --> AGW
+    U -->|Feedback, owner replies, account deletion| AGW
+    SUBAPI -->|Delete identity| COG[Cognito]
+    MAIL[hello and alerts] --> SESIN[SES receiving] --> INBOX[Private S3 seven days]
+    SESIN --> FORWARD[Inbox Lambda]
+    INBOX --> FORWARD --> DDB
+    FORWARD --> OUTMAIL[SES support mail]
+    SUBAPI --> OUTMAIL --> OPSMAIL[Operator or confirmed reply recipient]
     AGW --> SUBAPI[Lambda subscriptions] --> DDB
     U -.-> PUBLIC
     OFM[OpenFreeMap tiles] -.-> U
@@ -165,6 +172,8 @@ notifications.
 | Bulletin state (M3) | `ALERTS` | `BULLETIN#<id>` | first_seen_ms, text_hash (notification key: title+text, pinned), body_hash (metered; a change re-notifies with the email saying why, since 2026-09-04), gone_at; notifier-owned diff state |
 | Subscriptions (M3) | `USER#<sub>` + `ROUTE#<rid>` mirror | `SUB#...` | pair, window, email; TransactWrite pairs |
 | Send records / caps (M3) | `USER#<sub>` | `SENT#<bulletin>` / `NOTIF#<date>` | recorded after SES accepts; last_hash holds send_hash (text+body) for per-send-version dedup, body_sends bounds body re-notifications, + daily caps |
+| Support | `REPLY#<id>` / `SUPPORT#<hour>` | `TO` / scope | recipient ticket and abuse counters with TTL |
+| Deletion | `USER#<sub>` | `DELETING` | short-lived subscription write barrier |
 | Suppression (M3) | `EMAIL#<email>` | `SUPPRESS` / `USER` | complaint/bounce hygiene + email->user pointer |
 
 **Public snapshot contract** (`/data/fleet.json`, versioned `"v": 1`, ADR-0005):
@@ -321,6 +330,22 @@ the storage map follows the diagram).
 
 ```mermaid
 erDiagram
+    SUPPORT_MESSAGE ||--o| REPLY_TICKET : allows
+    REPLY_TICKET {
+        string ticket PK
+        string recipient
+        int expires_at
+    }
+    SUPPORT_COUNTER {
+        string hour PK
+        string scope SK
+        int attempts
+        int expires_at
+    }
+    ACCOUNT_DELETION {
+        string subject PK
+        int expires_at
+    }
     KITSAP_DESIGN ||--o{ KITSAP_VESSEL : describes
     KITSAP_VESSEL ||--o| KITSAP_POSITION : reports
     KITSAP_SERVICE |o--o{ KITSAP_POSITION : assigned

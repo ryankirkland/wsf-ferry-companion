@@ -29,7 +29,8 @@ export default function AccountPage() {
         </Suspense>
 
         <p className={tripStyles.footNote}>
-          We use your email for ferry alerts. No ads. <AnalyticsSettings />
+          We use your email for ferry alerts. No ads. <AnalyticsSettings />{" "}
+          <Link href="/privacy/">Privacy</Link> · <Link href="/terms/">Terms</Link> · <Link href="/feedback/?from=/account/">Account help</Link>
         </p>
       </div>
     </main>

@@ -65,7 +65,8 @@ module "weather" {
 # M3 alert-notification foundations: SES identity + Cognito + link-token
 # secrets (ADR-0006). Lambdas land in D2/D3.
 module "notify" {
-  source = "../../modules/notify"
+  source        = "../../modules/notify"
+  support_inbox = var.alarm_email
 
   domain_name            = var.domain_name
   zone_id                = data.aws_route53_zone.primary.zone_id

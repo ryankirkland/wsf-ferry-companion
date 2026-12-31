@@ -40,3 +40,8 @@ variable "notifier_function_name" {
   description = "Set at the env level so the alerts poller (ingest module) can reference it without a module cycle."
   type        = string
 }
+
+variable "support_inbox" {
+  type      = string
+  sensitive = true
+}
