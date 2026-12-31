@@ -22,7 +22,7 @@ const guide = readFileSync("out/mcp/index.html", "utf8");
 const article = guide.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
 if (!article?.includes("check_crossing")) throw new Error("Missing MCP reference");
 const content = article.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
-const links = [...article.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
+const links = [...article.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(match => match[1]);
 current[host + "/mcp/"] = createHash("sha256").update(JSON.stringify([content, links])).digest("hex");
 const json = JSON.stringify(current);
 writeFileSync("out/" + manifest, json);
