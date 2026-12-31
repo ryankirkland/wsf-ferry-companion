@@ -470,3 +470,24 @@ with isError set. Verify tools/list, then list_routes and check_crossing
 through Inspector. A missing alert snapshot should report unavailable coverage.
 Revert the MCP route change through the infrastructure pipeline to withdraw it
 without changing the underlying public snapshots.
+
+Open the [Sound Ferries MCP dashboard](https://us-west-2.console.aws.amazon.com/cloudwatch/home?region=us-west-2#dashboards/dashboard/Sound-Ferries-MCP)
+with a CloudWatch console login. Default range is seven days. See
+[usage definitions](../features/mcp-usage.md) before interpreting agent share
+or network counts. Both application and gateway logs retain 14 days.
+Queries run on each refresh. No history is backfilled.
+
+- Use the explorer and a separate MCP client to run one lookup each. Check
+  channel, app and tool in the dashboard, allowing for log delivery. Test
+  traffic counts. Do not flood production to trigger throttling.
+- Gateway429 counts MCP HTTP 429s in /aws/apigateway/wsf-prod-status. Check
+  reason and route before changing shared limits. ToolErrors includes
+  protocol and validation failures even when HTTP succeeds. Neither metric
+  emits samples when there are no matches.
+- The four wsf-prod-mcp alarms use two of three five-minute intervals, with
+  at least one gateway 429, Lambda error or Lambda throttle per interval, or
+  at least five tool errors per interval. Check upstream snapshots and
+  validation before increasing capacity. Missing periods are not breaches.
+- For collection gaps check the packaged country archive and the function's
+  GetParameter grant on /wsf/prod/mcp/network-key. Never print the key.
+  A malformed request can also produce an unclassified event.

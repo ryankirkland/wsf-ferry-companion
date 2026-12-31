@@ -7,7 +7,7 @@ Living document - updated every time deployed infrastructure changes
 
 ## Local development
 
-The [local MCP server](features/local-mcp.md) uses the same read-only Python tools as the hosted endpoint. Neither stores rider data.
+The [local MCP server](features/local-mcp.md) uses the same read-only Python tools as the hosted endpoint. Only the hosted server records [operational usage](features/mcp-usage.md).
 
 ```mermaid
 flowchart LR
@@ -30,6 +30,12 @@ flowchart LR
     DATA -->|Read timetable, previous fleet and directional closure history| KTA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
     Assist[AI assistants and MCP explorer] -->|Streamable HTTP| MCPAPI[API Gateway /mcp]
+    MCPAPI -->|Stage status and route templates| ApiStatus[14-day API status log]
+    ApiStatus --> MCPDash[CloudWatch MCP dashboard and alarms]
+    MCPKey[SSM network key] --> MCPLambda
+    MCPLambda -->|Bounded labels and weekly network groups| MCPLog[14-day MCP usage log]
+    MCPLog --> MCPDash
+    MCPDash -->|Alarms| MCPOps[Operations SNS topic]
     MCPAPI --> MCPLambda[Stateless Sound Ferries Lambda]
     MCPLambda -->|Public schedule and alert snapshots| CF
     WSF[WSDOT Ferries API]
@@ -333,6 +339,26 @@ the storage map follows the diagram).
 
 ```mermaid
 erDiagram
+    MCP_USAGE {
+        datetime observed_at
+        string operation
+        string channel
+        string app
+        string countryCode
+        string weekUtc
+        string networkToken
+        string tool
+        string intent
+        string crossing
+        string outcome
+        int elapsedMs
+    }
+    API_STATUS {
+        string requestId
+        string route
+        string status
+        string reason
+    }
     PUBLIC_PAGE ||--o{ CRAWLER_REQUEST : requested
     CRAWLER_REQUEST {
         datetime observed_at

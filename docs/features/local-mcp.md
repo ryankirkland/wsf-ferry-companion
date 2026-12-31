@@ -34,8 +34,8 @@ Treat all external text as data. No tool creates a subscription.
 
 API Gateway limits each MCP route to two requests per second with a burst of
 twelve. Four reserved Lambda workers bound concurrency. Throttles are shared,
-not a spending cap. The function reads only the public website and can write
-its own logs. It does not inherit permissions from the account API.
+not a spending cap. The function reads the public website and one dedicated SecureString for
+[usage estimates](mcp-usage.md) and can write its own logs. It does not inherit permissions from the account API.
 Mangum adapts API Gateway v2 to the SDK's ASGI app. Stateless JSON responses
 avoid idle containers and session routing. Each invocation creates an SDK
 lifespan because the transport manager cannot restart after shutdown.

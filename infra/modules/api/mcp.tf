@@ -27,6 +27,10 @@ resource "aws_iam_role_policy" "mcp" {
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
+      Action   = ["ssm:GetParameter"]
+      Resource = aws_ssm_parameter.network_key.arn
+      }, {
+      Effect   = "Allow"
       Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
       Resource = "${aws_cloudwatch_log_group.mcp.arn}:*"
     }]
@@ -45,6 +49,10 @@ resource "aws_lambda_function" "mcp" {
   memory_size                    = 512
   reserved_concurrent_executions = 4
   depends_on                     = [aws_iam_role_policy.mcp]
+
+  environment {
+    variables = { NETWORK_KEY = aws_ssm_parameter.network_key.name }
+  }
 }
 
 resource "aws_apigatewayv2_integration" "mcp" {
