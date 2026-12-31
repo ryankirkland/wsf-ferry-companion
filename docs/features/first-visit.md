@@ -1,5 +1,7 @@
 # First visit and route discovery
 
+The AI assistants link in More, the desktop rail and About opens [the public MCP guide](local-mcp.md) at `/mcp/`. Both the sitemap and `llms.txt` point to the guide.
+
 A first-time rider should be able to check a departure immediately, including
 from a shared link. Map, Schedule and Alerts are visible without opening a
 menu. Below 1120 CSS pixels the same bottom bar holds Map, Schedule,

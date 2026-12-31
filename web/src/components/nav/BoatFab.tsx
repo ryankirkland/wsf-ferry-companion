@@ -121,6 +121,9 @@ export function BoatFab({
           </Link>
         </nav>
         <nav className={styles.links} aria-label="About and support">
+          <Link href="/mcp/" onClick={close}>
+            <NavIcon name="mcp" />AI assistants
+          </Link>
           <Link href="/about/" onClick={close}>
             <NavIcon name="about" />About Sound Ferries
           </Link>

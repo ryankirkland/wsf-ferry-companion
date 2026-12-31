@@ -5,6 +5,7 @@ import trip from "@/components/trip/trip.module.css";
 import styles from "./support.module.css";
 
 const headings = {
+  mcp: <>Sound Ferries <span>for AI</span></>,
   terms: "Terms of use",
   privacy: "Privacy",
   about: <>About <span>Sound Ferries</span></>,
@@ -12,7 +13,7 @@ const headings = {
 };
 
 export function Info({ page, children }: { page: keyof typeof headings; children: ReactNode }) {
-  const illustrated = page === "about" || page === "feedback";
+  const illustrated = page === "mcp" || page === "about" || page === "feedback";
   const feedback = "/feedback/?from=" + encodeURIComponent(`/${page}/`);
   return (
     <main className={trip.page}>

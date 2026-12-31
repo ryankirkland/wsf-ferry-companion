@@ -19,6 +19,7 @@ const LINKS = [
   { href: "/ambient", label: "Ambient mode" },
   { href: "/crossing", label: "Scenic crossing" },
   { href: "/account", label: "Account" },
+  { href: "/mcp/", label: "AI assistants" },
   { href: "/about/", label: "About" },
 ];
 
