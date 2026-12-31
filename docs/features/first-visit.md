@@ -155,3 +155,11 @@ Public navigation and discovery remain WSF-only. GPS inferences describe
 movement and cannot establish a passenger sailing.
 
 The map’s About link goes directly to the About page. Its footer and site navigation link to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.
+
+## Light across the app
+
+Quick tour, More, About and Feedback share one shoreline. The daytime sun
+gives way to a low sun and orange water at dusk, then stars, a crescent moon
+and blue water at night. Each fades into the same background used for the
+rest of the app. Buttons, links, active tabs and the tour focus ring use
+the current accent. See [ADR-0009](../adr/0009-sound-light.md).

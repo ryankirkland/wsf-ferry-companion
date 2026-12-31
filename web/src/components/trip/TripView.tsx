@@ -17,7 +17,6 @@ import { FastNotices } from "./FastNotices";
 import { useFleet } from "@/hooks/use-fleet";
 import { useNow } from "@/hooks/use-now";
 import { usePairStats } from "@/hooks/use-pair-stats";
-import { useMode } from "@/hooks/use-mode";
 import { useTripData } from "@/hooks/use-trip-data";
 import { makeTripFetchers } from "@/lib/data/trip-data";
 import { buildDayView, type GhostCancel } from "@/lib/trip/day";
@@ -43,7 +42,6 @@ import { FaresPanel } from "./FaresPanel";
 import styles from "./trip.module.css";
 
 export function TripView({ slug, heading }: { slug: string; heading: React.ReactNode }) {
-  useMode(); // keeps the Sound-time day/dusk/night stamp alive on this page
   const entry = PAIRS[slug]!; // the server page 404s unknown slugs
   const params = useSearchParams();
   const now = useNow(30_000);

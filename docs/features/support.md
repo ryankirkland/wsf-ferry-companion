@@ -17,3 +17,7 @@ Open the trusted soundferries.com/account/?reply= link at the top of the notific
 ## Account removal
 
 DELETE /v1/account requires a verified ID token signed in within five minutes. The UI requires password reauthentication and a confirmation checkbox. A two-hour deletion marker blocks racing subscription writes and outlives the one-hour JWT. Delete both subscription rows, and matching email pointers before removing the Cognito identity by immutable subject. Retry if interrupted. Delivery counters expire on their original TTL. Suppression, expiring support contact records and mailbox correspondence remain independent.
+
+The shared About and Feedback shoreline, form controls and page surfaces
+follow the active [appearance](first-visit.md#light-across-the-app), including
+when a visitor keeps the page open across sunset.

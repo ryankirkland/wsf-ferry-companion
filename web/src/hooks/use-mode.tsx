@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { autoMode, msToNextModeBoundary, type Mode } from "@/lib/time/sound-time";
 
 export type ModePreference = "auto" | Mode;
@@ -13,14 +14,20 @@ export type ModePreference = "auto" | Mode;
  * so a switcher click commits in one render with no wrong-mode frame
  * (rerender-derived-state-no-effect). Only "auto" needs state: the clock
  * tick that moves the day/dusk/night boundary. */
-export function useMode() {
-  const [pref, setPref] = useState<ModePreference>("auto");
+function useAppearance() {
+  const path = usePathname();
+  const [appPref, setAppPref] = useState<ModePreference>("auto");
+  // Lighting a shared 3D scene must not pin the rest of the app to that hour.
+  const [scenePref, setScenePref] = useState<ModePreference>("auto");
+  const crossing = path.startsWith("/crossing");
+  if (!crossing && scenePref !== "auto") setScenePref("auto");
+  const pref = crossing ? scenePref : path.startsWith("/ambient") ? "auto" : appPref;
+  const setPref = crossing ? setScenePref : setAppPref;
   const [autoTick, setAutoTick] = useState<Mode>(() => autoMode());
   const mode = pref === "auto" ? autoTick : pref;
 
   useEffect(() => {
-    if (pref !== "auto") return;
-    // Returning to auto after hours pinned: the stored tick may be stale.
+    // Keep the clock current even while pinned so returning to Auto is immediate.
     const refresh = () => setAutoTick(autoMode());
     refresh();
 
@@ -41,11 +48,24 @@ export function useMode() {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [pref]);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.mode = mode;
   }, [mode]);
 
-  return { mode, pref, setPref };
+  return useMemo(() => ({ mode, pref, setPref }), [mode, pref, setPref]);
+}
+
+const Appearance = createContext<ReturnType<typeof useAppearance> | null>(null);
+
+export function ModeProvider({ children }: { children: ReactNode }) {
+  const appearance = useAppearance();
+  return <Appearance.Provider value={appearance}>{children}</Appearance.Provider>;
+}
+
+export function useMode() {
+  const appearance = useContext(Appearance);
+  if (!appearance) throw new Error("useMode requires ModeProvider");
+  return appearance;
 }

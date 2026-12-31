@@ -71,6 +71,7 @@ export const chimacumSketch = (
       <g transform="translate(548 0) scale(-1 1)">{wheelhouse}</g>
       <path className={styles.trim} d="M25 116H523M38 88H84M464 88H510M108 74H440M245 46H304" />
       <path stroke="#a5bbc2" strokeWidth="2" d="M84 89H464M91 104H457M150 63H398" />
+      <g className={styles.frames}>{windows}</g>
       <g className={styles.glass}>{windows}</g>
       <path fill="#e95443" d="M97 112H126L121 117H103Z" />
       <path fill="#243c48" d={hull[0]} />

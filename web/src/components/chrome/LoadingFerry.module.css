@@ -13,7 +13,8 @@
 .hull { stroke: var(--accent); stroke-width: 3.4; }
 .windows { stroke-width: 5; }
 .trim { stroke: #008765; stroke-width: 5; }
-.glass { stroke: #183442; stroke-width: 7; }
+.glass { stroke: var(--glass, #183442); stroke-width: 7; }
+.frames { stroke: var(--window-frame, transparent); stroke-width: 10; }
 
 .wake {
   display: block;

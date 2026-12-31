@@ -1,3 +1,4 @@
+import { ModeProvider } from "@/hooks/use-mode";
 import { KitsapProvider } from "@/hooks/use-kitsap";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
@@ -54,7 +55,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <div className={noticeStyles.stack}><ConsentBanner /></div>
-        <KitsapProvider><TripMemory><RouteTour>{children}</RouteTour></TripMemory></KitsapProvider>
+        <ModeProvider>
+          <KitsapProvider><TripMemory><RouteTour>{children}</RouteTour></TripMemory></KitsapProvider>
+        </ModeProvider>
         <PageviewTracker />
         <DevToolbar />
       </body>

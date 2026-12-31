@@ -1,11 +1,39 @@
 .sound {
-  --sky: #8ec6d7;
-  --horizon: #ffdfac;
-  --ridge: #849cac;
-  --far: #537e8b;
-  --near: #235563;
-  --sea: #77b5ba;
+  --sky: #78bce9;
+  --horizon: #e4f5ff;
+  --ridge: #8baecb;
+  --far: #527fa2;
+  --near: #254f73;
+  --sea: #72b8dc;
+  --deep: #3982b4;
+  --glint: #ecfaff;
 }
+:global([data-mode="dusk"]) .sound {
+  --sky: #cc89a1;
+  --horizon: #ffcd85;
+  --ridge: #aa7681;
+  --far: #835d72;
+  --near: #4b435f;
+  --sea: #f5a16f;
+  --deep: #b97878;
+  --glint: #fff0c2;
+}
+:global([data-mode="night"]) .sound {
+  --sky: #0a1732;
+  --horizon: #4775aa;
+  --ridge: #365682;
+  --far: #233e67;
+  --near: #122643;
+  --sea: #396798;
+  --deep: #173858;
+  --glint: #cae6ff;
+}
+:global([data-mode="dusk"]) .ferry,
+:global([data-mode="night"]) .ferry { --glass: #f6ae40; --window-frame: #354052; }
+.stars { display: none; }
+:global([data-mode="night"]) .stars { display: block; }
+:global([data-mode="night"]) .daylight { display: none; }
+:global([data-mode="dusk"]) .sun { transform: translateY(28px); }
 .welcome {
   inset: 0;
   width: 100%;
@@ -21,14 +49,6 @@
 }
 .welcome[open] { display: flex; flex-direction: column; }
 .welcome::backdrop { background: var(--paper); }
-:global([data-mode="night"]) .sound {
-  --sky: #102739;
-  --horizon: #ab918a;
-  --ridge: #515b77;
-  --far: #314961;
-  --near: #192f40;
-  --sea: #497582;
-}
 .sound {
   position: relative;
   overflow: hidden;
@@ -53,7 +73,7 @@
 .sound::after {
   content: "";
   position: absolute;
-  inset: 80% 0 0;
+  inset: 78% 0 0;
   background: linear-gradient(transparent, var(--paper));
 }
 .ferry {

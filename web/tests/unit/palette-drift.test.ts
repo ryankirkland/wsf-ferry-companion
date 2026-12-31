@@ -46,3 +46,22 @@ describe("palettes.ts stays in sync with tokens.css", () => {
     });
   }
 });
+
+function luminance(hex: string) {
+  const linear = (start: number) => {
+    const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  };
+  return .2126 * linear(1) + .7152 * linear(3) + .0722 * linear(5);
+}
+
+it.each(["day", "dusk", "night"])("%s keeps text and action labels readable", mode => {
+  for (const background of ["paper", "card"]) {
+    for (const text of ["ink", "ink-soft", "accent", "alarm", "warn"]) {
+      const a = luminance(cssToken(mode, background));
+      const b = luminance(cssToken(mode, text));
+      const contrast = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      expect(contrast, `${mode} ${text} on ${background}`).toBeGreaterThanOrEqual(4.5);
+    }
+  }
+});

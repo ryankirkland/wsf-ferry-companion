@@ -1,6 +1,6 @@
 /*
  * Paper Sound design tokens - hand-maintained mirror of
- * docs/design/direction.md (locked by ADR-0002; changes require an ADR).
+ * docs/design/direction.md (ADR-0002 and ADR-0009; changes require an ADR).
  * The map-facing subset is duplicated as typed constants in
  * src/lib/map/palettes.ts; a vitest drift check keeps the two in sync.
  */
@@ -12,14 +12,14 @@ html[data-mode="day"] {
   --waterway: #8db8be;
   --road: #ddd5c2;
   --road-major: #d3c9b2;
-  --ink: #26333a;
-  --ink-soft: #5d6d75;
+  --ink: #18354a;
+  --ink-soft: #506779;
   --halo: #f2efe9;
   --water-text: #33606a;
-  --paper: #f6f3ec;
+  --paper: #eff7fc;
   --card: #ffffff;
-  --card-line: #e2ddd0;
-  --accent: #007b5f;
+  --card-line: #cddfe9;
+  --accent: #09649e;
   --hill-shadow: #a3947a;
   --hill-light: #fdf9ee;
   --hull: #fffdf6;
@@ -28,8 +28,8 @@ html[data-mode="day"] {
   --stack: #e5674b;
   --keel: #1e4d40;
   --wake: #26737b;
-  --warn: #96691f;
-  --alarm: #bb5742;
+  --warn: #855c13;
+  --alarm: #ae403d;
 }
 
 html[data-mode="dusk"] {
@@ -39,14 +39,14 @@ html[data-mode="dusk"] {
   --waterway: #6f8ea2;
   --road: #d4c3a5;
   --road-major: #c8b696;
-  --ink: #3a3a30;
-  --ink-soft: #5d5d4d;
+  --ink: #402e28;
+  --ink-soft: #705c52;
   --halo: #eee0c6;
   --water-text: #3e5a6e;
-  --paper: #f0e4cf;
-  --card: #f9f1e2;
-  --card-line: #d9cbb2;
-  --accent: #0a6b55;
+  --paper: #fff3e9;
+  --card: #fffcf8;
+  --card-line: #ecd6c4;
+  --accent: #a54308;
   --hill-shadow: #87735c;
   --hill-light: #f8e8ca;
   --hull: #f6ecd9;
@@ -56,25 +56,26 @@ html[data-mode="dusk"] {
   --stack: #d05a40;
   --keel: #163b32;
   --wake: #4c6f84;
-  --warn: #90651e;
-  --alarm: #ad523b;
+  --warn: #7c570c;
+  --alarm: #a52535;
 }
 
 html[data-mode="night"] {
+  color-scheme: dark;
   --land: #131f26;
   --green: #17281f;
   --water: #1f3a46;
   --waterway: #27444f;
   --road: #20303a;
   --road-major: #273a45;
-  --ink: #dbe6e2;
-  --ink-soft: #9fb3ad;
+  --ink: #e4efff;
+  --ink-soft: #b2c7df;
   --halo: #131f26;
   --water-text: #6f98a2;
-  --paper: #101a21;
-  --card: #1a2830;
-  --card-line: #26363f;
-  --accent: #2fae8a;
+  --paper: #0f2035;
+  --card: #192f49;
+  --card-line: #344e69;
+  --accent: #8bc9ff;
   --hill-shadow: #070e13;
   --hill-light: #1e3944;
   --hull: #d9d3c2;
@@ -83,8 +84,8 @@ html[data-mode="night"] {
   --stack: #8f4433;
   --keel: #0c261f;
   --wake: #7fd8b8;
-  --warn: #bc8327;
-  --alarm: #b48276;
+  --warn: #ffcc70;
+  --alarm: #ff9e9e;
 }
 
 :root {

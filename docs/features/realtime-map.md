@@ -447,3 +447,11 @@ See [Fast Ferry trip evidence](kitsap-fast-ferries.md#trip-evidence-and-coverage
 Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
 Public navigation and discovery remain WSF-only. GPS inferences describe
 movement and cannot establish a passenger sailing.
+
+## Appearance across pages
+
+Auto uses Pacific time. Day starts at 7 am, dusk runs from 5 pm to 9 pm
+and from 5 am to 7 am, and night covers the remaining hours. The map
+appearance buttons also change the interface across in-app navigation.
+Auto resumes the clock and a full reload clears manual choices. Ambient
+always follows the clock. Scenic lighting has its own override.
