@@ -312,6 +312,12 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
   await page.clock.setFixedTime(baseMs);
   await interceptSchedule(page, baseMs);
   await interceptStats(page, baseMs);
+  let releaseCapacity!: () => void;
+  const capacityReady = new Promise<void>(resolve => { releaseCapacity = resolve; });
+  await page.route("**/data/capacity.json", async route => {
+    await capacityReady;
+    await route.fulfill(json(buildCapacity(baseMs)));
+  });
   await page.addInitScript(() => localStorage.setItem("fs.rider-mode:v1", "walk"));
   await page.goto("/");
   const welcome = page.getByRole("dialog");
@@ -337,7 +343,11 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
     await page.getByRole("button", { name: mode }).click();
     const fares = page.getByRole("button", { name: /fares/i }).first();
     await expect(tip).toContainText("Tap Fares");
-    if (mode === "Driving") await expect(tip).toContainText("without reservations");
+    if (mode === "Driving") {
+      await expect(tip).toContainText("car and driver");
+      releaseCapacity();
+      await expect(tip).toContainText("without reservations");
+    }
     const sizes = mode === "Driving" ? [[320, 568], [568, 320], [390, 844]] as const : [[320, 568]] as const;
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });

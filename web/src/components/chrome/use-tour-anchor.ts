@@ -26,7 +26,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     const viewport = window.visualViewport;
     const names = alternatives[step] ?? [step];
     let target: HTMLElement | undefined;
-    let initial = true;
+    let lastGuide: string | undefined;
     let frame = 0;
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(place);
@@ -48,8 +48,10 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
         .find((el) => el && el.getClientRects().length &&
           (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
-      const changed = initial || match !== target;
-      initial = false;
+      // Live capacity can change the lesson on the same Fares button.
+      const guide = match?.dataset.guide ?? "";
+      const changed = match !== target || guide !== lastGuide;
+      lastGuide = guide;
       if (changed) {
         if (target) resize.unobserve(target);
         motionObserver.disconnect();
@@ -58,7 +60,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
           motionObserver.observe(target, { attributes: true, attributeFilter: ["style", "class"] });
         }
         if (target) resize.observe(target);
-        setName(target?.dataset.guide ?? "");
+        setName(guide);
       }
 
       // Animate only deliberate handoffs. Scroll and resize tracking must
