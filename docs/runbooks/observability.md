@@ -447,3 +447,16 @@ fail. No extra SNS notifications for routine uncertainty.
 ## Support inbox
 
 For wsf-prod-inbox-errors, check /aws/lambda/wsf-prod-inbox and SES sending health. Raw mail in the dedicated private bucket expires after seven days. Investigate failures before expiry and check the operator inbox for duplicates before retrying. Never log message bodies, contact addresses or reply links. See [rider support](../features/support.md).
+
+## Crawler requests
+
+[Monitoring scope](../features/crawler-monitoring.md). CloudFront Functions write exclusively in us-east-1. The owner authorized wsf-read-only in that region specifically for these logs. Select the last seven complete Pacific days in CloudWatch Logs Insights for /aws/cloudfront/function/wsf-prod-index-rewrite and run
+
+```
+parse @message /sf-crawler (?<agent>[a-z-]+) (?<page>[^\s]+)/
+| filter ispresent(page) and agent != "soundferriesprobe"
+| stats count(*) as requests by agent, page
+| sort requests desc
+```
+
+For a delivery check, request /robots.txt with user agent SoundFerriesProbe/1.0. Allow several minutes. Exclude probes from reporting. If access fails report unknown.

@@ -15,6 +15,19 @@ function queryString(query) {
   return parts.join("&");
 }
 
+// Agent claims are unverified. Only emit fixed tokens and approved page names.
+// Skip aliases that return a redirect, and never log raw request fields.
+function observe(request, path) {
+  if (request.method !== "GET") return;
+  var agent = request.headers["user-agent"];
+  if (!agent) return;
+  var match = /(?:^|[ (;])(OAI-SearchBot|ChatGPT-User|GPTBot|ClaudeBot|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|Googlebot|GoogleOther|bingbot|Applebot|Amazonbot|DuckAssistBot|SoundFerriesProbe)(?=$|[ /;)])/i.exec(agent.value);
+  if (!match) return;
+  var pages = ${pages};
+  var index = pages.indexOf(path);
+  if (index !== -1) console.log("sf-crawler " + match[1].toLowerCase() + " " + pages[index]);
+}
+
 function handler(event) {
   var request = event.request;
   var host = request.headers.host.value.toLowerCase();
@@ -41,5 +54,6 @@ function handler(event) {
   } else if (!uri.split("/").pop().includes(".")) {
     request.uri = uri + "/index.html";
   }
+  if (host === "${domain}") observe(request, request.uri.replace(/index[.]html$/, ""));
   return request;
 }

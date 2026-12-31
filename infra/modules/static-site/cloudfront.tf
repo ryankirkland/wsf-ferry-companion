@@ -185,11 +185,21 @@ resource "aws_cloudfront_response_headers_policy" "measurement" {
 # URL fragment, but browsers retain it while following the redirect; paths
 # and query values are reconstructed explicitly. Canonical requests then map
 # clean URLs onto the static export's file layout.
+resource "aws_cloudwatch_log_group" "crawler" {
+  provider          = aws.us_east_1
+  name              = "/aws/cloudfront/function/wsf-prod-index-rewrite"
+  retention_in_days = 30
+}
+
 resource "aws_cloudfront_function" "index_rewrite" {
-  name    = "wsf-prod-index-rewrite"
-  runtime = "cloudfront-js-2.0"
-  publish = true
-  code    = templatefile("${path.module}/index-rewrite.js.tftpl", { domain = var.domain_name })
+  depends_on = [aws_cloudwatch_log_group.crawler]
+  name       = "wsf-prod-index-rewrite"
+  runtime    = "cloudfront-js-2.0"
+  publish    = true
+  code = templatefile("${path.module}/index-rewrite.js.tftpl", {
+    domain = var.domain_name
+    pages  = jsonencode(jsondecode(file("${path.module}/crawler-pages.json")))
+  })
 }
 
 resource "aws_cloudfront_origin_access_control" "site" {

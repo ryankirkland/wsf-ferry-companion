@@ -4,7 +4,9 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
 const origin = "https://soundferries.com";
+const pages = JSON.parse(readFileSync(new URL("./crawler-pages.json", import.meta.url), "utf8"));
 const source = readFileSync(new URL("./index-rewrite.js.tftpl", import.meta.url), "utf8")
+  .replace("${pages}", JSON.stringify(pages))
   .replaceAll("${domain}", "soundferries.com");
 const handler = runInNewContext(source + "\nhandler");
 const run = (uri, querystring = {}, host = "soundferries.com") =>
@@ -43,4 +45,35 @@ test("leave assets, Next navigation and unrelated requests alone", () => {
   assert.equal(run("/").uri, "/index.html");
   assert.equal(run("/account").uri, "/account/index.html");
   assert.equal(run("/stats/", {}, "www.soundferries.com").headers.location.value, origin + "/stats/");
+});
+
+test("only allowlisted page and agent labels reach the crawler log", () => {
+  assert.ok(Buffer.byteLength(source) < 10240);
+  const logs = [];
+  const observe = runInNewContext(source + "\nhandler", { console: { log: line => logs.push(line) } });
+  function visit(uri, ua = "Mozilla/5.0 (compatible; OAI-SearchBot/1.0; private)", method = "GET") {
+    const headers = { host: { value: "soundferries.com" }, "user-agent": { value: ua } };
+    return observe({ request: { uri, method, headers, querystring: { token: { value: "private" } } } });
+  }
+  for (const path of pages) {
+    assert.match(path, /^\/(?:[a-z-]+\/){0,2}$|^\/(robots\.txt|sitemap\.xml|llms\.txt)$/);
+    assert.equal(visit(path).uri, run(path).uri);
+    assert.equal(logs.pop(), "sf-crawler oai-searchbot " + path);
+  }
+  assert.equal(pages.filter(p => p.startsWith("/trip/") && p !== "/trip/").length, 38);
+  visit("/trip/edmonds-kingston");
+  visit("/trip/edmonds-kingston/", "Mozilla/5.0");
+  visit("/alerts/", "Googlebot", "HEAD");
+  visit("/account/");
+  visit("/unsubscribe/");
+  visit("/trip/private-value/");
+  visit("/sitemap.xml", "fakeGPTBot");
+  visit("/llms.txt", "ChatGPT-User/1.0");
+  visit("/crossing/port-townsend-coupeville/", "Mozilla/5.0 (compatible; bingbot/2.0)");
+  visit("/alerts", "Claude-SearchBot/1.0");
+  assert.deepEqual(logs, [
+    "sf-crawler chatgpt-user /llms.txt",
+    "sf-crawler bingbot /crossing/port-townsend-coupeville/",
+    "sf-crawler claude-searchbot /alerts/",
+  ]);
 });
