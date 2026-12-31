@@ -6,11 +6,60 @@
 
 import unittest
 from datetime import date
+from unittest.mock import patch
 
 import httpx
-from ferries import lookup
+from ferries import Index, lookup, parse_service_date, server
+from mcp import Client
+from mcp.server.mcpserver.exceptions import ToolError
 
 DAY = date(2026, 12, 28)
+
+
+class ServiceDateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_date_errors_reach_client(self):
+        index = Index.model_validate(
+            {
+                "v": 1,
+                "generated_at": "2026-12-31T12:00Z",
+                "pairs": [],
+                "horizon": {"from": "2026-12-31", "to": "2027-01-13"},
+            }
+        )
+        async with Client(server) as client:
+            for value, reason in [
+                ("12/30/2026", "historical schedules"),
+                ("2027-01-14", "far ahead"),
+                ("12/32/2026", "month first"),
+            ]:
+                with self.subTest(value=value), patch("ferries.read", return_value=index):
+                    result = await client.call_tool(
+                        "check_crossing",
+                        {
+                            "origin": "Bremerton",
+                            "destination": "Seattle",
+                            "service_date": value,
+                        },
+                    )
+                    self.assertTrue(result.is_error)
+                    self.assertIn(reason, result.content[0].text)
+                    if value != "12/32/2026":
+                        self.assertIn("2026-12-31 through 2027-01-13", result.content[0].text)
+
+    def test_bremerton_date_formats(self):
+        for value in ("12/31/2026", "2026-12-31"):
+            self.assertEqual(parse_service_date(value), date(2026, 12, 31))
+
+    def test_month_first(self):
+        self.assertEqual(parse_service_date(" 1/2/2027 "), date(2027, 1, 2))
+
+    def test_bad_dates_offer_examples(self):
+        for value in ("02/29/2026", "2026-02-30", "31/12/2026", "12/31/26", "tomorrow", ""):
+            with (
+                self.subTest(value=value),
+                self.assertRaisesRegex(ToolError, "2026-12-31 or 12/31/2026"),
+            ):
+                parse_service_date(value)
 
 
 class CrossingTests(unittest.TestCase):
@@ -96,12 +145,12 @@ class CrossingTests(unittest.TestCase):
             self.assertEqual(notices.coverage, "unavailable")
 
     def test_bad_queries_and_mismatched_file(self):
-        with self.assertRaisesRegex(ValueError, "No direct"):
+        with self.assertRaisesRegex(ToolError, "No direct"):
             self.cross("Edmonds")
-        with self.assertRaisesRegex(ValueError, "service date"):
+        with self.assertRaisesRegex(ToolError, "service date"):
             self.cross(day=date(2027, 1, 1))
         self.schedule["pair"] = {"dep": 7, "arr": 3}
-        with self.assertRaisesRegex(ValueError, "does not match"):
+        with self.assertRaisesRegex(ToolError, "does not match"):
             self.cross()
 
 

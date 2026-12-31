@@ -470,3 +470,10 @@ At 04:52 both feeds switched an in-progress Bremerton trip to a stationary
 boat at its origin. Retain a moving claim through the trip window and
 withhold a conflicting assignment. Replay real tracks near Seattle before
 relaxing ambiguity limits. Multiple routes share the same approach.
+
+## 2026-12-31 | Test the error a tool caller receives
+
+The local schedule lookup raised a useful date range error, but MCP treated
+a plain ValueError as a crash and hid its message. Use ToolError for deliberate,
+safe explanations. Exercise the client response in tests so an exception that
+looks correct in server logs cannot mask a generic failure for riders.

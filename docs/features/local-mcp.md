@@ -27,6 +27,10 @@ over stdio. Running the script alone waits for a client. No port or account
 is needed. Use the Inspector commands to compare the advertised schema with
 the returned `structuredContent`. Add `--tool-arg service_date=YYYY-MM-DD`
 with a date inside the published horizon to inspect a different day.
+Inspector also accepts US month-first dates like `12/31/2026` or `1/2/2027`.
+Both formats return an ISO date. Omit the date for today in Pacific time.
+The tool reads the available date range from the pairs index. Earlier and
+later dates return the reason and both bounds. It has no historical lookup.
 
 ## What to look for
 
