@@ -12,19 +12,9 @@ export const metadata = publicPage(
 export default function McpPage() {
   return (
     <Info page="mcp">
-      <p>Ask about WSF routes, schedules and alerts. Free, read-only, and no API key required.</p>
+      <p>An MCP server designed to give your AI agents access to Washington State Ferries routes, schedules and service alerts. Free and read-only, with no account or API key.</p>
       <Connect />
       <Explorer />
-      <section>
-        <h2>What can I ask?</h2>
-        <p>“When’s the last ferry from Bremerton to Seattle on Saturday? Include any sailings after midnight and check for cancellations.”</p>
-      </section>
-      <section>
-        <h2>What the tools cover</h2>
-        <p><code>list_routes</code> finds direct crossings and available dates. <code>check_crossing</code> returns a Pacific service day, including its overnight departures. <code>get_alerts</code> checks current route and systemwide notices.</p>
-        <br />
-        <p>Read each notice for its date and direction. Scheduled times can change. Check <a href="https://wsdot.wa.gov/travel/washington-state-ferries">WSF</a> before traveling. This independent service doesn’t track live departures, book tickets, send notifications or cover Kitsap Fast Ferries.</p>
-      </section>
     </Info>
   );
 }
