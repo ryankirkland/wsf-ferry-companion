@@ -9,6 +9,8 @@ history behind it to mean something - and an honest admission when there is not.
 F5 rides alongside: for the terminals that report drive-up space, show how full the next
 departures are, and say nothing at all where the feed is silent.
 
+The expanded route reliability panel links to the system-wide on-time record at `/stats/`. Desktop riders can also use the sidebar.
+
 ## Target user
 
 The commuter who already knows the schedule. They are choosing between the 5:20 and the 6:20,
