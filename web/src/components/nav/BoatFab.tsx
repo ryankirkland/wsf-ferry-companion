@@ -9,7 +9,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { NavIcon } from "./NavIcon";
 import { useTripMemory } from "./TripMemory";
 import Link from "next/link";
-import { Suspense, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage } from "@/lib/storage";
 import { ROUTES as PAIRS } from "@/lib/trip/routes";
@@ -53,6 +53,18 @@ export function BoatFab() {
   const path = usePathname();
   const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
+
+  // The dock survives route changes. Back and Forward bypass the
+  // destination links, so dismiss the modal on history traversal too.
+  useEffect(() => {
+    if (!open) return;
+    function dismiss() {
+      dialog.current?.close();
+      setOpen(false);
+    }
+    window.addEventListener("popstate", dismiss);
+    return () => window.removeEventListener("popstate", dismiss);
+  }, [open]);
 
   if (path.startsWith("/ambient")) return null;
   const tab = open ? 3 : path === "/" ? 0 : path.startsWith("/trip") ? 1 : path.startsWith("/alerts") ? 2 : 3;

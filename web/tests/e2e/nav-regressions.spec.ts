@@ -141,3 +141,20 @@ test("one full-width tab highlight travels with the rider", async ({ page }) => 
   await rail.getByRole("button", { name: "Quick tour" }).click();
   await expect(page.getByRole("dialog", { name: "Welcome to Sound Ferries" })).toBeVisible();
 });
+
+test("browser Back dismisses More on the previous screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/data/**", route => route.fulfill({ status: 503 }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  await page.getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(page).toHaveURL(/\/trip\/$/);
+  const more = page.getByTestId("boat-fab");
+  await more.click();
+  await expect(page.getByTestId("nav-drawer")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByTestId("nav-drawer")).toBeHidden();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(more.locator("..")).toHaveAttribute("data-tab", "0");
+});
