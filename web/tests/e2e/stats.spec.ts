@@ -293,14 +293,6 @@ test.describe("pair reliability", () => {
     await expect(cancellations).not.toContainText("%");
   });
 
-  test("phone riders can reach all routes from the reliability details", async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 568 });
-    const details = page.getByTestId("reliability");
-    await details.locator("summary").click();
-    await details.getByRole("link", { name: "Compare on-time records across routes" }).click();
-    await expect(page.getByRole("heading", { name: "The on-time record" })).toBeVisible();
-  });
-
   test("keyboard toggle reveals all departures and seasons at phone width", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     const summary = page.getByTestId("reliability").locator("summary");

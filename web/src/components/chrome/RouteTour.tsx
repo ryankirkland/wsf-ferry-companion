@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { PAIRS } from "@/lib/trip/pairs";
 import { readStorage, TOUR_SEEN_KEY, writeStorage } from "@/lib/storage";
@@ -23,6 +23,8 @@ export type Tour = {
   go: (step: Step | "email") => void;
   follow: (href: string) => void;
 };
+const Replay = createContext<((button: HTMLButtonElement) => void) | null>(null);
+export const useReplayTour = () => useContext(Replay);
 const CurrentTour = createContext<Tour | null>(null);
 export const useRouteTour = () => useContext(CurrentTour);
 
@@ -57,6 +59,11 @@ export function RouteTour({ children }: { children: ReactNode }) {
   const [welcome, setWelcome] = useState(false);
   const [pending, transition] = useTransition();
   const replay = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const startReplay = useCallback((button: HTMLButtonElement) => {
+    opener.current = button;
+    setWelcome(true);
+  }, []);
   const ring = useRef<HTMLDivElement>(null);
   const coach = useRef<HTMLElement>(null);
 
@@ -94,7 +101,9 @@ export function RouteTour({ children }: { children: ReactNode }) {
   function skipWelcome() {
     closeWelcome();
     setVisit(null);
-    replay.current?.focus({ preventScroll: true });
+    const target = opener.current?.isConnected ? opener.current : replay.current ?? document.querySelector<HTMLButtonElement>('[data-guide="more"]');
+    target?.focus({ preventScroll: true });
+    opener.current = null;
   }
 
   function move(index: number, slug: string, scene = visit?.scene) {
@@ -143,8 +152,8 @@ export function RouteTour({ children }: { children: ReactNode }) {
             end={() => setVisit(null)} />
         </>
       )}
-      {children}
-      {!visit && <ConstructionNotice replay={replay} onReplay={() => setWelcome(true)} />}
+      <Replay.Provider value={visit ? null : startReplay}>{children}</Replay.Provider>
+      {!visit && path !== "/" && <ConstructionNotice replay={replay} onReplay={() => setWelcome(true)} />}
       {welcome && (
         <TourWelcome initialSlug={visit?.slug} skip={skipWelcome}
           start={(slug) => { closeWelcome(); move(0, slug); }} />

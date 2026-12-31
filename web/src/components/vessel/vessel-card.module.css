@@ -41,7 +41,7 @@
   }
 }
 
-@media (min-width: 640px) {
+@media (min-width: 1120px) {
   /* Desktop/TV: floating card, bottom-left. */
   .card {
     left: 1.25rem;
@@ -261,12 +261,11 @@ html[data-mode="night"] .drawing {
  * privacy notice and the expanded sailing list are all present. */
 @media (max-width: 1119px) {
   .card {
-    bottom: var(--dock-height);
-    max-height: calc(100% - var(--dock-height) - .5rem);
+    max-height: calc(100% - .5rem);
     overflow-y: auto;
     overscroll-behavior: contain;
     scroll-padding-top: 3rem;
-    padding: 0 1rem 1rem;
+    padding: 0 max(1rem, env(safe-area-inset-right)) calc(1rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   }
   .sheetHeader {
     position: sticky;
@@ -280,6 +279,21 @@ html[data-mode="night"] .drawing {
   }
   .close { position: static; order: 1; width: 44px; height: 44px; }
   .tripLink { min-height: 44px; }
-  .card:has(.scheduleWrap [aria-expanded="true"]) :is(.drawing, .facts) { display: none; }
+  /* Start both halves of the reveal on the tap. Even a cold schedule
+   * has space to open while the real rows load and get measured. */
+  .profile { display: grid; grid-template-rows: 1fr; }
+  .profile > div { overflow: hidden; }
+  .drawing { max-width: 26rem; margin-inline: auto; }
+  .card:has(.tripLink[aria-expanded="true"]) .profile { grid-template-rows: 0fr; }
+  .scheduleCollapse { min-height: 0; }
+  .tripLink[aria-expanded="true"] + .scheduleCollapse { min-height: clamp(18rem, 55dvh, 36rem); }
+  @media (prefers-reduced-motion: no-preference) {
+    .profile, .scheduleCollapse {
+      transition-duration: 320ms;
+      transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+    }
+    .profile { transition-property: grid-template-rows; }
+    .scheduleCollapse { transition-property: min-height, height; }
+  }
   .scheduleScroll { max-height: none; overflow-y: visible; }
 }

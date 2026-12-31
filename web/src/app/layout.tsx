@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { TripMemory } from "@/components/nav/TripMemory";
 import { ConsentBanner } from "@/components/analytics/ConsentBanner";
+import { BoatFab } from "@/components/nav/BoatFab";
 import { RouteTour } from "@/components/chrome/RouteTour";
 import { DevToolbar } from "@/components/chrome/DevToolbar";
 import { PageviewTracker } from "@/components/analytics/PageviewTracker";
@@ -56,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <div className={noticeStyles.stack}><ConsentBanner /></div>
         <ModeProvider>
-          <KitsapProvider><TripMemory><RouteTour>{children}</RouteTour></TripMemory></KitsapProvider>
+          <KitsapProvider><TripMemory><RouteTour><BoatFab />{children}</RouteTour></TripMemory></KitsapProvider>
         </ModeProvider>
         <PageviewTracker />
         <DevToolbar />

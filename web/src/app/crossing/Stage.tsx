@@ -16,7 +16,6 @@ import type { Point } from "./course";
 import type { Sailing } from "./live";
 import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
-import { BoatFab } from "@/components/nav/BoatFab";
 import { useRouteTour } from "@/components/chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
@@ -398,7 +397,6 @@ export function Stage({
           · ODbL
         </small>
       </ControlDrawer>
-      <BoatFab />
     </main>
   );
 }

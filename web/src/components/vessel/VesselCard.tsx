@@ -129,7 +129,7 @@ export function VesselCard({
   }, [fix.id]);
 
   return (
-    <aside className={styles.card} data-testid="vessel-card" aria-label={fix.name}
+    <aside data-vessel-sheet="" className={styles.card} data-testid="vessel-card" aria-label={fix.name}
       onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
       <div className={styles.sheetHeader}>
       <button data-guide="closeBoat" ref={closeButton} className={styles.close} onClick={onClose} aria-label="Close vessel details">
@@ -170,13 +170,17 @@ export function VesselCard({
         <p className={styles.run}>{runLine(fix, terms)}</p>
       )}
       {status && <p className={styles.status}>{status}</p>}
-      {dim && <ClassDrawing key={dim.drawing} vessel={dim} />}
       {dim && (
-        <p className={styles.facts}>
-          {dim.max_passengers.toLocaleString()} passengers · {dim.reg_deck_space} vehicles ·
-          built {dim.year_built}
-          {dim.year_rebuilt ? `, rebuilt ${dim.year_rebuilt}` : ""}
-        </p>
+        <div className={styles.profile}>
+          <div>
+            <ClassDrawing key={dim.drawing} vessel={dim} />
+            <p className={styles.facts}>
+              {dim.max_passengers.toLocaleString()} passengers · {dim.reg_deck_space} vehicles ·
+              built {dim.year_built}
+              {dim.year_rebuilt ? `, rebuilt ${dim.year_rebuilt}` : ""}
+            </p>
+          </div>
+        </div>
       )}
       {(() => {
         // The card must never be a dead end: an inline look at this run's

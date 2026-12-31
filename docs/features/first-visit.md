@@ -16,8 +16,9 @@ Alerts opens All alerts on every screen size. Riders can read public
 notices immediately or switch to Your alerts to manage subscriptions.
 The tour links straight to that public list.
 
-More uses full-width rows for Scenic crossing, Ambient mode and Sound Ferries MCP above About,
-feedback and account. The map also offers ferry lookup by name. The three
+A single highlight slides between full-width tabs, snapping into place with reduced motion.
+More uses full-width rows for Quick tour, Scenic crossing, Ambient mode and Sound Ferries MCP above About,
+feedback and account. Quick tour is also in the desktop sidebar. The three
 primary tabs and schedule shortcuts stay out of the drawer. A compact Quick
 tour shoreline and ferry appear above the links.
 
@@ -156,7 +157,7 @@ Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
 Public navigation and discovery remain WSF-only. GPS inferences describe
 movement and cannot establish a passenger sailing.
 
-The map’s About link goes directly to the About page. Its footer and site navigation link to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.
+The map keeps About, Feedback and Quick tour inside More. About goes directly to the About page with links to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.
 
 ## Light across the app
 

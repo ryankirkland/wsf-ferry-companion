@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { OnTimeSummary } from "./OnTimeSummary";
 import type { PairStats, SlotStat, StatBlock } from "@/lib/stats/types";
 import {
@@ -100,9 +99,6 @@ export function Reliability({
         {stats.overall.primary.n > 0 && ` · ${formatSampleSize(stats.overall.all_time.n)} all time`}
       </p>
       <Cancellations doc={stats} />
-      <Link href="/stats/" prefetch={false} className={styles.overview}>
-        Compare on-time records across routes
-      </Link>
     </details>
   );
 }

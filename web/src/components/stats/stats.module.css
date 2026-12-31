@@ -257,13 +257,3 @@ details[open] > .summary::after {
   padding: 0.05rem 0.3rem;
   margin-left: 0;
 }
-
-.overview {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: .75rem;
-  border-top: 1px solid var(--card-line);
-  font-weight: 650;
-  text-underline-offset: .18em;
-}

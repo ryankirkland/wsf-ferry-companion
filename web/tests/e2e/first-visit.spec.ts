@@ -17,11 +17,12 @@ test("tour is optional, keyboard accessible, remembered and replayable", async (
   await expect(welcome.getByRole("button", { name: /^To / })).toBeDisabled();
   await page.keyboard.press("Escape");
   await expect(welcome).toBeHidden();
-  const replay = page.getByRole("button", { name: "Quick tour" });
+  const replay = page.getByTestId("boat-fab");
   await expect(replay).toBeFocused();
   await page.reload();
   await expect(replay).toBeVisible();
   await replay.click();
+  await page.getByRole("button", { name: "Quick tour" }).click();
   await expect(welcome.getByRole("heading")).toBeFocused();
   const from = welcome.getByRole("button", { name: /^From / });
   await from.click();
@@ -168,6 +169,7 @@ test("drawer contains focus and returns it, schedule is one tap away", async ({ 
 test("skipping does not change analytics choices or block replay", async ({ page }) => {
   await page.getByRole("button", { name: "Skip tour" }).click();
   if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
+  await page.getByTestId("boat-fab").click();
   await page.getByRole("button", { name: "Quick tour" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByTestId("pair-picker")).toBeVisible();

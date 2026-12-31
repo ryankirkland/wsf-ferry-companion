@@ -110,3 +110,34 @@ test("More carries map lighting to Ambient and Scenic, while live uses Pacific t
   await expect(page.getByRole("button", { name: "Map appearance" })).toBeVisible();
   await expect(root).toHaveAttribute("data-mode", "night");
 });
+
+test("one full-width tab highlight travels with the rider", async ({ page }) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.route("**/data/**", route => route.fulfill({ status: 503 }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skip tour" }).click();
+  const more = page.getByTestId("boat-fab");
+  const dock = more.locator("..");
+  const offset = () => dock.evaluate(el => new DOMMatrix(getComputedStyle(el, "::before").transform).m41);
+  await dock.evaluate(el => el.addEventListener("transitionrun", event => {
+    if ((event as TransitionEvent).pseudoElement === "::before") el.setAttribute("data-slid", "true");
+  }));
+  await page.getByRole("link", { name: "Schedule", exact: true }).click();
+  await expect(dock).toHaveAttribute("data-slid", "true");
+  await expect.poll(offset).toBe(100);
+  await page.getByRole("link", { name: "Alerts", exact: true }).click();
+  await expect.poll(offset).toBe(200);
+  await more.click();
+  await expect.poll(offset).toBe(300);
+  const drawer = page.getByTestId("nav-drawer");
+  await expect(drawer).not.toContainText("Find a ferry by name");
+  await page.keyboard.press("Escape");
+  await expect.poll(offset).toBe(200);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await dock.evaluate(el => getComputedStyle(el, "::before").transitionDuration)).toBe("0s");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const rail = page.getByRole("navigation", { name: "Site", exact: true });
+  await expect(rail).not.toContainText("On-time record");
+  await rail.getByRole("button", { name: "Quick tour" }).click();
+  await expect(page.getByRole("dialog", { name: "Welcome to Sound Ferries" })).toBeVisible();
+});
