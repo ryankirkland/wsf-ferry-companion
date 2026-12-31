@@ -18,6 +18,10 @@ export default function About() {
         <p>For reservations, refunds, lost property or urgent service changes, contact <a href="https://wsdot.wa.gov/travel/washington-state-ferries">Washington State Ferries</a> directly. I can’t change bookings or dispatch boats.</p>
       </section>
       <section>
+        <h2>Use your AI assistant</h2>
+        <p><Link href="/mcp/">Connect to Sound Ferries with MCP</Link> to look up WSF schedules and service alerts in a conversation.</p>
+      </section>
+      <section>
         <h2>Help improve the site</h2>
         <p><Link href="/feedback/">Report a mistake or share an idea</Link> or email <a href="mailto:hello@soundferries.com">hello@soundferries.com</a>. A route, sailing time and date help me check the details.</p>
       </section>

@@ -5,6 +5,7 @@ import trip from "@/components/trip/trip.module.css";
 import styles from "./support.module.css";
 
 const headings = {
+  mcp: <>Sound Ferries <span>for AI</span></>,
   about: <>About <span>Sound Ferries</span></>,
   feedback: <>Send <span>feedback</span></>,
 };

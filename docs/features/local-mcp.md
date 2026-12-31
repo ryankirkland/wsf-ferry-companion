@@ -5,6 +5,20 @@ and see the published departures alongside the latest available bulletins.
 Kitsap Fast Ferries, accounts, notifications and live vessel positions are
 outside this beta.
 
+## Setup and discovery
+
+The [connection page](https://soundferries.com/mcp/) provides an agent prompt,
+terminal commands and the server URL. The explorer loads read-only tools on demand
+through the same public endpoint as assistants. It displays the advertised schema
+and structured response as text, including coverage gaps. Crossing choices come
+from the site's generated WSF pairs. No assistant credentials are involved.
+
+After testing the production page and endpoint, dispatch `publish-mcp.yml` on main
+to publish the root `server.json` to the official MCP Registry. GitHub OIDC
+verifies the repository owner without a long-lived token. The registry entry uses
+the GitHub namespace. The server card uses the Sound Ferries domain. Update the
+listing version before publishing changes and verify the latest entry after each release.
+
 ## Public endpoint
 
 Connect with Streamable HTTP at `https://api.soundferries.com/mcp`. No key or sign-in.

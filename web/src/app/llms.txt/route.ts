@@ -20,6 +20,10 @@ export function GET() {
 - [Scenic crossing](${origin}/crossing/): Explore all Washington State Ferries crossings in 3D or follow an estimated position from fleet reports.
 - [Official WSF schedules](https://wsdot.com/ferries/schedule/): Confirm travel details with the operator.
 
+## AI assistants
+
+- [Sound Ferries MCP](${origin}/mcp/): Public read-only Streamable HTTP at https://api.soundferries.com/mcp with no API key. Use list_routes for directions and service dates, check_crossing for the published WSF schedule and get_alerts for current bulletins. Check dates, direction and coverage. A scheduled time does not guarantee an on-time departure.
+
 ## Directional schedules
 
 Use the dated HTML timetables only for the service dates shown. Times are Pacific and next-day departures are labeled. Live status, fares and vehicle space require JavaScript. Do not infer departures or availability from missing data. Vehicle space is not reported on every route.

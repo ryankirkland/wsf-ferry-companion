@@ -4,6 +4,8 @@ A joyful, beautiful, reliable companion for Washington State Ferries riders: a r
 
 Also a portfolio flagship: pure-play AWS, Terraform-managed, and built through a documented end-to-end process.
 
+[Connect an AI assistant or try the live MCP tools](https://soundferries.com/mcp/) for WSF routes, schedules and current alerts. The read-only endpoint is `https://api.soundferries.com/mcp`. See the [developer guide](docs/features/local-mcp.md).
+
 ## Status
 
 M0 foundations in flight: Terraform skeleton, OIDC-only CI, and billing guardrails deployed to [soundferries.com](https://soundferries.com). Founding phases (PRD, design, architecture) are closed.

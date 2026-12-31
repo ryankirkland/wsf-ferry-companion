@@ -1,0 +1,60 @@
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .85rem;
+}
+.choices, .actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.stack button, .stack input, .stack select {
+  min-height: 44px;
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid var(--card-line);
+  background: var(--paper);
+  border-radius: .75rem;
+  padding: .45rem .8rem;
+}
+.stack :is(input, select) {
+  width: 100%;
+  display: block;
+  margin-block: .3rem;
+  font-size: 1rem;
+}
+.stack button {
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.stack button:is([aria-pressed=true], :hover) {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, var(--card));
+}
+.stack button.action {
+  justify-self: start;
+  background: #00684f;
+  color: white;
+  padding-inline: 1.15rem;
+  border-color: transparent;
+}
+.stack button.action:hover { background: #00513e; }
+.stack button:disabled { cursor: progress; opacity: .75; }
+.actions span, .stack small { color: var(--ink-soft); }
+.stack summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+.snippet {
+  background: var(--paper);
+  padding: 1rem;
+  border-radius: .75rem;
+  margin: 0;
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.stack details pre { margin-top: .55rem; }
+pre.snippet, .snippet[data-code=true] { font: .86rem/1.55 ui-monospace, monospace; }
