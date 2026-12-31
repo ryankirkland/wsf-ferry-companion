@@ -170,12 +170,12 @@ export function Stage({
       <Link href="/" className={styles.logo}>
         {brand}
       </Link>
-      <div className={styles.heading} ref={setHeading}>
-        {!live && departure !== undefined && <CrossingHeading route={route} simulatedDeparture={departure} />}
-      </div>
-      <div className={styles.status}>
+      <div className={styles.heading}>
+        <div ref={setHeading}>
+          {!live && departure !== undefined && <CrossingHeading route={route} simulatedDeparture={departure} />}
+        </div>
         {!ready && mode !== "loading" && (
-          <span>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</span>
+          <small>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</small>
         )}
       </div>
       <ControlDrawer unavailable={!ready && mode !== "loading"}>

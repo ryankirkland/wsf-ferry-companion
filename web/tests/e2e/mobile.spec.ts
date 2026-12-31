@@ -37,6 +37,7 @@ test("switching alert views keeps a prefilled crossing", async ({ page }) => {
   await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
   await page.getByTestId("tab-all-alerts").tap();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("navigation", { name: "Quick links" }).getByText("Alerts").tap();
   await expect(page).toHaveURL(/view=active/);
   await expect(page).toHaveURL(/dep=7&arr=4/);
   await page.getByRole("tab", { name: "Your alerts" }).tap();

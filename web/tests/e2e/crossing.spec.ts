@@ -474,6 +474,8 @@ test("short phones fit privacy choices below the logo and controls button", asyn
   const trigger = page.getByRole("button", { name: "Open crossing controls" });
   const mark = (await logo.boundingBox())!;
   const notice = (await banner.boundingBox())!;
+  const timing = (await page.locator("main h1 + p").boundingBox())!;
+  expect(timing.y + timing.height).toBeLessThan(notice.y);
   expect(mark.y + mark.height).toBeLessThan(notice.y);
   const icon = (await trigger.boundingBox())!;
   expect(icon.y + icon.height).toBeLessThan(notice.y);

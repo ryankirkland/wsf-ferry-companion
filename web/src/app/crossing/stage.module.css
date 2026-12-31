@@ -59,25 +59,6 @@
   background: var(--paper);
 }
 
-.status {
-  position: absolute;
-  bottom: calc(var(--dock-height, 0px) + 1rem);
-  right: 1rem;
-  display: grid;
-  justify-items: end;
-  gap: .4rem;
-  pointer-events: none;
-}
-.status span {
-  padding: .25rem .65rem;
-  border-radius: 1rem;
-  background: #091922db;
-  font-size: .8rem;
-}
-.stage:has(:popover-open) .status {
-  display: none;
-}
-
 .heading {
   position: absolute;
   top: max(.75rem, env(safe-area-inset-top));
@@ -94,7 +75,7 @@
   pointer-events: none;
   text-wrap: balance;
 }
-.heading:empty { display: none; }
+.heading:has(> div:empty:only-child) { display: none; }
 .heading h1 { font-size: clamp(.95rem, 2.4vw, 1.2rem); line-height: 1.2; margin: 0; }
 .heading p { font-size: .83rem; color: #d3eeeb; margin: .22rem 0 0; line-height: 1.3; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {

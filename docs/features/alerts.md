@@ -189,7 +189,7 @@ account. The account return URL retains the original terminal pair.
 
 ## Reading service notices
 
-Normal navigation opens All alerts. Subscription links use `view=mine` or the existing departure and arrival parameters. Quick tour opens public notices with
+Normal navigation opens All alerts. New alert emails link directly to the manager. Subscription links use `view=mine` or the existing departure and arrival parameters. Quick tour opens public notices with
 `view=active` and the preferred terminal IDs. The route picker marks the
 matching route from the pair index. The guide highlights an expandable
 notice, then its bell. Every public notice and each supported schedule bulletin has a bell that opens Your
