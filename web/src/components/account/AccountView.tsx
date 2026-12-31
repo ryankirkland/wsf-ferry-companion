@@ -80,7 +80,9 @@ export function AccountView() {
       }
     } catch (e) {
       const err = e as Error & { code?: string };
-      if (err.code === "UsernameExistsException") {
+      if (mode === "signin" && (err.code === "NotAuthorizedException" || err.code === "UserNotFoundException")) {
+        setError("Email or password not recognized.");
+      } else if (err.code === "UsernameExistsException") {
         setError("That address already has an account - sign in instead, or reset the password if it slipped away.");
       } else if (err.code === "UserNotConfirmedException") {
         setNotice("This account still needs its email confirmed - code re-sent.");
@@ -114,7 +116,7 @@ export function AccountView() {
           }}
         >
           {notice && <p className={styles.notice}>{notice}</p>}
-          {error && <p className={styles.error}>{error}</p>}
+          {error && <p role="alert" className={styles.error}>{error}</p>}
 
           {needsEmail && (
             <label data-guide="email">
@@ -148,7 +150,7 @@ export function AccountView() {
                 type="password"
                 autoComplete={mode === "signin" ? "current-password" : "new-password"}
                 required
-                minLength={12}
+                minLength={mode === "signin" ? undefined : 12}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />

@@ -206,3 +206,29 @@ test("replaying the tour can skip 3D and prefill alerts without subscribing", as
   await expect(tour).toHaveCount(0);
   expect(writes).toBe(0);
 });
+
+test("sign-in accepts short input and gives the same error for either invalid credential", async ({ page }) => {
+  const failures = ["NotAuthorizedException", "UserNotFoundException"];
+  await page.route("https://cognito-idp.us-west-2.amazonaws.com/**", route =>
+    route.fulfill({ status: 400, json: { __type: failures.shift(), message: "Provider details" } }),
+  );
+  await page.goto("/account/");
+  const form = page.getByTestId("account-form");
+  await form.getByLabel("Email").fill(EMAIL);
+  const password = form.locator('input[type="password"]');
+  for (const value of ["shortdemo", "LongerDemoPassword1"]) {
+    await password.fill("");
+    await password.pressSequentially(value);
+    await form.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(form.getByRole("alert")).toHaveText("Email or password not recognized.");
+  }
+  expect(failures).toHaveLength(0);
+  await form.getByRole("button", { name: /Create an account/ }).click();
+  await expect(password).toHaveAttribute("minlength", "12");
+  await form.getByRole("button", { name: "Back to sign in" }).click();
+  await expect(password).not.toHaveAttribute("minlength");
+  await form.getByRole("button", { name: "Forgot password" }).click();
+  await page.route("https://cognito-idp.us-west-2.amazonaws.com/**", route => route.fulfill({ json: {} }));
+  await form.getByRole("button", { name: "Reset your password" }).click();
+  await expect(password).toHaveAttribute("minlength", "12");
+});
