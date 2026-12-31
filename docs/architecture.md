@@ -89,6 +89,7 @@ flowchart LR
 
     subgraph edge [Global edge]
         CF[CloudFront soundferries.com]
+        CF -->|Recognized crawler and public page| CRAWL[CloudWatch Logs us-east-1, 30 days]
     end
 
     WSF --> POLL
@@ -330,6 +331,12 @@ the storage map follows the diagram).
 
 ```mermaid
 erDiagram
+    PUBLIC_PAGE ||--o{ CRAWLER_REQUEST : requested
+    CRAWLER_REQUEST {
+        datetime observed_at
+        string agent
+        string page
+    }
     SUPPORT_MESSAGE ||--o| REPLY_TICKET : allows
     REPLY_TICKET {
         string ticket PK
