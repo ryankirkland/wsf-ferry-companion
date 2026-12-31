@@ -28,7 +28,8 @@ test("copy setup instructions and inspect read-only ferry tools on a phone", asy
   await click("Codex");
   await click("Copy command");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("codex mcp add sound-ferries --url " + url);
-  await click("Load tools");
+  await expect(page.getByText(/All clients and tools share 2 requests/)).toBeVisible();
+  await page.getByRole("button", { name: /check_crossing/ }).click();
   await page.getByText("View tool schema").click();
   await expect(page.getByRole("button", { name: "hidden" })).toHaveCount(0);
   const date = page.getByLabel(/Service date/);
@@ -49,12 +50,41 @@ test("MCP actions use the current theme", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-07-10T16:59:45-07:00") });
   await page.goto("/mcp/");
   await expect(page.getByRole("heading", { name: "Sound Ferries MCP", exact: true })).toBeVisible();
+  await page.route(url, route => route.fulfill({ json: { id: 1, result: { tools: [
+    { name: "list_routes", description: "Routes", annotations: { readOnlyHint: true }, inputSchema: { properties: {} } },
+  ] } } }));
+  await page.getByRole("button", { name: /list_routes/ }).click();
   for (const [mode, elapsed] of [["day", 0], ["dusk", 20000], ["night", 14400000]] as const) {
     if (elapsed) await page.clock.fastForward(elapsed);
     await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
     const accent = await page.getByRole("main").locator("nav a").first().evaluate(a => getComputedStyle(a).color);
-    for (const name of ["Copy prompt", "Load tools"]) {
+    for (const name of ["Copy prompt", "Run tool"]) {
       await expect(page.getByRole("button", { name })).toHaveCSS("background-color", accent);
     }
   }
+});
+
+test("the reference shares one live schema request after a throttle", async ({ page }) => {
+  let requests = 0;
+  await page.route(url, async route => {
+    if (++requests === 1) return route.fulfill({ status: 429 });
+    return route.fulfill({ json: { id: 1, result: { tools: [
+      { name: "list_routes", annotations: { readOnlyHint: true }, inputSchema: { properties: {} } },
+      { name: "get_alerts", annotations: { readOnlyHint: false }, inputSchema: { properties: {} } },
+    ] } } });
+  });
+  await page.goto("/mcp/");
+  const routes = page.getByRole("button", { name: /list_routes/ });
+  await expect(routes).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("button", { name: /get_alerts/ })).toBeVisible();
+  expect(requests).toBe(0);
+  await routes.click();
+  await expect(page.getByText(/server is busy/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("No parameters required.")).toBeVisible();
+  await page.getByRole("button", { name: /get_alerts/ }).click();
+  await expect(routes).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByText(/tool is currently unavailable/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run tool" })).toHaveCount(0);
+  expect(requests).toBe(2);
 });

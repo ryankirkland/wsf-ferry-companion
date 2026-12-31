@@ -22,7 +22,7 @@ export function GET() {
 
 ## AI assistants
 
-- [Sound Ferries MCP](${origin}/mcp/): Public read-only Streamable HTTP at https://api.soundferries.com/mcp with no API key. Use list_routes for directions and service dates, check_crossing for the published WSF schedule and get_alerts for current bulletins. Check dates, direction and coverage. A scheduled time does not guarantee an on-time departure.
+- [Sound Ferries MCP](${origin}/mcp/): Public read-only Streamable HTTP at https://api.soundferries.com/mcp with no API key. Use list_routes for directions and service dates, check_crossing for the published WSF schedule and get_alerts for current bulletins. Check dates, direction and coverage. A scheduled time does not guarantee an on-time departure. POST /mcp shares 2 requests per second across clients and tools, with bursts up to 12. Avoid polling and back off exponentially on HTTP 429.
 
 ## Directional schedules
 

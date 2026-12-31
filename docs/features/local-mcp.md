@@ -7,11 +7,14 @@ outside this beta.
 
 ## Setup and discovery
 
-More and the desktop rail label the guide **Sound Ferries MCP**. Copy, Load tools and Run tool share the current interface accent.
+More and the desktop rail label the guide **Sound Ferries MCP**. Copy and Run tool share the current interface accent.
 
 The [connection page](https://soundferries.com/mcp/) provides an agent prompt,
-terminal commands and the server URL. The explorer loads read-only tools on demand
-through the same public endpoint as assistants. It displays the advertised schema
+terminal commands and the server URL. The explorer shows a static summary for each tool so
+reading the reference costs no API calls. Keep the summaries in sync with tool changes.
+Opening a row loads the live read-only schemas once per page through the same
+endpoint as assistants. Only verified tools can run. The guide and `llms.txt`
+describe the shared POST limit, avoiding polling and backing off on HTTP 429. It displays the advertised schema
 and structured response as text, including coverage gaps. Crossing choices come
 from the site's generated WSF pairs. No assistant credentials are involved.
 
