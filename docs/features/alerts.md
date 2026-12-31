@@ -104,7 +104,7 @@ Cognito password change (SRP, in-SDK), sign out; signed-out visitors
 can submit any nonempty password for sign-in. Unknown addresses and wrong
 passwords share one error. The 12-character minimum applies when choosing
 a password at registration, reset or password change. /unsubscribe (button page, token in the URL
-fragment) is unchanged. Entry points: nav drawer/side rail + "Get
+fragment) is unchanged. Riders reach Alerts through the primary tabs, side rail or "Get
 alerts for this run" on pair pages. Pairs without an upstream route id
 (ana-sj) are refused with honest copy.
 

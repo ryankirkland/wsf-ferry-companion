@@ -1,5 +1,7 @@
 # Rider support
 
+About and Send feedback share the compact Quick tour illustration and two-tone headings with More. About separates sources, sailing help and contact details. Feedback puts the form before the alternate contact options. Privacy and terms retain simple text headers.
+
 Riders can reach the independent operator without signing in from the map, schedule footer, navigation or crossing controls. Keep the ambient wall view free of controls. The feedback form includes the page path and any manually entered details. It never copies the query or fragment. About, privacy and terms are static pages in the sitemap.
 
 ## Delivery

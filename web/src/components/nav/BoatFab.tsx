@@ -12,15 +12,15 @@ import { useTripMemory } from "./TripMemory";
 import Link from "next/link";
 import { Suspense, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
-import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
+import { readStorage } from "@/lib/storage";
 import { ROUTES as PAIRS } from "@/lib/trip/routes";
 import { useTourAlertsNavigation } from "../chrome/RouteTour";
-import { brand } from "@/components/chrome/Brand";
+import { WelcomeSound } from "../chrome/WelcomeSound";
 import styles from "./nav.module.css";
 
 // Session presence WITHOUT the Cognito SDK: the SDK persists the signed-in
 // username under this well-known key, and this drawer only needs to choose
-// between "Account" and "Sign in" for a link label. Importing useAuth here
+// the account destination and sign-in hint. Importing useAuth here
 // dragged 109 KB of SRP crypto into the map landing page (audit finding:
 // bundle-conditional); the pages behind the link do real auth.
 const AUTH_USER_KEY = `CognitoIdentityServiceProvider.${COGNITO_CLIENT_ID}.LastAuthUser`;
@@ -28,10 +28,6 @@ const AUTH_USER_KEY = `CognitoIdentityServiceProvider.${COGNITO_CLIENT_ID}.LastA
 function subscribeStorage(cb: () => void) {
   window.addEventListener("storage", cb);
   return () => window.removeEventListener("storage", cb);
-}
-
-function readYourRun(): string | null {
-  return readStorage(YOUR_RUN_KEY);
 }
 
 function readAuthUser(): string | null {
@@ -57,13 +53,9 @@ export function BoatFab({
 }) {
   const [open, setOpen] = useState(false);
   const authUser = useSyncExternalStore(subscribeStorage, readAuthUser, () => null);
-  const yourRunSlug = useSyncExternalStore(subscribeStorage, readYourRun, () => null);
   const beta = useKitsap();
-  const yourRun = yourRunSlug && (beta || !PAIRS[yourRunSlug]?.fastOnly) && PAIRS[yourRunSlug] ? PAIRS[yourRunSlug] : null;
-
   const dialog = useRef<HTMLDialogElement>(null);
   const path = usePathname();
-  const tourAlerts = useTourAlertsNavigation();
   const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
 
@@ -103,7 +95,7 @@ export function BoatFab({
 
       <dialog
         ref={dialog}
-        aria-label="All destinations"
+        aria-label="More destinations"
         className={styles.drawer}
         data-testid="nav-drawer"
         onClose={() => setOpen(false)}
@@ -113,11 +105,33 @@ export function BoatFab({
         }}
       >
         <div className={styles.drawerHead}>
-          {brand}
-          <button className={styles.close} aria-label="Close" onClick={close}>
-            ×
-          </button>
+          <button className={styles.close} aria-label="Close" onClick={close}>×</button>
+          {open ? <WelcomeSound compact /> : null}
         </div>
+        <div className={styles.drawerTitle}>Sound <span>Ferries</span></div>
+        <nav className={styles.links} aria-label="Explore">
+          <Link href="/crossing" prefetch={false} onClick={close}>
+            <NavIcon name="scenic" />Scenic crossing
+          </Link>
+          <Link href="/ambient" onClick={close}>
+            <NavIcon name="ambient" />Ambient mode
+          </Link>
+          <Link href="/stats" onClick={close}>
+            <NavIcon name="stats" />On-time record
+          </Link>
+        </nav>
+        <nav className={styles.links} aria-label="About and support">
+          <Link href="/about/" onClick={close}>
+            <NavIcon name="about" />About Sound Ferries
+          </Link>
+          <Link href={"/feedback/?from=" + encodeURIComponent(path.replace(/\/?$/, "/"))} prefetch={false} onClick={close}>
+            <NavIcon name="feedback" />Send feedback
+          </Link>
+          <Link href={authUser ? "/account" : "/account?next=/alerts"} onClick={close}>
+            <NavIcon name="account" />
+            <span>Account{authUser ? null : <small>Sign in or create an account</small>}</span>
+          </Link>
+        </nav>
         {open && vessels?.length && selectVessel ? (
           <details className={styles.fleet}>
             <summary>Find a ferry by name</summary>
@@ -137,71 +151,6 @@ export function BoatFab({
               ))}
           </details>
         ) : null}
-        <nav className={styles.links}>
-          <Link href="/" onClick={close}>
-            Live map
-            <span>The Sound, right now</span>
-          </Link>
-          <Link href="/trip" onClick={close}>
-            Sailing schedule
-            <span>Next sailings, live status, fares</span>
-          </Link>
-          {yourRun && yourRunSlug && (
-            <Link href={`/trip/${yourRunSlug}`} onClick={close}>
-              Your run: {yourRun.depName} → {yourRun.arrName}
-              <span>Straight to your crossing</span>
-            </Link>
-          )}
-          <Link href="/stats" onClick={close}>
-            On-time record
-            <span>24 years of departures, by route and boat</span>
-          </Link>
-          <Link href="/alerts" onClick={close} onNavigate={tourAlerts}>
-            Ferry Alerts
-            <span>Your crossing, your window, one email</span>
-          </Link>
-          <Link href="/ambient" onClick={close}>
-            Ambient mode
-            <span>The Sound on a wall, all day</span>
-          </Link>
-          <Link href="/crossing" prefetch={false} onClick={close}>
-            Scenic crossing
-            <span>Bremerton and Seattle in 3D</span>
-          </Link>
-          <Link href="/crossing/bainbridge/" prefetch={false} onClick={close}>
-            Bainbridge crossing
-            <span>Follow a live Seattle ferry in 3D</span>
-          </Link>
-          <Link href={"/feedback/?from=" + encodeURIComponent(path.replace(/\/?$/, "/"))} prefetch={false} onClick={close}>
-            Send feedback
-            <span>Report a problem or suggest a change</span>
-          </Link>
-          {authUser ? (
-            <Link href="/account" onClick={close}>
-              Account
-              <span>{authUser.includes("@") ? authUser : "Email and password"}</span>
-            </Link>
-          ) : (
-            <Link href="/account?next=/alerts" onClick={close}>
-              Sign in
-              <span>Create an account for ferry alerts</span>
-            </Link>
-          )}
-        </nav>
-        {!yourRun && (
-          <nav className={styles.links} aria-label="Popular schedules">
-            <strong>Popular schedules</strong>
-            <Link href="/trip/seattle-bainbridge-island" prefetch={false} onClick={close}>
-              Seattle → Bainbridge Island
-            </Link>
-            <Link href="/trip/edmonds-kingston" prefetch={false} onClick={close}>
-              Edmonds → Kingston
-            </Link>
-            <Link href="/trip/mukilteo-clinton" prefetch={false} onClick={close}>
-              Mukilteo → Clinton
-            </Link>
-          </nav>
-        )}
       </dialog>
     </>
   );

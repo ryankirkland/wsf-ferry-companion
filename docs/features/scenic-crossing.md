@@ -70,7 +70,7 @@ Rebuild the five western profiles with `uv run tools/crossing/olympics.py /tmp/o
 
 ## Seattle and Bainbridge Island
 
-Open `/crossing/bainbridge/` to follow a ferry live. The route picker in the controls switches crossings. The More drawer also links to both pages. The initial selection favors an underway westbound vessel, then an eastbound sailing, then a docked ferry. A vessel link from the map takes priority. Direction comes from the departure terminal, including the return to Seattle. Both routes share the poller, lighting, cameras, boat profiles, terrain and illustrated fallback. No new position service or storage is involved.
+Open `/crossing/bainbridge/` to follow a ferry live. The route picker in the controls switches crossings. More has one Scenic crossing entry. Choose Bainbridge from the crossing picker. The initial selection favors an underway westbound vessel, then an eastbound sailing, then a docked ferry. A vessel link from the map takes priority. Direction comes from the departure terminal, including the return to Seattle. Both routes share the poller, lighting, cameras, boat profiles, terrain and illustrated fallback. No new position service or storage is involved.
 
 Use `/crossing/bainbridge/?live=0` for a 35-minute Seattle to Winslow simulation on Tacoma. At 6x it lasts 5 minutes and 50 seconds. For repeatable visual checks add `&pause=1&v=3&t=20` for Colman Dock or `&pause=1&v=3&t=2100` for Eagle Harbor. Check the forward deck at `v=1&t=2030` and watch the clearance during the turn at the harbor mouth.
 

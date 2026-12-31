@@ -186,7 +186,7 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
   // runners.
   if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await page.locator('[class*="fab"]').first().click();
-  await expect(page.getByRole("link", { name: /Sailing schedule/ })).toBeVisible();
+  await expect(page.getByTestId("nav-drawer").getByRole("link", { name: "Scenic crossing" })).toBeVisible();
 });
 
 test("sources are available on demand and never cover the first visit", async ({ page }) => {
@@ -252,7 +252,10 @@ test("the drawer offers a keyboard alternative to overlapping ferry targets", as
   const fab = page.getByTestId("boat-fab");
   await fab.click();
   await page.getByText("Find a ferry by name").click();
-  await page.getByTestId("nav-drawer").locator("details button").first().click();
+  const drawer = page.getByTestId("nav-drawer");
+  await drawer.locator("details button").last().scrollIntoViewIfNeeded();
+  await expect(drawer.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+  await drawer.locator("details button").first().click();
   await expect(page.getByRole("button", { name:"Close vessel details" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("vessel-card")).not.toBeVisible();
