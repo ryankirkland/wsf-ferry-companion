@@ -88,3 +88,31 @@ test("the reference shares one live schema request after a throttle", async ({ p
   await expect(page.getByRole("button", { name: "Run tool" })).toHaveCount(0);
   expect(requests).toBe(2);
 });
+
+test("the public MCP guide is discoverable without JavaScript", async ({ browser, request }) => {
+  const canonical = "https://soundferries.com/mcp/";
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 640 } });
+  try {
+    const response = await page.goto("/mcp/");
+    expect(response?.status()).toBe(200);
+    expect(response?.headers()["x-robots-tag"] ?? "").not.toMatch(/noindex|none/i);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+    await expect(page.locator('meta[name="robots"][content*="noindex" i]')).toHaveCount(0);
+    const article = page.locator("article");
+    for (const term of ["Model Context Protocol", "list_routes", "check_crossing", "get_alerts", url]) {
+      await expect(article).toContainText(term, { useInnerText: true });
+    }
+    const guide = JSON.parse(await article.locator('script[type="application/ld+json"]').innerText());
+    expect(guide.url).toBe(canonical);
+    expect(guide.about.availableChannel.serviceUrl).toBe(url);
+    const card = url + "/server-card";
+    await expect(article.getByRole("link", { name: "MCP server card" })).toHaveAttribute("href", card);
+    expect(guide.about.subjectOf.url).toBe(card);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    expect(await (await request.get("/sitemap.xml")).text()).toContain(`<loc>${canonical}</loc>`);
+    const instructions = await (await request.get("/llms.txt")).text();
+    for (const link of [canonical, card, guide.about.sameAs]) expect(instructions).toContain(link);
+  } finally {
+    await page.close();
+  }
+});

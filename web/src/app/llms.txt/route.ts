@@ -20,9 +20,12 @@ export function GET() {
 - [Scenic crossing](${origin}/crossing/): Explore all Washington State Ferries crossings in 3D or follow an estimated position from fleet reports.
 - [Official WSF schedules](https://wsdot.com/ferries/schedule/): Confirm travel details with the operator.
 
-## AI assistants
+## AI assistants and Model Context Protocol (MCP)
 
 - [Sound Ferries MCP](${origin}/mcp/): Public read-only Streamable HTTP at https://api.soundferries.com/mcp with no API key. Use list_routes for directions and service dates, check_crossing for the published WSF schedule and get_alerts for current bulletins. Check dates, direction and coverage. A scheduled time does not guarantee an on-time departure. POST /mcp shares 2 requests per second across clients and tools, with bursts up to 12. Avoid polling and back off exponentially on HTTP 429.
+
+- [MCP server card](https://api.soundferries.com/mcp/server-card) and [official registry entry](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryankirkland%2Fsound-ferries/versions/latest)
+- For check_crossing supply origin and destination terminal names. Omit service_date for today in Pacific time or use YYYY-MM-DD. Report missing coverage explicitly. Live positions, reservations and Kitsap Fast Ferries are outside this server’s scope.
 
 ## Directional schedules
 

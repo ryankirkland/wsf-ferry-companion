@@ -136,7 +136,7 @@ Submit /sitemap.xml for the HTTPS site in Google Search Console and Bing
 Webmaster Tools. Discovery, indexing and ranking are separate outcomes.
 
 The web build compares rendered timetable hashes with /timetable-hashes.json.
-IndexNow receives only changed canonical route URLs. Missing prior manifests
+IndexNow receives changed canonical route URLs and the MCP guide when its text or links change. The MCP guide uses the same permanent canonical redirects as schedules. Missing prior manifests
 trigger a full route submission. The deploy job publishes the public ownership
 file from the INDEXNOW_KEY Actions secret. Use 32 lowercase hex characters.
 After cache invalidation a separate job without AWS access checks the public

@@ -24,6 +24,8 @@ verifies the repository owner without a long-lived token. The registry entry use
 the GitHub namespace. The server card uses the Sound Ferries domain. Update the
 listing version before publishing changes and verify the latest entry after each release.
 
+The static guide includes the endpoint, tool summaries, a worked question, service limitations, the registry and the machine-readable card. Its TechArticle structured data describes the free service. Keep the public URL at `/mcp/` in the sitemap, registry and `llms.txt`. The website redirects `/mcp` and `/mcp/index.html` to that URL. The API host retains its slashless POST endpoint. The deployment includes changed guide content in IndexNow notifications.
+
 ## Public endpoint
 
 Connect with Streamable HTTP at `https://api.soundferries.com/mcp`. No key or sign-in.

@@ -32,11 +32,12 @@ function handler(event) {
   var request = event.request;
   var host = request.headers.host.value.toLowerCase();
   var uri = request.uri;
-  // Match only the schedule directory and its one-segment route pages.
+  // Canonicalize schedule and MCP guide aliases on the website only.
   // Next.js also fetches .txt payloads here during client navigation.
   var schedule = /^[/]trip(?:[/][a-z0-9-]+)?(?:[/]index[.]html)?$/.test(uri);
-  if (host === "www.${domain}" || schedule) {
-    var path = schedule ? uri.replace(/[/]index[.]html$/, "") + "/" : uri;
+  var alias = schedule || uri === "/mcp" || uri === "/mcp/index.html";
+  if (host === "www.${domain}" || alias) {
+    var path = alias ? uri.replace(/[/]index[.]html$/, "") + "/" : uri;
     var query = queryString(request.querystring);
     var location = "https://${domain}" + path + (query ? "?" + query : "");
     return {

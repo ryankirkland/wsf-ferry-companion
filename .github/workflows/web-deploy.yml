@@ -86,7 +86,7 @@ jobs:
         env:
           NEXT_PUBLIC_DATA_MODE: live
 
-      - name: identify changed route HTML
+      - name: identify changed schedules and MCP guide
         id: timetables
         run: node scripts/timetable-changes.mjs >> "$GITHUB_OUTPUT"
 
@@ -177,10 +177,10 @@ jobs:
           proof=$(curl -fsS --max-time 20 --retry 3 "https://soundferries.com/$KEY.txt")
           [[ "$proof" == "$KEY" ]]
           jq -en --arg key "$KEY" --argjson urls "$URLS" '
-            select(($urls | length) > 0 and all($urls[]; test("^https://soundferries[.]com/trip/[a-z-]+/$"))) |
+            select(($urls | length) > 0 and all($urls[]; test("^https://soundferries[.]com/(mcp|trip/[a-z-]+)/$"))) |
             {host:"soundferries.com", key:$key, urlList:$urls}' > request.json
           code=$(curl -sS --max-time 30 --retry 2 -o response.txt -w '%{http_code}' \
             -H 'Content-Type: application/json; charset=utf-8' --data-binary @request.json \
             https://api.indexnow.org/indexnow)
-          echo "IndexNow returned $code for $(jq '.urlList | length' request.json) route pages"
+          echo "IndexNow returned $code for $(jq '.urlList | length' request.json) pages"
           [[ "$code" == 200 || "$code" == 202 ]]
