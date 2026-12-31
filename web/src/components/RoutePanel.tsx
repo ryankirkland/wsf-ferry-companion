@@ -122,6 +122,7 @@ export function RoutePanel({
   const preferred = pair && routeForPair(pair);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [hideOos, setHideOos] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -184,6 +185,7 @@ export function RoutePanel({
         onClick={() => {
           if (tour?.step === "map") tour.go("routes");
           if (tour?.step === "routes" && !open) tour.showResult();
+          if (!open && cardRef.current) cardRef.current.scrollTop = 0;
           setOpen(!open);
         }}
       >
@@ -195,59 +197,58 @@ export function RoutePanel({
         )}
       </button>
 
-      {open && (
-        <div className={styles.card} role="group" aria-label="Show routes">
-          <RouteHeading />
-          {preferred && (
-            <button data-guide="only" type="button" className={`${styles.all} ${styles.only}`}
-              onClick={() => {
-                apply(new Set([FAST_UNASSIGNED, ...ALL_ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
-                setOpen(false);
-                if (tour?.step === "routes") tour.showResult("Only " + preferred.label + " boats are shown");
-              }}>
-              Show only {preferred.label}
-            </button>
-          )}
-          <div className={styles.heading}>Washington State Ferries</div>
-          {ROUTES.map((r) => (
-            <label key={r.abbrev} className={styles.row}>
-              <input
-                type="checkbox"
-                checked={!hidden.has(r.abbrev)}
-                onChange={() => toggle(r.abbrev)}
-              />
-              {r.label}
-            </label>
-          ))}
-          <label className={styles.row}>
-            <input type="checkbox" checked={!hideOos} onChange={toggleOos} />
-            Out-of-service boats
-          </label>
-          {beta && <div role="group" aria-label="Kitsap Fast Ferries (beta)" className={styles.fast}>
-            <div className={styles.heading}>Kitsap Fast Ferries (beta)</div>
-            {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No confirmed route" }].map(({ abbrev, label }) => {
-              const boats = fast.filter(boat => boat.routes.includes(abbrev));
-              return (
-                <label className={styles.row} key={abbrev}>
-                  <input type="checkbox" checked={!hidden.has(abbrev)}
-                    onChange={() => toggle(abbrev)} aria-label={label + " (Fast Ferry)"} />
-                  <span>{label}
-                    {boats.length > 0 && <small className={styles.names}>{boats.map(b => b.name).join(", ")}</small>}
-                  </span>
-                </label>
-              );
-            })}
-          </div>}
-          <button
-            type="button"
-            className={styles.all}
-            disabled={hidden.size === 0}
-            onClick={() => apply(new Set())}
-          >
-            Show all routes
+      {/* Keep the card mounted so a quick second tap reverses the motion. */}
+      <div ref={cardRef} inert={!open} className={styles.card} role="group" aria-label="Show routes">
+        <RouteHeading />
+        {preferred && (
+          <button data-guide={open ? "only" : undefined} type="button" className={`${styles.all} ${styles.only}`}
+            onClick={() => {
+              apply(new Set([FAST_UNASSIGNED, ...ALL_ROUTES.filter((r) => r !== preferred).map((r) => r.abbrev)]));
+              setOpen(false);
+              if (tour?.step === "routes") tour.showResult("Only " + preferred.label + " boats are shown");
+            }}>
+            Show only {preferred.label}
           </button>
-        </div>
-      )}
+        )}
+        <div className={styles.heading}>Washington State Ferries</div>
+        {ROUTES.map((r) => (
+          <label key={r.abbrev} className={styles.row}>
+            <input
+              type="checkbox"
+              checked={!hidden.has(r.abbrev)}
+              onChange={() => toggle(r.abbrev)}
+            />
+            {r.label}
+          </label>
+        ))}
+        <label className={styles.row}>
+          <input type="checkbox" checked={!hideOos} onChange={toggleOos} />
+          Out-of-service boats
+        </label>
+        {beta && <div role="group" aria-label="Kitsap Fast Ferries (beta)" className={styles.fast}>
+          <div className={styles.heading}>Kitsap Fast Ferries (beta)</div>
+          {[...FAST_ROUTES, { abbrev: FAST_UNASSIGNED, label: "No confirmed route" }].map(({ abbrev, label }) => {
+            const boats = fast.filter(boat => boat.routes.includes(abbrev));
+            return (
+              <label className={styles.row} key={abbrev}>
+                <input type="checkbox" checked={!hidden.has(abbrev)}
+                  onChange={() => toggle(abbrev)} aria-label={label + " (Fast Ferry)"} />
+                <span>{label}
+                  {boats.length > 0 && <small className={styles.names}>{boats.map(b => b.name).join(", ")}</small>}
+                </span>
+              </label>
+            );
+          })}
+        </div>}
+        <button
+          type="button"
+          className={styles.all}
+          disabled={hidden.size === 0}
+          onClick={() => apply(new Set())}
+        >
+          Show all routes
+        </button>
+      </div>
     </div>
   );
 }

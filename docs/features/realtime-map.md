@@ -197,7 +197,8 @@ point (companions sit under another hull).
 
 The **Select visible routes** heading has an info button. Hover, focus or tap for a
 short explanation of the checkboxes and the separate WSF out-of-service setting.
-The picker unfolds above Routes. Boat artwork fades and lifts into place when the map
+The picker expands from the center of the Routes circle and collapses back into it.
+The closing checklist immediately stops accepting taps and keyboard focus. Boat artwork fades and lifts into place when the map
 is ready or a hidden boat reappears. Routine position updates reuse the marker without
 replaying the entrance. Reduced motion skips both animations.
 

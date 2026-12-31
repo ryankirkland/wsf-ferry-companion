@@ -5,6 +5,8 @@
  * the masthead clock (owner's catch, 2026-08-21). */
 
 .root {
+  --radius: 1.5rem;
+  --gap: .6rem;
   position: fixed;
   left: max(1rem, env(safe-area-inset-left, 0px));
   bottom: calc(5.8rem + env(safe-area-inset-bottom));
@@ -28,8 +30,9 @@
 
 .circle {
   position: relative;
-  width: 3rem;
-  height: 3rem;
+  z-index: 1;
+  width: calc(2 * var(--radius));
+  height: calc(2 * var(--radius));
   border-radius: 50%;
   border: 1px solid var(--card-line);
   background: var(--card);
@@ -71,7 +74,7 @@
 
 .card {
   position: absolute;
-  bottom: calc(100% + 0.6rem);
+  bottom: calc(100% + var(--gap));
   left: 0;
   display: flex;
   flex-direction: column;
@@ -86,13 +89,22 @@
   overflow-y: auto;
 }
 
+.card[inert] {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .card {
-    transform-origin: 1.5rem bottom;
-    animation: unfold 280ms cubic-bezier(.22, 1, .36, 1);
+    /* Pivot around the center of the button, below the card's bottom edge. */
+    transform-origin: var(--radius) calc(100% + var(--gap) + var(--radius));
+    transition: transform 340ms cubic-bezier(.2, .85, .25, 1), opacity 150ms ease-out;
   }
-  @keyframes unfold {
-    from { opacity: 0; transform: translateY(.75rem) scale(.95); }
+  .card[inert] {
+    transform: scale(0);
+    opacity: 0;
+    transition: transform 260ms cubic-bezier(.5, 0, .7, .35),
+      opacity 120ms 140ms ease-in, visibility 0s 260ms;
   }
 }
 
