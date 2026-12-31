@@ -32,7 +32,7 @@ export function Info({ title, page, children }: InfoProps) {
           )}
           {children}
           <nav aria-label="About and support">
-            {page !== "feedback" && <Link href="/feedback/">Send feedback</Link>}
+            {page !== "feedback" && <Link href={page === "about" ? "/feedback/?from=%2Fabout%2F" : "/feedback/"}>Send feedback</Link>}
             {page !== "about" && <Link href="/about/">About</Link>}
             <Link href="/privacy/">Privacy</Link>
             <Link href="/terms/">Terms</Link>

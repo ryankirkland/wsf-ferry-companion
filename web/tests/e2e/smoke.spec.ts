@@ -189,19 +189,27 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
   await expect(page.getByTestId("nav-drawer").getByRole("link", { name: "Scenic crossing" })).toBeVisible();
 });
 
-test("sources are available on demand and never cover the first visit", async ({ page }) => {
+test("map About goes straight to sources and support links", async ({ page }) => {
   await interceptData(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Skip tour" }).click();
-  const notice = page.getByTestId("data-notice");
-  await expect(notice).not.toBeVisible();
-  await page.getByRole("button", { name: /WSDOT data/ }).click();
-  await expect(notice).toContainText("Washington State Ferries");
-  await expect(notice).toContainText("National Weather Service");
-  await expect(notice).toContainText("AirNow");
-  await expect(notice.locator('a[href^="mailto:"]')).toBeVisible();
-  await notice.getByRole("button", { name: "Close" }).click();
-  await expect(notice).not.toBeVisible();
+  const footer = page.getByTestId("construction-notice");
+  await footer.getByRole("link", { name: /About/ }).click();
+  await expect(page).toHaveURL(/\/about\/$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(footer.getByRole("link")).toHaveCount(0);
+  const main = page.getByRole("main");
+  await expect(main).toContainText("Washington State Ferries");
+  await expect(main).toContainText("National Weather Service");
+  await expect(main).toContainText("AirNow");
+  await expect(main.locator('a[href^="mailto:"]')).toBeVisible();
+  const links = main.getByRole("navigation", { name: "About and support" });
+  await expect(links.getByRole("link")).toHaveText(["Send feedback", "Privacy", "Terms"]);
+  await expect(links.getByText("Privacy")).toHaveAttribute("href", "/privacy/");
+  await expect(links.getByText("Terms")).toHaveAttribute("href", "/terms/");
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+  await expect(footer.getByRole("link", { name: /About/ })).toBeVisible();
 });
 
 test("the landing page hydrates without a React error", async ({ page }) => {
