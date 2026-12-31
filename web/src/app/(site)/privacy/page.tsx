@@ -7,7 +7,7 @@ export const metadata = publicPage("/privacy/", "Privacy | Sound Ferries", "How 
 
 export default function Privacy() {
   return (
-    <Info title="Privacy">
+    <Info page="privacy">
       <p>You can check sailings and use the map without an account. We don’t sell personal information or display ads.</p>
       <h2>Accounts and ferry alerts</h2>
       <p>Amazon Web Services hosts the site. Amazon Cognito manages sign-in and password verification. We use your email, account identifier, selected routes and travel windows to send and manage alerts. We keep delivery records to limit repeated emails and handle bounces.</p>

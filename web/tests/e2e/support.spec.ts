@@ -55,3 +55,12 @@ test("More keeps primary tabs separate and links the illustrated support pages",
   await expect(scene).toBeVisible();
   await expect(page.getByRole("main")).toContainText("the page /about/");
 });
+
+test("support links include only the originating page path", async ({ page }) => {
+  for (const path of ["/about/", "/privacy/", "/terms/"]) {
+    await page.goto(path + "?private=1#secret");
+    await page.getByRole("main").getByRole("link", { name: "Send feedback" }).click();
+    await expect(page).toHaveURL("/feedback/?from=" + encodeURIComponent(path));
+    await expect(page.locator("form small")).toContainText("the page " + path);
+  }
+});
