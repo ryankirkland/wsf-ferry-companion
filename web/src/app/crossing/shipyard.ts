@@ -3,6 +3,7 @@
 type V = [number, number, number];
 type Section = [number, number, number, number]; // station, half-beam, bottom, top
 export const surface = {
+  boardingGate: -1,
   steel: 0,
   glass: 1,
   shell: 2,

@@ -1,3 +1,5 @@
+import { walkOnBridges } from "./walkOn";
+import { orchardBlock, portOrchard } from "./portOrchard";
 import { navyPiers } from "./navalYard";
 import { kingstonContacts, queueMotion } from "./kingstonQueue";
 import { seventh, towerTrim } from "./northTowers";
@@ -51,6 +53,7 @@ const vertex =
 #ifdef NORTH_SOUND
 uniform float quayHeave;
 #endif
+uniform vec4 boarding;
 layout(location=0) in vec3 center;
 layout(location=1) in vec3 size;
 layout(location=2) in vec3 paint;
@@ -105,7 +108,25 @@ void main(){
  detail=vec3(face>=4?p.z:p.x,p.y,(shape.y==13.||traffic||(face>=2&&face<4))?0.:shape.y);
  float heading=pod?0.:shape.x;
  float c=cos(heading),s=sin(heading);
- if(rim){
+ if(shape.y== -11.){
+   vec2 axis=vec2(c,s);
+   vec2 gap=boarding.xy-center.xz;
+   float openGate=length(gap)<15.?smoothstep(.55,1.,boarding.z):0.;
+   float edge=(clamp(dot(gap,axis),-2.8,2.8)+shape.z*1.52)*openGate;
+   p.xz=axis*mix(edge,shape.z*4.5,.5+shape.z*p.x/4.5)+vec2(-s,c)*p.z;
+ }else if(shape.y== -10.){
+   vec2 along=vec2(c,s);
+   vec2 hinge=center.xz-along*shape.z;
+   vec2 gap=boarding.xy-hinge;
+   if(overhead||boarding.z<.002||length(gap)>15.){
+     gl_Position=vec4(2.,2.,2.,1.);return;
+   }
+   // The carriage tracks the door along the head of the bridge.
+   float slide=clamp(dot(gap,along),-2.8,2.8);
+   float reach=(p.z+.5)*boarding.z;
+   p.xz=along*(p.x+slide*(1.-reach))+gap*reach;
+   p.y+=reach*(boarding.w-.08);
+ }else if(rim){
    // Rotate the strut and its centre about the common axle.
    mat2 turn=mat2(cos(spin),sin(spin),-sin(spin),cos(spin));
    vec2 axle=vec2(-4910.,31.15);
@@ -1353,6 +1374,9 @@ void main(){
  bool cottage=kind==1.;
  #else
  bool cottage=world.x>800.&&world.x<12500.&&kind==1.;
+ #ifdef BREMERTON_RIDGES
+ if(world.z>1480.&&world.x<1000.&&kind==1.)cottage=true;
+ #endif
  #endif
  if(cottage){
    // Index floors down from the eaves so embedded foundations
@@ -1891,6 +1915,15 @@ void main(){
    // Low facades and piles retain more contrast than distant towers.
    coverage=exp(-.00142*path*mix(.27,1.,smoothstep(12.,50.,world.y)));
  }
+ #ifdef BREMERTON_RIDGES
+ // Open water fills the north-facing Bay Street facades. Fade into
+ // the wooded slope so inland roofs retain their canopy shadows.
+ if(world.z>1490.&&world.z<2900.&&world.x> -1650.&&world.x<980.){
+   float fill=(1.-smoothstep(9.,53.,world.y))*smoothstep(-.06,.19,sun.y);
+   bounce=mix(bounce,max(.97,bounce),fill);
+   c=mix(c,pigment,.31*fill);
+ }
+ #endif
  vec3 litSurface=daylight(c*bounce,world,pavement==1||pavement==5);
  if(pavement==5&&world.x>21470.&&world.z> -4369.){
    // Diffuse light from the Sound fills the exposed apron. Filter
@@ -1916,6 +1949,7 @@ export function city(
   ports?: (district: ReturnType<typeof boxes>) => void,
   western?: (district: ReturnType<typeof boxes>) => void,
   passenger=false,
+  orchard=false,
 ) {
   const island = !!harborScene;
   const walls: number[] = [];
@@ -1930,10 +1964,21 @@ export function city(
   else buildCentralSound();
 
   function buildCentralSound() {
+  if(orchard)portOrchard(district);
   for (const [id, [x, z, w, d, h, pier, angle]] of blocks.entries()) {
     if (pier && x < 300 && z < 120 && x > 0) {
       harbor(add, x, z, w, d, angle,passenger);
       continue;
+    }
+    if(orchard && z>1490 && z<2900 && x> -1650 && x<980){
+      // Replace marina roof footprints and the civic complex as units.
+      if(x> -1400 && x< -780 && z>1900 &&
+        (z<2060 || (x=== -1370 && z===2211) || (pier && z<2360)))continue;
+      if(x=== -1038 && z===2311)continue;
+      if(!pier && w && d){
+        orchardBlock(district,x,z,w,d,angle);
+        continue;
+      }
     }
     // The long Navy piers and their berths share a sea-level datum.
     if (pier && x < 0 && navyPiers.some(([cx,start,end]) => x===cx && Math.abs(z-(start+end)/2)<2)) continue;
@@ -2234,6 +2279,7 @@ export function city(
   serviceFloat(district.anchored(20700, -4500));
   // Shared offshore datum keeps both transfer spans and exits level.
   terminals(anchored(340, 270), island);
+  walkOnBridges(anchored(340,270));
   promenade(anchored(340, 270));
   }
   const draw = uploadDistricts(gl, device, data);

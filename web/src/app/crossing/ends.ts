@@ -129,8 +129,15 @@ export function observationBay({ loft, plate, quad, rod }: Yard, end: number) {
   // Wrap the aft edge into the salon and carry the lower coaming
   // under the launch. The opening stays clear of the moving davits.
   plate(end * 10.48, 10.56, end * 27.54, 0.92, 2.58, 0.17, white);
-  plate(end * 10.48, 9.41, end * 30.27, 0.88, 0.36, 5.53, white);
-  plate(end * 10.48, 9.608, end * 30.27, 0.91, 0.045, 5.55, green);
+  // Leave the sill flush at the sliding passenger gate.
+  for (const [start, stop] of [
+    [27.51, 27.9],
+    [31.62, 33.03],
+  ] as const) {
+    const station = (end * (start + stop)) / 2;
+    plate(end * 10.48, 9.41, station, 0.88, 0.36, stop - start, white);
+    plate(end * 10.48, 9.608, station, 0.91, 0.045, stop - start, green);
+  }
   const knee = (k: number): [number, number, number] => {
     const angle = (k * Math.PI) / 18;
     return [

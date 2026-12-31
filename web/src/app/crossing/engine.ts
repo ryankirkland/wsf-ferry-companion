@@ -1,3 +1,4 @@
+import { boardingPose, bremertonLanding, colmanLandings } from "./walkOn";
 import { olympicRidges } from "./olympicRidges";
 import type { Model } from "./passengerRoutes";
 import { kitsapModel } from "@/lib/data/ferry-models";
@@ -120,6 +121,7 @@ function createScene(
     data.ports?.build,
     data.western?.build,
     !!data.passenger,
+    data.line.terminal === 4,
   );
   const terrain = forest(
     gl,
@@ -180,6 +182,7 @@ function createScene(
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   let pierOffset = watchStart - 12;
+  const boarding = new Float32Array(4);
   let lastSailing = -1;
   function draw(
     seconds: number,
@@ -250,6 +253,25 @@ function createScene(
       data.line.region,
       data.line.fast === "kingston",
     );
+    if (!data.ports && !data.passenger) {
+      const west = x < 13000;
+      const berth = west
+        ? bremertonLanding
+        : colmanLandings[data.line.terminal === 3 ? 2 : 0];
+      boardingPose(
+        boarding,
+        berth,
+        x,
+        z,
+        dx,
+        dz,
+        profile.longitudinal,
+        profile.transverse,
+        speed,
+        Math.min(distance, track.length - distance),
+        heave,
+      );
+    }
     const clip = nearPlane(view, rotation.yaw, pitch, fov, w / h);
     const ax = Math.cos(yaw),
       az = Math.sin(yaw),
@@ -305,6 +327,7 @@ function createScene(
         if (u.pierTime) gl.uniform1f(u.pierTime, time + pierOffset);
         if (u.liveQueue)
           gl.uniform1i(u.liveQueue, motion === undefined ? 0 : 1);
+        if (u.boarding) gl.uniform4fv(u.boarding, boarding);
         if (u.quayHeave) gl.uniform1f(u.quayHeave, heave);
         gl.uniform1i(u.streets ?? null, 9);
         if (u.westernRoads) gl.uniform1i(u.westernRoads, 14);

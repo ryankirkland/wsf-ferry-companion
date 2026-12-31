@@ -252,8 +252,11 @@ vec3 sky(vec3 r){
    c=blue*(1.-cover)+bank.rgb*vec3(.18,.226,.31)+vec3(.78,.88,1.)*moon*(1.-cover);
  }
  float west=0.;
+ float southShelf=0.;
  #ifdef BREMERTON_RIDGES
  vec3 clearSky=c;
+ // South across Sinclair Inlet the low Kitsap hills hide the far horizon.
+ southShelf=smoothstep(.54,.81,r.z)*(1.-smoothstep(2500.,6000.,length(eye.xz)));
  if(h<.13&&r.x<0.){
    float az=atan(-r.z,-r.x);
    west=(1.-smoothstep(4000.,11000.,length(eye.xz)))*
@@ -262,7 +265,7 @@ vec3 sky(vec3 r){
  #endif
  if(h<.13&&west<1.)for(int i=0;i<3;i++){
  float j=float(i);
- float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029);
+ float ridge=(cloud(r.xz*14.+j*30.)-.17)*(.104-j*.029)*(1.-.79*southShelf);
  vec3 peak=dusk?mix(vec3(.608,.342,.339)+gold*.26*glow,vec3(.148,.168,.27),.13+j*.132):
    mix(vec3(.76,.794,.804)+gold*.14*glow,vec3(.315,.406,.49),.13+j*.132);
  float depth=max(0.,ridge-h);
