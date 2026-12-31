@@ -50,6 +50,59 @@ function RouteGlyph() {
   );
 }
 
+function RouteHeading() {
+  const [showHelp, setShowHelp] = useState(false);
+  const help = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showHelp) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setShowHelp(false);
+    }
+    function outside(event: PointerEvent) {
+      if (!help.current?.contains(event.target as Node)) setShowHelp(false);
+    }
+    document.addEventListener("keydown", dismiss);
+    document.addEventListener("pointerdown", outside);
+    return () => {
+      document.removeEventListener("keydown", dismiss);
+      document.removeEventListener("pointerdown", outside);
+    };
+  }, [showHelp]);
+
+  return (
+    <div className={styles.title}>
+      <h2>Select visible routes</h2>
+      <div ref={help}
+        onPointerEnter={event => { if (event.pointerType === "mouse") setShowHelp(true); }}
+        onPointerLeave={event => { if (event.pointerType === "mouse") setShowHelp(false); }}
+      >
+        <button type="button" className={styles.info} aria-label="About route visibility"
+          aria-describedby="route-help" aria-expanded={showHelp}
+          onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setShowHelp(true); }}
+          onBlur={() => setShowHelp(false)}
+          onClick={event => {
+            // A mouse click follows hover. Keep the explanation open.
+            const mouse = "pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "mouse";
+            setShowHelp(value => mouse || !value);
+          }}
+        >
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <circle cx="10" cy="10" r="8.3" />
+            <path d="M10 9v5M10 6v.3" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div id="route-help" role="tooltip" className={styles.help} hidden={!showHelp}>
+          Checked routes appear on the map. Unchecked routes are hidden.
+          <p><strong>Out-of-service boats</strong> aren’t available for passenger trips.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function RoutePanel({
   fast,
   onChange,
@@ -144,6 +197,7 @@ export function RoutePanel({
 
       {open && (
         <div className={styles.card} role="group" aria-label="Show routes">
+          <RouteHeading />
           {preferred && (
             <button data-guide="only" type="button" className={`${styles.all} ${styles.only}`}
               onClick={() => {
