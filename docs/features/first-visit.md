@@ -54,7 +54,7 @@ the schedule guide without pulling a rider back after manual scrolling.
 
 1. Read the next departure and arrival. When fares are published, preview
    Walking on, compare one-way and round-trip passenger prices, then try
-   Driving. Explain any reported drive-up count before vehicle fares.
+   Driving. Explain any reported drive-up count while highlighting the Fares button for the next tap.
    Practice leaves the prior rider preference intact.
 2. Pick a day in the shared 14-day calendar. The first operating departure is highlighted when available.
    Scroll through the list or use the down arrow to reach its end. Live map

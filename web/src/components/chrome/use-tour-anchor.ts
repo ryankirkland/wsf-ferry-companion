@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, type RefObject } from "react";
 const alternatives: Record<string, string[]> = {
   schedule: ["times", "schedule"],
   passenger: ["fares", "dates"],
-  vehicle: ["space", "fares", "dates"],
+  vehicle: ["driveFares", "fares", "dates"],
   bulletin: ["subscribe", "notice", "bell", "mine"],
   finish: ["home", "homeDesktop"],
   explore: ["sailings", "closeBoat", "mapRetry"],
@@ -66,21 +66,30 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const previous = changed && !focus.hidden && motion.matches ? focus.getBoundingClientRect() : null;
       const top = (viewport?.offsetTop ?? 0) + 10;
       const width = document.documentElement.clientWidth;
-      const rotated = lastWidth !== width && (step === "schedule" || step === "dates" || target?.dataset.guide === "sailings");
+      const rotated = lastWidth !== width && (step === "schedule" || step === "dates" || step === "vehicle" || target?.dataset.guide === "sailings");
       lastWidth = width;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
         step !== "service" && step !== "finish" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const dateTip = target?.dataset.guide === "dates";
-      const underHeader = ["times", "space", "fares", "departure"].includes(target?.dataset.guide ?? "");
+      const driveFares = target?.dataset.guide === "driveFares";
+      const underHeader = ["times", "driveFares", "fares", "departure"].includes(target?.dataset.guide ?? "");
       const sticky = underHeader ? document.querySelector("[data-itinerary]")?.getBoundingClientRect() : null;
       const shortDate = dateTip && innerHeight <= 460;
       const { width: w, height: h } = box.getBoundingClientRect();
       const gap = innerHeight <= 460 && step !== "map" ? 10 : 14;
       const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
       let rect = (boat || target)?.getBoundingClientRect();
-      if (target && rect && sticky && changed && (rect.top < sticky.bottom + 8 || rect.bottom > bottom)) {
+      if (target && rect && sticky && driveFares && (changed || rotated)) {
+        // Leave the count above Fares visible and room for the tip below.
+        const count = target.previousElementSibling?.getBoundingClientRect();
+        const pinned = sticky.height + top;
+        if (count && (count.top < pinned || rect.bottom + h + gap > bottom)) {
+          window.scrollBy({ top: count.top - pinned, behavior: "instant" });
+          rect = target.getBoundingClientRect();
+        }
+      } else if (target && rect && sticky && changed && (rect.top < sticky.bottom + 8 || rect.bottom > bottom)) {
         window.scrollBy({ top: rect.top - sticky.bottom - 14, behavior: "instant" });
         rect = target.getBoundingClientRect();
       }
@@ -138,7 +147,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const besideDate = shortDate && rect.right + gap + w < width - 10;
         const besideBoat = boat && innerHeight <= 460 && (rect.right + gap + w < width - 10 || rect.left > w + gap + 10);
         if (!besideDate && !besideBoat && (below >= h + gap || above >= h + gap)) {
-          side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat" || target?.dataset.guide === "subscribe" || target?.dataset.guide === "space") ? "above" : "below";
+          side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat" || target?.dataset.guide === "subscribe") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
         } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
@@ -149,7 +158,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         } else {
           y = above > below ? top : bottom - h;
         }
-        if (((dateTip && !besideDate) || target?.dataset.guide === "follow") && below >= h + gap) {
+        if (((dateTip && !besideDate) || driveFares || target?.dataset.guide === "follow") && below >= h + gap) {
           side = "below";
           y = rect.bottom + gap;
         }
