@@ -341,3 +341,57 @@ test("the tour opens a bulletin and its bell keeps the selected direction", asyn
   await expect(tour).toHaveCount(0);
   await expect(page.getByTestId("map-container")).toBeVisible();
 });
+
+test("route help works by hover and keyboard without changing the filter", async ({ page }) => {
+  await openMap(page);
+  const routes = page.getByRole("button", { name: "Routes", exact: true });
+  await routes.click();
+  await expect(page.getByRole("heading", { name: "Select visible routes" })).toBeVisible();
+  const info = page.getByRole("button", { name: "About route visibility" });
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toBeHidden();
+  await info.hover();
+  await expect(tip).toContainText("Unchecked routes are hidden");
+  await expect(tip).toContainText("passenger trips");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  await routes.hover();
+  await routes.focus();
+  await page.keyboard.press("Tab");
+  await expect(info).toBeFocused();
+  await expect(tip).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(tip).toBeHidden();
+  await expect(page.getByRole("checkbox", { name: "Out-of-service boats" })).toBeChecked();
+});
+
+test.describe("phone route help", () => {
+  test.use({ hasTouch: true, viewport: { width: 568, height: 320 } });
+  test("help fits landscape, toggles on tap and respects reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openMap(page);
+    await page.getByRole("button", { name: "Routes", exact: true }).tap();
+    const info = page.getByRole("button", { name: "About route visibility" });
+    await info.tap();
+    await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
+    await info.tap();
+    await expect(page.getByRole("tooltip")).toBeHidden();
+    await expect(page.getByRole("group", { name: "Show routes" })).toHaveCSS("animation-name", "none");
+    await expect(page.locator("[data-vessel] .boat").first()).toHaveCSS("animation-name", "none");
+  });
+});
+
+test("restoring a route animates only the returning boats", async ({ page }) => {
+  await openMap(page);
+  await page.getByRole("button", { name: "Routes", exact: true }).click();
+  const panel = page.getByRole("group", { name: "Show routes" });
+  await expect(panel).not.toHaveCSS("animation-name", "none");
+  const route = page.getByRole("checkbox", { name: "Anacortes - San Juans" });
+  await route.uncheck();
+  const boat = page.locator(`[data-vessel="${sanJuanBoat.id}"] .boat`);
+  await expect(boat).toBeHidden();
+  await boat.evaluate(el => el.addEventListener("animationstart", () => el.setAttribute("data-arrived", "yes")));
+  await route.check();
+  await expect(boat).toHaveAttribute("data-arrived", "yes");
+  await expect(boat).toHaveCSS("opacity", "1");
+});

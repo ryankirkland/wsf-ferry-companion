@@ -195,6 +195,12 @@ snapshots, so specs hover via chase-the-hull mouse moves, and the
 hover target must be a marker that actually receives its own center
 point (companions sit under another hull).
 
+The **Select visible routes** heading has an info button. Hover, focus or tap for a
+short explanation of the checkboxes and the separate WSF out-of-service setting.
+The picker unfolds above Routes. Boat artwork fades and lifts into place when the map
+is ready or a hidden boat reappears. Routine position updates reuse the marker without
+replaying the entrance. Reduced motion skips both animations.
+
 **Route filter** (owner's ask, 2026-08-20: "I care mostly about where
 Bremerton and Southworth routes are - the others become noise"). A
 circle above the boat FAB - two boats joined by a dotted S-curve, the

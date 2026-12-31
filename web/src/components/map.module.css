@@ -144,6 +144,17 @@ html[data-mode="night"] .vm :global(.boat img) {
   transform-origin: 50% 50%;
 }
 
+/* Animate the artwork only. MapLibre owns the marker position, and
+ * zoom and heading continue to control the existing transforms. */
+@media (prefers-reduced-motion: no-preference) {
+  .map[data-ready] .vm :global(.boat) {
+    animation: arrive 420ms cubic-bezier(.22, 1, .36, 1);
+  }
+  @keyframes arrive {
+    from { opacity: 0; translate: 0 5px; scale: .88; }
+  }
+}
+
 .vm :global(.hull) {
   fill: var(--hull);
   /* stroke units live in the traced 550px viewBox space */
