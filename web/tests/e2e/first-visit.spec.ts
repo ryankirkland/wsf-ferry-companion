@@ -106,7 +106,13 @@ test("guided controls stay usable through rotation and unavailable feeds", async
   await expect(page.getByRole("button", { name: "Walking on" })).toBeInViewport();
   await page.getByTestId("travel-date").click();
   await expect(page.getByRole("dialog", { name: "Travel date" })).toContainText("Choose a day");
-  await page.getByRole("button", { name: /^Tomorrow,/ }).click();
+  const suggestion = page.getByRole("button", { name: /^Tomorrow,/ });
+  await expect(suggestion).toHaveAttribute("data-prompt", "true");
+  await expect(suggestion).toBeFocused();
+  expect(await suggestion.evaluate(el =>
+    getComputedStyle(el.closest("dialog")!, "::backdrop").backgroundColor,
+  )).toBe("rgba(0, 0, 0, 0.1)");
+  await suggestion.click();
   await expect(tour).toHaveAttribute("data-tour", "dates");
   await expect(tour).toContainText("No upcoming sailings");
   await expect(page).toHaveURL(/date=/);
@@ -135,16 +141,18 @@ test("guided controls stay usable through rotation and unavailable feeds", async
   await checkHint("only");
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
   await expect(tour).toHaveAttribute("data-tour", "routes");
-  await expect(tour).toContainText("No live boats");
+  await expect(tour).toContainText("Tap Alerts");
   await expect(page.getByTestId("route-count")).toHaveText("1");
   await expect(page.getByTestId("map-container")).toBeVisible();
   await page.setViewportSize({ width: 320, height: 568 });
-  await step("Alerts");
+  await checkHint("service");
+  await page.locator('[data-guide="service"]').click();
   await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   await checkHint("mine");
   await page.getByTestId("tab-mine-alerts").click();
   await expect(tour).toContainText("Thank you");
   await checkHint("home");
+  await expect(page.locator("[data-guide-ring]")).toBeInViewport({ ratio: 1 });
   await expect(page).toHaveURL(/dep=4&arr=7$/);
   await expect(page.getByTestId("signed-out")).toContainText("Bremerton → Seattle");
   await page.getByRole("link", { name: "Sign in or create an account" }).click();

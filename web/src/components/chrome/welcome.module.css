@@ -102,7 +102,11 @@
 .field strong { font-size: 1rem; }
 .field[data-current="true"] {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.field[data-current="true"], .start:enabled {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent), 0 0 0 100vmax var(--tour-shade);
 }
 .start { background: var(--accent); color: var(--card); border-radius: .8rem; }
 .welcome button:disabled { color: var(--ink-soft); background: var(--card); cursor: default; }
@@ -156,7 +160,7 @@
   .title[data-type="true"] span span { animation: letter .17s ease-out backwards; }
   .content { animation: settle .38s ease-out both; }
   .ferry { animation: glide 4s ease-in-out both; }
-  .field, .start { transition: background-color .25s, border-color .25s, box-shadow .25s; }
+  .field, .start { transition: background-color .25s, border-color .25s; }
   @keyframes letter { from { opacity: 0; filter: blur(2px); } }
   @keyframes open { from { opacity: 0; } }
   @keyframes settle { from { opacity: .3; transform: translateY(6px); } }

@@ -58,17 +58,18 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const date = day && new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
   });
-  const fallback = target === "mapRetry" || target === "noScene" ||
-    (filtered && (target === "closeBoat" || target === "noBoat"));
 
   const teaching = !target && !explored && (step === "map" || step === "scene");
   const title = finished ? "Thank you for taking the tour!"
+    : filtered && target === "closeBoat" ? "Live 3D unavailable"
     : target === "sailings" || target === "closeBoat" ? "See this route’s schedule"
     : target === "driveFares" ? "Space and driving fares"
     : target === "fares" ? result === "passenger" ? "Passenger fares" : "Driving fares"
     : step === "scene" && result ? "Forward deck" : titles[step];
   function instruction() {
-    if (finished) return "Set up alerts here, or tap Map to return to the boats.";
+    if (finished) return target === "homeDesktop"
+      ? "Set up alerts here, or click Back to map to return to the boats."
+      : "Set up alerts here, or tap Map to return to the boats.";
     if (target === "fares") return result === "passenger" ? "Tap Fares to compare one-way and round-trip passenger prices." : "Tap Fares to check the price for your car and driver.";
     if (teaching) {
       if (gesture === "in") return "Spread two fingers apart or scroll up to zoom in.";
@@ -86,11 +87,11 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     if (phase === "loading") return "Checking sailings…";
     if (phase === "scroll") return "Scroll to the last sailing.";
     if (target === "mapRetry") return "The map couldn’t load. Try again or continue to Alerts.";
-    if (target === "noScene") return "3D isn’t available right now. You can still check alerts.";
-    if (target === "noBoat") return "No live boats are visible for this crossing.";
+    if (target === "service" && filtered) return "Tap Alerts to check service on your crossing.";
+    if (target === "service" && step === "scene" && anchor !== "service") return "3D isn’t available right now. Tap Alerts to check service.";
     if (target === "mine" && !result) return "Tap Your alerts to set up email updates.";
     if (filtered && !target) return `${result}. Tap a highlighted ferry to follow it in 3D.`;
-    if (filtered && target === "closeBoat") return "Live 3D isn’t available for this ferry. Close it to try another boat.";
+    if (filtered && target === "closeBoat") return "Tap × to close this ferry and continue to Alerts.";
     if (step === "map" && target === "routes") return "No live boat to highlight. Tap Routes to choose a crossing.";
     if (prompts[target]) return prompts[target];
     if (step === "map") return "Move the map to find your ferry.";
@@ -101,7 +102,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     <>
       {teaching && <GestureGuide key={gesture} action={gesture} />}
       <section className={styles.hint} ref={panel} data-tour={step} data-target={target}
-        data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
+        data-vehicle={anchor === "vehicle" || undefined} data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
         <div className={styles.top}><span>{progress}</span><strong>{title}</strong></div>
         <p aria-live="polite">
           {(finished || target === "sailings" || target === "closeBoat") && <strong className={styles.compactTitle}>{title} </strong>}
@@ -114,7 +115,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
           {(phase === "first" || phase === "scroll") &&
             <button className={styles.next} aria-label="Scroll to last sailing" onClick={showLastSailing}>↓</button>}
           {complete && <button className={styles.next} disabled={pending} onClick={() => tour.go("map")}>Live map →</button>}
-          {fallback && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
+          {target === "mapRetry" && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
         </div>
       </section>
     </>

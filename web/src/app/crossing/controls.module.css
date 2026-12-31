@@ -120,4 +120,7 @@
   scroll-margin-top: 5rem;
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+  position: relative;
+  box-shadow: 0 0 0 100vmax var(--tour-shade);
 }
+.drawer:has([data-guide="deck"])::backdrop { background: var(--tour-shade); }

@@ -27,6 +27,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     const names = alternatives[step] ?? [step];
     let target: HTMLElement | undefined;
     let lastGuide: string | undefined;
+    let unavailableVessel = false;
     let frame = 0;
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(place);
@@ -45,9 +46,19 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     function place() {
       frame = 0;
       const noFeed = step === "alerts" && document.querySelector('[data-guide="retry"], [data-guide="empty"]');
-      const match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
+      let match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
         .find((el) => el && el.getClientRects().length &&
           (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
+      // Closing a sheet without Follow in 3D must not send the rider
+      // straight back to the same ferry. Another boat can still be opened.
+      if (step === "filtered" && match?.closest("[data-vessel-sheet]")) {
+        unavailableVessel = match.dataset.guide === "closeBoat";
+      }
+      // A missing boat or unavailable 3D scene leaves Alerts as the
+      // next action, not the Routes or Camera control reporting the gap.
+      if ((!match && unavailableVessel) || match?.dataset.guide === "noBoat" || match?.dataset.guide === "noScene") {
+        match = document.querySelector<HTMLElement>('[data-guide="service"]') ?? undefined;
+      }
       // Live capacity can change the lesson on the same Fares button.
       const guide = match?.dataset.guide ?? "";
       const changed = match !== target || guide !== lastGuide;
@@ -72,8 +83,11 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       lastWidth = width;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
+      // The vessel card covers the floating desktop links. Its controls
+      // can legitimately sit below the top of that navigation.
+      const reserveDock = guide !== "service" && step !== "finish" && !target?.closest("[data-vessel-sheet]");
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
-        step !== "service" && step !== "finish" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+        reserveDock && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const dateTip = target?.dataset.guide === "dates";
       const driveFares = target?.dataset.guide === "driveFares";
       const underHeader = ["times", "driveFares", "fares", "departure"].includes(target?.dataset.guide ?? "");
@@ -83,12 +97,16 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       const gap = innerHeight <= 460 && step !== "map" ? 10 : 14;
       const boat = target?.dataset.guide === "map" && target.querySelector(".boat");
       let rect = (boat || target)?.getBoundingClientRect();
+      const besideFares = driveFares && rect && rect.right + gap + w <= width - 10;
       if (target && rect && sticky && driveFares && (changed || rotated)) {
-        // Leave the count above Fares visible and room for the tip below.
+        // Keep the count and button in place when a side tip fits.
+        // On phones, leave one uninterrupted space for the tip below.
         const count = target.previousElementSibling?.getBoundingClientRect();
         const pinned = sticky.height + top;
-        if (count && (count.top < pinned || rect.bottom + h + gap > bottom)) {
-          window.scrollBy({ top: count.top - pinned, behavior: "instant" });
+        const overflow = rect.bottom + (besideFares ? 0 : h + gap) - bottom;
+        if (count && (count.top < pinned || overflow > 0)) {
+          const distance = besideFares && overflow > 0 ? Math.ceil(overflow) : count.top - pinned;
+          window.scrollBy({ top: distance, behavior: "instant" });
           rect = target.getBoundingClientRect();
         }
       } else if (target && rect && sticky && changed && (rect.top < sticky.bottom + 8 || rect.bottom > bottom)) {
@@ -138,6 +156,9 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
       // Stay clear of the target. On very short screens or after scrolling
       // away, keep navigation available without pointing at unrelated UI.
+      // Full-bleed tabs touch the viewport edges. Draw inside the tab
+      // so the complete ring remains visible around its icon and label.
+      const pad = (guide === "home" || guide === "service") && !links?.offsetHeight ? -3 : 4;
       let x = (width - w) / 2;
       let y = top;
       let side = "";
@@ -148,24 +169,24 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
         const below = bottom - rect.bottom;
         const besideDate = shortDate && rect.right + gap + w < width - 10;
         const besideBoat = boat && innerHeight <= 460 && (rect.right + gap + w < width - 10 || rect.left > w + gap + 10);
-        if (!besideDate && !besideBoat && (below >= h + gap || above >= h + gap)) {
+        if (!besideDate && !besideBoat && !besideFares && (below >= h + gap || above >= h + gap)) {
           side = above >= h + gap && (boat || above > below || target?.dataset.guide === "only" || target?.dataset.guide === "closeBoat" || target?.dataset.guide === "subscribe") ? "above" : "below";
           y = side === "below" ? rect.bottom + gap : rect.top - gap - h;
           box.style.setProperty("--tip-x", Math.max(20, Math.min(w - 20, center - x)) + "px");
-        } else if (rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
-          side = rect.left > w + gap + 10 ? "left" : "right";
+        } else if (besideFares || rect.right + gap + w < width - 10 || rect.left > w + gap + 10) {
+          side = !besideFares && rect.left > w + gap + 10 ? "left" : "right";
           x = side === "left" ? rect.left - gap - w : rect.right + gap;
           y = Math.max(top, Math.min(bottom - h, rect.top + rect.height / 2 - h / 2));
           box.style.setProperty("--tip-y", Math.max(18, Math.min(h - 18, rect.top + rect.height / 2 - y)) + "px");
         } else {
           y = above > below ? top : bottom - h;
         }
-        if (((dateTip && !besideDate) || driveFares || target?.dataset.guide === "follow") && below >= h + gap) {
+        if (((dateTip && !besideDate) || (driveFares && !besideFares) || target?.dataset.guide === "follow") && below >= h + gap) {
           side = "below";
           y = rect.bottom + gap;
         }
-        Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
-          width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
+        Object.assign(focus.style, { left: rect.left - pad + "px", top: rect.top - pad + "px",
+          width: rect.width + 2 * pad + "px", height: rect.height + 2 * pad + "px" });
       } else if (step === "map" || step === "explore" || step === "orbit") {
         y = bottom - h - 10;
         if (width > innerHeight && innerHeight <= 460) {
@@ -178,10 +199,10 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       if (changed) {
         focus.getAnimations().forEach(animation => animation.cancel());
         if (side && previous && rect) {
-          const dx = previous.left - rect.left + 4;
-          const dy = previous.top - rect.top + 4;
-          const sx = previous.width / (rect.width + 8);
-          const sy = previous.height / (rect.height + 8);
+          const dx = previous.left - rect.left + pad;
+          const dy = previous.top - rect.top + pad;
+          const sx = previous.width / (rect.width + 2 * pad);
+          const sy = previous.height / (rect.height + 2 * pad);
           focus.animate([
             { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: .55 },
             { transform: "none", opacity: 1 },

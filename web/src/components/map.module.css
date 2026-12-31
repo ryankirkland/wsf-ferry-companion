@@ -422,3 +422,13 @@ html[data-mode="night"] .vm :global(svg) {
   border-radius: .5rem;
   box-shadow: 0 0 0 3px var(--card);
 }
+
+/* While multiple boats are valid targets, dim the chart beneath them. */
+body:has([data-tour="routes"][data-target=""]) .map[data-filtered]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: var(--tour-shade);
+  pointer-events: none;
+}
