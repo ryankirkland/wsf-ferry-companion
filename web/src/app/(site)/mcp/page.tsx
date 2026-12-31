@@ -12,7 +12,7 @@ export const metadata = publicPage(
 export default function McpPage() {
   return (
     <Info page="mcp">
-      <p>Ask your assistant about Washington State Ferries routes, schedules and service alerts. Free and read-only, with no account or API key.</p>
+      <p>Ask about WSF routes, schedules and alerts. Free, read-only, and no API key required.</p>
       <Connect />
       <Explorer />
       <section>

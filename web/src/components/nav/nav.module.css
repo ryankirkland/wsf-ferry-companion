@@ -108,28 +108,26 @@ body:has(.drawer[open]) { overflow: hidden; }
   font-size: 1.6rem;
   line-height: 1;
 }
-.links, .fleet {
-  margin: .85rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 1rem;
-}
-.links a {
+.links { border-top: 1px solid var(--card-line); }
+.links > * + * { border-top: 1px solid color-mix(in srgb, var(--card-line) 65%, transparent); }
+.links > * {
+  text-align: left;
+  width: 100%;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: .8rem;
-  padding: .95rem;
+  padding: 1rem 1.25rem;
   color: var(--ink);
   text-decoration: none;
   font-weight: 650;
-  border-radius: inherit;
+  min-height: 3.5rem;
 }
-.links a + a { border-top: 1px solid var(--card-line); border-top-left-radius: 0; border-top-right-radius: 0; }
-.links a:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.links a:hover, .close:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.links > *:hover, .close:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
 .links svg { color: var(--accent); }
-.links a::after {
+.links > *::after {
   content: "";
   width: .45rem;
   height: .45rem;
@@ -162,7 +160,8 @@ body:has(.drawer[open]) { overflow: hidden; }
     width: 12rem;
   }
 
-  .sideNav a {
+  .sideNav :is(a, button) {
+    text-align: left;
     color: var(--ink-soft);
     text-decoration: none;
     padding: 0.3rem 0.6rem;
@@ -170,7 +169,7 @@ body:has(.drawer[open]) { overflow: hidden; }
     font-size: 0.95rem;
   }
 
-  .sideNav a:hover {
+  .sideNav :is(a, button):hover {
     background: var(--card);
     color: var(--ink);
   }
@@ -188,10 +187,11 @@ body:has(.drawer[open]) { overflow: hidden; }
 }
 
 @media (min-width: 1120px) {
-  .sideNav ~ .dock .quick { display: none; }
+  body:has(.sideNav) .dock .quick { display: none; }
   .sideNav { top: 5rem; max-height: calc(100dvh - 12rem); overflow-y: auto; }
 }
 
+.dock { display: contents; }
 .more, .quick svg { display: none; }
 
 /* The same four destinations stay under the thumb across rider pages. */
@@ -202,12 +202,29 @@ body:has(.drawer[open]) { overflow: hidden; }
     inset: auto 0 0;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 4px max(.45rem, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(.45rem, env(safe-area-inset-left));
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: var(--card);
     border-top: 1px solid var(--card-line);
     box-shadow: 0 -3px 18px #102c3510;
   }
+  /* One persistent highlight across route changes and drawer opens. */
+  .dock::before {
+    content: "";
+    grid-area: 1 / 1;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--accent) 12%, var(--card));
+    transform: translateX(var(--offset, 0%));
+  }
+  .dock[data-tab="1"] { --offset: 100%; }
+  .dock[data-tab="2"] { --offset: 200%; }
+  .dock[data-tab="3"] { --offset: 300%; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dock::before { transition: transform 300ms cubic-bezier(.22, 1, .36, 1); }
+  }
+  body:has([data-vessel-sheet]) .dock { display: none; }
   .quick { display: contents; }
+  .quick a, .fab { grid-row: 1; z-index: 1; }
+  .quick a:first-child { grid-column: 1; }
   .quick svg { display: block; }
   .fab > svg { display: none; }
   .fab, .quick a, .more {
@@ -217,7 +234,7 @@ body:has(.drawer[open]) { overflow: hidden; }
     align-content: center;
     gap: 2px;
     width: 100%;
-    height: var(--tab-height);
+    height: calc(var(--tab-height) + 8px);
     border: 0;
     padding: 0;
     font-size: .8rem;
@@ -225,28 +242,16 @@ body:has(.drawer[open]) { overflow: hidden; }
     line-height: 1.25;
     color: var(--ink-soft);
     box-shadow: none;
-    border-radius: .9rem;
+    border-radius: 0;
+    background: transparent;
     transition: none;
   }
   .quick a[aria-current], .quick a:hover, .fab:hover {
+    background: transparent;
     color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--card));
     transform: none;
   }
-  .fab:hover .more { color: inherit; }
-  .quick a[aria-current] { font-weight: 800; }
-  .sideNav ~ .dock ~ main { padding-top: .9rem; }
-}
-.fleet summary, .fleet button {
-  padding: .6rem;
-  min-height: 44px;
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 650;
-}
-.fleet button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border-bottom: 1px solid var(--card-line);
+  .dock[data-tab="3"] .quick a[aria-current] { color: var(--ink-soft); }
+  .dock[data-tab="3"] .more, .fab:hover .more { color: var(--accent); }
+  .sideNav ~ main { padding-top: .9rem; }
 }

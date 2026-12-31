@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   background: #0a1721;
-  z-index: 40;
+  z-index: 20; /* Below the shared navigation and privacy controls. */
   color: #f5fafb;
   color-scheme: dark;
 }

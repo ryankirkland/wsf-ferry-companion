@@ -6,15 +6,14 @@ import { useKitsap } from "@/hooks/use-kitsap";
 // screens get the SideNav rail). /ambient stays chromeless.
 
 import { usePathname, useSearchParams } from "next/navigation";
-import type { VesselFix } from "@/lib/data/types";
 import { NavIcon } from "./NavIcon";
 import { useTripMemory } from "./TripMemory";
 import Link from "next/link";
-import { Suspense, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { COGNITO_CLIENT_ID } from "@/config";
 import { readStorage } from "@/lib/storage";
 import { ROUTES as PAIRS } from "@/lib/trip/routes";
-import { useTourAlertsNavigation } from "../chrome/RouteTour";
+import { useReplayTour, useTourAlertsNavigation } from "../chrome/RouteTour";
 import { WelcomeSound } from "../chrome/WelcomeSound";
 import styles from "./nav.module.css";
 
@@ -44,13 +43,9 @@ const boatGlyph = (
   </svg>
 );
 
-export function BoatFab({
-  vessels,
-  selectVessel,
-}: {
-  vessels?: readonly VesselFix[];
-  selectVessel?: (id: number) => void;
-}) {
+export function BoatFab() {
+  const replay = useReplayTour();
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const authUser = useSyncExternalStore(subscribeStorage, readAuthUser, () => null);
   const beta = useKitsap();
@@ -59,9 +54,23 @@ export function BoatFab({
   const [lastTrip] = useTripMemory();
   const close = () => dialog.current?.close();
 
+  // The dock survives route changes. Back and Forward bypass the
+  // destination links, so dismiss the modal on history traversal too.
+  useEffect(() => {
+    if (!open) return;
+    function dismiss() {
+      dialog.current?.close();
+      setOpen(false);
+    }
+    window.addEventListener("popstate", dismiss);
+    return () => window.removeEventListener("popstate", dismiss);
+  }, [open]);
+
+  if (path.startsWith("/ambient")) return null;
+  const tab = open ? 3 : path === "/" ? 0 : path.startsWith("/trip") ? 1 : path.startsWith("/alerts") ? 2 : 3;
   return (
     <>
-      <div className={styles.dock}>
+      <div className={styles.dock} data-tab={tab}>
         <nav aria-label="Quick links" className={styles.quick}>
           <Link href="/" data-guide="home" aria-current={path === "/" ? "page" : undefined}>
             <NavIcon name="map" />Map
@@ -79,9 +88,11 @@ export function BoatFab({
           ) : <AlertsLink />}
         </nav>
         <button
+          ref={trigger}
           className={styles.fab}
           aria-label="More destinations"
           aria-expanded={open}
+          data-guide="more"
           data-testid="boat-fab"
           onClick={() => {
             dialog.current?.showModal();
@@ -110,20 +121,25 @@ export function BoatFab({
         </div>
         <div className={styles.drawerTitle}>Sound <span>Ferries</span></div>
         <nav className={styles.links} aria-label="Explore">
+          {replay && (
+            <button onClick={() => {
+              close();
+              if (trigger.current) replay(trigger.current);
+            }}>
+              <NavIcon name="tour" />Quick tour
+            </button>
+          )}
           <Link href="/crossing" prefetch={false} onClick={close}>
             <NavIcon name="scenic" />Scenic crossing
           </Link>
           <Link href="/ambient" onClick={close}>
             <NavIcon name="ambient" />Ambient mode
           </Link>
-          <Link href="/stats" onClick={close}>
-            <NavIcon name="stats" />On-time record
+          <Link href="/mcp/" onClick={close}>
+            <NavIcon name="mcp" />Sound Ferries MCP
           </Link>
         </nav>
         <nav className={styles.links} aria-label="About and support">
-          <Link href="/mcp/" onClick={close}>
-            <NavIcon name="mcp" />AI assistants
-          </Link>
           <Link href="/about/" onClick={close}>
             <NavIcon name="about" />About Sound Ferries
           </Link>
@@ -135,25 +151,6 @@ export function BoatFab({
             <span>Account{authUser ? null : <small>Sign in or create an account</small>}</span>
           </Link>
         </nav>
-        {open && vessels?.length && selectVessel ? (
-          <details className={styles.fleet}>
-            <summary>Find a ferry by name</summary>
-            {[...vessels]
-              .sort((a, b) => a.name.localeCompare(b.name))
-              .map((boat) => (
-                <button
-                  key={boat.id}
-                  onClick={() => {
-                    close();
-                    selectVessel(boat.id);
-                  }}
-                >
-                  {boat.name}
-                  {boat.fast ? " · Fast Ferry (beta)" : boat.insvc ? "" : " (out of service)"}
-                </button>
-              ))}
-          </details>
-        ) : null}
       </dialog>
     </>
   );

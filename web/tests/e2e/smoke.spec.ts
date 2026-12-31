@@ -105,7 +105,8 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   );
   expect(accent).toBe("#8bc9ff");
   await page.getByRole("button", { name: "dusk" }).click();
-  await page.getByTestId("construction-notice").getByRole("link", { name: /About/ }).click();
+  await page.getByTestId("boat-fab").click();
+  await page.getByTestId("nav-drawer").getByRole("link", { name: /About/ }).click();
   await expect(page.getByRole("heading", { name: "About Sound Ferries" })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "dusk");
 });
@@ -162,9 +163,9 @@ test("the card and marker use the same scalable class profile", async ({ page })
 
   // The status the rider tapped for comes first.
   const order = await card.evaluate((el) =>
-    [...el.children].map((c) => c.getAttribute("data-testid") ?? c.tagName),
+    [...el.querySelectorAll('h2, [data-testid="class-drawing"]')].map((c) => c.getAttribute("data-testid") ?? c.tagName),
   );
-  expect(order.indexOf("class-drawing")).toBeGreaterThan(order.indexOf("H2"));
+  expect(order).toEqual(["H2", "class-drawing"]);
 });
 
 test("a missing class drawing leaves no broken frame", async ({ page }) => {
@@ -198,7 +199,9 @@ test("map About goes straight to sources and support links", async ({ page }) =>
   await page.goto("/");
   await page.getByRole("button", { name: "Skip tour" }).click();
   const footer = page.getByTestId("construction-notice");
-  await footer.getByRole("link", { name: /About/ }).click();
+  await expect(footer).toHaveCount(0);
+  await page.getByTestId("boat-fab").click();
+  await page.getByTestId("nav-drawer").getByRole("link", { name: /About/ }).click();
   await expect(page).toHaveURL(/\/about\/$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(footer.getByRole("link")).toHaveCount(0);
@@ -213,7 +216,7 @@ test("map About goes straight to sources and support links", async ({ page }) =>
   await expect(links.getByText("Terms")).toHaveAttribute("href", "/terms/");
   await page.goBack();
   await expect(page).toHaveURL("/");
-  await expect(footer.getByRole("link", { name: /About/ })).toBeVisible();
+  await expect(footer).toHaveCount(0);
 });
 
 test("the landing page hydrates without a React error", async ({ page }) => {
@@ -257,19 +260,15 @@ test("the staleness banner speaks the DATA's clock, not the page's", async ({ pa
   await expect(banner).toContainText(frozenClock);
 });
 
-test("the drawer offers a keyboard alternative to overlapping ferry targets", async ({page}) => {
+test("keyboard users can open a boat directly and return to the map", async ({page}) => {
   await interceptData(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Skip tour" }).click();
-  const fab = page.getByTestId("boat-fab");
-  await fab.click();
-  await page.getByText("Find a ferry by name").click();
-  const drawer = page.getByTestId("nav-drawer");
-  await drawer.locator("details button").last().scrollIntoViewIfNeeded();
-  await expect(drawer.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
-  await drawer.locator("details button").first().click();
+  const marker = page.locator("[data-vessel]:visible").first();
+  await marker.focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name:"Close vessel details" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("vessel-card")).not.toBeVisible();
-  await expect(fab).toBeFocused();
+  await expect(marker).toBeFocused();
 });

@@ -1,6 +1,6 @@
 # First visit and route discovery
 
-The AI assistants link in More, the desktop rail and About opens [the public MCP guide](local-mcp.md) at `/mcp/`. Both the sitemap and `llms.txt` point to the guide.
+The Sound Ferries MCP link in More, the desktop rail and About opens [the public MCP guide](local-mcp.md) at `/mcp/`. Both the sitemap and `llms.txt` point to the guide.
 
 A first-time rider should be able to check a departure immediately, including
 from a shared link. Map, Schedule and Alerts are visible without opening a
@@ -16,8 +16,9 @@ Alerts opens All alerts on every screen size. Riders can read public
 notices immediately or switch to Your alerts to manage subscriptions.
 The tour links straight to that public list.
 
-More groups scenic crossing, ambient mode and on-time records above About,
-feedback and account. The map also offers ferry lookup by name. The three
+A single highlight slides between full-width tabs, snapping into place with reduced motion.
+More uses full-width rows for Quick tour, Scenic crossing, Ambient mode and Sound Ferries MCP above About,
+feedback and account. Quick tour is also in the desktop sidebar. The three
 primary tabs and schedule shortcuts stay out of the drawer. A compact Quick
 tour shoreline and ferry appear above the links.
 
@@ -156,11 +157,11 @@ Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
 Public navigation and discovery remain WSF-only. GPS inferences describe
 movement and cannot establish a passenger sailing.
 
-The map’s About link goes directly to the About page. Its footer and site navigation link to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.
+The map keeps About, Feedback and Quick tour inside More. About goes directly to the About page with links to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.
 
 ## Light across the app
 
-Quick tour, More, About and Feedback share one shoreline. The daytime sun
+Quick tour, More, About, MCP and Feedback share one shoreline. The daytime sun
 gives way to a low sun and orange water at dusk, then stars, a crescent moon
 and blue water at night. Each fades into the same background used for the
 rest of the app. Buttons, links, active tabs and the tour focus ring use

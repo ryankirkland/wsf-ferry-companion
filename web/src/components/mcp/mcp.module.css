@@ -36,12 +36,12 @@
 }
 .stack button.action {
   justify-self: start;
-  background: #00684f;
-  color: white;
+  background: var(--accent);
+  color: var(--card);
   padding-inline: 1.15rem;
   border-color: transparent;
 }
-.stack button.action:hover { background: #00513e; }
+.stack button.action:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 .stack button:disabled { cursor: progress; opacity: .75; }
 .actions span, .stack small { color: var(--ink-soft); }
 .stack summary { color: var(--accent); cursor: pointer; font-weight: 600; }
@@ -58,3 +58,9 @@
 }
 .stack details pre { margin-top: .55rem; }
 pre.snippet, .snippet[data-code=true] { font: .86rem/1.55 ui-monospace, monospace; }
+
+@media (max-width: 460px) {
+  .stack { gap: .65rem; }
+  .stack p, .snippet { font-size: .93rem; }
+  .snippet { padding: .75rem; }
+}

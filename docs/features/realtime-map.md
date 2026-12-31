@@ -392,14 +392,11 @@ five-second cache lifetime while dimensions can cache for five minutes.
 ## First visit and keyboard access
 
 See [First visit](first-visit.md) for the optional tour and quick links.
-Named vessel markers open with Enter or Space. For overlapping boats,
-Find a ferry by name in the drawer lists the same snapshot, including
-out-of-service boats. Opening a card focuses Close. Escape returns to
-the previous control. The list makes no extra feed request.
+Named vessel markers open with Enter or Space. Opening a card focuses Close. Escape returns to the previous control.
 
 ## Phone vessel details
 
-The vessel card scrolls within the space between the notice and bottom navigation. The name and close button stay pinned. Expanding Next sailings hides the drawing and capacity facts until collapse so the schedule has room even on short screens.
+The vessel sheet covers the bottom tabs and reserves the home indicator inset. Closing it restores navigation. The name and close button stay pinned. Next sailings reserves space immediately while folding the drawing and capacity facts away. The sheet can scroll on short screens.
 
 After [GA4 permission](google-analytics.md), selecting a vessel reports its
 public fleet ID. Opening a vessel deep link does not count as a selection.
@@ -454,4 +451,5 @@ Auto uses Pacific time. Day starts at 7 am, dusk runs from 5 pm to 9 pm
 and from 5 am to 7 am, and night covers the remaining hours. The map
 appearance buttons also change the interface across in-app navigation.
 Auto resumes the clock and a full reload clears manual choices. Ambient
-always follows the clock. Scenic lighting has its own override.
+and simulated scenic crossings inherit the current map choice. Following a
+live boat defaults to Pacific time. Explicit 3D lighting stays local to the scene.

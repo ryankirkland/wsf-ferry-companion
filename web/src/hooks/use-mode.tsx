@@ -18,10 +18,10 @@ function useAppearance() {
   const path = usePathname();
   const [appPref, setAppPref] = useState<ModePreference>("auto");
   // Lighting a shared 3D scene must not pin the rest of the app to that hour.
-  const [scenePref, setScenePref] = useState<ModePreference>("auto");
+  const [scenePref, setScenePref] = useState<ModePreference | null>(null);
   const crossing = path.startsWith("/crossing");
-  if (!crossing && scenePref !== "auto") setScenePref("auto");
-  const pref = crossing ? scenePref : path.startsWith("/ambient") ? "auto" : appPref;
+  if (!crossing && scenePref !== null) setScenePref(null);
+  const pref = crossing ? scenePref ?? appPref : appPref;
   const setPref = crossing ? setScenePref : setAppPref;
   const [autoTick, setAutoTick] = useState<Mode>(() => autoMode());
   const mode = pref === "auto" ? autoTick : pref;

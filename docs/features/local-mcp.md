@@ -7,6 +7,8 @@ outside this beta.
 
 ## Setup and discovery
 
+More and the desktop rail label the guide **Sound Ferries MCP**. Copy, Load tools and Run tool share the current interface accent.
+
 The [connection page](https://soundferries.com/mcp/) provides an agent prompt,
 terminal commands and the server URL. The explorer loads read-only tools on demand
 through the same public endpoint as assistants. It displays the advertised schema

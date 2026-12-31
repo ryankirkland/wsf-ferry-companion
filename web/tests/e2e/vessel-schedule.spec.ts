@@ -269,6 +269,7 @@ test("a cancelled-only vessel day shows the cancellation", async ({page}) => {
 
 test("a short phone can scroll expanded sailings and still close the vessel", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
+  const dock = page.getByTestId("boat-fab");
   await interceptData(page, buildDay(Date.now()));
   await page.goto("/?vessel=74");
   const card = page.getByTestId("vessel-card");
@@ -281,7 +282,10 @@ test("a short phone can scroll expanded sailings and still close the vessel", as
     return el.scrollTop;
   })).toBeGreaterThan(0);
   await expect(close).toBeInViewport({ ratio: 1 });
+  await expect(dock).toBeHidden();
+  await expect.poll(() => card.evaluate(el => Math.round(el.getBoundingClientRect().bottom))).toBe(390);
   await close.click();
+  await expect(dock).toBeVisible();
   await expect(card).toHaveCount(0);
 });
 

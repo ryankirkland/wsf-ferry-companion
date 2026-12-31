@@ -16,7 +16,6 @@ import type { Point } from "./course";
 import type { Sailing } from "./live";
 import { useEffect, useRef, useState, useMemo } from "react";
 import Link from "next/link";
-import { BoatFab } from "@/components/nav/BoatFab";
 import { useRouteTour } from "@/components/chrome/RouteTour";
 import { brand } from "@/components/chrome/Brand";
 import { LoadingFerry } from "@/components/chrome/LoadingFerry";
@@ -92,11 +91,14 @@ export function Stage({
     controls.current = scene.control;
     const query = new URLSearchParams(location.search);
     const requested = query.get("light");
-    if (requested === "day" || requested === "dusk" || requested === "night")
-      setPref(requested);
     const startLive = query.has("live")
       ? query.get("live") === "1"
       : route !== bremerton;
+    if (requested === "day" || requested === "dusk" || requested === "night") {
+      setPref(requested);
+    } else if (startLive) {
+      setPref("auto");
+    }
     if (startLive) {
       scene.control.follow(null);
       scene.control.setSpeed(1);
@@ -118,7 +120,7 @@ export function Stage({
   }, [points, setPref, route]);
   useEffect(() => {
     controls.current!.setLight(light);
-  }, [light]);
+  }, [light, points, route]);
   useEffect(() => {
     if (paused) return;
     let stopped = false;
@@ -218,10 +220,10 @@ export function Stage({
           <select
             value={route.path}
             onChange={(e) => {
-              if (e.target.value)
-                location.assign(
-                  e.target.value + (live ? "?live=1" : "?live=0"),
-                );
+              if (!e.target.value) return;
+              const query = new URLSearchParams({ live: live ? "1" : "0" });
+              if (pref !== "auto") query.set("light", pref);
+              location.assign(e.target.value + "?" + query);
             }}
           >
             <KitsapOnly><optgroup label="Kitsap Fast Ferries (beta)">
@@ -300,6 +302,7 @@ export function Stage({
             controls.current!.follow(null);
             controls.current!.setSpeed(1);
             pause(false);
+            setPref("auto");
             setLive(true);
           }}>Follow live</button>}
         </div>
@@ -357,7 +360,7 @@ export function Stage({
             value={pref}
             onChange={(e) => setPref(e.target.value as ModePreference)}
           >
-            <option value="auto">Map time</option>
+            <option value="auto">Pacific time</option>
             <option value="day">Day</option>
             <option value="dusk">Sunset</option>
             <option value="night">Night</option>
@@ -394,7 +397,6 @@ export function Stage({
           · ODbL
         </small>
       </ControlDrawer>
-      <BoatFab />
     </main>
   );
 }

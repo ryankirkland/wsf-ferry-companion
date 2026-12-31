@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Ref } from "react";
 import styles from "./guide.module.css";
 
-const supportPages = new Set(["/about/", "/feedback/", "/privacy/", "/terms/"]);
+const supportPages = new Set(["/about/", "/feedback/", "/privacy/", "/terms/", "/mcp/"]);
 
 export function ConstructionNotice({ replay, onReplay }: { replay: Ref<HTMLButtonElement>; onReplay: () => void }) {
   const path = usePathname().replace(/\/?$/, "/");

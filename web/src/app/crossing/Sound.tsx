@@ -1,3 +1,4 @@
+import palette from "@/components/chrome/shoreline.module.css";
 import { profileFor } from "./passengerProfile";
 import type { Model } from "./passengerRoutes";
 import { memo, type Ref } from "react";
@@ -31,7 +32,7 @@ export const Sound = memo(function Sound({
   const next = random(72);
   return (
     <svg
-      className={styles.sound}
+      className={styles.sound + " " + palette.shoreline}
       ref={scene}
       role="img"
       aria-label={
@@ -41,19 +42,19 @@ export const Sound = memo(function Sound({
       preserveAspectRatio="xMidYMid slice"
     >
       <defs>
-        <linearGradient id="dawn" x2="0" y2="1">
-          <stop stopColor="#456585" />
-          <stop offset=".58" stopColor="#e3ada0" />
-          <stop offset="1" stopColor="#ffdfaf" />
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stopColor="var(--sky)" />
+          <stop offset=".78" stopColor="var(--horizon)" />
+          <stop offset="1" stopColor="var(--glint)" />
         </linearGradient>
         <linearGradient id="inlet" x2="0" y2="1">
-          <stop stopColor="#a5b9bf" />
-          <stop offset=".33" stopColor="#4c8396" />
+          <stop stopColor="var(--sea)" />
+          <stop offset=".33" stopColor="var(--deep)" />
           <stop offset="1" stopColor="#0b3349" />
         </linearGradient>
         <radialGradient id="halo">
-          <stop stopColor="#ffdf95" />
-          <stop offset="1" stopColor="#ffca87" stopOpacity="0" />
+          <stop stopColor="var(--glint)" />
+          <stop offset="1" stopColor="var(--glint)" stopOpacity="0" />
         </radialGradient>
         <pattern
           id="portholes"
@@ -168,19 +169,19 @@ export const Sound = memo(function Sound({
           </g>
         )}
       </defs>
-      <path fill="url(#dawn)" d="M0 0H1200V390H0Z" />
+      <path fill="url(#sky)" d="M0 0H1200V390H0Z" />
       <circle cx="689" cy="248" r="208" fill="url(#halo)" />
-      <circle cx="689" cy="248" r="37" fill="#fff3ca" />
+      <circle cx="689" cy="248" r="37" fill="var(--glint)" />
       <path
-        fill="#918491"
+        fill="var(--ridge)"
         d="M0 335L311 260 430 309 520 265 566 218 587 216 602 237 631 259 642 277 744 319 967 263 1200 305V390H0Z"
       />
       <path
-        fill="#f9d8bb"
+        fill="var(--glint)"
         d="M493 279L566 218 587 216 602 237 631 259 607 249 614 265 579 230 567 252 569 232 534 266 548 245Z"
       />
-      <path fill="#676e83" d={ridge(7, 316, 0)} />
-      <path fill="#40596b" d={ridge(0, 346, 7)} />
+      <path fill="var(--far)" d={ridge(7, 316, 0)} />
+      <path fill="var(--near)" d={ridge(0, 346, 7)} />
       <g data-bank="">
         <path fill="#1d4050" d={ridge(9, 374, 17)} />
       </g>

@@ -44,3 +44,17 @@ test("copy setup instructions and inspect read-only ferry tools on a phone", asy
   await page.getByRole("combobox", { name: "Crossing" }).selectOption("seattle-bremerton");
   await expect(page.getByText("Tool result")).toHaveCount(0);
 });
+
+test("MCP actions use the current theme", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-07-10T16:59:45-07:00") });
+  await page.goto("/mcp/");
+  await expect(page.getByRole("heading", { name: "Sound Ferries MCP", exact: true })).toBeVisible();
+  for (const [mode, elapsed] of [["day", 0], ["dusk", 20000], ["night", 14400000]] as const) {
+    if (elapsed) await page.clock.fastForward(elapsed);
+    await expect(page.locator("html")).toHaveAttribute("data-mode", mode);
+    const accent = await page.getByRole("main").locator("nav a").first().evaluate(a => getComputedStyle(a).color);
+    for (const name of ["Copy prompt", "Load tools"]) {
+      await expect(page.getByRole("button", { name })).toHaveCSS("background-color", accent);
+    }
+  }
+});

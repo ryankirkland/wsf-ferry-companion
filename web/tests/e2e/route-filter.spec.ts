@@ -194,6 +194,7 @@ async function tourTomorrow(page: Page, length: number) {
       }),
     }));
   });
+  await page.getByTestId("boat-fab").click();
   await page.getByRole("button", { name: "Quick tour" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: /^From / }).click();

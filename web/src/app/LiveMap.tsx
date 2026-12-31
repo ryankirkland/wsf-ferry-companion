@@ -6,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LoadingVeil } from "@/components/chrome/LoadingVeil";
 import { useRouteTour } from "@/components/chrome/RouteTour";
 import { TopBar } from "@/components/chrome/TopBar";
-import { BoatFab } from "@/components/nav/BoatFab";
 import { getTerminalDims, getVesselDims } from "@/lib/data/dims";
 import { useFastFleet } from "@/hooks/use-fast-fleet";
 import { useFleet } from "@/hooks/use-fleet";
@@ -101,7 +100,6 @@ export default function Home() {
       <LoadingVeil gone={!mapLoading} />
       <MapView fast={fast} mode={mode} fleet={fleet} onVesselClick={onVesselClick} onLoadingChange={setMapLoading} />
       {tour?.step !== "routes" && <TopBar pref={pref} onModeChange={setPref} />}
-      <BoatFab vessels={boats} selectVessel={onVesselClick} />
       {selected && (
         <VesselCard fix={selected} fleet={fleet} onClose={() => {
           setSelectedId(null);
