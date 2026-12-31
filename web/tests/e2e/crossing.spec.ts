@@ -311,7 +311,7 @@ test("map clock and live crossing work without WebGL and keep tracking live", as
   });
   await page.goto("/crossing/?pause=1&t=830");
   await expect(page.locator("main h1")).toHaveText("Bremerton → Seattle");
-  await expect(page.locator("main h1 + p")).toContainText("Simulation · Departs 5:46 PM · ETA");
+  await expect(page.locator("main h1 + p span")).toHaveText(["Simulated 5:46 PM", "ETA 6:46 PM"]);
   await openControls(page);
   const html = page.locator("html"),
     position = page.getByRole("slider");
@@ -336,7 +336,23 @@ test("map clock and live crossing work without WebGL and keep tracking live", as
     .toBeGreaterThan(3100);
   await page.getByLabel("Follow ferry").selectOption("17");
   await expect(page.locator("main h1")).toHaveText("Seattle → Bremerton");
-  await expect(page.locator("main h1 + p")).toHaveText("Live · Left 5:05 PM · ETA 6:06 PM");
+  const times = page.locator("main h1 + p");
+  await expect(times).not.toContainText("Live");
+  await expect(times.locator("span")).toHaveText(["Left 5:05 PM", "ETA 6:06 PM"]);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 700 });
+    const [from, to, left, eta, logo, menu] = await Promise.all([
+      page.locator("main h1 span").first(), page.locator("main h1 span").last(),
+      times.locator("span").first(), times.locator("span").last(),
+      page.getByRole("link", { name: "Sound Ferries", exact: true }),
+      page.getByRole("button", { name: "Open crossing controls" }),
+    ].map(async item => (await item.boundingBox())!));
+    expect(left!.x).toBeCloseTo(from!.x);
+    expect(eta!.x + eta!.width).toBeCloseTo(to!.x + to!.width);
+    expect(from!.x).toBeGreaterThan(logo!.x + logo!.width);
+    expect(to!.x + to!.width).toBeLessThan(menu!.x);
+    expect(left!.y + left!.height).toBeLessThan(menu!.y + menu!.height);
+  }
   await expect(drawing).toHaveAccessibleName(/MV Kaleetan/);
   await expect(drawing.locator("[data-class]")).toHaveAttribute(
     "data-class",

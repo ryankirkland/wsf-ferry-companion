@@ -169,16 +169,18 @@ export function Stage({
       <div hidden={ready || mode === "loading"}>
         <Sound scene={illustration} model={model} />
       </div>
-      <Link href="/" className={styles.logo}>
-        {brand}
-      </Link>
-      <div className={styles.heading}>
-        <div ref={setHeading}>
-          {!live && departure !== undefined && <CrossingHeading route={route} simulatedDeparture={departure} />}
+      <div className={styles.topBar}>
+        <Link href="/" className={styles.logo}>
+          {brand}
+        </Link>
+        <div className={styles.heading}>
+          <div ref={setHeading}>
+            {!live && departure !== undefined && <CrossingHeading route={route} simulatedDeparture={departure} />}
+          </div>
+          {!ready && mode !== "loading" && (
+            <small>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</small>
+          )}
         </div>
-        {!ready && mode !== "loading" && (
-          <small>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</small>
-        )}
       </div>
       <ControlDrawer unavailable={!ready && mode !== "loading"}>
         <div className={drawer.route}>
