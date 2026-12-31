@@ -26,6 +26,7 @@ The live map heading and desktop sidebar share a bow-on
 ferry and a two-line Fraunces wordmark. The name stays readable as text
 and the sidebar logo links home. The decorative SVG uses the active
 palette so the car and deck remain distinct in night mode.
+Browser tabs use a simplified bow on a pale sky tile for contrast on light and dark tab bars. Keep `web/src/app/icon.svg` and its `favicon.ico` fallback (16, 32, 48 and 64 pixels) in sync.
 
 ## Quick tour
 
