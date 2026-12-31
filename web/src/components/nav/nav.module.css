@@ -75,11 +75,19 @@
   border-right: 1px solid var(--card-line);
   box-shadow: 4px 0 24px color-mix(in srgb, var(--ink) 20%, transparent);
 
-  --scene-height: clamp(8rem, 21dvh, 11rem);
+  --scene-height: clamp(6rem, 21dvh, 11rem);
+  scroll-padding-top: var(--scene-height);
   padding: 0 0 max(1.5rem, env(safe-area-inset-bottom));
 }
 body:has(.drawer[open]) { overflow: hidden; }
 
+.drawerHead {
+  position: sticky;
+  top: 0;
+  height: var(--scene-height);
+  background: var(--paper);
+  z-index: 1;
+}
 .drawerTitle {
   margin: .4rem 1rem 1.2rem;
   text-align: center;

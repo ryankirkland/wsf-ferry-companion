@@ -104,8 +104,10 @@ export function BoatFab({
             close();
         }}
       >
-        <button className={styles.close} aria-label="Close" onClick={close}>×</button>
-        {open ? <WelcomeSound compact /> : null}
+        <div className={styles.drawerHead}>
+          <button className={styles.close} aria-label="Close" onClick={close}>×</button>
+          {open ? <WelcomeSound compact /> : null}
+        </div>
         <div className={styles.drawerTitle}>Sound <span>Ferries</span></div>
         <nav className={styles.links} aria-label="Explore">
           <Link href="/crossing" prefetch={false} onClick={close}>

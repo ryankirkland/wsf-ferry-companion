@@ -95,6 +95,6 @@
   .hero { padding-top: 1.5rem; }
 }
 @media (max-width: 640px) {
-  .hero > div { margin-inline: -1rem; border-radius: 0; }
+  .hero > div { margin-inline: calc(-1 * var(--gutter, 1rem)); border-radius: 0; }
   .hero { margin-top: -.9rem; --scene-height: clamp(8rem, 19dvh, 12rem); }
 }

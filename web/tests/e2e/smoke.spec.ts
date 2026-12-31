@@ -252,7 +252,10 @@ test("the drawer offers a keyboard alternative to overlapping ferry targets", as
   const fab = page.getByTestId("boat-fab");
   await fab.click();
   await page.getByText("Find a ferry by name").click();
-  await page.getByTestId("nav-drawer").locator("details button").first().click();
+  const drawer = page.getByTestId("nav-drawer");
+  await drawer.locator("details button").last().scrollIntoViewIfNeeded();
+  await expect(drawer.getByRole("button", { name: "Close" })).toBeInViewport({ ratio: 1 });
+  await drawer.locator("details button").first().click();
   await expect(page.getByRole("button", { name:"Close vessel details" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("vessel-card")).not.toBeVisible();

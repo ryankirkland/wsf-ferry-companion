@@ -153,10 +153,9 @@ incomplete. The answer becomes “Next known boat” and previously fetched
 overnight departures remain available. A cancellation-only day retains its
 cancelled slots in the vessel card.
 
-Navigation (reworked at the owner's 2026-08-19 walk): the boat-button
-drawer (live map, sailing schedule, "your run", on-time record, Ferry
-Alerts, ambient, account) now renders on every page except /ambient;
-wide screens additionally get a persistent SideNav rail, and non-map
+The primary tabs provide Map, Schedule and Alerts. More opens secondary
+destinations such as the on-time record, ambient mode and account.
+Wide screens additionally get a persistent SideNav rail, and non-map
 mastheads lead with "Back to map" instead of the wordmark. Coaching
 words ("relax", "keep moving") are gone from the ticket - the
 countdown and tone color carry the judgment. On the vessel card, signal pills mark only states that
