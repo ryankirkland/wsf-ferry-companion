@@ -18,7 +18,7 @@ const prompts: Record<string, string> = {
   times: "Departure is on the left, arrival on the right. Check below for live timing.",
   walk: "Tap Walking on to check passenger fares.",
   drive: "Now tap Driving to see vehicle fares and available space.",
-  space: "Drive-up spaces are for cars without reservations. Availability can change. Tap Fares below to see vehicle prices.",
+  driveFares: "Drive-up spaces are for cars without reservations. Availability can change. Tap Fares to see vehicle prices.",
   notice: "Tap this alert to read the full notice.",
   bell: "Tap the bell to set up email alerts for your crossing.",
   subscribe: "Tap the bell to set up email alerts for your crossing.",
@@ -64,7 +64,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const teaching = !target && !explored && (step === "map" || step === "scene");
   const title = finished ? "Thank you for taking the tour!"
     : target === "sailings" || target === "closeBoat" ? "See this route’s schedule"
-    : target === "space" ? "Room for your car"
+    : target === "driveFares" ? "Space and driving fares"
     : target === "fares" ? result === "passenger" ? "Passenger fares" : "Driving fares"
     : step === "scene" && result ? "Forward deck" : titles[step];
   function instruction() {

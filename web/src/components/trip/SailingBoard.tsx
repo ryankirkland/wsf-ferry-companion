@@ -81,9 +81,9 @@ export function SailingBoardRow({ sailing, options, arrival, capacity, status, t
           {sailing.fast.fare && <span>{sailing.fast.fare} full fare</span>}
         </div>}
         {notes.length > 0 && <div className={board.notes}>{notes}</div>}
-        {ticket && space && <div data-guide={capacity?.cancelled ? undefined : "space"} className={board.foot}>{space}{stamp}</div>}
+        {ticket && space && <div className={board.foot}>{space}{stamp}</div>}
         {showFares && (
-          <button data-guide="fares" className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
+          <button data-guide={space && !capacity?.cancelled ? "driveFares" : "fares"} className={board.fares} aria-haspopup="dialog" onClick={options.onFares}>
             <span>{options.mixed ? "WSF fares" : walking ? "Passenger fares" : "Fares"}</span>
             <span className={board.caption}>{options.fareHint && `${options.fareHint} one-way`}</span>
             <span aria-hidden>›</span>

@@ -312,6 +312,12 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
   await page.clock.setFixedTime(baseMs);
   await interceptSchedule(page, baseMs);
   await interceptStats(page, baseMs);
+  let releaseCapacity!: () => void;
+  const capacityReady = new Promise<void>(resolve => { releaseCapacity = resolve; });
+  await page.route("**/data/capacity.json", async route => {
+    await capacityReady;
+    await route.fulfill(json(buildCapacity(baseMs)));
+  });
   await page.addInitScript(() => localStorage.setItem("fs.rider-mode:v1", "walk"));
   await page.goto("/");
   const welcome = page.getByRole("dialog");
@@ -335,8 +341,28 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
   await tip.getByRole("button", { name: /Rider options/ }).click();
   for (const mode of ["Walking on", "Driving"]) {
     await page.getByRole("button", { name: mode }).click();
-    await expect(tip).toHaveAttribute("data-target", mode === "Driving" ? "space" : "fares");
-    await page.locator('[data-guide="fares"]').click();
+    const fares = page.getByRole("button", { name: /fares/i }).first();
+    await expect(tip).toContainText("Tap Fares");
+    if (mode === "Driving") {
+      await expect(tip).toContainText("car and driver");
+      releaseCapacity();
+      await expect(tip).toContainText("without reservations");
+    }
+    const sizes = mode === "Driving" ? [[320, 568], [568, 320], [390, 844]] as const : [[320, 568]] as const;
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => fares.evaluate((button, driving) => {
+        const ring = document.querySelector("[data-guide-ring]")!.getBoundingClientRect();
+        const bounds = button.getBoundingClientRect();
+        const hint = document.querySelector("[data-tour]")!.getBoundingClientRect();
+        const count = document.querySelector('[data-testid="drive-up"]')?.getBoundingClientRect();
+        const header = document.querySelector("[data-itinerary]")!.getBoundingClientRect();
+        if (driving && (!count || count.top < header.bottom || count.bottom > ring.top)) return false;
+        return Math.abs(ring.top + 4 - bounds.top) < 1 && Math.abs(ring.bottom - 4 - bounds.bottom) < 1 &&
+          (hint.top >= bounds.bottom || hint.bottom <= (count?.top ?? bounds.top));
+      }, mode === "Driving")).toBe(true);
+    }
+    await fares.click();
     const dialog = page.getByTestId("fares-panel");
     await expect(dialog.getByRole("button", { name: "One-way" })).toHaveAttribute("aria-pressed", "true");
     await dialog.getByRole("button", { name: "Round trip" }).click();
