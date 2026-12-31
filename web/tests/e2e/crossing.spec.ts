@@ -287,6 +287,8 @@ test("map clock and live crossing work without WebGL and keep tracking live", as
   await page.route("**/data/fleet.json", (route) => {
     const boat = {
       id: 74,
+      left: "2026-12-27T01:05:00Z",
+      eta: "2026-12-27T02:06:00Z",
       name: "Chimacum",
       dep: 4,
       arr: 7,
@@ -308,6 +310,8 @@ test("map clock and live crossing work without WebGL and keep tracking live", as
     });
   });
   await page.goto("/crossing/?pause=1&t=830");
+  await expect(page.locator("main h1")).toHaveText("Bremerton → Seattle");
+  await expect(page.locator("main h1 + p")).toContainText("Simulation · Departs 5:46 PM · ETA");
   await openControls(page);
   const html = page.locator("html"),
     position = page.getByRole("slider");
@@ -331,7 +335,8 @@ test("map clock and live crossing work without WebGL and keep tracking live", as
     )
     .toBeGreaterThan(3100);
   await page.getByLabel("Follow ferry").selectOption("17");
-  await expect(page.getByText("Seattle → Bremerton")).toBeVisible();
+  await expect(page.locator("main h1")).toHaveText("Seattle → Bremerton");
+  await expect(page.locator("main h1 + p")).toHaveText("Live · Left 5:05 PM · ETA 6:06 PM");
   await expect(drawing).toHaveAccessibleName(/MV Kaleetan/);
   await expect(drawing.locator("[data-class]")).toHaveAttribute(
     "data-class",
@@ -404,7 +409,7 @@ test("Bainbridge defaults to live tracking and keeps a pinned vessel in the illu
   await openControls(page);
   await expect(ferry).toHaveValue("32");
   await expect(controls.getByText("Bainbridge → Seattle", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Docked/)).toBeVisible();
+  await expect(controls.getByText(/Docked/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Simulation" })).toHaveCount(0);
   await page.goto("/crossing/bainbridge/?vessel=32&live=0&v=3");
   await openControls(page);

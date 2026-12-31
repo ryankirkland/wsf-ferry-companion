@@ -45,7 +45,7 @@ export function ManageAccount({ email, onSignOut, onDeleted }: { email: string; 
         </div>
 
         <p className={tripStyles.rangeNote} style={{ margin: 0 }}>
-          Subscriptions live under <Link href="/alerts">Ferry Alerts</Link>.
+          Subscriptions live under <Link href="/alerts/?view=mine">Ferry Alerts</Link>.
         </p>
       </div>
 

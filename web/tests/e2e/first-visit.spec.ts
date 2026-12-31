@@ -162,7 +162,7 @@ test("drawer contains focus and returns it, schedule is one tap away", async ({ 
   expect(await drawer.evaluate((d) => d.contains(document.activeElement))).toBe(false);
   await page.getByRole("navigation", { name: "Quick links" }).getByText("Schedule").click();
   await expect(page.getByTestId("pair-picker")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: /Browse/ }).locator("a")).toHaveCount(38);
+  await expect(page.getByRole("navigation", { name: /Browse/ })).toHaveCount(0);
 });
 
 test("skipping does not change analytics choices or block replay", async ({ page }) => {

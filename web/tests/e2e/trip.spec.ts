@@ -288,8 +288,20 @@ test("picker filters to real mates and remembers your run", async ({ page }) => 
   await page.goto("/trip/");
   await expect(page.getByRole("main").getByText(`Your run: Seattle → Bainbridge Island`)).toBeVisible();
 
-  await page.getByLabel("From", { exact: true }).selectOption({ label: "Seattle" });
-  await page.getByLabel("To", { exact: true }).selectOption({ label: "Bainbridge Island" });
+  await expect(page.getByText("Browse by departure terminal")).toHaveCount(0);
+  const from = page.getByRole("button", { name: /^From,/ });
+  const to = page.getByRole("button", { name: /^To,/ });
+  await expect(to).toBeDisabled();
+  await from.click();
+  const menu = page.getByRole("dialog");
+  await menu.getByRole("button", { name: "Seattle", exact: true }).click();
+  await to.click();
+  await expect(menu.getByText("Edmonds")).toHaveCount(0);
+  await menu.getByRole("button", { name: "Bainbridge Island" }).click();
+  await from.click();
+  await expect(menu.getByRole("button", { name: "Seattle", pressed: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(from).toBeFocused();
   await page.getByRole("button", { name: "Next sailings" }).click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?`));
 });
@@ -501,7 +513,7 @@ test("phone tabs keep their position, trip and date, with direct fare access", a
   await page.getByTestId("travel-date").click();
   await page.getByRole("button", { name: /^Tomorrow,/ }).click();
   await tabs.getByText("Alerts").click();
-  await expect(page.getByRole("tab", { name: "Your alerts" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab", { name: "All alerts" })).toHaveAttribute("aria-selected", "true");
   expect((await schedule.boundingBox())?.y).toEqual(position?.y);
   await schedule.click();
   await expect(page).toHaveURL(new RegExp(`/trip/${SLUG}/?\\?date=${tomorrow}`));

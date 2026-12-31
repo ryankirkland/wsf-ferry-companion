@@ -21,6 +21,9 @@ const SUB = {
 
 test("signed-out visitors get the pitch and the door", async ({ page }) => {
   await page.goto("/alerts/");
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Your alerts" }).click();
+  await expect(page).toHaveURL(/view=mine/);
   const card = page.getByTestId("signed-out");
   await expect(card).toContainText("email you when WSF reports a delay or cancellation");
   await expect(card.getByRole("link", { name: /Sign in or create/ })).toHaveAttribute(
@@ -46,6 +49,9 @@ test("signed-in: list, add with window chips, delete", async ({ page }) => {
   });
 
   await page.goto("/alerts/");
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Your alerts" }).click();
+  await expect(page).toHaveURL(/view=mine/);
   await expect(page.getByRole("main").getByText(EMAIL)).toBeVisible();
   const list = page.getByTestId("sub-list");
   await expect(list).toContainText("Seattle → Bainbridge Island");
@@ -65,6 +71,9 @@ test("window validation blocks inverted ranges client-side", async ({ page }) =>
   await seedSession(page);
   await page.route("**/v1/subscriptions", (r) => r.fulfill({ json: { subscriptions: [] } }));
   await page.goto("/alerts/");
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Your alerts" }).click();
+  await expect(page).toHaveURL(/view=mine/);
   await page.getByLabel("Crossing").selectOption({ label: "Seattle → Bainbridge Island" });
   await page.getByLabel("Window start").fill("19:00");
   await page.getByLabel("Window end").fill("16:00");

@@ -13,6 +13,9 @@ export type Sailing = {
   speed: number;
   distance: number;
   reported: number;
+  left?: string | null;
+  sched?: string | null;
+  eta?: string | null;
   docked: boolean;
   gpsOnly?: boolean;
   awaitingDestination?: boolean;
@@ -87,6 +90,9 @@ export function sailings(
       reverse,
       docked,
       reported,
+      left: state === "underway" ? vessel.left : null,
+      sched: vessel.sched,
+      eta: state === "underway" ? vessel.eta : null,
       distance: docked ? 0 : along,
       speed: docked ? 0 : speed * 0.514444,
     });

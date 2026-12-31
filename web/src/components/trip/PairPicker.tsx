@@ -13,6 +13,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { readStorage, YOUR_RUN_KEY } from "@/lib/storage";
 import { ROUTES } from "@/lib/trip/routes";
 import { PAIRS as WSF } from "@/lib/trip/pairs";
+import { TerminalPicker } from "./TerminalPicker";
 import styles from "./trip.module.css";
 
 // localStorage as an external store: hydration-safe (server snapshot is
@@ -86,37 +87,11 @@ function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
   const { departures, arrivals, from, to, chooseFrom, setTo } = useCrossingPicker("", useKitsap() ? ROUTES : WSF);
   return (
       <div className={styles.picker} data-testid="pair-picker">
-        <label>
-          From
-          <select
-            aria-label="From"
-            value={from}
-            onChange={(e) => chooseFrom(e.target.value)}
-          >
-            <option value="">Choose a terminal…</option>
-            {departures.map(([id, name]) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          To
-          <select
-            aria-label="To"
-            value={to}
-            onChange={(e) => setTo(e.target.value)}
-            disabled={from === ""}
-          >
-            <option value="">{from === "" ? "Pick a departure first" : "Choose a destination…"}</option>
-            {arrivals.map((a) => (
-              <option key={a.slug} value={a.slug}>
-                {a.name}{ROUTES[a.slug]?.fastOnly && " (beta)"}
-              </option>
-            ))}
-          </select>
-        </label>
+        <TerminalPicker label="From" placeholder="Choose a terminal" value={from}
+          options={departures.map(([id, name]) => [String(id), name])} onSelect={chooseFrom} />
+        <TerminalPicker label="To" placeholder={from ? "Choose a destination" : "Pick a departure first"}
+          value={to} disabled={!from} onSelect={setTo}
+          options={arrivals.map(({ slug, name }) => [slug, name + (ROUTES[slug]?.fastOnly ? " (beta)" : "")])} />
         <button
           className={styles.go}
           onClick={() => onChoose(to)}
@@ -125,19 +100,5 @@ function CrossingPicker({ onChoose }: { onChoose: (slug: string) => void }) {
           Next sailings
         </button>
       </div>
-  );
-}
-
-export function KitsapDirectory() {
-  const enabled = useKitsap();
-  if (!enabled) return null;
-  return (
-    <div>
-      <h3>Kitsap Fast Ferries (beta)</h3>
-      {Object.entries(ROUTES).filter(([, pair]) => pair.fast).map(([slug, pair]) =>
-        <Link key={slug} prefetch={false} href={"/trip/" + slug + "/?mode=walk"}>
-          {pair.depName} → {pair.arrName}
-        </Link>)}
-    </div>
   );
 }

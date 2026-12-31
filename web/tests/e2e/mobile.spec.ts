@@ -60,7 +60,7 @@ test("public alerts filter shared notices once, including systemwide and island 
     ],
   } }));
   await page.goto("/alerts/");
-  await page.getByRole("button", { name: /Browse all alerts/ }).tap();
+  await expect(page.getByTestId("tab-all-alerts")).toHaveAttribute("aria-selected", "true");
   const route = page.getByRole("button", { name: /^Filter by route/ });
   const search = page.getByRole("searchbox");
   await expect(page.getByRole("heading", { name: "Multiple routes" })).toBeVisible();
