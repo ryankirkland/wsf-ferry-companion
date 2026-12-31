@@ -70,61 +70,69 @@
   bottom: 0;
   left: 0;
   z-index: 40;
-  width: min(20rem, 85vw);
+  width: min(23rem, 90vw);
   background: var(--paper);
   border-right: 1px solid var(--card-line);
   box-shadow: 4px 0 24px color-mix(in srgb, var(--ink) 20%, transparent);
 
-  padding: 1rem 1.1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  --scene-height: clamp(8rem, 21dvh, 11rem);
+  padding: 0 0 max(1.5rem, env(safe-area-inset-bottom));
 }
-
 body:has(.drawer[open]) { overflow: hidden; }
 
-.drawerHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.drawerTitle {
+  margin: .4rem 1rem 1.2rem;
+  text-align: center;
+  font: 600 2rem/1.1 "Fraunces Brand", Georgia, serif;
+  letter-spacing: -.035em;
 }
-
+.drawerTitle span { color: var(--accent); }
 .close {
-  border: none;
-  background: none;
-  color: var(--ink-soft);
+  position: absolute;
+  top: max(.6rem, env(safe-area-inset-top));
+  right: .6rem;
+  z-index: 1;
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
   font-size: 1.6rem;
   line-height: 1;
-  cursor: pointer;
-  padding: 0.2rem 0.4rem;
 }
-
-.links {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.links a {
-  display: grid;
-  gap: 0.1rem;
+.links, .fleet {
+  margin: .85rem 1rem;
   background: var(--card);
   border: 1px solid var(--card-line);
-  border-radius: 0.7rem;
-  padding: 0.7rem 0.85rem;
+  border-radius: 1rem;
+}
+.links a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .8rem;
+  padding: .95rem;
   color: var(--ink);
   text-decoration: none;
   font-weight: 650;
-  font-size: 0.95rem;
+  border-radius: inherit;
 }
-
-.links a:hover {
-  border-color: var(--accent);
+.links a + a { border-top: 1px solid var(--card-line); border-top-left-radius: 0; border-top-right-radius: 0; }
+.links a:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.links a:hover, .close:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.links svg { color: var(--accent); }
+.links a::after {
+  content: "";
+  width: .45rem;
+  height: .45rem;
+  border: solid var(--ink-soft);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
 }
-
-.links a span {
-  color: var(--ink-soft);
-  font-weight: 400;
-  font-size: 0.8rem;
+.links small { display: block; margin-top: .18rem; color: var(--ink-soft); font-weight: 400; }
+@media (prefers-reduced-motion: no-preference) {
+  .drawer[open] { animation: enter .22s ease-out; }
+  @keyframes enter { from { transform: translateX(-100%); } }
 }
 
 /* ---- persistent sidebar (non-map pages, wide screens) ---- */
@@ -220,9 +228,6 @@ body:has(.drawer[open]) { overflow: hidden; }
   .fab:hover .more { color: inherit; }
   .quick a[aria-current] { font-weight: 800; }
   .sideNav ~ .dock ~ main { padding-top: .9rem; }
-  .drawer { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
-  .close { width: 48px; height: 48px; }
-  .drawerHead { position: sticky; top: -1rem; background: var(--paper); z-index: 1; }
 }
 .fleet summary, .fleet button {
   padding: .6rem;

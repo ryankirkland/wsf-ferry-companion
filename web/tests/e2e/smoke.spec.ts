@@ -186,7 +186,7 @@ test("the consent banner never blocks the boat FAB", async ({ page }) => {
   // runners.
   if (process.env.NEXT_PUBLIC_GA_ID) await expect(page.getByTestId("consent-banner")).toBeVisible();
   await page.locator('[class*="fab"]').first().click();
-  await expect(page.getByRole("link", { name: /Sailing schedule/ })).toBeVisible();
+  await expect(page.getByTestId("nav-drawer").getByRole("link", { name: "Scenic crossing" })).toBeVisible();
 });
 
 test("sources are available on demand and never cover the first visit", async ({ page }) => {

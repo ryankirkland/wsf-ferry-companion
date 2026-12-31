@@ -1,10 +1,12 @@
-.welcome {
+.sound {
   --sky: #8ec6d7;
   --horizon: #ffdfac;
   --ridge: #849cac;
   --far: #537e8b;
   --near: #235563;
   --sea: #77b5ba;
+}
+.welcome {
   inset: 0;
   width: 100%;
   max-width: none;
@@ -19,7 +21,7 @@
 }
 .welcome[open] { display: flex; flex-direction: column; }
 .welcome::backdrop { background: var(--paper); }
-:global([data-mode="night"]) .welcome {
+:global([data-mode="night"]) .sound {
   --sky: #102739;
   --horizon: #ab918a;
   --ridge: #515b77;
@@ -35,6 +37,12 @@
   max-height: 50dvh;
   background: linear-gradient(var(--sky), var(--sea));
 }
+.sound[data-compact="true"] {
+  flex: none;
+  height: var(--scene-height, clamp(9rem, 23dvh, 14rem));
+  max-height: none;
+}
+.sound[data-compact="true"] .ferry { width: min(64cqw, 142cqh, 19rem); }
 .landscape {
   position: absolute;
   width: max(100%, 375cqh);

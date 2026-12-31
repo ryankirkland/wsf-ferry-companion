@@ -39,3 +39,19 @@ test("public information pages have canonical URLs and a domain contact", async 
     expect(html).not.toContain("@gmail.com");
   }
 });
+
+test("More keeps primary tabs separate and links the illustrated support pages", async ({ page }) => {
+  await page.goto("/about/?private=1");
+  const drawer = page.getByTestId("nav-drawer");
+  const scene = page.locator("main header svg").first();
+  await expect(scene).toBeVisible();
+  await page.getByTestId("boat-fab").click();
+  await expect(drawer.locator('a:is([href="/"], [href^="/trip"], [href^="/alerts"])')).toHaveCount(0);
+  await expect(drawer.locator('a[href^="/crossing"]')).toHaveCount(1);
+  await expect(drawer.locator("linearGradient")).toHaveCount(2);
+  await drawer.getByRole("link", { name: "Send feedback" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Send feedback" })).toBeVisible();
+  await expect(scene).toBeVisible();
+  await expect(page.getByRole("main")).toContainText("the page /about/");
+});

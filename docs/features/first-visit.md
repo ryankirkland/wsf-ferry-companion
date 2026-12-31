@@ -14,7 +14,12 @@ Alerts opens Your alerts on every screen size. Signed-out riders can
 choose All alerts to browse and filter public notices without an account.
 The tour links straight to that public list.
 
-The live map heading, More drawer and desktop sidebar share a bow-on
+More groups scenic crossing, ambient mode and on-time records above About,
+feedback and account. The map also offers ferry lookup by name. The three
+primary tabs and schedule shortcuts stay out of the drawer. A compact Quick
+tour shoreline and ferry appear above the links.
+
+The live map heading and desktop sidebar share a bow-on
 ferry and a two-line Fraunces wordmark. The name stays readable as text
 and the sidebar logo links home. The decorative SVG uses the active
 palette so the car and deck remain distinct in night mode.
@@ -75,8 +80,8 @@ or new storage key. About still opens the project statement and data credits.
 ## Discovery
 
 The static export builds the schedule directory and sitemap from PAIRS.
-The More drawer links to the Seattle scenic pages. The **Choose crossing** menu and sitemap list all 19 WSF crossings and three Kitsap Fast Ferry crossings to Pier 50.
-Keep shortcuts in the boat drawer valid if routes change. Route links
+The More drawer has a single Scenic crossing link. The **Choose crossing** menu and sitemap list all 19 WSF crossings and three Kitsap Fast Ferry crossings to Pier 50.
+Route links
 in the directory disable prefetch to avoid downloading dozens of pages
 when the picker opens. Canonical and sharing URLs use the public HTTPS
 origin, a trailing slash and no date. Riders can still share dated links.

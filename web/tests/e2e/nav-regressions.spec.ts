@@ -5,8 +5,8 @@ test("back-button to map after drawer navigation", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Skip tour" }).click();
   await page.getByTestId("boat-fab").click();          // open drawer
-  await page.getByRole("link", { name: /Ferry Alerts/ }).first().click(); // navigate away with drawer open
-  await expect(page).toHaveURL(/alerts/);
+  await page.getByTestId("nav-drawer").getByRole("link", { name: "About Sound Ferries" }).click(); // navigate away with drawer open
+  await expect(page).toHaveURL(/about/);
   await page.goBack();                                  // browser back
   await expect(page).toHaveURL(/\/$/);
   const fab = page.getByTestId("boat-fab");
