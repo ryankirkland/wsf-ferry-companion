@@ -58,7 +58,9 @@ export async function geography(
     region ? regionalStreets() : unpack("streets.gz"),
     line.terminal === 3
       ? import("./bainbridge/blocks.json").then((m) => m.default)
-      : [],
+      : line.terminal === 4
+        ? import("./portOrchardHomes.json").then((m) => m.default)
+        : [],
     line.terminal === 3
       ? import("./eagleHarbor").then((m) => m.eagleHarbor)
       : undefined,

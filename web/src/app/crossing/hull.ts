@@ -33,6 +33,7 @@ layout(location=1) in vec3 normal;
 layout(location=2) in vec3 paint;
 layout(location=3) in float kind;
 uniform float heave,carStation,bridgeLift;
+uniform vec4 boarding;
 uniform vec2 hullOffset;
 uniform vec4 bays[30];
 uniform vec3 factory;
@@ -133,6 +134,13 @@ void main(){
    else {p.xz*=axis;norm.xz/=axis;}
  }
  mat2 basis=mat2(-boat.w,boat.z,boat.z,boat.w);
+ if(material==${surface.boardingGate}){
+   material=${surface.enamel};
+   if(boarding.z>.001&&distance(boat.xy+basis*p.xz,boarding.xy)<4.){
+     p.z-=sign(p.z)*3.84*hullScale.y*smoothstep(.74,1.,boarding.z);
+     p.x-=sign(p.x)*.128*smoothstep(.65,.74,boarding.z);
+   }
+ }
  world=vec3(boat.x,p.y+heave,boat.y);
  world.xz+=basis*p.xz;
  direction=norm;

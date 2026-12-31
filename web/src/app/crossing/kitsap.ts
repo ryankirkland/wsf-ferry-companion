@@ -480,7 +480,20 @@ export function buildFerry(people: number[], profile = standard) {
     );
     plate(side * 10.02, 11.548, 0, 0.29, 0.106, 53.26, white);
     plate(side * 9.967, 10.088, 0, 0.159, 0.084, 53.26, rail);
-    for (let j = -17; j <= 17; j++)
+    for (let j = -17; j <= 17; j++) {
+      if (Math.abs(j) === 16) {
+        plate(
+          side * 10.61,
+          9.72,
+          j * 1.86,
+          0.085,
+          1.04,
+          0.085,
+          rail,
+          m.boardingGate,
+        );
+        continue;
+      }
       rod(
         [side * 10.61, 9.2, j * 1.86],
         [side * 10.61, 10.24, j * 1.86],
@@ -488,20 +501,25 @@ export function buildFerry(people: number[], profile = standard) {
         rail,
         4,
       );
+    }
     for (const end of [-1, 1]) {
       const x = side * 10.61,
         z = end * 33.76;
       plate(x, 9.221, z, 0.19, 0.032, 0.19, 0x9fa8a6);
       rod([x, 9.229, z], [x, 10.24, z], 0.043, rail, 10);
     }
-    for (let j = 0; j < 4; j++)
-      rod(
-        [side * 10.61, 9.46 + j * 0.26, -33.76],
-        [side * 10.61, 9.46 + j * 0.26, 33.76],
-        j === 3 ? 0.046 : 0.027,
-        j === 3 ? green : rail,
-        10,
-      );
+    // Sliding rail panels between the existing posts at stations 15 and 17.
+    for (let j = 0; j < 4; j++) {
+      const x = side * 10.61,
+        y = 9.46 + j * 0.26,
+        r = j === 3 ? 0.046 : 0.027,
+        color = j === 3 ? green : rail;
+      rod([x, y, -27.9], [x, y, 27.9], r, color, 10);
+      for (const end of [-1, 1]) {
+        plate(x, y, end * 29.76, 2 * r, 2 * r, 3.72, color, m.boardingGate);
+        rod([x, y, end * 31.62], [x, y, end * 33.76], r, color, 8);
+      }
+    }
     for (let j = -12; j <= 12; j++)
       rod(
         [side * 10.2, 12.48, j * 2.3],

@@ -159,6 +159,19 @@ float elevation(vec2 p,float d){
    float across=smoothstep(57.,127.,curb.x);
    height=mix(min(height,3.51),height,max(across,along));
  }
+ #ifdef BREMERTON_RIDGES
+ // Low Bay Street bench, rising to the county campus. Keep the eastern
+ // bluff steeper and the creek valley below the surrounding ridge.
+ if(p.y>1380.&&p.y<4300.&&abs(p.x)<2400.&&d>0.){
+   float local=smoothstep(1380.,1510.,p.y)*(1.-smoothstep(3000.,4300.,p.y))*
+     (1.-smoothstep(1500.,2400.,abs(p.x)));
+   float east=smoothstep(-170.,210.,p.x);
+   float valley=1.-smoothstep(20.,265.,abs(p.x+425.));
+   float grade=smoothstep(0.,mix(590.,520.,east),max(0.,d-mix(69.,4.,east)));
+   float relief=grade*(50.+east*7.-valley*21.+13.*(n(p*.005)-.5));
+   height=mix(height,min(3.3,d*.19)+relief,local);
+ }
+ #endif
  float margin=portEdge(p);
  if(margin<180.)height=mix(min(height,2.76),height,smoothstep(0.,180.,margin));
  return height;
@@ -326,6 +339,12 @@ void main(){
   vec3 turf=trees*vec3(2.16,1.66,1.06)*(.88+.56*n(p*.083)+.24*n(p*4.3));
   c=mix(beach*.64,mix(turf,quay,paving),smoothstep(0.,6.,d+rocky*4.));
  }
+ #ifdef BREMERTON_RIDGES
+ if(p.y>2020.&&p.y<2440.&&p.x> -1170.&&p.x<50.){
+   float quay=smoothstep(0.,8.,d)*(1.-smoothstep(40.,104.,d));
+   c=mix(c,vec3(.37,.358,.33)*(.76+.48*rocky),quay);
+ }
+ #endif
  if(inTown(p)&&d>1.){
    float road=texture(streets,roadUV(p)).r;
    vec2 park=mat2(14.,-12.,12.,14.)*(p-vec2(-76.,70.))/sqrt(340.);
