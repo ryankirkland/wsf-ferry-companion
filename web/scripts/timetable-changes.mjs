@@ -1,4 +1,4 @@
-// Compare just the rendered timetable, ignoring build IDs and JS chunk churn.
+// Compare public content, ignoring build IDs and JS chunk churn.
 // Keep hashes in the same immutable build artifact as the pages they describe.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -16,6 +16,14 @@ for (const [, slug] of sitemap.matchAll(/<loc>https:\/\/soundferries\.com\/trip\
   current[`${host}/trip/${slug}/`] = createHash("sha256").update(timetable).digest("hex");
 }
 if (!Object.keys(current).length) throw new Error("No routes in the sitemap");
+// Include the MCP guide when its text, links or structured data change.
+// The illustrated header contains generated SVG IDs and CSS module names.
+const guide = readFileSync("out/mcp/index.html", "utf8");
+const article = guide.match(/<article\b[^>]*>([\s\S]*?)<\/article>/)?.[1];
+if (!article?.includes("check_crossing")) throw new Error("Missing MCP reference");
+const content = article.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+const links = [...article.matchAll(/<a\b[^>]*\shref="([^"]+)"/g)].map(match => match[1]);
+current[host + "/mcp/"] = createHash("sha256").update(JSON.stringify([content, links])).digest("hex");
 const json = JSON.stringify(current);
 writeFileSync("out/" + manifest, json);
 console.log("digest=" + createHash("sha256").update(json).digest("hex"));

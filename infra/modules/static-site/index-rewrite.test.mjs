@@ -12,8 +12,8 @@ const handler = runInNewContext(source + "\nhandler");
 const run = (uri, querystring = {}, host = "soundferries.com") =>
   handler({ request: { uri, headers: { host: { value: host } }, querystring } });
 
-test("schedule aliases permanently redirect once before the S3 rewrite", () => {
-  for (const path of ["/trip", "/trip/anacortes-friday-harbor", "/trip/coupeville-port-townsend"]) {
+test("schedule and MCP guide aliases permanently redirect once before the S3 rewrite", () => {
+  for (const path of ["/mcp", "/trip", "/trip/anacortes-friday-harbor", "/trip/coupeville-port-townsend"]) {
     for (const suffix of ["", "/index.html"]) {
       const response = run(path + suffix);
       assert.equal(response.statusCode, 308);
@@ -38,7 +38,7 @@ test("keep dates, campaign encoding, plus signs, empty and repeated values on ei
 });
 
 test("leave assets, Next navigation and unrelated requests alone", () => {
-  for (const path of ["/trip/index.txt", "/trip/seattle-bremerton/index.txt", "/measurement.html",
+  for (const path of ["/mcp/index.txt", "/trip/index.txt", "/trip/seattle-bremerton/index.txt", "/measurement.html",
     "/data/pairs/index.json", "/sitemap.xml", "/_next/static/app.js"]) {
     assert.equal(run(path).uri, path);
   }
