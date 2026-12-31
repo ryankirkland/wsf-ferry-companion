@@ -50,6 +50,8 @@ resource "aws_iam_role_policy" "inbox" {
     Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Action = "s3:GetObject", Resource = "${aws_s3_bucket.inbox.arn}/*" },
+      { Effect = "Allow", Action = "dynamodb:UpdateItem", Resource = var.table_arn,
+      Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["INBOUND#*"] } } },
       { Effect = "Allow", Action = "dynamodb:PutItem", Resource = var.table_arn,
       Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["REPLY#*"] } } },
       { Effect = "Allow", Action = "ses:SendEmail", Resource = aws_sesv2_email_identity.primary_domain.arn,

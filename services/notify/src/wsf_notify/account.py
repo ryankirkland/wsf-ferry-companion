@@ -23,7 +23,9 @@ def delete_account(event, table, remove_all, respond):
     # Keep old JWTs from writing, including a create racing this request.
     table.put_item(Item={"PK": pk, "SK": "DELETING", "expires_at": now + 7200})
     emails = {claims["email"].lower()}
-    items = table.query(KeyConditionExpression=Key("PK").eq(pk), ConsistentRead=True)
+    items = table.query(
+        KeyConditionExpression=Key("PK").eq(pk) & Key("SK").begins_with("SUB#"), ConsistentRead=True
+    )
     for item in items["Items"]:
         if "email" in item:
             emails.add(item["email"])
@@ -38,9 +40,8 @@ def delete_account(event, table, remove_all, respond):
         except ClientError as exc:
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
-    for item in items["Items"]:
-        if item["SK"].startswith(("SENT#", "NOTIF#")):
-            table.delete_item(Key={"PK": pk, "SK": item["SK"]})
+    # Anonymous delivery counters already have TTL. Clearing them one by one
+    # would cause accounts with long histories to time out before Cognito.
     client = boto3.client("cognito-idp")
     with contextlib.suppress(client.exceptions.UserNotFoundException):
         client.admin_delete_user(UserPoolId=os.environ["USER_POOL_ID"], Username=sub)

@@ -63,6 +63,13 @@ def test_receipt(aws, inbox, monkeypatch):
     receipt["spamVerdict"]["status"] = "PASS"
     support.receive(event, None)
     assert "Test" in inbox.call_args.args[2]
+    aws["table"].put_item(
+        Item={"PK": f"INBOUND#{int(time.time()) // 3600}", "SK": "INBOUND", "attempts": 60}
+    )
+    with pytest.raises(RuntimeError, match="retained key a"):
+        support.receive(event, None)
+    assert inbox.call_count == 1
+    assert submit() == 202
 
 
 def test_account(aws, monkeypatch):
@@ -72,6 +79,11 @@ def test_account(aws, monkeypatch):
         body={"dep": 7, "arr": 3, "window_start": "09:00", "window_end": "10:00"},
     )
     assert api.lambda_handler(create, None)["statusCode"] == 201
+    with aws["table"].batch_writer() as writer:
+        for i in range(900):
+            writer.put_item(
+                Item={"PK": "USER#user-1", "SK": f"SENT#{i}", "expires_at": int(time.time()) + 1000}
+            )
     event = jwt_event("DELETE /v1/account")
     claims = event["requestContext"]["authorizer"]["jwt"]["claims"]
     claims.update(token_use="id", email_verified=True, auth_time=int(time.time()) - 400)
@@ -85,5 +97,7 @@ def test_account(aws, monkeypatch):
     )
     assert api.lambda_handler(event, None)["statusCode"] == 200
     client.admin_delete_user.assert_called_once_with(UserPoolId="test", Username="user-1")
-    assert [row["SK"] for row in aws["table"].scan()["Items"]] == ["DELETING"]
+    rows = aws["table"].scan()["Items"]
+    assert len(rows) == 901
+    assert [row["SK"] for row in rows if not row["SK"].startswith("SENT#")] == ["DELETING"]
     assert api.lambda_handler(create, None)["statusCode"] == 409

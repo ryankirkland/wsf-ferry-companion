@@ -172,7 +172,7 @@ notifications.
 | Bulletin state (M3) | `ALERTS` | `BULLETIN#<id>` | first_seen_ms, text_hash (notification key: title+text, pinned), body_hash (metered; a change re-notifies with the email saying why, since 2026-09-04), gone_at; notifier-owned diff state |
 | Subscriptions (M3) | `USER#<sub>` + `ROUTE#<rid>` mirror | `SUB#...` | pair, window, email; TransactWrite pairs |
 | Send records / caps (M3) | `USER#<sub>` | `SENT#<bulletin>` / `NOTIF#<date>` | recorded after SES accepts; last_hash holds send_hash (text+body) for per-send-version dedup, body_sends bounds body re-notifications, + daily caps |
-| Support | `REPLY#<id>` / `SUPPORT#<hour>` | `TO` / scope | recipient ticket and abuse counters with TTL |
+| Support | `REPLY#<id>` / `SUPPORT#<hour>` / `INBOUND#<hour>` | `TO` / scope | recipient ticket and abuse counters with TTL |
 | Deletion | `USER#<sub>` | `DELETING` | short-lived subscription write barrier |
 | Suppression (M3) | `EMAIL#<email>` | `SUPPRESS` / `USER` | complaint/bounce hygiene + email->user pointer |
 

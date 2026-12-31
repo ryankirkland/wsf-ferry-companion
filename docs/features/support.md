@@ -6,7 +6,7 @@ Riders can reach the independent operator without signing in from the map, sched
 
 API Gateway forwards POST /v1/feedback to notify-api. A decoy input, input limits, API throttling and conditional DynamoDB counters (five per source IP hash and 60 overall per UTC hour) protect a single destination. SES sends plain text to the existing operations inbox. Do not use untrusted fields for a subject, header or arbitrary recipient.
 
-SES receives hello and alerts at the apex. mail.soundferries.com remains SES's bounce domain. A dedicated private bucket expires originals after seven days. SES invokes the inbox function after writing, with spam and virus verdicts. Only passing mail is forwarded, as text without attachments. The bucket allows recovery after a forwarding failure. The deploy guard refuses to displace unrelated SES rules.
+SES receives hello and alerts at the apex. mail.soundferries.com remains SES's bounce domain. A dedicated private bucket expires originals after seven days. SES invokes the inbox function after writing, with spam and virus verdicts. Only passing mail is forwarded, as text without attachments. Inbound forwarding has a separate limit of 60 per UTC hour. Overflows trigger the inbox error alarm. The bucket allows recovery after a forwarding failure. The deploy guard refuses to displace unrelated SES rules.
 
 ## Replying
 
@@ -14,4 +14,4 @@ Open the trusted soundferries.com/account/?reply= link at the top of the notific
 
 ## Account removal
 
-DELETE /v1/account requires a verified ID token signed in within five minutes. The UI requires password reauthentication and a confirmation checkbox. A two-hour deletion marker blocks racing subscription writes and outlives the one-hour JWT. Delete both subscription rows, matching email pointers and delivery history before removing the Cognito identity by immutable subject. Retry if interrupted. Suppression, expiring support contact records and mailbox correspondence remain independent.
+DELETE /v1/account requires a verified ID token signed in within five minutes. The UI requires password reauthentication and a confirmation checkbox. A two-hour deletion marker blocks racing subscription writes and outlives the one-hour JWT. Delete both subscription rows, and matching email pointers before removing the Cognito identity by immutable subject. Retry if interrupted. Delivery counters expire on their original TTL. Suppression, expiring support contact records and mailbox correspondence remain independent.

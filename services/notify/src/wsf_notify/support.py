@@ -23,9 +23,10 @@ def _valid(address):
 
 def _quota(table, key, limit):
     hour = int(time.time()) // 3600
+    scope = "INBOUND" if key == "INBOUND" else "SUPPORT"
     try:
         table.update_item(
-            Key={"PK": f"SUPPORT#{hour}", "SK": key},
+            Key={"PK": f"{scope}#{hour}", "SK": key},
             UpdateExpression="SET expires_at = :ttl ADD attempts :one",
             ConditionExpression="attribute_not_exists(attempts) OR attempts < :limit",
             ExpressionAttributeValues={":ttl": (hour + 2) * 3600, ":one": 1, ":limit": limit},
@@ -151,4 +152,7 @@ def receive(event, context):
         if not _valid(address) or address.lower() in (SENDER, "alerts@soundferries.com"):
             address = ""
         table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
+        if not _quota(table, "INBOUND", 60):
+            # Signal the inbox alarm. Only log the S3 key for recovery.
+            raise RuntimeError("Inbound quota exceeded, retained key " + ses["mail"]["messageId"])
         _forward(table, "Incoming email", f"{mail.get('Subject', '')}\n\n{text[:20000]}", address)

@@ -35,3 +35,31 @@
 .form small { color: var(--ink-soft); overflow-wrap: anywhere; }
 .form label.trap { display: none; }
 .danger { color: var(--stack); font-weight: 650; cursor: pointer; }
+.removal {
+  display: grid;
+  gap: .9rem;
+  margin-top: .65rem;
+}
+.removal label.confirm {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+}
+.removal label.confirm input {
+  min-height: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.removal button {
+  min-height: 44px;
+  border: 1px solid currentColor;
+  border-radius: .6rem;
+}
+@media (max-width: 460px) {
+  .article { padding-top: .75rem; }
+  .article h1 { margin: .45rem 0; }
+  .article > p { font-size: .93rem; }
+}

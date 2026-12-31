@@ -59,7 +59,7 @@ export function MessageForm({ reply }: { reply?: Reply }) {
         <label className={styles.trap} aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
       </>}
       <label>Message
-        <textarea name="message" required rows={5} maxLength={3000}
+        <textarea name="message" required rows={4} maxLength={3000}
           placeholder={reply ? "Write your response" : "For a sailing, include the route, date and time."} />
       </label>
       {!reply && <>

@@ -12,7 +12,7 @@ export function DeleteAccount({ email, onDeleted }: { email: string; onDeleted: 
   return (
     <details className={styles.card}>
       <summary className={support.danger}>Delete account</summary>
-      <form className={styles.card} onSubmit={async event => {
+      <form className={support.removal} onSubmit={async event => {
         event.preventDefault();
         if (busy) return;
         const form = event.currentTarget;
@@ -35,7 +35,7 @@ export function DeleteAccount({ email, onDeleted }: { email: string; onDeleted: 
       }}>
         <p>This permanently removes your sign-in and all saved ferry alerts. Emails already in transit may still arrive.</p>
         <label>Confirm your password<input type="password" name="password" autoComplete="current-password" required /></label>
-        <label><input type="checkbox" required /> I understand this cannot be undone.</label>
+        <label className={support.confirm}><input type="checkbox" required /> I understand this cannot be undone.</label>
         {error && <p role="alert" className={styles.error}>{error}</p>}
         <button type="submit" disabled={busy} className={support.danger}>{busy ? "Deleting…" : "Permanently delete my account"}</button>
       </form>
