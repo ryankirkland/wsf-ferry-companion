@@ -16,10 +16,25 @@ data "aws_iam_policy_document" "lambda_trust" {
 
 data "aws_iam_policy_document" "api" {
   statement {
+    actions   = ["cognito-idp:AdminDeleteUser"]
+    resources = [aws_cognito_user_pool.users.arn]
+  }
+  statement {
+    actions   = ["ses:SendEmail"]
+    resources = [aws_sesv2_email_identity.primary_domain.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "ses:FromAddress"
+      values   = ["hello@${var.domain_name}"]
+    }
+  }
+  statement {
     sid = "SubscriptionItems"
     actions = [
       "dynamodb:Query",
       "dynamodb:GetItem",
+      "dynamodb:ConditionCheckItem",
+      "dynamodb:UpdateItem",
       "dynamodb:PutItem",
       "dynamodb:DeleteItem",
     ]
@@ -80,6 +95,8 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
+      USER_POOL_ID       = aws_cognito_user_pool.users.id
+      SUPPORT_INBOX      = var.support_inbox
       TABLE_NAME         = var.table_name
       DATA_BUCKET        = var.data_bucket_name
       LINK_SECRETS_PARAM = aws_ssm_parameter.alert_link_secrets.name

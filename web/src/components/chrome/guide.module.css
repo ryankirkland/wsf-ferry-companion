@@ -14,11 +14,12 @@
   white-space: nowrap;
   font-size: 0.75rem;
 }
-.footer button {
+.footer :is(button, a) {
   padding: 0.2rem 0.55rem;
   min-height: 26px;
 }
-.footer button + button {
+.footer a { color: inherit; text-decoration: none; display: flex; align-items: center; }
+.footer > * + * {
   border-left: 1px solid var(--card-line);
 }
 .guide {
@@ -75,7 +76,7 @@ body:not(:has([data-live-map])) .footer {
 
 .briefSource { display: none; }
 @media (max-width: 1119px) {
-  .footer button { min-height: 44px; }
+  .footer :is(button, a) { min-height: 44px; }
   body:has([data-live-map]) .footer {
     bottom: calc(var(--dock-height) + .75rem);
     font-size: .86rem;
@@ -83,7 +84,10 @@ body:not(:has([data-live-map])) .footer {
     left: 4.4rem;
     transform: none;
   }
-  body:has([data-live-map]) .fullSource { display: none; }
-  body:has([data-live-map]) .briefSource { display: inline; }
-  body:has([data-live-map]) .footer button { padding-inline: .65rem; }
+  .fullSource { display: none; }
+  .briefSource { display: inline; }
+  body:has([data-live-map]) .footer :is(button, a) { padding-inline: .65rem; }
+}
+@media (max-width: 380px) {
+  body:has([data-live-map]) .footer :is(button, a) { padding-inline: .36rem; font-size: .76rem; }
 }

@@ -5,6 +5,7 @@
 - **NWS (api.weather.gov) + AirNow (EPA)** (REST/JSON): Read `api-exploration-weather/weather.md` before writing code against either; terminal->gridcell resolution is PINNED in `services/weather/src/wsf_weather/gridcells.json` (rounding-sensitive - never re-derive in production; rerun `tools/weather/resolve-gridcells.py` to update). 20 of 21 terminals covered (Sidney B.C. is the labeled gap); AirNow key is an SSM SecureString set via CLI.
 
 ## Features
+- **Rider support and account deletion**: update `docs/features/support.md` when changing contact, mail routing, public policies or deletion.
 - **Local MCP**: see `docs/features/local-mcp.md` for the read-only Inspector experiment and feed boundaries.
 - **Kitsap Fast Ferries**: see `docs/features/kitsap-fast-ferries.md` for boarding stops, GTFS schedules and alert coverage. Update it when the integration changes.
 - **Sailing board and rider mode**: see `docs/features/sailing-board.md` for the illustrated ticket, later departures and local travel preference. Update it when these change.

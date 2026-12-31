@@ -443,3 +443,7 @@ minutes per block with KitsapObservation and both upstream timestamps.
 Exclude holidays and confirmed closures. Use the private API to check
 the signed-in display. Anonymous requests to the old data URLs must
 fail. No extra SNS notifications for routine uncertainty.
+
+## Support inbox
+
+For wsf-prod-inbox-errors, check /aws/lambda/wsf-prod-inbox and SES sending health. Raw mail in the dedicated private bucket expires after seven days. Investigate failures before expiry and check the operator inbox for duplicates before retrying. Never log message bodies, contact addresses or reply links. See [rider support](../features/support.md).

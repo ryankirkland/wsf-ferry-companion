@@ -74,7 +74,7 @@ export default async function TripPairPage({ params }: { params: Promise<{ pair:
         </Suspense>
         {!entry.fastOnly && <PublishedSchedule route={entry} mixed={!!entry.fast} />}
         <p className={styles.footNote}>
-          Washington State Ferries departures from {entry.depName} to {entry.arrName} use
+          Sound Ferries is an independent guide. Washington State Ferries departures from {entry.depName} to {entry.arrName} use
           Pacific time. Live positions update every few seconds. Schedule changes can take a few minutes to appear. Check <Link href="/alerts">service alerts</Link> before leaving.
           {entry.mate && (
             <> Returning? <Link href={`/trip/${entry.mate}/`} prefetch={false}>

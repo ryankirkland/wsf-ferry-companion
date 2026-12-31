@@ -25,7 +25,10 @@ import time
 import boto3
 from boto3.dynamodb.conditions import Key
 from boto3.dynamodb.types import TypeSerializer
+from botocore.exceptions import ClientError
 from wsf_core.tokens import TokenError, canonicalize_email, verify
+
+from wsf_notify import account, support
 
 SUB_LIMIT = 10
 _INDEX_TTL_S = 300
@@ -106,6 +109,10 @@ def _kitsap(event):
 def lambda_handler(event, context):
     route_key = event.get("routeKey", "")
     try:
+        if route_key in ("POST /v1/feedback", "POST /v1/support/reply"):
+            return support.handle(event, _table(), _resp)
+        if route_key == "DELETE /v1/account":
+            return account.delete_account(event, _table(), remove_all_subscriptions, _resp)
         if route_key == "GET /v1/kitsap/{snapshot}":
             return _kitsap(event)
         if route_key == "POST /v1/subscriptions":
@@ -175,7 +182,7 @@ def _create(event: dict) -> dict:
             409,
             {
                 "error": "this address previously bounced or reported spam; "
-                "contact us to restore delivery"
+                "use Send feedback to request help restoring delivery"
             },
         )
 
@@ -205,28 +212,42 @@ def _create(event: dict) -> dict:
     def item(pk: str, sk: str, extra: dict) -> dict:
         return {k: ser.serialize(v) for k, v in {"PK": pk, "SK": sk, **extra}.items()}
 
-    client.transact_write_items(
-        TransactItems=[
-            {
-                "Put": {
-                    "TableName": os.environ["TABLE_NAME"],
-                    "Item": item(f"USER#{user_sub}", f"SUB#{sid}", attrs),
-                }
-            },
-            {
-                "Put": {
-                    "TableName": os.environ["TABLE_NAME"],
-                    "Item": item(f"ROUTE#{pair['route_id']}", f"SUB#{user_sub}#{sid}", attrs),
-                }
-            },
-            {
-                "Put": {
-                    "TableName": os.environ["TABLE_NAME"],
-                    "Item": item(f"EMAIL#{email}", "USER", {"user_sub": user_sub}),
-                }
-            },
-        ]
-    )
+    try:
+        client.transact_write_items(
+            TransactItems=[
+                {
+                    "ConditionCheck": {
+                        "TableName": os.environ["TABLE_NAME"],
+                        "Key": item(f"USER#{user_sub}", "DELETING", {}),
+                        "ConditionExpression": "attribute_not_exists(PK)",
+                    }
+                },
+                {
+                    "Put": {
+                        "TableName": os.environ["TABLE_NAME"],
+                        "Item": item(f"USER#{user_sub}", f"SUB#{sid}", attrs),
+                    }
+                },
+                {
+                    "Put": {
+                        "TableName": os.environ["TABLE_NAME"],
+                        "Item": item(f"ROUTE#{pair['route_id']}", f"SUB#{user_sub}#{sid}", attrs),
+                    }
+                },
+                {
+                    "Put": {
+                        "TableName": os.environ["TABLE_NAME"],
+                        "Item": item(f"EMAIL#{email}", "USER", {"user_sub": user_sub}),
+                    }
+                },
+            ]
+        )
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "TransactionCanceledException" and (
+            exc.response.get("CancellationReasons", [{}])[0].get("Code") == "ConditionalCheckFailed"
+        ):
+            return _resp(409, {"error": "Account deletion in progress."})
+        raise
     return _resp(201, {"id": sid, **{k: attrs[k] for k in attrs if k != "email"}})
 
 
@@ -300,6 +321,7 @@ def remove_all_subscriptions(user_sub: str) -> int:
     table = _table()
     client = boto3.client("dynamodb")
     resp = table.query(
+        ConsistentRead=True,
         KeyConditionExpression=Key("PK").eq(f"USER#{user_sub}") & Key("SK").begins_with("SUB#"),
     )
     for it in resp["Items"]:

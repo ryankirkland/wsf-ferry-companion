@@ -27,7 +27,11 @@ const TITLES: Record<Mode, string> = {
 
 export function AccountView() {
   const router = useRouter();
-  const next = useSearchParams().get("next") ?? "/account";
+  const params = useSearchParams();
+  const target = params.get("next") ?? "";
+  const ticket = params.get("reply");
+  const next = ticket && /^[a-f0-9]{32}$/.test(ticket) ? "/account/?reply=" + ticket
+    : /^\/alerts\/?(?:\?|$)/.test(target) ? target : "/account";
   const [mode, setMode] = useState<Mode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +50,8 @@ export function AccountView() {
   };
 
   const complete = () => {
-    router.push(next);
+    if (ticket || next === "/account") window.location.assign(next);
+    else router.push(next);
   };
 
   const submit = async () => {

@@ -1,9 +1,11 @@
+import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import styles from "./controls.module.css";
 
 // A native popover handles light dismissal and Escape without unmounting
 // the progress input or interrupting the live sailing subscription.
 export function ControlDrawer({ children, unavailable }: { children: ReactNode; unavailable: boolean }) {
+  const path = usePathname();
   return (
     <>
       <button
@@ -59,6 +61,7 @@ export function ControlDrawer({ children, unavailable }: { children: ReactNode; 
           </button>
         </header>
         {children}
+        <a href={"/feedback/?from=" + encodeURIComponent(path)}>Send feedback</a>
       </section>
     </>
   );

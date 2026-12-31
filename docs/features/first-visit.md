@@ -149,3 +149,5 @@ from the WSF manifest while still checking every WSF timetable.
 Kitsap Transit is an [owner-only beta](kitsap-fast-ferries.md#private-beta).
 Public navigation and discovery remain WSF-only. GPS inferences describe
 movement and cannot establish a passenger sailing.
+
+The About dialog and site navigation link to [rider support](support.md). The feedback form records only a page path from navigation. About, feedback, privacy and terms have canonical static pages in the sitemap.

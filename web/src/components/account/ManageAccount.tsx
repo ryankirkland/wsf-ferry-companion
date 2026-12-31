@@ -4,13 +4,14 @@
 // just be where you manage your email and password" - the subscription
 // manager is Ferry Alerts' job). Email display, password change, sign out.
 
+import { DeleteAccount } from "./DeleteAccount";
 import Link from "next/link";
 import { useState } from "react";
 import { changePassword } from "@/lib/auth/cognito";
 import tripStyles from "@/components/trip/trip.module.css";
 import styles from "./account.module.css";
 
-export function ManageAccount({ email, onSignOut }: { email: string; onSignOut: () => void }) {
+export function ManageAccount({ email, onSignOut, onDeleted }: { email: string; onSignOut: () => void; onDeleted: () => void }) {
   const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -89,6 +90,7 @@ export function ManageAccount({ email, onSignOut }: { email: string; onSignOut: 
           {busy ? "One moment…" : "Change password"}
         </button>
       </form>
+      <DeleteAccount email={email} onDeleted={onDeleted} />
     </>
   );
 }
