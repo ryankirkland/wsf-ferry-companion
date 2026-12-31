@@ -454,4 +454,5 @@ Auto uses Pacific time. Day starts at 7 am, dusk runs from 5 pm to 9 pm
 and from 5 am to 7 am, and night covers the remaining hours. The map
 appearance buttons also change the interface across in-app navigation.
 Auto resumes the clock and a full reload clears manual choices. Ambient
-always follows the clock. Scenic lighting has its own override.
+and simulated scenic crossings inherit the current map choice. Following a
+live boat defaults to Pacific time. Explicit 3D lighting stays local to the scene.

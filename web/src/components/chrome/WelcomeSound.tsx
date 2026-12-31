@@ -1,3 +1,4 @@
+import palette from "@/components/chrome/shoreline.module.css";
 import { useId } from "react";
 import { chimacumSketch } from "./ChimacumSketch";
 import styles from "./welcome.module.css";
@@ -14,7 +15,7 @@ const firs = Array.from({ length: 94 }, (_, i) => {
 export function WelcomeSound({ compact = false }: { compact?: boolean }) {
   const id = useId();
   return (
-    <div className={styles.sound} data-compact={compact} aria-hidden="true">
+    <div className={styles.sound + " " + palette.shoreline} data-compact={compact} aria-hidden="true">
       <svg viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice" className={styles.landscape}>
         <defs>
           <linearGradient id={id + "-sky"} x2="0" y2="1">

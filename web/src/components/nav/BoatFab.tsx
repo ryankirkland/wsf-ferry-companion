@@ -116,14 +116,11 @@ export function BoatFab({
           <Link href="/ambient" onClick={close}>
             <NavIcon name="ambient" />Ambient mode
           </Link>
-          <Link href="/stats" onClick={close}>
-            <NavIcon name="stats" />On-time record
+          <Link href="/mcp/" onClick={close}>
+            <NavIcon name="mcp" />Sound Ferries MCP
           </Link>
         </nav>
         <nav className={styles.links} aria-label="About and support">
-          <Link href="/mcp/" onClick={close}>
-            <NavIcon name="mcp" />AI assistants
-          </Link>
           <Link href="/about/" onClick={close}>
             <NavIcon name="about" />About Sound Ferries
           </Link>

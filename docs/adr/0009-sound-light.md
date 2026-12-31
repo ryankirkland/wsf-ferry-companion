@@ -13,7 +13,7 @@ service status and air quality colors meaningful.
 One provider owns the clock and visibility listener across client navigation.
 The existing pre-hydration stamp covers the first paint. A manual map choice
 lasts through navigation in this page session. Reloading returns to Auto.
-Ambient follows the clock and the 3D lighting control stays local to crossings.
+Ambient and simulated crossings inherit the map choice. Live tracking defaults to Pacific time. The 3D lighting control stays local to crossings.
 
 ## Alternatives and consequences
 

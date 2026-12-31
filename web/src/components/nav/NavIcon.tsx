@@ -4,7 +4,6 @@ const icons = {
   alerts: <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 6 2.5 8H3.5C3.5 15 6 15 6 9ZM10 20q2 2 4 0M12 2v1"/>,
   scenic: <path d="M2 15 9 5l5 7 3-4 5 7M6 10l3 1 2-2M2 19q2.5-2 5 0t5 0 5 0 5 0"/>,
   ambient: <><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8m-4-4v4M6 13a6 6 0 0 1 12 0"/></>,
-  stats: <path d="M4 4v16h16M9 15v-4m5 4V5m5 10V8"/>,
   mcp: <path d="m10 4 2.4 6.6L19 13l-6.6 2.4L10 22l-2.4-6.6L1 13l6.6-2.4L10 4ZM19 2v6m-3-3h6"/>,
   about: <><circle cx="12" cy="12" r="9"/><path d="M11 11h1v5m-1 0h2m-1-9h.01"/></>,
   feedback: <path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM8 9h8m-8 4h5"/>,

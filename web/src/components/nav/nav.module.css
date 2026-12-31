@@ -108,26 +108,22 @@ body:has(.drawer[open]) { overflow: hidden; }
   font-size: 1.6rem;
   line-height: 1;
 }
-.links, .fleet {
-  margin: .85rem 1rem;
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 1rem;
-}
+.links, .fleet { border-top: 1px solid var(--card-line); }
+.links a + a { border-top: 1px solid color-mix(in srgb, var(--card-line) 65%, transparent); }
 .links a {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: .8rem;
-  padding: .95rem;
+  padding: 1rem 1.25rem;
   color: var(--ink);
   text-decoration: none;
   font-weight: 650;
-  border-radius: inherit;
+  min-height: 3.5rem;
 }
-.links a + a { border-top: 1px solid var(--card-line); border-top-left-radius: 0; border-top-right-radius: 0; }
-.links a:not(:last-child) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-.links a:hover, .close:hover { background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.links a:hover, .fleet summary:hover, .fleet button:hover, .close:hover {
+  background: color-mix(in srgb, var(--accent) 10%, var(--paper));
+}
 .links svg { color: var(--accent); }
 .links a::after {
   content: "";
@@ -238,8 +234,8 @@ body:has(.drawer[open]) { overflow: hidden; }
   .sideNav ~ .dock ~ main { padding-top: .9rem; }
 }
 .fleet summary, .fleet button {
-  padding: .6rem;
-  min-height: 44px;
+  padding: .85rem 1.25rem;
+  min-height: 3.5rem;
   cursor: pointer;
   color: var(--accent);
   font-weight: 650;

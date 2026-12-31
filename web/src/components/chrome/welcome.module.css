@@ -1,33 +1,3 @@
-.sound {
-  --sky: #78bce9;
-  --horizon: #e4f5ff;
-  --ridge: #8baecb;
-  --far: #527fa2;
-  --near: #254f73;
-  --sea: #72b8dc;
-  --deep: #3982b4;
-  --glint: #ecfaff;
-}
-:global([data-mode="dusk"]) .sound {
-  --sky: #cc89a1;
-  --horizon: #ffcd85;
-  --ridge: #aa7681;
-  --far: #835d72;
-  --near: #4b435f;
-  --sea: #f5a16f;
-  --deep: #b97878;
-  --glint: #fff0c2;
-}
-:global([data-mode="night"]) .sound {
-  --sky: #0a1732;
-  --horizon: #4775aa;
-  --ridge: #365682;
-  --far: #233e67;
-  --near: #122643;
-  --sea: #396798;
-  --deep: #173858;
-  --glint: #cae6ff;
-}
 :global([data-mode="dusk"]) .ferry,
 :global([data-mode="night"]) .ferry { --glass: #f6ae40; --window-frame: #354052; }
 .stars { display: none; }

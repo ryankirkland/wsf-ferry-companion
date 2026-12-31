@@ -20,7 +20,7 @@ import styles from "./ambient.module.css";
 const TIP_MS = 7_000;
 
 export function AmbientStage() {
-  const { mode } = useMode(); // auto only; no switcher in ambient
+  const { mode } = useMode();
   const fleet = useFleet();
   const fast = useFastFleet();
   useAmbientGuard(fleet.feedState);

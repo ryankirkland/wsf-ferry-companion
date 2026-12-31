@@ -19,7 +19,7 @@ const LINKS = [
   { href: "/ambient", label: "Ambient mode" },
   { href: "/crossing", label: "Scenic crossing" },
   { href: "/account", label: "Account" },
-  { href: "/mcp/", label: "AI assistants" },
+  { href: "/mcp/", label: "Sound Ferries MCP" },
   { href: "/about/", label: "About" },
 ];
 
