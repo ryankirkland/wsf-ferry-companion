@@ -353,6 +353,8 @@ test("route help works by hover and keyboard without changing the filter", async
   await info.hover();
   await expect(tip).toContainText("Unchecked routes are hidden");
   await expect(tip).toContainText("passenger trips");
+  await info.click();
+  await expect(tip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
   await routes.hover();

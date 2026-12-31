@@ -83,7 +83,11 @@ function RouteHeading() {
           aria-describedby="route-help" aria-expanded={showHelp}
           onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setShowHelp(true); }}
           onBlur={() => setShowHelp(false)}
-          onClick={() => setShowHelp(value => !value)}
+          onClick={event => {
+            // A mouse click follows hover. Keep the explanation open.
+            const mouse = "pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "mouse";
+            setShowHelp(value => mouse || !value);
+          }}
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
             <circle cx="10" cy="10" r="8.3" />
