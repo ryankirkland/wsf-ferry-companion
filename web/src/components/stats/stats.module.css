@@ -100,7 +100,7 @@ details[open] > .summary::after {
 }
 
 .poor {
-  color: color-mix(in srgb, var(--stack) 52%, var(--ink));
+  color: var(--alarm);
 }
 
 .sample {

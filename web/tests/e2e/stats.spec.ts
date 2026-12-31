@@ -604,3 +604,37 @@ test("one illustrated ticket, compact later boats and persistent walk-on fares",
   await expect(ticket.getByTestId("drive-up")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
+
+test("a poor on-time rate stays readable on the highlighted night row", async ({ page }) => {
+  const base = new Date("2026-07-10T21:15:00-07:00");
+  await page.clock.setFixedTime(base);
+  await interceptSchedule(page, base.getTime());
+  const stats = buildPairStats(base.getTime());
+  stats.slots[0]!.primary.ontime_pct = 55;
+  await page.route(`**/data/stats/pairs/${DEP}-${ARR}.json`, r => r.fulfill(json(stats)));
+  await page.goto(`/trip/${SLUG}/`);
+  await page.getByTestId("reliability").locator("summary").click();
+  const row = page.getByTestId("slot-row").filter({ has: page.getByTestId("your-sailing") });
+  const rate = row.getByText("55%", { exact: true });
+  await expect(rate).toBeVisible();
+  // Let the browser composite the translucent highlight over its card.
+  const contrast = await rate.evaluate(el => {
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    function paint(color: string) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const rgb = ctx.getImageData(0, 0, 1, 1).data;
+      function linear(value: number) {
+        const c = value / 255;
+        return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+      }
+      return .2126 * linear(rgb[0]!) + .7152 * linear(rgb[1]!) + .0722 * linear(rgb[2]!);
+    }
+    const row = el.closest('[data-testid="slot-row"]')!;
+    paint(getComputedStyle(row.parentElement!).backgroundColor);
+    const bg = paint(getComputedStyle(row).backgroundColor);
+    const fg = paint(getComputedStyle(el).color);
+    return (fg + .05) / (bg + .05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
