@@ -58,10 +58,10 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const date = day && new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
   });
-  const fallback = target === "mapRetry" || (filtered && target === "closeBoat");
 
   const teaching = !target && !explored && (step === "map" || step === "scene");
   const title = finished ? "Thank you for taking the tour!"
+    : filtered && target === "closeBoat" ? "Live 3D unavailable"
     : target === "sailings" || target === "closeBoat" ? "See this route’s schedule"
     : target === "driveFares" ? "Space and driving fares"
     : target === "fares" ? result === "passenger" ? "Passenger fares" : "Driving fares"
@@ -87,11 +87,11 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     if (phase === "loading") return "Checking sailings…";
     if (phase === "scroll") return "Scroll to the last sailing.";
     if (target === "mapRetry") return "The map couldn’t load. Try again or continue to Alerts.";
-    if (target === "service" && filtered) return "No live boats are visible for this crossing. Tap Alerts to check service.";
+    if (target === "service" && filtered) return "Tap Alerts to check service on your crossing.";
     if (target === "service" && step === "scene" && anchor !== "service") return "3D isn’t available right now. Tap Alerts to check service.";
     if (target === "mine" && !result) return "Tap Your alerts to set up email updates.";
     if (filtered && !target) return `${result}. Tap a highlighted ferry to follow it in 3D.`;
-    if (filtered && target === "closeBoat") return "Live 3D isn’t available for this ferry. Close it to try another boat.";
+    if (filtered && target === "closeBoat") return "Tap × to close this ferry and continue to Alerts.";
     if (step === "map" && target === "routes") return "No live boat to highlight. Tap Routes to choose a crossing.";
     if (prompts[target]) return prompts[target];
     if (step === "map") return "Move the map to find your ferry.";
@@ -115,7 +115,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
           {(phase === "first" || phase === "scroll") &&
             <button className={styles.next} aria-label="Scroll to last sailing" onClick={showLastSailing}>↓</button>}
           {complete && <button className={styles.next} disabled={pending} onClick={() => tour.go("map")}>Live map →</button>}
-          {fallback && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
+          {target === "mapRetry" && <button className={styles.next} disabled={pending} onClick={() => tour.go("alerts")}>Alerts →</button>}
         </div>
       </section>
     </>

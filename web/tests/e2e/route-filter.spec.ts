@@ -230,6 +230,27 @@ test("a single departure stays highlighted and missing route data skips the filt
   await expect(tour).not.toContainText("Review your notices");
 });
 
+test("closing a ferry without live 3D points to Alerts instead of the same boat", async ({ page }) => {
+  const { tour, step } = await tourTomorrow(page, 1);
+  const fleet = JSON.parse(fixture("fleet-frame-0.json"));
+  fleet.generated_at = new Date().toISOString();
+  for (const vessel of fleet.vessels) vessel.name = "Unmodeled ferry";
+  await page.route("**/data/fleet.json", r => r.fulfill(json(fleet)));
+  await step("Live map");
+  await page.locator('[data-guide="map"]').click();
+  await page.locator('[data-guide="sailings"]').click();
+  await page.locator('[data-guide="closeBoat"]').click();
+  await page.locator('[data-guide="routes"]').click();
+  await page.locator('[data-guide="only"]').click();
+  await expect(tour).toContainText("highlighted ferry");
+  await page.locator(`[data-vessel="${bremertonBoat.id}"]`).click();
+  await expect(tour).toContainText("Live 3D unavailable");
+  await page.locator('[data-guide="closeBoat"]').click();
+  await expect(tour).toHaveAttribute("data-target", "service");
+  await page.locator('[data-guide="service"]').click();
+  await expect(tour).toHaveAttribute("data-tour", "alerts");
+});
+
 test("Show only previews the chosen boats until the rider leaves the tour", async ({ page }) => {
   const { tour, step } = await tourTomorrow(page, 12);
   await expect(tour.getByRole("button", { name: /Live map/ })).toHaveCount(0);

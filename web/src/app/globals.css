@@ -64,6 +64,7 @@ a {
 
 /* Native dialogs sit above the fixed tour ring. Shade the dialog locally
  * and keep the suggested control above that non-interactive layer. */
+dialog[open]:has([data-prompt], [data-preferred])::backdrop { background: var(--tour-shade); }
 dialog[open]:has([data-prompt], [data-preferred])::after {
   content: "";
   position: absolute;

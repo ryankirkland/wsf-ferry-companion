@@ -27,6 +27,7 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     const names = alternatives[step] ?? [step];
     let target: HTMLElement | undefined;
     let lastGuide: string | undefined;
+    let unavailableVessel = false;
     let frame = 0;
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(place);
@@ -48,9 +49,14 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       let match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
         .find((el) => el && el.getClientRects().length &&
           (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
+      // Closing a sheet without Follow in 3D must not send the rider
+      // straight back to the same ferry. Another boat can still be opened.
+      if (step === "filtered" && match?.closest("[data-vessel-sheet]")) {
+        unavailableVessel = match.dataset.guide === "closeBoat";
+      }
       // A missing boat or unavailable 3D scene leaves Alerts as the
       // next action, not the Routes or Camera control reporting the gap.
-      if (match?.dataset.guide === "noBoat" || match?.dataset.guide === "noScene") {
+      if ((!match && unavailableVessel) || match?.dataset.guide === "noBoat" || match?.dataset.guide === "noScene") {
         match = document.querySelector<HTMLElement>('[data-guide="service"]') ?? undefined;
       }
       // Live capacity can change the lesson on the same Fares button.

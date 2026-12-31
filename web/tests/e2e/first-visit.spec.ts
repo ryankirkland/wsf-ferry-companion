@@ -109,6 +109,9 @@ test("guided controls stay usable through rotation and unavailable feeds", async
   const suggestion = page.getByRole("button", { name: /^Tomorrow,/ });
   await expect(suggestion).toHaveAttribute("data-prompt", "true");
   await expect(suggestion).toBeFocused();
+  expect(await suggestion.evaluate(el =>
+    getComputedStyle(el.closest("dialog")!, "::backdrop").backgroundColor,
+  )).toBe("rgba(0, 0, 0, 0.1)");
   await suggestion.click();
   await expect(tour).toHaveAttribute("data-tour", "dates");
   await expect(tour).toContainText("No upcoming sailings");
@@ -138,7 +141,7 @@ test("guided controls stay usable through rotation and unavailable feeds", async
   await checkHint("only");
   await page.getByRole("button", { name: /Show only Seattle - Bremerton/ }).click({ timeout: 15000 });
   await expect(tour).toHaveAttribute("data-tour", "routes");
-  await expect(tour).toContainText("No live boats");
+  await expect(tour).toContainText("Tap Alerts");
   await expect(page.getByTestId("route-count")).toHaveText("1");
   await expect(page.getByTestId("map-container")).toBeVisible();
   await page.setViewportSize({ width: 320, height: 568 });
