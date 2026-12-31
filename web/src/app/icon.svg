@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="#0b3658">
+  <!-- Bow-on wordmark simplified for a 16px tab. -->
+  <rect width="32" height="32" rx="7" fill="#d9f1ff"/>
+  <path d="M15 2h2v5h-2zM12 4h8v2h-8z"/>
+  <path d="M8 9h16v5l3 2 2 9H3l2-9 3-2z" stroke="#0b3658" stroke-width="2" stroke-linejoin="round" fill="#fff"/>
+  <path d="M6 10l3-3h14l3 3zM4 16l3-2h18l3 2z" fill="#0076b6"/>
+  <path d="M10 10h3v3h-3zm4 0h4v3h-4zm5 0h3v3h-3zM7 17h3v2H7zm5 0h3v2h-3zm5 0h3v2h-3zm5 0h3v2h-3z"/>
+  <path d="M1 24h6l3 2v-3q0-2 2-2h8q2 0 2 2v3l3-2h6l-4 5H5z"/>
+  <path fill="#92d7ff" d="M13 27v-2q0-2 2-2h2q2 0 2 2v2z"/>
+</svg>
