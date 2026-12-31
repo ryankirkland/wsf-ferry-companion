@@ -295,7 +295,7 @@
 }
 
 .reason {
-  color: var(--stack);
+  color: var(--alarm);
   font-weight: 600;
 }
 
@@ -375,7 +375,7 @@
 
 .pillRed {
   background: color-mix(in srgb, var(--stack) 16%, var(--card));
-  color: color-mix(in srgb, var(--stack) 52%, var(--ink));
+  color: var(--alarm);
 }
 
 .pillMuted {

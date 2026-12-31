@@ -34,7 +34,7 @@
 .form textarea { resize: vertical; min-height: 8rem; }
 .form small { color: var(--ink-soft); overflow-wrap: anywhere; }
 .form label.trap { display: none; }
-.danger { color: var(--stack); font-weight: 650; cursor: pointer; }
+.danger { color: var(--alarm); font-weight: 650; cursor: pointer; }
 .removal {
   display: grid;
   gap: .9rem;

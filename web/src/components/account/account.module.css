@@ -45,7 +45,7 @@
 .error {
   margin: 0;
   font-size: 0.86rem;
-  color: var(--stack);
+  color: var(--alarm);
 }
 
 .links {
@@ -91,7 +91,7 @@
 .subRow button {
   border: none;
   background: none;
-  color: var(--stack);
+  color: var(--alarm);
   font: inherit;
   font-size: 0.82rem;
   font-weight: 650;

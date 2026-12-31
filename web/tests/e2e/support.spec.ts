@@ -64,3 +64,15 @@ test("support links include only the originating page path", async ({ page }) =>
     await expect(page.locator("form small")).toContainText("the page " + path);
   }
 });
+
+test("an open About page follows Pacific sunset and night without a refresh", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-07-10T16:59:50-07:00") });
+  await page.goto("/about/");
+  await expect(page.getByRole("button", { name: "Quick tour" })).toBeVisible();
+  const root = page.locator("html");
+  await expect(root).toHaveAttribute("data-mode", "day");
+  await page.clock.fastForward(15000);
+  await expect(root).toHaveAttribute("data-mode", "dusk");
+  await page.clock.fastForward(4 * 60 * 60 * 1000);
+  await expect(root).toHaveAttribute("data-mode", "night");
+});

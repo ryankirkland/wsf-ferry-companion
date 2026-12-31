@@ -477,3 +477,12 @@ The local schedule lookup raised a useful date range error, but MCP treated
 a plain ValueError as a crash and hid its message. Use ToolError for deliberate,
 safe explanations. Exercise the client response in tests so an exception that
 looks correct in server logs cannot mask a generic failure for riders.
+
+### 2026-12-31 - Verify the rendered palette
+
+A solid card contrast check missed the translucent highlight behind the
+rider’s reliability percentage. Test the composed background and computed
+foreground together. Reserve vessel paint colors for artwork and use the
+tested text tokens for warnings. When multiple checkouts run Playwright,
+give each preview its own port. Reusing another checkout’s server can test
+the previous palette even after a successful local build.

@@ -103,7 +103,11 @@ test("the map page loads, draws the fleet, and switches modes", async ({ page })
   const accent = await page.evaluate(() =>
     getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
   );
-  expect(accent).toBe("#2fae8a");
+  expect(accent).toBe("#8bc9ff");
+  await page.getByRole("button", { name: "dusk" }).click();
+  await page.getByTestId("construction-notice").getByRole("link", { name: /About/ }).click();
+  await expect(page.getByRole("heading", { name: "About Sound Ferries" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "dusk");
 });
 
 test("ambient renders chromeless with a clock", async ({ page }) => {

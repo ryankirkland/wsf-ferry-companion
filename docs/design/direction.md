@@ -1,6 +1,6 @@
 # Design Direction: Paper Sound
 
-Locked 2026-07-24 (ADR-0002). Source of truth for tokens, map visual language,
+Established in ADR-0002, updated by [ADR-0009](../adr/0009-sound-light.md). Source of truth for tokens, map visual language,
 and voice. Judged against live prototypes: `moodboards/paper-sound.html`
 (identity) and `moodboards/paper-sound-map.html` (real-geography proof).
 Parked polish lives in [delights.md](delights.md) - never block a milestone on it.
@@ -8,7 +8,7 @@ Parked polish lives in [delights.md](delights.md) - never block a milestone on i
 ## The idea
 
 Cut-paper warmth on real geography. Flat layered color, soft paper shadows,
-one confident ferry green, grain instead of gloss. Whimsy comes from the cut
+an accent that changes with the light, grain instead of gloss. Whimsy comes from the cut
 edges, the boats, and the words; cleanliness from flatness and restraint.
 The map is the product's soul and must stand alone as ambient wall art,
 adapting to Puget Sound's actual day, dusk, and night.
@@ -20,20 +20,20 @@ runtime. Day is the reference; dusk and night are full palettes, not filters.
 
 | Token | Day | Dusk | Night | Use |
 |---|---|---|---|---|
-| `--land` | `#efe9db` | `#e8d7bd` | `#131f26` | basemap land / page background tint base |
+| `--land` | `#efe9db` | `#e8d7bd` | `#131f26` | basemap land |
 | `--green` | `#c9d5b5` | `#bcc4a0` | `#17281f` | parks, woods |
 | `--water` | `#74a8b0` | `#587b92` | `#1f3a46` | the Sound |
 | `--waterway` | `#8db8be` | `#6f8ea2` | `#27444f` | rivers, minor water |
 | `--road` | `#ddd5c2` | `#d4c3a5` | `#20303a` | minor roads (texture, not information) |
 | `--road-major` | `#d3c9b2` | `#c8b696` | `#273a45` | highways |
-| `--ink` | `#26333a` | `#3a3a30` | `#dbe6e2` | text, labels |
-| `--ink-soft` | `#5d6d75` | `#5d5d4d` | `#9fb3ad` | secondary text |
+| `--ink` | `#18354a` | `#402e28` | `#e4efff` | text, labels |
+| `--ink-soft` | `#506779` | `#705c52` | `#b2c7df` | secondary text |
 | `--halo` | `#f2efe9` | `#eee0c6` | `#131f26` | label halos |
 | `--water-text` | `#33606a` | `#3e5a6e` | `#6f98a2` | water-body labels |
-| `--paper` | `#f6f3ec` | `#f0e4cf` | `#101a21` | app page background |
-| `--card` | `#ffffff` | `#f9f1e2` | `#1a2830` | cards |
-| `--card-line` | `#e2ddd0` | `#d9cbb2` | `#26363f` | card borders/dividers |
-| `--accent` | `#007b5f` | `#0a6b55` | `#2fae8a` | THE ferry green: actions, emphasis, charts |
+| `--paper` | `#eff7fc` | `#fff3e9` | `#0f2035` | app page background |
+| `--card` | `#ffffff` | `#fffcf8` | `#192f49` | cards |
+| `--card-line` | `#cddfe9` | `#ecd6c4` | `#344e69` | card borders/dividers |
+| `--accent` | `#09649e` | `#a54308` | `#8bc9ff` | actions, emphasis, charts |
 | `--hill-shadow` | `#a3947a` | `#87735c` | `#070e13` | hillshade shadows (exaggeration .28/.30/.35) |
 | `--hill-light` | `#fdf9ee` | `#f8e8ca` | `#1e3944` | hillshade highlights |
 
@@ -45,8 +45,8 @@ amber the moment dusk begins - the lantern moment is the brand) · stack
 Status colors (reserved, never decorative): ontime `#dff0e6`/`#106648` ·
 delay `#fce8cf`/`#8a5310` · boarding `#e3eaf9`/`#33508f` · alert edge `#e8a13c`.
 The pill-less warning pair rides the modes, because it is small text painted
-straight onto `--card` with no tinted background to lean on: warn `#96691f` /
-`#90651e` / `#bc8327` · alarm `#bb5742` / `#ad523b` / `#b48276`, each tuned to
+straight onto `--card` with no tinted background to lean on: warn `#855c13` /
+`#7c570c` / `#ffcc70` · alarm `#ae403d` / `#a52535` / `#ff9e9e`, each tuned to
 at least 4.6:1 on that mode's card (added 2026-08-30 for the drive-up counts;
 the fixed status pair above is measured against its own `-bg`, which is why it
 can be mode-independent).
