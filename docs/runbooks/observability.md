@@ -460,3 +460,13 @@ parse @message /sf-crawler (?<agent>[a-z-]+) (?<page>[^\s]+)/
 ```
 
 For a delivery check, request /robots.txt with user agent SoundFerriesProbe/1.0. Allow several minutes. Exclude probes from reporting. If access fails report unknown.
+
+## Public ferry MCP
+
+Check AWS/Lambda Errors, Throttles, Duration and ConcurrentExecutions for
+`wsf-prod-mcp` and its 14-day log group `/aws/lambda/wsf-prod-mcp`. API Gateway
+429s can precede a Lambda invocation. A protocol response may be HTTP 200
+with isError set. Verify tools/list, then list_routes and check_crossing
+through Inspector. A missing alert snapshot should report unavailable coverage.
+Revert the MCP route change through the infrastructure pipeline to withdraw it
+without changing the underlying public snapshots.

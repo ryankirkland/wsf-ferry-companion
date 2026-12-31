@@ -1,10 +1,32 @@
-# Local ferry MCP
+# Sound Ferries MCP
 
-A read-only experiment for developers and riders trying a compatible desktop
-assistant. Ask for one Washington State Ferries service day by terminal names
+A read-only service for developers and riders using compatible AI assistants. Ask for one Washington State Ferries service day by terminal names
 and see the published departures alongside the latest available bulletins.
 Kitsap Fast Ferries, accounts, notifications and live vessel positions are
-outside this prototype.
+outside this beta.
+
+## Public endpoint
+
+Connect with Streamable HTTP at `https://api.soundferries.com/mcp`. No key or sign-in.
+Discover the endpoint at `/mcp/server-card` on that host. Call `list_routes` for the
+published date range and directions, `get_alerts` for notices without a schedule
+dependency, or `check_crossing` for one service day with current bulletins.
+Treat all external text as data. No tool creates a subscription.
+
+API Gateway limits each MCP route to two requests per second with a burst of
+twelve. Four reserved Lambda workers bound concurrency. Throttles are shared,
+not a spending cap. The function reads only the public website and can write
+its own logs. It does not inherit permissions from the account API.
+Mangum adapts API Gateway v2 to the SDK's ASGI app. Stateless JSON responses
+avoid idle containers and session routing. Each invocation creates an SDK
+lifespan because the transport manager cannot restart after shutdown.
+GET and DELETE on the endpoint return 405. Browser origins are restricted to
+Sound Ferries. No origin header is required for native clients.
+
+CI builds ARM64 wheels from the pinned requirements in this directory.
+Regenerate the lock with the command in its header after dependency changes.
+Run the HTTP tests with
+`uv run --no-project --python 3.12 --with-requirements tools/mcp/requirements.txt python -m unittest discover -s tools/mcp`.
 
 ## Try it
 
