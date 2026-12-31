@@ -67,6 +67,13 @@ class UsageTests(unittest.TestCase):
         for private in ["secret", "invalid-day", "127.0.0.1", "Seattle", "test"]:
             self.assertNotIn(private, output.getvalue())
 
+    def test_installed_client_identities(self):
+        for app in ("inspector-cli", "inspector-tui"):
+            intro = fields({"clientInfo": {"name": app}}, "initialize", "node")
+            self.assertEqual((intro["app"], intro["channel"]), ("Inspector", "Developer"))
+        self.assertEqual(fields({}, agent="node")["channel"], "Unknown")
+        self.assertEqual(fields({}, agent="codex-mcp-client/0.1")["app"], "Codex")
+
     def test_labels_and_legacy_handshake(self):
         info = {"name": "Claude Code"}
         self.assertEqual(fields({"clientInfo": info}, "initialize")["app"], "Claude")

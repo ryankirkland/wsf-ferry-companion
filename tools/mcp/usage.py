@@ -51,6 +51,8 @@ CLIENTS = {
         "mcp-inspector",
         "mcp-inspector-cli",
         "inspector",
+        "inspector-cli",
+        "inspector-tui",
         "@modelcontextprotocol/inspector",
     ),
 }

@@ -14,27 +14,27 @@ locals {
     {
       title = "Most used clients · reported on the call"
       view  = "table"
-      query = "${local.mcp_calls} | stats count(*) as calls by app, channel, attribution | sort calls desc"
+      query = "${local.mcp_calls} | stats count(*) as calls, sum(if(attribution = 'metadata', 1, 0)) as viaMetadata by app, channel | sort calls desc"
     },
     {
       title = "Tool usage · outcomes and handler latency"
       view  = "table"
-      query = "${local.mcp_calls} | stats count(*) as calls, pct(elapsedMs,95) as p95ms by tool, outcome, channel | sort calls desc"
+      query = "${local.mcp_calls} | stats count(*) as calls, sum(if(outcome = 'ok',1,0)) as successes, sum(if(outcome = 'tool_error',1,0)) as toolErrors, sum(if(outcome = 'protocol_error',1,0)) as protocolErrors, pct(elapsedMs,95) as p95ms by tool | sort calls desc"
     },
     {
       title = "Common requests · inferred from successful calls"
       view  = "table"
-      query = "${local.mcp_calls} and outcome = 'ok' | stats count(*) as calls by intent, channel | sort calls desc"
+      query = "${local.mcp_calls} and outcome = 'ok' | stats count(*) as calls, sum(if(channel = 'Agent client', 1, 0)) as agents, sum(if(channel = 'Explorer', 1, 0)) as explorer, sum(if(channel = 'Unknown', 1, 0)) as unidentified, sum(if(channel = 'Developer', 1, 0)) as developer by intent | sort calls desc"
     },
     {
       title = "Top crossings · successful calls by direction"
       view  = "table"
-      query = "${local.mcp_calls} and ispresent(crossing) | stats count(*) as calls by crossing, tool, channel | sort calls desc | limit 25"
+      query = "${local.mcp_calls} and ispresent(crossing) | stats count(*) as calls, sum(if(channel = 'Agent client', 1, 0)) as agents, sum(if(channel = 'Explorer', 1, 0)) as explorer, sum(if(channel = 'Unknown', 1, 0)) as unidentified, sum(if(channel = 'Developer', 1, 0)) as developer by crossing | sort calls desc | limit 25"
     },
     {
       title = "Connection country · network egress, not rider location"
       view  = "table"
-      query = "${local.mcp_calls} | stats count(*) as calls by countryCode, channel | sort calls desc | limit 25"
+      query = "${local.mcp_calls} | stats count(*) as calls, sum(if(channel = 'Agent client', 1, 0)) as agents, sum(if(channel = 'Explorer', 1, 0)) as explorer, sum(if(channel = 'Unknown', 1, 0)) as unidentified, sum(if(channel = 'Developer', 1, 0)) as developer by countryCode | sort calls desc | limit 25"
     },
     {
       title = "Weekly networks · active and seen on multiple UTC days"
@@ -44,7 +44,7 @@ locals {
     {
       title = "Client introductions · initialize only"
       view  = "table"
-      query = "filter eventType = 'mcp_usage' and operation = 'initialize' | stats count(*) as handshakes by app, attribution, countryCode | sort handshakes desc"
+      query = "filter eventType = 'mcp_usage' and operation = 'initialize' | stats count(*) as handshakes by app | sort handshakes desc"
     },
     {
       title = "Discovery and traffic · includes non-tool requests"

@@ -17,7 +17,9 @@ and discovery and cannot recover this history.
   These labels can be spoofed. Agent client indicates an app, not who pressed
   a button. Inspector is a developer client. Unknown includes scripts and
   clients that identify only at initialization. An introduction is not an
-  installation. We never infer attribution from matching addresses.
+  installation. We never infer attribution from matching addresses. For example,
+  Inspector CLI 2.21.0 identifies at initialization, then sends only "node".
+  Those later calls remain unknown. Codex sends an identifiable user agent.
 - Common requests use successful tool names and whether a date was supplied.
   Routes use canonical terminal labels. No prompt, exact date, response body,
   raw client name, full user agent or IP address belongs in the usage record.
