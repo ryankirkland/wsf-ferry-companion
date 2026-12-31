@@ -378,7 +378,7 @@ test.describe("phone route help", () => {
     await expect(page.getByRole("tooltip")).toBeInViewport({ ratio: 1 });
     await info.tap();
     await expect(page.getByRole("tooltip")).toBeHidden();
-    await expect(page.getByRole("group", { name: "Show routes" })).toHaveCSS("animation-name", "none");
+    await expect(page.getByRole("group", { name: "Show routes" })).toHaveCSS("transition-duration", "0s");
     await expect(page.locator("[data-vessel] .boat").first()).toHaveCSS("animation-name", "none");
   });
 });
@@ -386,8 +386,6 @@ test.describe("phone route help", () => {
 test("restoring a route animates only the returning boats", async ({ page }) => {
   await openMap(page);
   await page.getByRole("button", { name: "Routes", exact: true }).click();
-  const panel = page.getByRole("group", { name: "Show routes" });
-  await expect(panel).not.toHaveCSS("animation-name", "none");
   const route = page.getByRole("checkbox", { name: "Anacortes - San Juans" });
   await route.uncheck();
   const boat = page.locator(`[data-vessel="${sanJuanBoat.id}"] .boat`);
@@ -396,4 +394,33 @@ test("restoring a route animates only the returning boats", async ({ page }) => 
   await route.check();
   await expect(boat).toHaveAttribute("data-arrived", "yes");
   await expect(boat).toHaveCSS("opacity", "1");
+});
+
+test("the checklist expands from and returns to the Routes circle", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openMap(page);
+  const routes = page.getByRole("button", { name: "Routes", exact: true });
+  const panel = page.getByTestId("route-panel").locator('[role="group"]').first();
+  await panel.evaluate(el => el.addEventListener("transitionrun", event => {
+    if ((event as TransitionEvent).propertyName === "transform") {
+      el.setAttribute("data-motion", el.hasAttribute("inert") ? "closing" : "opening");
+    }
+  }));
+  await routes.click();
+  await expect(panel).toHaveAttribute("data-motion", "opening");
+  await expect(panel).toHaveCSS("transform", "none");
+  await routes.click();
+  await expect(panel).toHaveAttribute("inert", "");
+  await expect(panel).toHaveAttribute("data-motion", "closing");
+  await expect(panel).toHaveCSS("visibility", "hidden");
+  const center = await routes.evaluate(button => {
+    const rect = button.getBoundingClientRect();
+    return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+  });
+  const point = await panel.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return [rect.x, rect.y];
+  });
+  expect(point[0]).toBeCloseTo(center[0]!, 1);
+  expect(point[1]).toBeCloseTo(center[1]!, 1);
 });
