@@ -256,7 +256,7 @@ export function TripView({ slug, heading }: { slug: string; heading: React.React
               ⇄ Swap
             </Link>
           )}
-          <TravelDate today={today} selected={date} onSelect={setDate} />
+          <TravelDate guided={tour?.step === "dates" && !tour.result} today={today} selected={date} onSelect={setDate} />
         </div>
         {comparing && separateFares}
         {rangeNote && <p className={styles.rangeNote}>{rangeNote}</p>}

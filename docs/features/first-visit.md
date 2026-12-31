@@ -47,6 +47,9 @@ reappear on a later visit.
 The root layout keeps the current step and crossing in memory. The guide
 opens real pages so riders can act on live information as they learn.
 The progress line tracks six stages. A tip points directly at each control.
+A 10% shade surrounds the active target. Dialogs highlight their own controls,
+and highlights on edge-to-edge navigation tabs sit inside the screen.
+If the route has no live boats or 3D is unavailable, highlight Alerts to continue.
 Back and End tour stay available. When the current action is possible,
 use the highlighted control to proceed. A short landscape layout keeps the
 switch and route filter tappable. Late notices and rotation can reposition
@@ -56,7 +59,7 @@ the schedule guide without pulling a rider back after manual scrolling.
    Walking on, compare one-way and round-trip passenger prices, then try
    Driving. Explain any reported drive-up count while highlighting the Fares button for the next tap.
    Practice leaves the prior rider preference intact.
-2. Pick a day in the shared 14-day calendar. The first operating departure is highlighted when available.
+2. Pick a day in the shared 14-day calendar. The tour suggests another date without selecting it. The first operating departure is highlighted when available.
    Scroll through the list or use the down arrow to reach its end. Live map
    opens after the list, with separate wording for missing or partial data.
 3. One animated finger demonstrates dragging directly over the map.

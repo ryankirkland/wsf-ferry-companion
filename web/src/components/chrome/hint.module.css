@@ -2,7 +2,7 @@
 .ring {
   border-radius: 1rem;
   border: 3px solid var(--accent);
-  box-shadow: 0 0 0 2px var(--card), 0 0 0 100vmax #05242e35;
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 100vmax var(--tour-shade);
 }
 .hint {
   z-index: 56;
@@ -53,10 +53,6 @@ body:has([id="crossing-controls"]:popover-open, dialog[open]) :is(.hint, .ring) 
 .hint[data-reading] p { margin-bottom: 0; }
 .hint[data-target="follow"] .top, .hint[data-target="closeBoat"] .top { display: none; }
 .hint[data-target="follow"], .hint[data-target="closeBoat"] { padding-block: .6rem .25rem; }
-body:has([data-target="home"], [data-target="subscribe"], [data-target="driveFares"], [data-tour="dates"], [data-target="sailings"], [data-target="closeBoat"]) .ring {
-  box-shadow: 0 0 0 2px var(--card);
-}
-
 .progress {
   position: fixed;
   z-index: 55;

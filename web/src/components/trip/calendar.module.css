@@ -17,5 +17,6 @@
 .calendar button { min-height: 44px; border-radius: .85rem; color: var(--ink); font-weight: 600; }
 .week button { font-size: 1rem; }
 .week button[aria-current] { box-shadow: inset 0 0 0 2px var(--accent); }
+.week button[data-prompt] { outline: 3px solid var(--accent); outline-offset: -3px; }
 .week button:hover { background: var(--paper); }
 .week button[aria-pressed=true] { background: var(--accent); color: var(--card); }

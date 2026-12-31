@@ -58,8 +58,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
   const date = day && new Date(day + "T12:00:00Z").toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",
   });
-  const fallback = target === "mapRetry" || target === "noScene" ||
-    (filtered && (target === "closeBoat" || target === "noBoat"));
+  const fallback = target === "mapRetry" || (filtered && target === "closeBoat");
 
   const teaching = !target && !explored && (step === "map" || step === "scene");
   const title = finished ? "Thank you for taking the tour!"
@@ -68,7 +67,9 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     : target === "fares" ? result === "passenger" ? "Passenger fares" : "Driving fares"
     : step === "scene" && result ? "Forward deck" : titles[step];
   function instruction() {
-    if (finished) return "Set up alerts here, or tap Map to return to the boats.";
+    if (finished) return target === "homeDesktop"
+      ? "Set up alerts here, or click Back to map to return to the boats."
+      : "Set up alerts here, or tap Map to return to the boats.";
     if (target === "fares") return result === "passenger" ? "Tap Fares to compare one-way and round-trip passenger prices." : "Tap Fares to check the price for your car and driver.";
     if (teaching) {
       if (gesture === "in") return "Spread two fingers apart or scroll up to zoom in.";
@@ -86,8 +87,8 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     if (phase === "loading") return "Checking sailings…";
     if (phase === "scroll") return "Scroll to the last sailing.";
     if (target === "mapRetry") return "The map couldn’t load. Try again or continue to Alerts.";
-    if (target === "noScene") return "3D isn’t available right now. You can still check alerts.";
-    if (target === "noBoat") return "No live boats are visible for this crossing.";
+    if (target === "service" && filtered) return "No live boats are visible for this crossing. Tap Alerts to check service.";
+    if (target === "service" && step === "scene" && anchor !== "service") return "3D isn’t available right now. Tap Alerts to check service.";
     if (target === "mine" && !result) return "Tap Your alerts to set up email updates.";
     if (filtered && !target) return `${result}. Tap a highlighted ferry to follow it in 3D.`;
     if (filtered && target === "closeBoat") return "Live 3D isn’t available for this ferry. Close it to try another boat.";

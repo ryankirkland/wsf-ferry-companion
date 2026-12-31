@@ -285,7 +285,7 @@ test("Show only previews the chosen boats until the rider leaves the tour", asyn
   await expect(details).toBeVisible();
   await expect(tour).toHaveAttribute("data-target", "sailings");
   const toggle = details.getByRole("button", { name: /Next sailings/ });
-  for (const [width, height] of [[390, 844], [568, 320]] as const) {
+  for (const [width, height] of [[1280, 800], [390, 844], [568, 320]] as const) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => toggle.evaluate(button => {
       const bounds = button.getBoundingClientRect();

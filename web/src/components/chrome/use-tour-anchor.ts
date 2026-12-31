@@ -45,9 +45,14 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
     function place() {
       frame = 0;
       const noFeed = step === "alerts" && document.querySelector('[data-guide="retry"], [data-guide="empty"]');
-      const match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
+      let match = (noFeed ? ["mine"] : names).map(key => document.querySelector<HTMLElement>(`[data-guide="${key}"]`))
         .find((el) => el && el.getClientRects().length &&
           (el.matches("summary") || !el.closest("details:not([open])"))) ?? undefined;
+      // A missing boat or unavailable 3D scene leaves Alerts as the
+      // next action, not the Routes or Camera control reporting the gap.
+      if (match?.dataset.guide === "noBoat" || match?.dataset.guide === "noScene") {
+        match = document.querySelector<HTMLElement>('[data-guide="service"]') ?? undefined;
+      }
       // Live capacity can change the lesson on the same Fares button.
       const guide = match?.dataset.guide ?? "";
       const changed = match !== target || guide !== lastGuide;
@@ -72,8 +77,11 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       lastWidth = width;
       const links = document.querySelector<HTMLElement>('nav[aria-label="Quick links"]');
       const dock = links?.offsetHeight ? links : links?.parentElement;
+      // The vessel card covers the floating desktop links. Its controls
+      // can legitimately sit below the top of that navigation.
+      const reserveDock = guide !== "service" && step !== "finish" && !target?.closest("[data-vessel-sheet]");
       const bottom = Math.min((viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
-        step !== "service" && step !== "finish" && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
+        reserveDock && dock?.offsetHeight ? dock.getBoundingClientRect().top : Infinity) - 10;
       const dateTip = target?.dataset.guide === "dates";
       const driveFares = target?.dataset.guide === "driveFares";
       const underHeader = ["times", "driveFares", "fares", "departure"].includes(target?.dataset.guide ?? "");
@@ -138,6 +146,9 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
 
       // Stay clear of the target. On very short screens or after scrolling
       // away, keep navigation available without pointing at unrelated UI.
+      // Full-bleed tabs touch the viewport edges. Draw inside the tab
+      // so the complete ring remains visible around its icon and label.
+      const pad = (guide === "home" || guide === "service") && !links?.offsetHeight ? -3 : 4;
       let x = (width - w) / 2;
       let y = top;
       let side = "";
@@ -164,8 +175,8 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
           side = "below";
           y = rect.bottom + gap;
         }
-        Object.assign(focus.style, { left: rect.left - 4 + "px", top: rect.top - 4 + "px",
-          width: rect.width + 8 + "px", height: rect.height + 8 + "px" });
+        Object.assign(focus.style, { left: rect.left - pad + "px", top: rect.top - pad + "px",
+          width: rect.width + 2 * pad + "px", height: rect.height + 2 * pad + "px" });
       } else if (step === "map" || step === "explore" || step === "orbit") {
         y = bottom - h - 10;
         if (width > innerHeight && innerHeight <= 460) {
@@ -178,10 +189,10 @@ export function useTourAnchor(step: string, panel: RefObject<HTMLElement | null>
       if (changed) {
         focus.getAnimations().forEach(animation => animation.cancel());
         if (side && previous && rect) {
-          const dx = previous.left - rect.left + 4;
-          const dy = previous.top - rect.top + 4;
-          const sx = previous.width / (rect.width + 8);
-          const sy = previous.height / (rect.height + 8);
+          const dx = previous.left - rect.left + pad;
+          const dy = previous.top - rect.top + pad;
+          const sx = previous.width / (rect.width + 2 * pad);
+          const sy = previous.height / (rect.height + 2 * pad);
           focus.animate([
             { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, opacity: .55 },
             { transform: "none", opacity: 1 },

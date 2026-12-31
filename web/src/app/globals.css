@@ -10,6 +10,7 @@ body {
 }
 
 body {
+  --tour-shade: rgb(0 0 0 / 10%);
   font-family: var(--font-sans), Roboto, -apple-system, "Helvetica Neue", Arial, sans-serif;
   font-size: 1rem;
   line-height: 1.55;
@@ -59,4 +60,21 @@ a {
 }
 @media (max-height: 480px) and (max-width: 1119px) {
   :root { --tab-height: 3rem; }
+}
+
+/* Native dialogs sit above the fixed tour ring. Shade the dialog locally
+ * and keep the suggested control above that non-interactive layer. */
+dialog[open]:has([data-prompt], [data-preferred])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--tour-shade);
+  pointer-events: none;
+}
+dialog[open] :is([data-prompt], [data-preferred]) {
+  position: relative;
+  z-index: 1;
+}
+dialog[open] :is([data-prompt], [data-preferred])[aria-pressed="false"] {
+  background-color: var(--card);
 }
