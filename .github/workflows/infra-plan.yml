@@ -11,6 +11,7 @@ on:
       - "services/**"
       - "libs/**"
       - "tools/build_lambda_zip.py"
+      - "tools/mcp/**"
       - "uv.lock"
       - ".github/workflows/infra-plan.yml"
       - ".github/workflows/infra-apply.yml"
@@ -112,6 +113,13 @@ jobs:
             --python-platform aarch64-manylinux2014 --python-version 3.12 \
             --only-binary :all: --no-cache
           python3 tools/build_lambda_zip.py .build/weather-src infra/envs/prod/.build/weather.zip
+
+      - name: build MCP Lambda artifact
+        run: |
+          uv pip install -r tools/mcp/requirements.txt --target .build/mcp-src \
+            --python-platform aarch64-manylinux_2_28 --python-version 3.12 --only-binary :all:
+          cp tools/mcp/{ferries,gateway}.py .build/mcp-src/
+          python3 tools/build_lambda_zip.py .build/mcp-src infra/envs/prod/.build/mcp.zip
 
       - name: build analytics lambda artifact
         run: |

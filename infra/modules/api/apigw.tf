@@ -11,7 +11,7 @@ resource "aws_apigatewayv2_api" "api" {
       "http://localhost:3000",
     ]
     allow_methods = ["GET", "POST", "DELETE", "OPTIONS"]
-    allow_headers = ["content-type", "authorization"]
+    allow_headers = ["content-type", "authorization", "mcp-protocol-version", "mcp-method", "mcp-name"]
     max_age       = 3600
   }
 }
@@ -43,6 +43,15 @@ resource "aws_apigatewayv2_stage" "default" {
       route_key              = route_settings.value
       throttling_rate_limit  = 2
       throttling_burst_limit = 5
+    }
+  }
+
+  dynamic "route_settings" {
+    for_each = aws_apigatewayv2_route.mcp
+    content {
+      route_key              = route_settings.value.route_key
+      throttling_rate_limit  = 2
+      throttling_burst_limit = 12
     }
   }
 

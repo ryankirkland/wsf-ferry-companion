@@ -7,8 +7,7 @@ Living document - updated every time deployed infrastructure changes
 
 ## Local development
 
-The [local MCP prototype](features/local-mcp.md) runs on the developer's
-machine. It adds no deployed service or stored entities.
+The [local MCP server](features/local-mcp.md) uses the same read-only Python tools as the hosted endpoint. Neither stores rider data.
 
 ```mermaid
 flowchart LR
@@ -30,6 +29,9 @@ flowchart LR
     KTR[Kitsap positions, trips and alerts] --> KTA[Minute poller] -- Kitsap alerts and fleet snapshots --> DATA
     DATA -->|Read timetable, previous fleet and directional closure history| KTA
     KTBOATS[Fast Ferry catalog and profiles] --> WEB
+    Assist[AI assistants and MCP explorer] -->|Streamable HTTP| MCPAPI[API Gateway /mcp]
+    MCPAPI --> MCPLambda[Stateless Sound Ferries Lambda]
+    MCPLambda -->|Public schedule and alert snapshots| CF
     WSF[WSDOT Ferries API]
     U([Rider's browser])
     U --> TOUR[Local tour dismissal flag]

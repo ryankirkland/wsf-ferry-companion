@@ -26,6 +26,8 @@ module "api" {
   domain_name = var.domain_name
   zone_id     = data.aws_route53_zone.primary.zone_id
 
+  mcp_zip_path = "${path.root}/.build/mcp.zip"
+
   cognito_user_pool_endpoint = module.notify.user_pool_endpoint
   cognito_web_client_id      = module.notify.web_client_id
   notify_api_invoke_arn      = module.notify.api_lambda_invoke_arn
