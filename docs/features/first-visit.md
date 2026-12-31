@@ -49,6 +49,7 @@ opens real pages so riders can act on live information as they learn.
 The progress line tracks six stages. A tip points directly at each control.
 A 10% shade surrounds the active target. Dialogs highlight their own controls,
 and highlights on edge-to-edge navigation tabs sit inside the screen.
+On wide screens the driving tip sits beside Fares so opening and closing prices preserves the schedule position.
 If the route has no live boats or 3D is unavailable, highlight Alerts to continue.
 Back and End tour stay available. When the current action is possible,
 use the highlighted control to proceed. A short landscape layout keeps the

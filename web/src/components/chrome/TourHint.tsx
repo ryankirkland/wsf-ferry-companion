@@ -102,7 +102,7 @@ export function TourHint({ tour, ring, panel, progress, pending, back, end }: {
     <>
       {teaching && <GestureGuide key={gesture} action={gesture} />}
       <section className={styles.hint} ref={panel} data-tour={step} data-target={target}
-        data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
+        data-vehicle={anchor === "vehicle" || undefined} data-reading={phase === "scroll" || undefined} tabIndex={-1} aria-label="Guided tour">
         <div className={styles.top}><span>{progress}</span><strong>{title}</strong></div>
         <p aria-live="polite">
           {(finished || target === "sailings" || target === "closeBoat") && <strong className={styles.compactTitle}>{title} </strong>}

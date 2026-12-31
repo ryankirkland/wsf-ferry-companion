@@ -100,3 +100,8 @@ body:has([id="crossing-controls"]:popover-open, dialog[open]) :is(.hint, .ring) 
     & .actions { gap: .2rem; margin-left: auto; }
   }
 }
+
+/* Fit the driving lesson beside the centered 40rem schedule column. */
+@media (min-width: 1120px) {
+  .hint[data-vehicle] { max-width: max(14rem, 50vw - 22rem); }
+}

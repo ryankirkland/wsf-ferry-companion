@@ -362,6 +362,17 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
           (hint.top >= bounds.bottom || hint.bottom <= (count?.top ?? bounds.top));
       }, mode === "Driving")).toBe(true);
     }
+    if (mode === "Driving") {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await expect(tip).toHaveAttribute("data-side", "right");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.setViewportSize({ width: 1200, height: 800 });
+      await expect.poll(() => fares.evaluate(el =>
+        document.querySelector("[data-tour]")!.getBoundingClientRect().left > el.getBoundingClientRect().right,
+      )).toBe(true);
+      await expect(page.getByTestId("answer-line").getByTestId("drive-up")).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
     await fares.click();
     const dialog = page.getByTestId("fares-panel");
     await expect(dialog.getByRole("button", { name: "One-way" })).toHaveAttribute("aria-pressed", "true");
@@ -370,6 +381,7 @@ test("guided fare comparison explains drive-up space and keeps the rider prefere
     await dialog.getByRole("button", { name: "Done" }).click();
   }
   await expect(tip).toHaveAttribute("data-target", "dates");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await tip.getByRole("button", { name: "End tour" }).click();
   await expect(page.getByRole("button", { name: "Walking on" })).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => localStorage.getItem("fs.rider-mode:v1"))).toBe("walk");
