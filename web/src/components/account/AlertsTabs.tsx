@@ -9,7 +9,9 @@ import styles from "./alerts.module.css";
 export function AlertsTabs() {
   const tour = useRouteTour();
   const params = useSearchParams();
-  const active = params.get("view") === "active" ? "all" : "mine";
+  const prefilled = params.has("dep") && params.has("arr");
+  const view = params.get("view");
+  const active = view === "mine" || (prefilled && !view) ? "mine" : "all";
 
   function select(next: "mine" | "all", pair?: { dep: number; arr: number } | null) {
     if (tour && next !== active) {
@@ -25,7 +27,8 @@ export function AlertsTabs() {
       query.delete("arr");
     }
     if (next === "all") query.set("view", "active");
-    else query.delete("view");
+    else if (query.has("dep") && query.has("arr")) query.delete("view");
+    else query.set("view", "mine");
     window.history.replaceState(null, "", query.size ? `/alerts/?${query}` : "/alerts/");
     if (next === "mine") window.scrollTo({ top: 0, behavior: "instant" });
     document.getElementById(`tab-${next}-alerts`)?.focus({ preventScroll: true });
@@ -34,14 +37,14 @@ export function AlertsTabs() {
   return (
     <>
       <div className={styles.tabs} role="tablist" aria-label="Alert views">
-        {(["mine", "all"] as const).map((tab) => (
+        {(["all", "mine"] as const).map((tab) => (
           <button key={tab} role="tab" data-guide={tab === "mine" ? "mine" : undefined} id={`tab-${tab}-alerts`} data-testid={`tab-${tab}-alerts`}
             aria-selected={active === tab} aria-controls="alert-panel" tabIndex={active === tab ? 0 : -1}
             onClick={() => select(tab)}
             onKeyDown={(event) => {
               if (event.key === "ArrowLeft" || event.key === "ArrowRight") select(tab === "mine" ? "all" : "mine");
-              else if (event.key === "Home") select("mine");
-              else if (event.key === "End") select("all");
+              else if (event.key === "Home") select("all");
+              else if (event.key === "End") select("mine");
               else return;
               event.preventDefault();
             }}>

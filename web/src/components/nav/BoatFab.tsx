@@ -179,5 +179,6 @@ function CurrentAlertsLink() {
     const value = params.get(key);
     if (value) query.set(key, value);
   }
+  if (params.get("view") === "active") query.set("view", "active");
   return <AlertsLink current query={query.toString()} />;
 }

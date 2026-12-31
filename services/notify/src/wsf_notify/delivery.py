@@ -306,7 +306,7 @@ def _build_message(payload: dict, previously_sent: bool = False) -> bytes:
         f"Source: WSF bulletin {alert['id']}",
         "",
         f"Unsubscribe from all Sound Ferries alerts: {unsub_url}",
-        f"Manage subscriptions: {site}/alerts",
+        f"Manage subscriptions: {site}/alerts/?view=mine",
     ]
 
     msg = EmailMessage()

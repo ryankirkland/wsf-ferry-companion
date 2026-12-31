@@ -12,15 +12,13 @@ body:has([data-crossing]) .stack, body:has([data-ambient]) .stack {
   right: 0;
   z-index: 50;
 }
-/* Leave the logo and the crossing controls button accessible. */
+/* Keep the title, sailing times and navigation clear on first arrival. */
 body:has([data-crossing]) .stack {
-  top: max(.75rem, env(safe-area-inset-top));
-  left: calc(max(.75rem, env(safe-area-inset-left)) + 6rem);
-  right: calc(max(.75rem, env(safe-area-inset-right)) + 56px);
-  max-width: 42rem;
+  bottom: calc(var(--dock-height, 5.5rem) + .75rem);
+  margin-inline: auto;
+  width: min(42rem, 100% - 1.5rem);
   border-radius: .85rem;
-  bottom: auto;
-  max-height: 42dvh;
+  max-height: min(42dvh, max(4rem, 100dvh - var(--dock-height, 5.5rem) - 9rem));
   overflow-y: auto;
   pointer-events: auto;
 }
@@ -32,20 +30,6 @@ body:has([data-crossing]) .stack > div {
   flex-wrap: wrap;
   text-align: center;
 }
-@media (max-width: 1119px) {
-  body:has([data-crossing]) .stack {
-    left: calc(max(.75rem, env(safe-area-inset-left)) + 5rem);
-  }
-}
-@media (max-width: 460px) {
-  body:has([data-crossing]) .stack {
-    left: .75rem;
-    right: .75rem;
-    top: calc(max(.75rem, env(safe-area-inset-top)) + 56px);
-    max-height: calc(100dvh - var(--dock-height) - 5rem);
-  }
-}
-
 /* Defer the separate consent prompt until the rider leaves the tour.
    Keep its empty grid row so map height and positioning stay stable. */
 body:has([data-tour], #welcome-title) .stack > * { display: none; }

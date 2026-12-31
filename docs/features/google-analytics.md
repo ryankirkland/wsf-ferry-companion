@@ -66,7 +66,7 @@ Opting out stops future collection. Clear site data to reset the choice.
 
 ## Guided first visit
 
-The consent prompt waits during the guided tour. Starting or completing a tour never grants consent. See [First visit](first-visit.md).
+On a crossing the prompt sits above navigation to keep the route and times visible. The consent prompt waits during the guided tour. Starting or completing a tour never grants consent. See [First visit](first-visit.md).
 
 The public route allowlist includes the four additional Fast Ferry
 directions from lib/trip/routes.ts. Consent and private-path exclusions

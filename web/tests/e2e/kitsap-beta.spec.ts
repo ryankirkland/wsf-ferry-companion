@@ -11,7 +11,7 @@ for (const account of ["anonymous", "other account"]) {
     });
     await page.addInitScript(() => localStorage.setItem("fs.tour-seen:v1","1"));
     await page.goto("/trip/");
-    await expect(page.locator("nav[aria-labelledby=browse] a")).toHaveCount(38);
+    await expect(page.getByTestId("pair-picker")).not.toContainText("(beta)");
     for (const url of ["/trip/seattle-southworth/", "/crossing/fast-kingston-seattle/", "/trip/bremerton-seattle/?mode=walk"]) {
       await page.goto(url);
       await expect(page.getByText(/Kitsap Transit|Fast Ferry/)).toHaveCount(0);
@@ -23,15 +23,18 @@ for (const account of ["anonymous", "other account"]) {
   });
 }
 
-test("beta directory and choices disappear on sign-out", async ({page}) => {
+test("beta destination choices disappear on sign-out", async ({page}) => {
   await beta(page);
   await page.goto("/trip/");
-  const label = page.getByRole("heading", {name: "Kitsap Fast Ferries (beta)"});
+  await page.getByRole("button", { name: /^From,/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Seattle", exact: true }).click();
+  await page.getByRole("button", { name: /^To,/ }).click();
+  const label = page.getByRole("button", { name: "Kingston (beta)" });
   await expect(label).toBeVisible();
   await page.evaluate(() => {
     localStorage.clear();
     window.dispatchEvent(new Event("session-change"));
   });
   await expect(label).toHaveCount(0);
-  await expect(page.locator("nav[aria-labelledby=browse] a")).toHaveCount(38);
+  await expect(page.getByTestId("pair-picker")).not.toContainText("(beta)");
 });

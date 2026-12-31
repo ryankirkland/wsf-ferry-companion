@@ -10,6 +10,7 @@ import {
   type Model,
 } from "./passengerRoutes";
 import { useMode, type ModePreference } from "@/hooks/use-mode";
+import { CrossingHeading } from "./CrossingHeading";
 import { LiveSailing } from "./LiveSailing";
 import type { Point } from "./course";
 import type { Sailing } from "./live";
@@ -59,6 +60,8 @@ export function Stage({
   );
   const cinematic = route.seconds / 6;
   const { mode: light, pref, setPref } = useMode();
+  const [heading, setHeading] = useState<HTMLDivElement | null>(null);
+  const [departure, setDeparture] = useState<number>();
   const [live, setLive] = useState(false);
   const [simulation, setSimulation] = useState<Model>(route.simulation);
   const [tracking, setTracking] = useState<Model>();
@@ -72,7 +75,6 @@ export function Stage({
   const controls = useRef<ReturnType<typeof playback>["control"] | null>(null);
   const illustration = useRef<SVGSVGElement>(null);
   const [mode, report] = useState<Mode>("loading");
-  const [status, setStatus] = useState<HTMLDivElement | null>(null);
   const ready = mode === "ready";
   const [paused, pause] = useState(false);
   const [choice, choose] = useState(-1);
@@ -106,6 +108,7 @@ export function Stage({
         else setSimulation(requestedBoat);
         scene.control.setModel(requestedBoat);
       }
+      if (!startLive) setDeparture(scene.simulatedDeparture);
       setLive(startLive);
       choose(scene.control.view);
       pause(!scene.control.speed);
@@ -167,9 +170,12 @@ export function Stage({
       <Link href="/" className={styles.logo}>
         {brand}
       </Link>
-      <div className={styles.status} ref={setStatus}>
+      <div className={styles.heading}>
+        <div ref={setHeading}>
+          {!live && departure !== undefined && <CrossingHeading route={route} simulatedDeparture={departure} />}
+        </div>
         {!ready && mode !== "loading" && (
-          <span>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</span>
+          <small>{mode === "lost" ? "Restoring 3D…" : "Illustrated view"}</small>
         )}
       </div>
       <ControlDrawer unavailable={!ready && mode !== "loading"}>
@@ -177,7 +183,7 @@ export function Stage({
           <span>{live ? "Live tracking" : "Simulation"}{fast && " (beta)"}</span>
           {live ? (
             <LiveSailing
-              status={status}
+              heading={heading}
               initial={tracking}
               points={points}
               route={route}

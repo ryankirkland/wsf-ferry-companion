@@ -11,7 +11,7 @@ export default function Privacy() {
       <p>You can check sailings and use the map without an account. We don’t sell personal information or display ads.</p>
       <h2>Accounts and ferry alerts</h2>
       <p>Amazon Web Services hosts the site. Amazon Cognito manages sign-in and password verification. We use your email, account identifier, selected routes and travel windows to send and manage alerts. We keep delivery records to limit repeated emails and handle bounces.</p>
-      <p><Link href="/alerts/">Unsubscribe</Link> to stop alerts or <Link href="/account/">delete your account</Link> to remove your sign-in and saved subscriptions. Messages already in transit may still arrive. Short-lived delivery records and backups may remain until they expire. We keep addresses that bounced or reported spam to prevent further mail.</p>
+      <p><Link href="/alerts/?view=mine">Unsubscribe</Link> to stop alerts or <Link href="/account/">delete your account</Link> to remove your sign-in and saved subscriptions. Messages already in transit may still arrive. Short-lived delivery records and backups may remain until they expire. We keep addresses that bounced or reported spam to prevent further mail.</p>
       <h2>When you contact us</h2>
       <p>Feedback includes your topic, message, page path and any reply address you provide. We use a hash of your network address for temporary abuse limits. AWS processes mail and forwards text to the site operator’s Gmail inbox for follow-up. Raw incoming email is scheduled for deletion after seven days. Reply addresses in our support system expire after 30 days. Correspondence in the inbox is separate from your account and can remain after account deletion.</p>
       <h2>On your device</h2>

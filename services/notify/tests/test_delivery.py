@@ -173,6 +173,9 @@ def test_delivery_keeps_unsubscribe_and_source_headers(aws, sends):
     delivery.lambda_handler(event(payload()), None)
 
     body = sends[0][1].decode()
+    assert "Manage subscriptions: https://soundferries.com/alerts/?view=mine" in rendered_text(
+        sends[0][1]
+    )
     assert "Affected sailings in your window" in body
     assert "16:30 SEA > BBI" in body
     assert "Source: WSF bulletin 1001" in body

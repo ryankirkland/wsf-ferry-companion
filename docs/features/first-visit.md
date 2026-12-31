@@ -10,8 +10,8 @@ in a popover. Wide screens retain the rail or boat menu. The schedule
 directory offers View sailings for the remembered route above the picker.
 Schedule and Stats use the existing navigation for map access.
 
-Alerts opens Your alerts on every screen size. Signed-out riders can
-choose All alerts to browse and filter public notices without an account.
+Alerts opens All alerts on every screen size. Riders can read public
+notices immediately or switch to Your alerts to manage subscriptions.
 The tour links straight to that public list.
 
 More groups scenic crossing, ambient mode and on-time records above About,
@@ -81,9 +81,8 @@ or new storage key. About still opens the project statement and data credits.
 
 The static export builds the schedule directory and sitemap from PAIRS.
 The More drawer has a single Scenic crossing link. The **Choose crossing** menu and sitemap list all 19 WSF crossings and three Kitsap Fast Ferry crossings to Pier 50.
-Route links
-in the directory disable prefetch to avoid downloading dozens of pages
-when the picker opens. Canonical and sharing URLs use the public HTTPS
+The schedule page uses the terminal picker. A noscript fallback links
+all public WSF directions without prefetching route pages. Canonical and sharing URLs use the public HTTPS
 origin, a trailing slash and no date. Riders can still share dated links.
 CloudFront permanently redirects slashless schedule pages and explicit
 schedule index.html URLs to the slash form. Dates and campaign parameters
@@ -142,7 +141,7 @@ receipt only. Retry a failed notification by rerunning just the failed job
 before the next deployment. A later deploy compares against the live HTML
 manifest, not the last acknowledged submission.
 
-The directory, sitemap and guide include 42 directional pages. The four
+The public picker lists 38 WSF directions. Beta access adds four more directions. The four
 Fast Ferry-only directions use client snapshots and an official timetable
 link without JavaScript. Only WSF routes have dated HTML timetables and
 sitemap modification dates. The guided tour still uses the WSF picker

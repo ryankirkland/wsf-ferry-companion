@@ -1,3 +1,4 @@
+import { CrossingHeading } from "./CrossingHeading";
 import { createPortal } from "react-dom";
 import { regionalLeg } from "@/lib/data/scenic";
 import { STALE_S } from "@/config";
@@ -14,14 +15,14 @@ import { sailings, type Sailing } from "./live";
 import { course, type Point } from "./course";
 
 export function LiveSailing({
-  status,
+  heading,
   initial,
   points,
   route,
   follow,
   paused,
 }: {
-  status: HTMLDivElement | null;
+  heading: HTMLDivElement | null;
   initial?: Model;
   points: Point[];
   route: CrossingRoute;
@@ -103,7 +104,9 @@ export function LiveSailing({
       : null;
   return (
     <>
-      {status && !paused && badge && createPortal(<span>{badge}</span>, status)}
+      {heading && createPortal(
+        <CrossingHeading route={route} current={current} paused={paused} badge={badge} label={label} />, heading,
+      )}
       <strong>
         {current?.gpsOnly
           ? current.name + " · Route unconfirmed"

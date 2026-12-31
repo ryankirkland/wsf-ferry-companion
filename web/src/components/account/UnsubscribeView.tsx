@@ -58,7 +58,7 @@ export function UnsubscribeView() {
               <p style={{ margin: 0 }}>
                 This stops <strong>all</strong> Sound Ferries alert emails to your address. To trim
                 individual crossings instead, use{" "}
-                <Link href="/alerts">manage subscriptions</Link>.
+                <Link href="/alerts/?view=mine">manage subscriptions</Link>.
               </p>
               <button className={tripStyles.go} onClick={() => void go()} disabled={busy || !token}>
                 {busy ? "One moment…" : "Unsubscribe from everything"}
@@ -73,7 +73,7 @@ export function UnsubscribeView() {
           {state.step === "done" && (
             <p style={{ margin: 0 }} data-testid="unsubscribed">
               Done - {state.removed} subscription{state.removed === 1 ? "" : "s"} removed. No more
-              emails. If you change your mind, <Link href="/alerts">resubscribe any time</Link>.
+              emails. If you change your mind, <Link href="/alerts/?view=mine">resubscribe any time</Link>.
             </p>
           )}
           {state.step === "error" && <p className={styles.error}>{state.message}</p>}

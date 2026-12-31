@@ -8,6 +8,8 @@ Quick tour opens the selected ferry in live Aerial view. Practise dragging, zoom
 
 ## Route coverage
 
+A heading above the scene names the crossing. Live tracking uses the selected boat’s reported departure, falling back to the scheduled departure, and shows an ETA only while underway when supplied. Paused, stale, unconfirmed and waiting views withhold times. Simulation uses the starting Pacific clock minus initial playback progress, plus the nominal crossing duration for ETA. This example timeline stays fixed through seeking, looping and speed changes.
+
 Use **Choose crossing** in the crossing controls to choose any of the 19 WSF terminal pairs. Live tracking works in either direction. The original Seattle pages keep their URLs. Each of the other 17 pages uses a schedule slug such as `/crossing/anacortes-friday-harbor/`. A shared link opens live by default. Add `?live=0&pause=1&v=3&t=75` to inspect the simulated departure. The simulation direction, nominal length and example vessel are configured in `web/src/lib/data/scenic.ts`. These lengths are for playback and do not predict arrival times. Kitsap Transit uses its own GPS feed and a separate group in the same picker.
 
 For a map link, keep the vessel ID pinned. For the Triangle and San Juan services, a boat docked with no destination shows its current terminal only. The initial page supplies the local scenery until the next destination is known. If a fresh report confirms a different leg in the same service, replace the current page with that leg and preserve the vessel. If an underway report lacks a destination, wait for a confirmed pair. The illustrated version follows the same rules.

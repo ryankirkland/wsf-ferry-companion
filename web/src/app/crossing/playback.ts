@@ -24,6 +24,7 @@ export function playback(
   const duration = line.seconds;
   const params = new URLSearchParams(location.search);
   let seconds = clamp((Number(params.get("t")) || 0) / duration) * duration;
+  const simulatedDeparture = Date.now() - seconds * 1000;
   let view = Number(params.get("v") ?? -1);
   if (!Number.isInteger(view) || view < 0 || view >= views.length) view = -1;
   const abort = new AbortController();
@@ -313,5 +314,5 @@ export function playback(
   }
   id = requestAnimationFrame(frame);
   void start();
-  return { control, stop };
+  return { control, stop, simulatedDeparture };
 }

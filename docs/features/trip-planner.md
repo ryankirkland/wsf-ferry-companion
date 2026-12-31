@@ -141,7 +141,7 @@ The next ticket and compact rows share one ordered list, including
 cancellations. Route alerts, reservations, fares and reliability use
 the same underlying sources as before.
 
-The [terminal directory](first-visit.md) links every direction. The selected
+The From and To controls share a styled choice dialog with the alerts filter. The [no-script fallback](first-visit.md) links every public direction. The selected
 date survives reversal. Out-of-range dates fall back to today with a note.
 Current bulletins on future dates are labeled. Both the full page and vessel
 card distinguish unavailable data from confirmed empty days. Failed loads

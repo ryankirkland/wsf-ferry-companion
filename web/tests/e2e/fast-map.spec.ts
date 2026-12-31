@@ -97,7 +97,7 @@ test("assigned Fast Ferry opens the matching Pier 50 service without WSF or WebG
  await page.goto((await link.getAttribute("href"))!)
  await page.getByLabel("Open crossing controls").click()
  await expect(page.getByLabel("Follow ferry")).toHaveValue("-405")
- await expect(page.getByText("Seattle Pier 50 → Southworth",{exact:true})).toBeVisible()
+ await expect(page.getByRole("heading",{name:"Seattle Pier 50 → Southworth"})).toBeVisible()
  await expect(page.locator('[data-waiting]')).toContainText("Route estimate")
  await expect(page.getByRole("button",{name:"Simulation"})).toHaveCount(0)
  const preview = new URL(page.url())

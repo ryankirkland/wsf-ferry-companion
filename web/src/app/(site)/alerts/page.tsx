@@ -16,7 +16,7 @@ export default function AlertsPage() {
     <main className={tripStyles.page}>
       <div className={tripStyles.column}>
         <h1 className={`display ${tripStyles.pairTitle}`}>Ferry alerts</h1>
-        <Suspense fallback={<p className={tripStyles.rangeNote}>Checking session…</p>}>
+        <Suspense fallback={<p className={tripStyles.rangeNote}>Loading alerts…</p>}>
           <AlertsTabs />
         </Suspense>
       </div>
