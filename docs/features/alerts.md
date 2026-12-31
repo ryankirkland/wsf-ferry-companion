@@ -101,7 +101,9 @@ alerts" (every current WSF bulletin systemwide, straight from
 /data/alerts.json with route names from the pairs index - public, no
 account). /account is account management proper: email display,
 Cognito password change (SRP, in-SDK), sign out; signed-out visitors
-get the sign-in machine. /unsubscribe (button page, token in the URL
+can submit any nonempty password for sign-in. Unknown addresses and wrong
+passwords share one error. The 12-character minimum applies when choosing
+a password at registration, reset or password change. /unsubscribe (button page, token in the URL
 fragment) is unchanged. Entry points: nav drawer/side rail + "Get
 alerts for this run" on pair pages. Pairs without an upstream route id
 (ana-sj) are refused with honest copy.
