@@ -6,7 +6,7 @@ export const metadata = publicPage("/terms/", "Terms of use | Sound Ferries", "U
 
 export default function Terms() {
   return (
-    <Info title="Terms of use">
+    <Info page="terms">
       <p>Sound Ferries is an independent trip planning guide in beta. WSDOT operates Washington State Ferries. Sound Ferries cannot sell tickets, make reservations or guarantee boarding.</p>
       <h2>Before you travel</h2>
       <p>Schedules, fares and capacity can change. Positions and service notices can be delayed or missing. Arrival estimates and historical trends are guides. Check <a href="https://wsdot.com/ferries/schedule/">official schedules</a> and follow terminal staff instructions. The map and scenic simulations are unsuitable for navigation.</p>

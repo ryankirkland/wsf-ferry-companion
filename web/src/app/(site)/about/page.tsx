@@ -11,7 +11,7 @@ export default function About() {
       <p>This is an independent project in beta. It has no affiliation with Washington State Ferries or WSDOT.</p>
       <section>
         <h2>Where the data comes from</h2>
-        <p><a href="https://wsdot.wa.gov/travel/washington-state-ferries">Washington State Ferries</a> supplies schedules, vessel positions, fares and service bulletins. Sound Ferries uses those records to estimate delays and summarize past departures. Weather comes from the National Weather Service and air quality from AirNow.</p>
+        <p><a href="https://wsdot.wa.gov/travel/washington-state-ferries">Washington State Ferries</a> supplies schedules, vessel positions, fares and service bulletins. Sound Ferries uses those records to estimate delays and summarize past departures. Weather comes from the National Weather Service and air quality from the EPA’s AirNow.</p>
       </section>
       <section>
         <h2>Need help with a sailing?</h2>
@@ -21,10 +21,7 @@ export default function About() {
         <h2>Use your AI assistant</h2>
         <p><Link href="/mcp/">Connect to Sound Ferries with MCP</Link> to look up WSF schedules and service alerts in a conversation.</p>
       </section>
-      <section>
-        <h2>Help improve the site</h2>
-        <p><Link href="/feedback/">Report a mistake or share an idea</Link> or email <a href="mailto:hello@soundferries.com">hello@soundferries.com</a>. A route, sailing time and date help me check the details.</p>
-      </section>
+      <p>Prefer email? <a href="mailto:hello@soundferries.com">hello@soundferries.com</a></p>
     </Info>
   );
 }
