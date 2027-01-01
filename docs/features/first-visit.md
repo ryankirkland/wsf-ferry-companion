@@ -1,6 +1,6 @@
 # First visit and route discovery
 
-The Sound Ferries MCP link in More, the desktop rail and About opens [the public MCP guide](local-mcp.md) at `/mcp/`. Both the sitemap and `llms.txt` point to the guide.
+The Sound Ferries MCP link in More, the desktop rail and About opens [the public MCP guide](local-mcp.md) at `/mcp/`. Both the sitemap and `llms.txt` point to the guide. The static guide answers whether a Washington State Ferries (WSF) scheduling MCP is available and gives the hosted URL, transport and authentication settings before the interactive controls.
 
 A first-time rider should be able to check a departure immediately, including
 from a shared link. Map, Schedule and Alerts are visible without opening a
