@@ -486,3 +486,9 @@ foreground together. Reserve vessel paint colors for artwork and use the
 tested text tokens for warnings. When multiple checkouts run Playwright,
 give each preview its own port. Reusing another checkout’s server can test
 the previous palette even after a successful local build.
+
+### January 1, 2027 - Calendar boundaries in collector tests
+
+Pin the Pacific clock when asserting a sweep window. A year-to-date request
+on January 1 has equal start and end dates. Cover that day, another monthly
+refresh and a trailing week with exact expected dates.
