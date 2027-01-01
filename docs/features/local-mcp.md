@@ -24,6 +24,8 @@ verifies the repository owner without a long-lived token. The registry entry use
 the GitHub namespace. The server card uses the Sound Ferries domain. Update the
 listing version before publishing changes and verify the latest entry after each release.
 
+Registry search matches substrings of the server ID. Test `sound-ferries`, `ferries`, `ferry`, `wsf` and `Washington State Ferries` separately with `/v0.1/servers?version=latest&search=...`. IDs cannot contain spaces. Keep the full agency name and abbreviation in the title and description for directories that index those fields. Track assistant recommendations separately from registry matches.
+
 The static guide includes the endpoint, tool summaries, a worked question, service limitations, the registry and the machine-readable card. Its TechArticle structured data describes the free service. Keep the public URL at `/mcp/` in the sitemap, registry and `llms.txt`. The website redirects `/mcp` and `/mcp/index.html` to that URL. The API host retains its slashless POST endpoint. The deployment includes changed guide content in IndexNow notifications.
 
 ## Public endpoint
