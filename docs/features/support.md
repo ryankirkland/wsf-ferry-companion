@@ -4,6 +4,8 @@ About and Send feedback share the compact Quick tour illustration and two-tone h
 
 Riders can reach the independent operator without signing in from the map, schedule footer, navigation or crossing controls. Keep the ambient wall view free of controls. The feedback form includes the page path and any manually entered details. It never copies the query or fragment. About, privacy and terms are static pages in the sitemap.
 
+The privacy page explains the [MCP usage dashboard](mcp-usage.md), weekly network groups, offline country estimates and the limited 14-day API status logs. This operational measurement is separate from optional browser analytics.
+
 ## Delivery
 
 API Gateway forwards POST /v1/feedback to notify-api. A decoy input, input limits, API throttling and conditional DynamoDB counters (five per source IP hash and 60 overall per UTC hour) protect a single destination. SES sends plain text to the existing operations inbox. Do not use untrusted fields for a subject, header or arbitrary recipient.

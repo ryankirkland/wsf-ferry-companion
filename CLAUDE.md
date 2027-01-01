@@ -7,6 +7,7 @@
 ## Features
 - **Crawler monitoring**: see `docs/features/crawler-monitoring.md` for the edge allowlist and request counting limitations.
 - **Rider support and account deletion**: update `docs/features/support.md` when changing contact, mail routing, public policies or deletion.
+- **MCP usage dashboard**: see `docs/features/mcp-usage.md` for attribution, privacy boundaries and monitoring.
 - **Sound Ferries MCP**: see `docs/features/local-mcp.md` for the public endpoint, local Inspector and feed boundaries.
 - **Kitsap Fast Ferries**: see `docs/features/kitsap-fast-ferries.md` for boarding stops, GTFS schedules and alert coverage. Update it when the integration changes.
 - **Sailing board and rider mode**: see `docs/features/sailing-board.md` for the illustrated ticket, later departures and local travel preference. Update it when these change.

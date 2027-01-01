@@ -93,7 +93,7 @@ jobs:
         run: |
           uv pip install -r tools/mcp/requirements.txt --target .build/mcp-src \
             --python-platform aarch64-manylinux_2_28 --python-version 3.12 --only-binary :all:
-          cp tools/mcp/{ferries,gateway}.py .build/mcp-src/
+          cp tools/mcp/{ferries,gateway,usage}.py tools/mcp/country.mmdb.gz .build/mcp-src/
           python3 tools/build_lambda_zip.py .build/mcp-src infra/envs/prod/.build/mcp.zip
 
       - name: build analytics lambda artifact

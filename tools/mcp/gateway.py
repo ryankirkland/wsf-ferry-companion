@@ -2,10 +2,12 @@
 
 import json
 import logging
+import time
 
 from ferries import server
 from mangum import Mangum
 from mcp.server.transport_security import TransportSecuritySettings
+from usage import record
 
 # Keep routine request paths and tool validation errors out of the logs.
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -19,6 +21,13 @@ SECURITY = TransportSecuritySettings(
 
 
 def handler(event, context):
+    started = time.monotonic()
+    response = dispatch(event, context)
+    record(event, response, round((time.monotonic() - started) * 1000))
+    return response
+
+
+def dispatch(event, context):
     if event["rawPath"] == "/mcp/server-card":
         return {
             "statusCode": 200,

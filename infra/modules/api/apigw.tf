@@ -23,6 +23,18 @@ resource "aws_apigatewayv2_stage" "default" {
   name        = "$default"
   auto_deploy = true
 
+  # Stage-wide, including requests rejected before Lambda. Use route templates
+  # only, never raw paths, headers, query parameters or addresses.
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.api_status.arn
+    format = jsonencode({
+      requestId = "$context.requestId"
+      route     = "$context.routeKey"
+      status    = "$context.status"
+      reason    = "$context.error.responseType"
+    })
+  }
+
   default_route_settings {
     throttling_rate_limit  = 50
     throttling_burst_limit = 100
