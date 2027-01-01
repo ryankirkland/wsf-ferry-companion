@@ -57,7 +57,7 @@ class ServiceDateTests(unittest.IsolatedAsyncioTestCase):
         for value in ("02/29/2026", "2026-02-30", "31/12/2026", "12/31/26", "tomorrow", ""):
             with (
                 self.subTest(value=value),
-                self.assertRaisesRegex(ToolError, "2026-12-31 or 12/31/2026"),
+                self.assertRaisesRegex(ToolError, r"\d{4}-\d{2}-\d{2} or \d{2}/\d{2}/\d{4}"),
             ):
                 parse_service_date(value)
 

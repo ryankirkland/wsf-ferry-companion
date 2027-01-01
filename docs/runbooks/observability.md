@@ -482,7 +482,10 @@ Queries run on each refresh. No history is backfilled.
   traffic counts. Do not flood production to trigger throttling.
 - Gateway429 counts MCP HTTP 429s in /aws/apigateway/wsf-prod-status. Check
   reason and route before changing shared limits. ToolErrors includes
-  protocol and validation failures even when HTTP succeeds. Neither metric
+  protocol and validation failures even when HTTP succeeds. Use the dashboard's
+  tool error tables to separate invalid requests from upstream_data and
+  internal_error before diagnosing a service incident. Older events appear
+  as unclassified. Protocol failures remain in the tool usage table. Neither metric
   emits samples when there are no matches.
 - The four wsf-prod-mcp alarms use two of three five-minute intervals, with
   at least one gateway 429, Lambda error or Lambda throttle per interval, or

@@ -492,3 +492,11 @@ the previous palette even after a successful local build.
 Pin the Pacific clock when asserting a sweep window. A year-to-date request
 on January 1 has equal start and end dates. Cover that day, another monthly
 refresh and a trailing week with exact expected dates.
+
+## MCP failures need typed causes
+
+Subsecond clusters can resemble automated probes, but duration and country
+cannot identify why a request failed. Replaying missing arguments and invalid
+pairs reproduced similar timings. Preserve a bounded cause at the point of
+failure and verify it through the real transport. Leave older failures
+unclassified instead of guessing from timings, message text or nearby alarms.

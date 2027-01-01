@@ -22,6 +22,16 @@ locals {
       query = "${local.mcp_calls} | stats count(*) as calls, sum(if(outcome = 'ok',1,0)) as successes, sum(if(outcome = 'tool_error',1,0)) as toolErrors, sum(if(outcome = 'protocol_error',1,0)) as protocolErrors, pct(elapsedMs,95) as p95ms by tool | sort calls desc"
     },
     {
+      title = "Tool errors by cause · earlier events are unclassified"
+      view  = "table"
+      query = "${local.mcp_calls} and outcome = 'tool_error' | fields coalesce(errorCode, 'unclassified') as cause | stats count(*) as errors by cause, tool | sort errors desc"
+    },
+    {
+      title = "Tool errors by source · excludes transport failures"
+      view  = "table"
+      query = "${local.mcp_calls} and outcome = 'tool_error' | fields coalesce(errorCode, 'unclassified') as cause | stats count(*) as errors by cause, channel | sort errors desc"
+    },
+    {
       title = "Common requests · inferred from successful calls"
       view  = "table"
       query = "${local.mcp_calls} and outcome = 'ok' | stats count(*) as calls, sum(if(channel = 'Agent client', 1, 0)) as agents, sum(if(channel = 'Explorer', 1, 0)) as explorer, sum(if(channel = 'Unknown', 1, 0)) as unidentified, sum(if(channel = 'Developer', 1, 0)) as developer by intent | sort calls desc"
