@@ -5,6 +5,25 @@ and see the published departures alongside the latest available bulletins.
 Kitsap Fast Ferries, accounts, notifications and live vessel positions are
 outside this beta.
 
+## Agent discovery and recovery
+
+Initialization instructions, tool descriptions and JSON Schema examples give
+agents a working call even when the host only displays a subset of metadata.
+Use `{}` for `list_routes`. Use `{"origin":"Bremerton","destination":"Seattle"}`
+for `get_alerts` or today's `check_crossing`. Only the latter accepts the optional
+`service_date` (Pacific YYYY-MM-DD or MM/DD/YYYY). Unexpected arguments and
+blank terminal names are rejected to prevent silently answering a different
+question, such as ignoring a misspelled date and returning today's sailings.
+
+For uncertain directions or dates, read `destinations_by_origin`,
+`first_service_date` and `last_service_date` from `list_routes`. A static enum
+of terminals would go stale and could still permit invalid pairs. The live
+index remains authoritative. Unsupported pairs return direct alternatives
+when the origin is recognized. Never silently substitute a different trip.
+Tool errors include corrective text and a stable `_meta["com.soundferries/errorCode"]`
+for clients that preserve metadata. [Usage reports](mcp-usage.md) count the
+same code without storing the error text.
+
 ## Setup and discovery
 
 More and the desktop rail label the guide **Sound Ferries MCP**. Copy and Run tool share the current interface accent.

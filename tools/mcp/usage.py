@@ -12,9 +12,9 @@ from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 
-from ferries import terminal
+from ferries import ERROR_KEY, EXAMPLES, Failure, terminal
 
-TOOLS = {"list_routes", "get_alerts", "check_crossing"}
+TOOLS = frozenset(EXAMPLES)
 TERMINALS = {
     terminal(name): name
     for name in (
@@ -110,6 +110,8 @@ def request_fields(event, response):
     outcome = "protocol_error"
     if result.get("isError"):
         outcome = "tool_error"
+        code = obj(result.get("_meta")).get(ERROR_KEY)
+        fields["errorCode"] = code if isinstance(code, str) and code in Failure else "unclassified"
     elif result.get("structuredContent") is not None:
         outcome = "ok"
     fields.update(tool=tool, outcome=outcome)

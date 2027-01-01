@@ -37,6 +37,28 @@ and discovery and cannot recover this history.
   those events. The gateway logs only request ID, matched route template,
   status and error category across the shared stage. No raw paths or queries.
 
+## Error classification
+
+The two tool error tables group by cause and tool or source. Expected causes
+are assigned when the tool rejects a request or cannot verify the feed.
+The MCP adapter maps SDK validation and unexpected exceptions separately.
+Only recognized codes from result metadata enter the usage log. Historical
+errors and results without recognized classification remain `unclassified`.
+Changing human-facing copy does not affect the reports.
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_arguments` | Missing, blank, unknown or mistyped fields, including malformed dates |
+| `unsupported_crossing` | No direct match in the live pairs index |
+| `date_out_of_range` | Valid date outside the published window |
+| `unknown_tool` | Requested tool is not offered |
+| `upstream_data` | Required feed missing, invalid or mismatched |
+| `internal_error` | Unexpected tool exception or output conversion failure |
+
+The SDK can return a tool error inside HTTP 200. Protocol failures, Lambda
+crashes and gateway throttles have separate signals. A successful response
+with unavailable bulletin coverage remains a success with a coverage warning.
+
 ## Design and operation
 
 The stateless gateway extracts a fixed set of labels after processing each

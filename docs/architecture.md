@@ -351,6 +351,7 @@ erDiagram
         string intent
         string crossing
         string outcome
+        string errorCode
         int elapsedMs
     }
     API_STATUS {
