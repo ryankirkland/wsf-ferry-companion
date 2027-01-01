@@ -4,7 +4,13 @@ A joyful, beautiful, reliable companion for Washington State Ferries riders: a r
 
 Also a portfolio flagship: pure-play AWS, Terraform-managed, and built through a documented end-to-end process.
 
-[Connect an AI assistant or try the live MCP tools](https://soundferries.com/mcp/) for WSF routes, schedules and current alerts. The read-only endpoint is `https://api.soundferries.com/mcp`. See the [developer guide](docs/features/local-mcp.md).
+## Washington State Ferries (WSF) scheduling MCP server
+
+Sound Ferries hosts a free, independent [Model Context Protocol server](https://soundferries.com/mcp/) for Washington State Ferries routes, ferry schedules and current service alerts. Add `https://api.soundferries.com/mcp` as a remote Streamable HTTP server with no authentication. No API key or local installation is required.
+
+Try asking “When is the last ferry from Bremerton to Seattle today, and are there any service alerts?” The read-only tools list routes (`list_routes`), look up published departures (`check_crossing`) and retrieve bulletins (`get_alerts`). Scheduled times can change. The server cannot book tickets.
+
+[Setup instructions and live demo](https://soundferries.com/mcp/) · [Developer guide](docs/features/local-mcp.md)
 
 ## Status
 

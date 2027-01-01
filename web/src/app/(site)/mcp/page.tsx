@@ -6,7 +6,7 @@ import { endpoint } from "@/components/mcp/client";
 import { origin, publicPage } from "@/lib/site-metadata";
 
 const title = "Washington State Ferries MCP Server | Sound Ferries";
-const description = "Connect your AI assistant to Washington State Ferries schedules, routes and service alerts. Try the free, read-only Sound Ferries MCP server without an API key.";
+const description = "Use the free, hosted Sound Ferries MCP server for Washington State Ferries (WSF) schedules and service alerts. Connect over Streamable HTTP with no API key.";
 const registry = "https://registry.modelcontextprotocol.io/v0.1/servers/io.github.ryankirkland%2Fsound-ferries/versions/latest";
 const card = endpoint + "/server-card";
 export const metadata = publicPage("/mcp/", title, description);
@@ -33,9 +33,12 @@ export default function McpPage() {
   return (
     <Info page="mcp">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(guide).replace(/</g, "\\u003c") }} />
-      <p>Look up Washington State Ferries (WSF) schedules and service alerts in your AI assistant.
-        Sound Ferries is an independent, read-only Model Context Protocol (MCP) server.
-        It’s free and requires no account or API key.</p>
+      <h2>Is there a Washington State Ferries scheduling MCP?</h2>
+      <p>Yes. Sound Ferries is a free, hosted Model Context Protocol (MCP) server for
+        Washington State Ferries (WSF) routes, ferry schedules and current service alerts.
+        It’s independent and read-only.</p>
+      <p>Add <code>{endpoint}</code> as a remote server using Streamable HTTP.
+        Choose no authentication. No Sound Ferries account or API key is required.</p>
       <Connect />
       <Explorer />
       <section>
@@ -48,7 +51,6 @@ export default function McpPage() {
       </section>
       <section>
         <h2>Server details</h2>
-        <p>Connect over Streamable HTTP at <code>{endpoint}</code>.</p>
         <p>View the <a href={card} type="application/mcp-server-card+json">MCP server card</a> or the <a href={registry}>official MCP Registry entry</a> in JSON.</p>
       </section>
     </Info>

@@ -1,6 +1,9 @@
 import gzip
 import json
+from datetime import datetime
+from unittest.mock import Mock
 
+import pytest
 from wsf_analytics import sync
 
 ROW = {"Vessel": "Tacoma", "ScheduledDepart": "/Date(1784290800000-0700)/"}
@@ -34,7 +37,19 @@ def _run(monkeypatch, fake, event=None):
     return sync.lambda_handler(event or {}, None)
 
 
-def test_nightly_sweep_archives_all_vessels_one_batch(aws, monkeypatch):
+@pytest.mark.parametrize(
+    ("today", "expected_start"),
+    [
+        ("2027-01-01", "2027-01-01"),  # Year-to-date is one day on New Year's Day.
+        ("2027-02-01", "2027-01-01"),  # Monthly refresh.
+        ("2027-02-03", "2027-01-27"),  # Trailing week.
+    ],
+)
+def test_nightly_sweep_archives_all_vessels_one_batch(aws, monkeypatch, today, expected_start):
+    instant = datetime.fromisoformat(today + "T03:30:00-08:00")
+    clock = Mock()
+    clock.now.side_effect = instant.astimezone
+    monkeypatch.setattr(sync, "datetime", clock)
     fake = FakeWsf()
     result = _run(monkeypatch, fake)
     assert result["HistoryVesselsFetched"] == 3
@@ -43,9 +58,7 @@ def test_nightly_sweep_archives_all_vessels_one_batch(aws, monkeypatch):
     assert len(bodies) == 1  # one batch, no same-minute collisions
     (lines,) = bodies.values()
     assert {ln["body"]["vessel"] for ln in lines} == {"Salish", "Tacoma", "Walla Walla"}
-    # 7-day trailing window, dates in ISO.
-    _name, start, end = fake.calls[0]
-    assert len(start) == 10 and len(end) == 10 and start < end
+    assert {(start, end) for _, start, end in fake.calls} == {(expected_start, today)}
 
 
 def test_one_failing_vessel_never_sinks_the_sweep(aws, monkeypatch):

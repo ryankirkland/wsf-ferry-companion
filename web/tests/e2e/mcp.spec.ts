@@ -99,7 +99,7 @@ test("the public MCP guide is discoverable without JavaScript", async ({ browser
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
     await expect(page.locator('meta[name="robots"][content*="noindex" i]')).toHaveCount(0);
     const article = page.locator("article");
-    for (const term of ["Model Context Protocol", "list_routes", "check_crossing", "get_alerts", url]) {
+    for (const term of ["Washington State Ferries (WSF)", "Streamable HTTP", "No Sound Ferries account or API key", "Model Context Protocol", "list_routes", "check_crossing", "get_alerts", url]) {
       await expect(article).toContainText(term, { useInnerText: true });
     }
     const guide = JSON.parse(await article.locator('script[type="application/ld+json"]').innerText());
